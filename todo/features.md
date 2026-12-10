@@ -1,0 +1,202 @@
+# Storee Feature Board
+
+> **How to use:** open a fresh AI session in this repo and say
+> **"go implement the next feature."**
+> The session reads this file, implements the first unchecked feature,
+> updates this file, and stops. One feature per session.
+
+---
+
+## State
+
+- Last completed: none yet
+- Next feature: **F0 — Remove demo domain**
+- MVP scope: F0–F7. F8+ is backlog (do not implement until F7 is done).
+
+---
+
+## Session protocol (for the agent)
+
+1. Read this file fully.
+2. Pick the **first unchecked feature** under "Features".
+   If all are checked: report "board complete" and stop.
+3. Create a branch `feat/<id>-<slug>` from `main`.
+4. Implement the feature. Follow `AGENTS.md` (layer rules, decorator
+   `*_mw_logger.go` wrappers, Conventional Commits).
+   Pattern source: `internal/usecase/userusecase/` and
+   `internal/inbound/http/user_controller.go`.
+5. Done means: every acceptance criterion passes, unit tests green,
+   `make build` green, and `make generate` + `make swag` run if any
+   interface changed.
+6. Review the diff against the criteria (fresh eyes: dispatch a
+   reviewer subagent). Fix findings before merging.
+7. Merge the branch into `main`, push `main`.
+8. Update this file **in the same push**: check the feature box,
+   update "State" (last completed + next feature).
+9. Stop. Do not start the next feature in the same session.
+
+## Assumptions (already decided — do not re-ask)
+
+- MVP is single-seller (no seller/vendor domain).
+- Order statuses in MVP: `pending_payment`, `paid`, `cancelled`.
+- Cleanup removes Instagram-demo support features (like, follow,
+  hashtag, saved, notif, story views, image tags, comment likes).
+- Payment is a mock gateway (no real provider integration yet).
+- Cart is per-user, no guest cart, no merge.
+
+---
+
+## Features
+
+### Phase 0 — Cleanup
+
+- [ ] **F0 — Remove demo domain**
+  - Delete stories, images, comments, chat, reposts and their support
+    features (hashtag, saved, notif, story views, image tags,
+    comment likes, like, follow) from every layer: entity, migration,
+    repository, usecase, dto, converter, controller, route, consumer,
+    producer, seed, tests.
+  - Keep: user/auth, idempotency, outbox, and shared infra
+    (config, cache, search, storage, email, messaging, telemetry).
+  - After `make migrate` on a fresh DB, only base tables remain
+    (users + infrastructure tables). Choose the mechanism
+    (drop migrations or rewritten history) — result matters, not method.
+  - Criteria:
+    - `go build ./...` and unit tests pass.
+    - `make generate` + `make swag` produce no demo references.
+    - No file under `internal/` mentions story/image/comment/chat/repost
+      (grep clean).
+    - Swagger documents only remaining endpoints.
+
+### Phase 1 — User
+
+- [ ] **F1 — Address book**
+  - User can create, list, update, delete shipping addresses.
+  - Fields: recipient name, phone, label (home/office/other),
+    province, city, district, postal code, detail address,
+    `is_default` (one default per user).
+  - Endpoints: `POST /addresses`, `GET /addresses`,
+    `PUT /addresses/:id`, `DELETE /addresses/:id`,
+    `PUT /addresses/:id/default`.
+  - Criteria:
+    - Migration + entity + repository (+mw_logger) + usecase
+      (+mw_logger) + controller, following the userusecase pattern.
+    - Setting a default unsets the previous default (transactional).
+    - Delete of the default address is allowed; default becomes none.
+    - Unit tests for usecase; handler test for routes.
+    - Seed: one demo user with two addresses.
+
+### Phase 2 — Catalog
+
+- [ ] **F2 — Category**
+  - Category CRUD with one level of hierarchy (parent category).
+  - Fields: name, slug (unique), parent_id (nullable).
+  - Endpoints: `POST /categories`, `GET /categories` (tree),
+    `PUT /categories/:id`, `DELETE /categories/:id`.
+  - Criteria:
+    - Full slice (entity → repository → usecase → controller) + tests.
+    - Delete blocked when the category has children or products
+      (error response, not silent cascade).
+    - Tree endpoint returns parents with nested children.
+
+- [ ] **F3 — Product**
+  - Product CRUD belonging to a category.
+  - Fields: name, slug (unique), description, category_id,
+    status (`draft`, `active`), images (up to 5, stored via the
+    storage outbound).
+  - Endpoints: `POST /products`, `GET /products` (paginated, filter
+    by category and status), `GET /products/:id`,
+    `PUT /products/:id`, `DELETE /products/:id` (soft delete).
+  - Criteria:
+    - Full slice + tests. Pagination follows `pkg/pagination`.
+    - Only `active` products appear in the public list; `draft`
+      visible to owner only.
+    - Image upload uses the existing storage outbound (minio).
+
+- [ ] **F4 — Product variant**
+  - Variants per product: option combinations (e.g. color=red,
+    size=M) with own price, stock, and SKU (unique).
+  - Endpoints: `POST /products/:id/variants`,
+    `GET /products/:id/variants`,
+    `PUT /variants/:id`, `DELETE /variants/:id`.
+  - Criteria:
+    - Full slice + tests. SKU unique across products.
+    - Product price = min variant price (derived, for display).
+    - Stock decrement is guarded (no negative stock) — enforced in
+      the usecase, covered by test.
+    - Deleting a product soft-deletes its variants.
+
+### Phase 3 — Cart
+
+- [ ] **F5 — Cart**
+  - Per-user cart: add variant, change quantity, remove item, list.
+  - Endpoints: `POST /cart/items`, `GET /cart`,
+    `PUT /cart/items/:id`, `DELETE /cart/items/:id`.
+  - Criteria:
+    - Full slice + tests. One cart per user (created on first add).
+    - Adding the same variant twice increases quantity.
+    - Cart item stores variant_id; reads join live product/variant
+      data (name, price, stock, image).
+    - Cart total = sum of item price × quantity (server-computed).
+    - Adding out-of-stock variant returns an error.
+
+### Phase 4 — Checkout
+
+- [ ] **F6 — Order**
+  - Create an order from the cart; order items snapshot product
+    name, variant options, and unit price at checkout time.
+  - Endpoints: `POST /orders` (from cart, with address_id),
+    `GET /orders` (own orders, paginated), `GET /orders/:id`.
+  - Criteria:
+    - Full slice + tests. Order created in `pending_payment`.
+    - Cart is cleared (or the created items removed) on success.
+    - Total = sum of item snapshots; stored on the order.
+    - Stock is decremented at order creation (guarded).
+    - Order item keeps a snapshot — later product edits do not
+      change a past order. Covered by test.
+
+### Phase 5 — Payment
+
+- [ ] **F7 — Payment (mock gateway)**
+  - Pay a pending order through a mock gateway; confirmation flips
+    the order to `paid`.
+  - Endpoints: `POST /orders/:id/pay` (creates payment, returns
+    mock payment url/token), `POST /payments/:id/confirm`
+    (simulates gateway callback).
+  - Criteria:
+    - Payment entity + slice + tests. Status: `pending`, `paid`,
+      `failed`.
+    - Confirm is idempotent (second confirm does not double-pay) —
+      use the idempotency infrastructure.
+    - Only `pending_payment` orders can be paid; otherwise error.
+    - Order becomes `paid` after successful confirm; payment and
+      order update in one transaction.
+    - Cancelled order + pending payment: confirming a cancelled
+      order marks the payment `failed` and leaves the order.
+
+### Phase 6 — Backlog (after MVP)
+
+- [ ] **F8 — Shipping** — courier selection, shipment record,
+  tracking number; `paid → shipped → completed` (buyer confirms
+  receipt).
+- [ ] **F9 — Review** — rating (1–5) + text review per product,
+  only by buyers with a `completed` order; product average rating.
+- [ ] **F10 — Voucher & flash sale** — voucher (amount/percent,
+  min spend, expiry) applied at checkout; flash sale = time-boxed
+  variant price/stock.
+- [ ] **F11 — Search** — product search via Elasticsearch (the
+  search outbound already exists in the template).
+- [ ] **F12 — Wishlist & follow seller** — like/wishlist and
+  follow, re-introduced for e-commerce (product wishlist, seller
+  follow).
+- [ ] **F13 — Notification** — order status notifications
+  (paid, shipped, completed) via the messaging/outbox infra.
+
+---
+
+## Dependency order (do not skip)
+
+F0 → F1 → F2 → F3 → F4 → F5 → F6 → F7 → F8…
+
+Cart needs variants (F5 ← F4). Order needs cart (F6 ← F5).
+Payment needs order (F7 ← F6).
