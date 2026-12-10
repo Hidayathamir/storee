@@ -207,6 +207,8 @@ make migrate   # cmd/migrate -> pkg/migrate -> sql-migrate (library), Up only
 
 - Config comes from `settings/config.json` (`database.*`) — the single source of truth for DB credentials.
 - `sql-migrate` is used as a **Go library** (`pkg/migrate/migrate.go`), not as a CLI. There is no `dbconfig.yml` and no `new-migration`/`migrate-up`/`migrate-down`/`migrate-status` target.
+
+**Enforced** via `make check-rules` (`scripts/checkrules`): no `dbconfig.yml`, no `sql-migrate` import outside `pkg/migrate`, and no `new-migration`, `migrate-down`, or `migrate-status` Makefile target.
 - Migration files live in `db/migrations/`, named `<timestamp>_<name>.sql`, with `-- +migrate Up` / `-- +migrate Down` sections.
 - `make migrate` only applies **Up** (all pending). It cannot roll back or show status; use `psql` against the `gorp_migrations` table for that.
 

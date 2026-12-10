@@ -40,6 +40,9 @@
 //     person (//go:generate, //go:build, //nolint, swag "@tag") are exempt.
 //     Pre-existing violations are frozen in comments.baseline; the count per
 //     file may shrink but never grow.
+//   - Migration path: cmd/migrate -> pkg/migrate -> sql-migrate, Up only. No
+//     dbconfig.yml, no sql-migrate import outside pkg/migrate, and no
+//     new-migration, migrate-down, or migrate-status Makefile target.
 //
 // Run with `make check-rules`. Exits non-zero on any violation.
 // Re-freeze the comment baseline with `make comment-baseline`.
@@ -109,6 +112,7 @@ func main() {
 	violations = append(violations, checkDIContainers()...)
 	violations = append(violations, checkErrorWrapping()...)
 	violations = append(violations, checkComments()...)
+	violations = append(violations, checkMigrationPath()...)
 
 	if len(violations) > 0 {
 		fmt.Fprintln(os.Stderr, "❌ check-rules failed:")
@@ -1218,4 +1222,66 @@ func writeCommentBaseline() error {
 		fmt.Fprintf(&buf, "%s %d\n", path, counts[path])
 	}
 	return os.WriteFile(commentBaselinePath, []byte(buf.String()), 0o644)
+}
+
+// sqlMigrateImport is the only library allowed to run migrations.
+const sqlMigrateImport = "github.com/rubenv/sql-migrate"
+
+// checkMigrationPath enforces the single migration path: cmd/migrate ->
+// pkg/migrate -> sql-migrate, Up only. Credentials come from settings/config.json,
+// so there is no dbconfig.yml, no sql-migrate CLI, and no down or status target.
+func checkMigrationPath() []string {
+	var violations []string
+
+	if _, err := os.Stat("dbconfig.yml"); err == nil {
+		violations = append(violations,
+			"dbconfig.yml exists - pkg/migrate is the only migration path, and settings/config.json holds the credentials")
+	}
+
+	makefile, err := os.ReadFile("Makefile")
+	if err != nil {
+		violations = append(violations, fmt.Sprintf("read Makefile: %v", err))
+	} else {
+		for _, target := range []string{"new-migration", "migrate-down", "migrate-status"} {
+			if regexp.MustCompile(`(?m)^` + regexp.QuoteMeta(target) + `:`).Match(makefile) {
+				violations = append(violations, fmt.Sprintf(
+					"Makefile declares %s - pkg/migrate applies Up only", target))
+			}
+		}
+	}
+
+	// sql-migrate stays behind pkg/migrate; no other file may import it.
+	for _, root := range []string{"cmd", "internal", "pkg", "scripts"} {
+		err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if d.IsDir() || !strings.HasSuffix(path, ".go") {
+				return nil
+			}
+			if strings.HasPrefix(path, "pkg"+string(filepath.Separator)+"migrate") {
+				return nil
+			}
+
+			fset := token.NewFileSet()
+			file, perr := parser.ParseFile(fset, path, nil, 0)
+			if perr != nil {
+				violations = append(violations, fmt.Sprintf("parse %s: %v", path, perr))
+				return nil
+			}
+			for _, imp := range file.Imports {
+				ipath, uerr := strconv.Unquote(imp.Path.Value)
+				if uerr != nil || ipath != sqlMigrateImport {
+					continue
+				}
+				violations = append(violations, fmt.Sprintf(
+					"%s imports %s outside pkg/migrate", path, sqlMigrateImport))
+			}
+			return nil
+		})
+		if err != nil {
+			violations = append(violations, fmt.Sprintf("walk %s: %v", root, err))
+		}
+	}
+	return violations
 }
