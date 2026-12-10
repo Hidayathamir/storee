@@ -1,0 +1,53 @@
+name: CI
+
+# The git hooks are the fast gate; CI is the gate that --no-verify cannot skip.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  rules:
+    name: Project rules
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Enforce project rules
+        run: make check-rules
+
+  codegen:
+    name: Generated code is fresh
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Install swag and moq
+        run: |
+          go install github.com/swaggo/swag/cmd/swag@latest
+          go install github.com/matryer/moq@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Regenerate, then assert no diff
+        run: make check-codegen
+
+  test:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      # test/e2etest needs the full infrastructure, so it runs outside CI.
+      - name: Run unit tests
+        run: go test $(go list ./... | grep -v '/test/e2etest')

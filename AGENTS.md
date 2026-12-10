@@ -31,6 +31,8 @@ Always-on rules and workflow for this repo. Deep reference lives in skills — s
 
 These are checked automatically. Run `make setup` once after cloning to activate the hooks.
 
+The hooks are the fast gate. `--no-verify` skips them, so **CI is the gate that cannot be skipped**: `.github/workflows/ci.yml` runs `make check-rules`, `make check-codegen`, and the unit tests on every push to `main` and every pull request. The e2e suite needs the full infrastructure, so it stays out of CI.
+
 ## Code generation — run after interface changes
 
 ```bash
