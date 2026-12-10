@@ -12,10 +12,22 @@
 
 ## State
 
-- Last completed: **F1 — Address book**
-- Next feature: **F2 — Category**
+- Last completed: **F2 — Category**
+- Next feature: **F3 — Product**
 - MVP scope: F0–F7. F8+ is backlog (do not implement until F7 is done).
-- Assumptions made this session (F1):
+- Assumptions made this session (F2):
+  - Endpoints live under `/api/categories` with AuthMiddleware, like
+    `/api/addresses`; the catalog is single-seller, no public read yet.
+  - The products table arrives with F3, so `CountProducts` probes for
+    its existence and counts zero until then; the guard is in place so
+    F3 only needs the table.
+  - PUT omitting parent_id moves the category to root; explicit null
+    is the same. Moving a category under its own descendant is rejected.
+  - Delete is a soft delete; the partial unique index on slug applies
+    only to active rows, so a deleted slug can be reused.
+  - Tree builder accepts any depth and guards against parent cycles
+    with a visited set; orphans (missing parent) are promoted to roots.
+- Assumptions made earlier (F1):
   - Endpoints live under `/api` like every other route (`/api/addresses`);
     the board text omits the prefix.
   - Create/update with `is_default: true` clears the previous default
@@ -142,7 +154,7 @@
 
 ### Phase 2 — Catalog
 
-- [ ] **F2 — Category**
+- [x] **F2 — Category**
   - Category CRUD with one level of hierarchy (parent category).
   - Fields: name, slug (unique), parent_id (nullable).
   - Endpoints: `POST /categories`, `GET /categories` (tree),
