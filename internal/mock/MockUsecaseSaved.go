@@ -5,8 +5,8 @@ package mock
 
 import (
 	"context"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/dto"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/usecase/savedusecase"
+	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/usecase/savedusecase"
 	"sync"
 )
 

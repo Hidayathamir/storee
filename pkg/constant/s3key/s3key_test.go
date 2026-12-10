@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/constant/s3key"
+	"github.com/Hidayathamir/storee/pkg/constant/s3key"
 )
 
 func TestImageBuildsDistinctKeysForRepeatedUploads(t *testing.T) {

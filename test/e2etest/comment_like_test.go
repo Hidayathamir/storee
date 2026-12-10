@@ -6,9 +6,9 @@ import (
 	"testing"
 
 	"encoding/json"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/dto"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/entity"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/inbound/http/response"
+	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/entity"
+	"github.com/Hidayathamir/storee/internal/inbound/http/response"
 	"github.com/stretchr/testify/require"
 )
 

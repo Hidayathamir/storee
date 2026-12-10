@@ -3,10 +3,10 @@ package repository
 import (
 	"context"
 
-	"github.com/Hidayathamir/golang-clean-architecture/internal/entity"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/logkit"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/retrykit"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/telemetry"
+	"github.com/Hidayathamir/storee/internal/entity"
+	"github.com/Hidayathamir/storee/pkg/logkit"
+	"github.com/Hidayathamir/storee/pkg/retrykit"
+	"github.com/Hidayathamir/storee/pkg/telemetry"
 	"github.com/sirupsen/logrus"
 	"gorm.io/gorm"
 )

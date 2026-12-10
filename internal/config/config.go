@@ -9,7 +9,7 @@ import (
 
 	"github.com/spf13/viper"
 
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/errkit"
+	"github.com/Hidayathamir/storee/pkg/errkit"
 )
 
 type Config struct {
@@ -76,7 +76,7 @@ func developmentJWTSecret() string {
 	hostname, _ := os.Hostname()
 
 	seed := strings.Join([]string{
-		"golang-clean-architecture",
+		"storee",
 		hostname,
 		os.Getenv("USER"),
 		os.Getenv("HOME"),

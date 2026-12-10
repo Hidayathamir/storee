@@ -5,10 +5,10 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/Hidayathamir/golang-clean-architecture/internal/dto"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/entity"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/errkit"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/logkit"
+	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/entity"
+	"github.com/Hidayathamir/storee/pkg/errkit"
+	"github.com/Hidayathamir/storee/pkg/logkit"
 )
 
 // SyncTags makes the tag notification set for an image match the resolved

@@ -5,8 +5,8 @@ package mock
 
 import (
 	"context"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/entity"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/outbound/repository"
+	"github.com/Hidayathamir/storee/internal/entity"
+	"github.com/Hidayathamir/storee/internal/outbound/repository"
 	"gorm.io/gorm"
 	"sync"
 )

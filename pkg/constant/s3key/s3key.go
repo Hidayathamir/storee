@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/constant/bucketname"
+	"github.com/Hidayathamir/storee/pkg/constant/bucketname"
 )
 
 // maxFilenameLength bounds the client-controlled part of an object key so a

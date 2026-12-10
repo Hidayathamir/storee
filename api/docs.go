@@ -28,7 +28,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.SendChatRequest"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.SendChatRequest"
                         }
                     }
                 ],
@@ -36,7 +36,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_ChatResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ChatResponse"
                         }
                     }
                 }
@@ -55,7 +55,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.MarkChatReadRequest"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.MarkChatReadRequest"
                         }
                     }
                 ],
@@ -63,7 +63,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-any"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-any"
                         }
                     }
                 }
@@ -79,7 +79,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_UnreadChatCountResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UnreadChatCountResponse"
                         }
                     }
                 }
@@ -95,7 +95,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_ConversationsResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ConversationsResponse"
                         }
                     }
                 }
@@ -132,7 +132,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_ThreadResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ThreadResponse"
                         }
                     }
                 }
@@ -171,7 +171,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_ExploreResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ExploreResponse"
                         }
                     }
                 }
@@ -210,7 +210,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_FeedResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_FeedResponse"
                         }
                     }
                 }
@@ -256,7 +256,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_HashtagImagesResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_HashtagImagesResponse"
                         }
                     }
                 }
@@ -287,7 +287,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.PresignUploadImageRequest"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.PresignUploadImageRequest"
                         }
                     }
                 ],
@@ -295,7 +295,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_PresignUploadImageResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_PresignUploadImageResponse"
                         }
                     }
                 }
@@ -326,7 +326,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.CommentImageRequest"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.CommentImageRequest"
                         }
                     }
                 ],
@@ -334,7 +334,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string"
                         }
                     }
                 }
@@ -365,7 +365,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ConfirmUploadImageRequest"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ConfirmUploadImageRequest"
                         }
                     }
                 ],
@@ -373,7 +373,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_ImageResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ImageResponse"
                         }
                     }
                 }
@@ -404,7 +404,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.LikeImageRequest"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.LikeImageRequest"
                         }
                     }
                 ],
@@ -412,7 +412,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string"
                         }
                     }
                 }
@@ -443,7 +443,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.SaveImageRequest"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.SaveImageRequest"
                         }
                     }
                 ],
@@ -451,7 +451,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string"
                         }
                     }
                 }
@@ -497,7 +497,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_SearchImagesResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_SearchImagesResponse"
                         }
                     }
                 }
@@ -531,7 +531,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_ImageResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ImageResponse"
                         }
                     }
                 }
@@ -563,7 +563,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string"
                         }
                     }
                 }
@@ -599,7 +599,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.UpdateImageRequest"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.UpdateImageRequest"
                         }
                     }
                 ],
@@ -607,7 +607,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string"
                         }
                     }
                 }
@@ -641,7 +641,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string"
                         }
                     }
                 }
@@ -673,7 +673,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string"
                         }
                     }
                 }
@@ -719,7 +719,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_CommentsResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_CommentsResponse"
                         }
                     }
                 }
@@ -760,7 +760,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string"
                         }
                     }
                 }
@@ -803,7 +803,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.UpdateImageCommentRequest"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.UpdateImageCommentRequest"
                         }
                     }
                 ],
@@ -811,7 +811,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string"
                         }
                     }
                 }
@@ -852,7 +852,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_CommentLikeResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_CommentLikeResponse"
                         }
                     }
                 }
@@ -891,7 +891,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_CommentLikeResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_CommentLikeResponse"
                         }
                     }
                 }
@@ -925,7 +925,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string"
                         }
                     }
                 }
@@ -971,7 +971,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_LikesResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_LikesResponse"
                         }
                     }
                 }
@@ -1005,7 +1005,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string"
                         }
                     }
                 }
@@ -1036,7 +1036,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_NotificationResponseList"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_NotificationResponseList"
                         }
                     }
                 }
@@ -1055,7 +1055,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.MarkNotificationReadRequest"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.MarkNotificationReadRequest"
                         }
                     }
                 ],
@@ -1063,7 +1063,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-any"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-any"
                         }
                     }
                 }
@@ -1079,7 +1079,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-any"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-any"
                         }
                     }
                 }
@@ -1095,7 +1095,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_UnreadCountResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UnreadCountResponse"
                         }
                     }
                 }
@@ -1134,7 +1134,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_SavedPostsResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_SavedPostsResponse"
                         }
                     }
                 }
@@ -1159,7 +1159,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_StoriesResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_StoriesResponse"
                         }
                     }
                 }
@@ -1188,7 +1188,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.CreateStoryRequest"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.CreateStoryRequest"
                         }
                     }
                 ],
@@ -1196,7 +1196,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_StoryResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_StoryResponse"
                         }
                     }
                 }
@@ -1230,7 +1230,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string"
                         }
                     }
                 }
@@ -1264,7 +1264,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string"
                         }
                     }
                 }
@@ -1310,7 +1310,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_StoryViewerResponseList"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_StoryViewerResponseList"
                         }
                     }
                 }
@@ -1344,7 +1344,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_UserStoriesResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UserStoriesResponse"
                         }
                     }
                 }
@@ -1364,7 +1364,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.RegisterUserRequest"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.RegisterUserRequest"
                         }
                     }
                 ],
@@ -1372,7 +1372,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_UserResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UserResponse"
                         }
                     }
                 }
@@ -1394,7 +1394,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_UserResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UserResponse"
                         }
                     }
                 }
@@ -1417,7 +1417,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.UpdateUserRequest"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.UpdateUserRequest"
                         }
                     }
                 ],
@@ -1425,7 +1425,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_UserResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UserResponse"
                         }
                     }
                 }
@@ -1450,7 +1450,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.FollowUserRequest"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.FollowUserRequest"
                         }
                     }
                 ],
@@ -1458,7 +1458,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string"
                         }
                     }
                 }
@@ -1478,7 +1478,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.LoginUserRequest"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.LoginUserRequest"
                         }
                     }
                 ],
@@ -1486,7 +1486,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_UserLoginResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UserLoginResponse"
                         }
                     }
                 }
@@ -1512,7 +1512,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string"
                         }
                     }
                 }
@@ -1546,7 +1546,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_ProfileResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ProfileResponse"
                         }
                     }
                 }
@@ -1580,7 +1580,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string"
                         }
                     }
                 }
@@ -1626,7 +1626,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_FollowersResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_FollowersResponse"
                         }
                     }
                 }
@@ -1672,7 +1672,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_FollowingsResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_FollowingsResponse"
                         }
                     }
                 }
@@ -1718,7 +1718,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_UserImagesResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UserImagesResponse"
                         }
                     }
                 }
@@ -1764,7 +1764,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_RepostsResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_RepostsResponse"
                         }
                     }
                 }
@@ -1810,7 +1810,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_TaggedImagesResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_TaggedImagesResponse"
                         }
                     }
                 }
@@ -1818,7 +1818,7 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.ChatResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.ChatResponse": {
             "type": "object",
             "properties": {
                 "content": {
@@ -1841,7 +1841,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.CommentImageRequest": {
+        "github_com_Hidayathamir_storee_internal_dto.CommentImageRequest": {
             "type": "object",
             "required": [
                 "comment",
@@ -1859,7 +1859,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.CommentLikeResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.CommentLikeResponse": {
             "type": "object",
             "properties": {
                 "like_count": {
@@ -1870,7 +1870,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.CommentReplyResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.CommentReplyResponse": {
             "type": "object",
             "properties": {
                 "comment": {
@@ -1905,7 +1905,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.CommentResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.CommentResponse": {
             "type": "object",
             "properties": {
                 "comment": {
@@ -1935,7 +1935,7 @@ const docTemplate = `{
                 "replies": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.CommentReplyResponse"
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.CommentReplyResponse"
                     }
                 },
                 "updated_at": {
@@ -1946,13 +1946,13 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.CommentsResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.CommentsResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.CommentResponse"
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.CommentResponse"
                     }
                 },
                 "next_cursor": {
@@ -1960,7 +1960,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.ConfirmUploadImageRequest": {
+        "github_com_Hidayathamir_storee_internal_dto.ConfirmUploadImageRequest": {
             "type": "object",
             "required": [
                 "key"
@@ -1985,16 +1985,16 @@ const docTemplate = `{
                     "type": "array",
                     "maxItems": 50,
                     "items": {
-                        "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ImageTagInput"
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ImageTagInput"
                     }
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.ConversationResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.ConversationResponse": {
             "type": "object",
             "properties": {
                 "last_chat": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ChatResponse"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ChatResponse"
                 },
                 "peer_id": {
                     "type": "integer"
@@ -2010,18 +2010,18 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.ConversationsResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.ConversationsResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ConversationResponse"
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ConversationResponse"
                     }
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.CreateStoryRequest": {
+        "github_com_Hidayathamir_storee_internal_dto.CreateStoryRequest": {
             "type": "object",
             "required": [
                 "key"
@@ -2033,13 +2033,13 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.ExploreResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.ExploreResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ImageResponse"
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ImageResponse"
                     }
                 },
                 "next_cursor": {
@@ -2047,13 +2047,13 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.FeedResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.FeedResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ImageResponse"
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ImageResponse"
                     }
                 },
                 "next_cursor": {
@@ -2061,7 +2061,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.FollowUserRequest": {
+        "github_com_Hidayathamir_storee_internal_dto.FollowUserRequest": {
             "type": "object",
             "properties": {
                 "following_id": {
@@ -2069,13 +2069,13 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.FollowersResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.FollowersResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.PublicUserResponse"
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.PublicUserResponse"
                     }
                 },
                 "next_cursor": {
@@ -2083,13 +2083,13 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.FollowingsResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.FollowingsResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.PublicUserResponse"
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.PublicUserResponse"
                     }
                 },
                 "next_cursor": {
@@ -2097,13 +2097,13 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.HashtagImagesResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.HashtagImagesResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ImageResponse"
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ImageResponse"
                     }
                 },
                 "next_cursor": {
@@ -2114,7 +2114,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.ImageResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.ImageResponse": {
             "type": "object",
             "properties": {
                 "caption": {
@@ -2139,14 +2139,14 @@ const docTemplate = `{
                     "description": "RepostedBy is set only when the item reached the viewer through a repost;\nthe image itself is always the original post, never a copy.",
                     "allOf": [
                         {
-                            "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.PublicUserResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.PublicUserResponse"
                         }
                     ]
                 },
                 "tagged_users": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.TaggedUserResponse"
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.TaggedUserResponse"
                     }
                 },
                 "updated_at": {
@@ -2160,7 +2160,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.ImageTagInput": {
+        "github_com_Hidayathamir_storee_internal_dto.ImageTagInput": {
             "type": "object",
             "required": [
                 "user_id"
@@ -2181,7 +2181,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.LikeImageRequest": {
+        "github_com_Hidayathamir_storee_internal_dto.LikeImageRequest": {
             "type": "object",
             "required": [
                 "image_id"
@@ -2192,7 +2192,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.LikeResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.LikeResponse": {
             "type": "object",
             "properties": {
                 "created_at": {
@@ -2215,13 +2215,13 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.LikesResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.LikesResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.LikeResponse"
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.LikeResponse"
                     }
                 },
                 "next_cursor": {
@@ -2229,7 +2229,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.LoginUserRequest": {
+        "github_com_Hidayathamir_storee_internal_dto.LoginUserRequest": {
             "type": "object",
             "required": [
                 "password",
@@ -2246,7 +2246,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.MarkChatReadRequest": {
+        "github_com_Hidayathamir_storee_internal_dto.MarkChatReadRequest": {
             "type": "object",
             "required": [
                 "peer_id"
@@ -2257,7 +2257,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.MarkNotificationReadRequest": {
+        "github_com_Hidayathamir_storee_internal_dto.MarkNotificationReadRequest": {
             "type": "object",
             "required": [
                 "notification_id"
@@ -2268,7 +2268,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.NotificationResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.NotificationResponse": {
             "type": "object",
             "properties": {
                 "actor_id": {
@@ -2294,7 +2294,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.PresignUploadImageRequest": {
+        "github_com_Hidayathamir_storee_internal_dto.PresignUploadImageRequest": {
             "type": "object",
             "required": [
                 "content_type",
@@ -2313,7 +2313,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.PresignUploadImageResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.PresignUploadImageResponse": {
             "type": "object",
             "properties": {
                 "key": {
@@ -2327,7 +2327,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.ProfileResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.ProfileResponse": {
             "type": "object",
             "properties": {
                 "avatar_url": {
@@ -2353,7 +2353,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.PublicUserResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.PublicUserResponse": {
             "type": "object",
             "properties": {
                 "created_at": {
@@ -2370,7 +2370,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.RegisterUserRequest": {
+        "github_com_Hidayathamir_storee_internal_dto.RegisterUserRequest": {
             "type": "object",
             "required": [
                 "email",
@@ -2398,13 +2398,13 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.RepostsResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.RepostsResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ImageResponse"
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ImageResponse"
                     }
                 },
                 "next_cursor": {
@@ -2412,7 +2412,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.SaveImageRequest": {
+        "github_com_Hidayathamir_storee_internal_dto.SaveImageRequest": {
             "type": "object",
             "required": [
                 "image_id"
@@ -2423,13 +2423,13 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.SavedPostsResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.SavedPostsResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ImageResponse"
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ImageResponse"
                     }
                 },
                 "next_cursor": {
@@ -2437,13 +2437,13 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.SearchImagesResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.SearchImagesResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ImageResponse"
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ImageResponse"
                     }
                 },
                 "next_cursor": {
@@ -2451,7 +2451,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.SendChatRequest": {
+        "github_com_Hidayathamir_storee_internal_dto.SendChatRequest": {
             "type": "object",
             "required": [
                 "content",
@@ -2467,24 +2467,24 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.StoriesResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.StoriesResponse": {
             "type": "object",
             "properties": {
                 "groups": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.StoryGroup"
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.StoryGroup"
                     }
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.StoryGroup": {
+        "github_com_Hidayathamir_storee_internal_dto.StoryGroup": {
             "type": "object",
             "properties": {
                 "stories": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.StoryResponse"
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.StoryResponse"
                     }
                 },
                 "user_id": {
@@ -2495,7 +2495,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.StoryResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.StoryResponse": {
             "type": "object",
             "properties": {
                 "created_at": {
@@ -2518,7 +2518,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.StoryViewerResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.StoryViewerResponse": {
             "type": "object",
             "properties": {
                 "avatar_url": {
@@ -2538,13 +2538,13 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.TaggedImagesResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.TaggedImagesResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ImageResponse"
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ImageResponse"
                     }
                 },
                 "next_cursor": {
@@ -2552,7 +2552,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.TaggedUserResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.TaggedUserResponse": {
             "type": "object",
             "properties": {
                 "avatar_url": {
@@ -2575,13 +2575,13 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.ThreadResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.ThreadResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ChatResponse"
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ChatResponse"
                     }
                 },
                 "next_cursor": {
@@ -2589,7 +2589,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.UnreadChatCountResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.UnreadChatCountResponse": {
             "type": "object",
             "properties": {
                 "unread_count": {
@@ -2597,7 +2597,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.UnreadCountResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.UnreadCountResponse": {
             "type": "object",
             "properties": {
                 "unread_count": {
@@ -2605,7 +2605,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.UpdateImageCommentRequest": {
+        "github_com_Hidayathamir_storee_internal_dto.UpdateImageCommentRequest": {
             "type": "object",
             "required": [
                 "comment"
@@ -2617,7 +2617,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.UpdateImageRequest": {
+        "github_com_Hidayathamir_storee_internal_dto.UpdateImageRequest": {
             "type": "object",
             "required": [
                 "caption"
@@ -2638,12 +2638,12 @@ const docTemplate = `{
                     "type": "array",
                     "maxItems": 50,
                     "items": {
-                        "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ImageTagInput"
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ImageTagInput"
                     }
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.UpdateUserRequest": {
+        "github_com_Hidayathamir_storee_internal_dto.UpdateUserRequest": {
             "type": "object",
             "properties": {
                 "avatar_url": {
@@ -2672,13 +2672,13 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.UserImagesResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.UserImagesResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ImageResponse"
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ImageResponse"
                     }
                 },
                 "next_cursor": {
@@ -2686,7 +2686,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.UserLoginResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.UserLoginResponse": {
             "type": "object",
             "properties": {
                 "avatar_url": {
@@ -2712,7 +2712,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.UserResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.UserResponse": {
             "type": "object",
             "properties": {
                 "avatar_url": {
@@ -2744,18 +2744,18 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_dto.UserStoriesResponse": {
+        "github_com_Hidayathamir_storee_internal_dto.UserStoriesResponse": {
             "type": "object",
             "properties": {
                 "stories": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.StoryResponse"
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.StoryResponse"
                     }
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata": {
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata": {
             "type": "object",
             "properties": {
                 "page": {
@@ -2772,7 +2772,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-any": {
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-any": {
             "type": "object",
             "properties": {
                 "data": {},
@@ -2783,15 +2783,15 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "paging": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_ChatResponse": {
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ChatResponse": {
             "type": "object",
             "properties": {
                 "data": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ChatResponse"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ChatResponse"
                 },
                 "error_detail": {
                     "type": "string"
@@ -2800,15 +2800,15 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "paging": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_CommentLikeResponse": {
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_CommentLikeResponse": {
             "type": "object",
             "properties": {
                 "data": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.CommentLikeResponse"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.CommentLikeResponse"
                 },
                 "error_detail": {
                     "type": "string"
@@ -2817,15 +2817,15 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "paging": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_CommentsResponse": {
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_CommentsResponse": {
             "type": "object",
             "properties": {
                 "data": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.CommentsResponse"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.CommentsResponse"
                 },
                 "error_detail": {
                     "type": "string"
@@ -2834,15 +2834,15 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "paging": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_ConversationsResponse": {
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ConversationsResponse": {
             "type": "object",
             "properties": {
                 "data": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ConversationsResponse"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ConversationsResponse"
                 },
                 "error_detail": {
                     "type": "string"
@@ -2851,15 +2851,15 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "paging": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_ExploreResponse": {
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ExploreResponse": {
             "type": "object",
             "properties": {
                 "data": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ExploreResponse"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ExploreResponse"
                 },
                 "error_detail": {
                     "type": "string"
@@ -2868,15 +2868,15 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "paging": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_FeedResponse": {
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_FeedResponse": {
             "type": "object",
             "properties": {
                 "data": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.FeedResponse"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.FeedResponse"
                 },
                 "error_detail": {
                     "type": "string"
@@ -2885,15 +2885,15 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "paging": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_FollowersResponse": {
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_FollowersResponse": {
             "type": "object",
             "properties": {
                 "data": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.FollowersResponse"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.FollowersResponse"
                 },
                 "error_detail": {
                     "type": "string"
@@ -2902,15 +2902,15 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "paging": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_FollowingsResponse": {
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_FollowingsResponse": {
             "type": "object",
             "properties": {
                 "data": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.FollowingsResponse"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.FollowingsResponse"
                 },
                 "error_detail": {
                     "type": "string"
@@ -2919,15 +2919,15 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "paging": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_HashtagImagesResponse": {
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_HashtagImagesResponse": {
             "type": "object",
             "properties": {
                 "data": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.HashtagImagesResponse"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.HashtagImagesResponse"
                 },
                 "error_detail": {
                     "type": "string"
@@ -2936,15 +2936,15 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "paging": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_ImageResponse": {
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ImageResponse": {
             "type": "object",
             "properties": {
                 "data": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ImageResponse"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ImageResponse"
                 },
                 "error_detail": {
                     "type": "string"
@@ -2953,15 +2953,15 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "paging": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_LikesResponse": {
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_LikesResponse": {
             "type": "object",
             "properties": {
                 "data": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.LikesResponse"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.LikesResponse"
                 },
                 "error_detail": {
                     "type": "string"
@@ -2970,17 +2970,17 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "paging": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_NotificationResponseList": {
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_NotificationResponseList": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.NotificationResponse"
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.NotificationResponse"
                     }
                 },
                 "error_detail": {
@@ -2990,15 +2990,15 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "paging": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_PresignUploadImageResponse": {
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_PresignUploadImageResponse": {
             "type": "object",
             "properties": {
                 "data": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.PresignUploadImageResponse"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.PresignUploadImageResponse"
                 },
                 "error_detail": {
                     "type": "string"
@@ -3007,15 +3007,15 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "paging": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_ProfileResponse": {
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ProfileResponse": {
             "type": "object",
             "properties": {
                 "data": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ProfileResponse"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ProfileResponse"
                 },
                 "error_detail": {
                     "type": "string"
@@ -3024,15 +3024,15 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "paging": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_RepostsResponse": {
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_RepostsResponse": {
             "type": "object",
             "properties": {
                 "data": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.RepostsResponse"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.RepostsResponse"
                 },
                 "error_detail": {
                     "type": "string"
@@ -3041,15 +3041,15 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "paging": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_SavedPostsResponse": {
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_SavedPostsResponse": {
             "type": "object",
             "properties": {
                 "data": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.SavedPostsResponse"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.SavedPostsResponse"
                 },
                 "error_detail": {
                     "type": "string"
@@ -3058,15 +3058,15 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "paging": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_SearchImagesResponse": {
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_SearchImagesResponse": {
             "type": "object",
             "properties": {
                 "data": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.SearchImagesResponse"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.SearchImagesResponse"
                 },
                 "error_detail": {
                     "type": "string"
@@ -3075,15 +3075,15 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "paging": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_StoriesResponse": {
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_StoriesResponse": {
             "type": "object",
             "properties": {
                 "data": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.StoriesResponse"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.StoriesResponse"
                 },
                 "error_detail": {
                     "type": "string"
@@ -3092,15 +3092,15 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "paging": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_StoryResponse": {
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_StoryResponse": {
             "type": "object",
             "properties": {
                 "data": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.StoryResponse"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.StoryResponse"
                 },
                 "error_detail": {
                     "type": "string"
@@ -3109,17 +3109,17 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "paging": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_StoryViewerResponseList": {
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_StoryViewerResponseList": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.StoryViewerResponse"
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.StoryViewerResponse"
                     }
                 },
                 "error_detail": {
@@ -3129,15 +3129,15 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "paging": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_TaggedImagesResponse": {
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_TaggedImagesResponse": {
             "type": "object",
             "properties": {
                 "data": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.TaggedImagesResponse"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.TaggedImagesResponse"
                 },
                 "error_detail": {
                     "type": "string"
@@ -3146,15 +3146,15 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "paging": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_ThreadResponse": {
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ThreadResponse": {
             "type": "object",
             "properties": {
                 "data": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ThreadResponse"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ThreadResponse"
                 },
                 "error_detail": {
                     "type": "string"
@@ -3163,15 +3163,15 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "paging": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_UnreadChatCountResponse": {
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UnreadChatCountResponse": {
             "type": "object",
             "properties": {
                 "data": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.UnreadChatCountResponse"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.UnreadChatCountResponse"
                 },
                 "error_detail": {
                     "type": "string"
@@ -3180,15 +3180,15 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "paging": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_UnreadCountResponse": {
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UnreadCountResponse": {
             "type": "object",
             "properties": {
                 "data": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.UnreadCountResponse"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.UnreadCountResponse"
                 },
                 "error_detail": {
                     "type": "string"
@@ -3197,15 +3197,15 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "paging": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_UserImagesResponse": {
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UserImagesResponse": {
             "type": "object",
             "properties": {
                 "data": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.UserImagesResponse"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.UserImagesResponse"
                 },
                 "error_detail": {
                     "type": "string"
@@ -3214,15 +3214,15 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "paging": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_UserLoginResponse": {
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UserLoginResponse": {
             "type": "object",
             "properties": {
                 "data": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.UserLoginResponse"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.UserLoginResponse"
                 },
                 "error_detail": {
                     "type": "string"
@@ -3231,15 +3231,15 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "paging": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_UserResponse": {
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UserResponse": {
             "type": "object",
             "properties": {
                 "data": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.UserResponse"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.UserResponse"
                 },
                 "error_detail": {
                     "type": "string"
@@ -3248,15 +3248,15 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "paging": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_UserStoriesResponse": {
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UserStoriesResponse": {
             "type": "object",
             "properties": {
                 "data": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.UserStoriesResponse"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.UserStoriesResponse"
                 },
                 "error_detail": {
                     "type": "string"
@@ -3265,11 +3265,11 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "paging": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
                 }
             }
         },
-        "github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string": {
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string": {
             "type": "object",
             "properties": {
                 "data": {
@@ -3282,7 +3282,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "paging": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata"
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
                 }
             }
         },
@@ -3315,7 +3315,7 @@ var SwaggerInfo = &swag.Spec{
 	Host:             "",
 	BasePath:         "",
 	Schemes:          []string{},
-	Title:            "Golang Clean Architecture",
+	Title:            "Storee",
 	Description:      "",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,

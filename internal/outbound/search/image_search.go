@@ -7,11 +7,11 @@ import (
 	"errors"
 	"time"
 
-	"github.com/Hidayathamir/golang-clean-architecture/internal/dto"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/entity"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/constant/indexname"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/errkit"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/logkit"
+	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/entity"
+	"github.com/Hidayathamir/storee/pkg/constant/indexname"
+	"github.com/Hidayathamir/storee/pkg/errkit"
+	"github.com/Hidayathamir/storee/pkg/logkit"
 	"github.com/elastic/go-elasticsearch/v8"
 )
 

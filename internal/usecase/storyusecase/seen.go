@@ -3,9 +3,9 @@ package storyusecase
 import (
 	"context"
 
-	"github.com/Hidayathamir/golang-clean-architecture/internal/dto"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/entity"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/errkit"
+	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/entity"
+	"github.com/Hidayathamir/storee/pkg/errkit"
 )
 
 // seenStoryIDs returns the ids of the caller's stories that already have a view

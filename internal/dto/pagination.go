@@ -3,7 +3,7 @@ package dto
 import (
 	"time"
 
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/pagination"
+	"github.com/Hidayathamir/storee/pkg/pagination"
 )
 
 const (

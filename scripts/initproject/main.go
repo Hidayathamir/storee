@@ -17,15 +17,15 @@ import (
 )
 
 const (
-	templateModule = "github.com/Hidayathamir/golang-clean-architecture"
-	templateName   = "golang-clean-architecture"
+	templateModule = "github.com/Hidayathamir/storee"
+	templateName   = "storee"
 	// templateShort is the prefix used by docker/tuistory session names, which
 	// are shorter than the full project name.
-	templateShort = "golang-clean-arch"
-	templateDB    = "golang_clean_architecture"
-	templateTitle = "Golang Clean Architecture Template"
+	templateShort = "storee"
+	templateDB    = "storee"
+	templateTitle = "Storee"
 	// templateTitleBare is the swagger @title, without the "Template" suffix.
-	templateTitleBare = "Golang Clean Architecture"
+	templateTitleBare = "Storee"
 
 	markerFile     = "TEMPLATE_NOT_INITIALIZED"
 	bootstrapStart = "<!-- BOOTSTRAP:START -->"
@@ -229,11 +229,11 @@ type regexReplacement struct {
 }
 
 // regexReplacements handles identity fragments that only appear as a suffix,
-// such as docker container names (`elasticsearch-clean-arch`). The word
+// such as docker container names (`elasticsearch-storee`). The word
 // boundary keeps prose like "clean architecture" intact.
 func regexReplacements(name string) []regexReplacement {
 	return []regexReplacement{
-		{regexp.MustCompile(`-clean-arch\b`), "-" + name},
+		{regexp.MustCompile(`-storee\b`), "-" + name},
 	}
 }
 

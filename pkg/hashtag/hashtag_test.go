@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/hashtag"
+	"github.com/Hidayathamir/storee/pkg/hashtag"
 	"github.com/stretchr/testify/require"
 )
 

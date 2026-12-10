@@ -199,7 +199,7 @@ Configuration is `settings/config.json` (Viper). Always run in this order:
 
    Without `run-workerproducer`, outbox events never reach Kafka; without `run-workerconsumer`, they never get processed. Each can also be started individually (`make run-webserver`, etc.) — they are idempotent (rerunning restarts the same named session).
 
-   Inspect sessions with `tuistory sessions`, attach with `tuistory attach -s golang-clean-arch-webserver`, and read live logs with `tail -f logs/*.jsonl`.
+   Inspect sessions with `tuistory sessions`, attach with `tuistory attach -s storee-webserver`, and read live logs with `tail -f logs/*.jsonl`.
 
 **Always start services with the `make run-*` / `make run-all` commands.** Never use `go run` or `nohup` directly — they bypass tuistory and cause stale-process conflicts. The `run-*` and `stop-all` targets **require tuistory** — if it is missing they fail with a clear error (run `make check-tools`). One-shot targets (`make migrate`, `make go-test`, `make go-e2e-test`) call plain `go run`/`go test` and do **not** use tuistory.
 

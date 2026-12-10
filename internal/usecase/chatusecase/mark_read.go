@@ -4,9 +4,9 @@ import (
 	"context"
 	"time"
 
-	"github.com/Hidayathamir/golang-clean-architecture/internal/dto"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/ctx/ctxuserauth"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/errkit"
+	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/pkg/ctx/ctxuserauth"
+	"github.com/Hidayathamir/storee/pkg/errkit"
 )
 
 func (u *ChatUsecaseImpl) MarkRead(ctx context.Context, req dto.MarkChatReadRequest) error {

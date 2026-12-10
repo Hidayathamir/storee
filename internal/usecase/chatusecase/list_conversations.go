@@ -3,11 +3,11 @@ package chatusecase
 import (
 	"context"
 
-	"github.com/Hidayathamir/golang-clean-architecture/internal/converter"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/dto"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/entity"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/ctx/ctxuserauth"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/errkit"
+	"github.com/Hidayathamir/storee/internal/converter"
+	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/entity"
+	"github.com/Hidayathamir/storee/pkg/ctx/ctxuserauth"
+	"github.com/Hidayathamir/storee/pkg/errkit"
 )
 
 func (u *ChatUsecaseImpl) ListConversations(ctx context.Context) (dto.ConversationsResponse, error) {

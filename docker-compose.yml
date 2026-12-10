@@ -1,7 +1,7 @@
 services:
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:9.3.0
-    container_name: elasticsearch-clean-arch
+    container_name: elasticsearch-storee
     environment:
       - discovery.type=single-node
       - xpack.security.enabled=false
@@ -11,7 +11,7 @@ services:
 
   kibana:
     image: docker.elastic.co/kibana/kibana:9.3.0
-    container_name: kibana-clean-arch
+    container_name: kibana-storee
     ports:
       - "5601:5601"
     environment:
@@ -21,23 +21,23 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: redis-clean-arch
+    container_name: redis-storee
     ports:
       - "6379:6379"
 
   postgres:
     image: postgres:18.1
-    container_name: postgres-clean-arch
+    container_name: postgres-storee
     ports:
       - "5432:5432"
     environment:
-      POSTGRES_DB: golang_clean_architecture
+      POSTGRES_DB: storee
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
 
   zookeeper:
     image: confluentinc/cp-zookeeper:7.2.15
-    container_name: zookeeper-clean-arch
+    container_name: zookeeper-storee
     environment:
       ZOOKEEPER_CLIENT_PORT: 2181
       ZOOKEEPER_TICK_TIME: 2000
@@ -55,7 +55,7 @@ services:
 
   kafka:
     image: confluentinc/cp-kafka:7.2.15
-    container_name: kafka-clean-arch
+    container_name: kafka-storee
     depends_on:
       zookeeper:
         condition: service_healthy
@@ -76,7 +76,7 @@ services:
 
   redpanda-console:
     image: docker.redpanda.com/redpandadata/console:v3.8.0
-    container_name: redpanda-console-clean-arch
+    container_name: redpanda-console-storee
     ports:
       - "8080:8080"
     environment:
@@ -86,7 +86,7 @@ services:
 
   minio:
     image: cgr.dev/chainguard/minio@sha256:b288eaa709ba2f799a39e9a8ceda71a08fabf90109b12c90badba9afff29485c
-    container_name: minio-clean-arch
+    container_name: minio-storee
     ports:
       - "9100:9000"
       - "9001:9001"
@@ -102,14 +102,14 @@ services:
 
   mailpit:
     image: axllent/mailpit:v1.27
-    container_name: mailpit-clean-arch
+    container_name: mailpit-storee
     ports:
       - "1025:1025"
       - "8025:8025"
 
   lgtm:
     image: grafana/otel-lgtm:latest
-    container_name: lgtm-clean-arch
+    container_name: lgtm-storee
     ports:
       - "3001:3000"
       - "3200:3200"

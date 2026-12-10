@@ -3,11 +3,11 @@ package hashtagusecase
 import (
 	"context"
 
-	"github.com/Hidayathamir/golang-clean-architecture/internal/converter"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/dto"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/entity"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/errkit"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/hashtag"
+	"github.com/Hidayathamir/storee/internal/converter"
+	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/entity"
+	"github.com/Hidayathamir/storee/pkg/errkit"
+	"github.com/Hidayathamir/storee/pkg/hashtag"
 	"gorm.io/gorm"
 )
 

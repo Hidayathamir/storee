@@ -1,8 +1,8 @@
 package provider
 
 import (
-	"github.com/Hidayathamir/golang-clean-architecture/internal/config"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/errkit"
+	"github.com/Hidayathamir/storee/internal/config"
+	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/elastic/go-elasticsearch/v8"
 )
 

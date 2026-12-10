@@ -3,7 +3,7 @@ package entity
 import (
 	"time"
 
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/constant/table"
+	"github.com/Hidayathamir/storee/pkg/constant/table"
 )
 
 // Hashtag is a normalized, globally shared tag: #Go and #go are the same row.

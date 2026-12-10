@@ -1,7 +1,7 @@
 package middleware
 
 import (
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/telemetry"
+	"github.com/Hidayathamir/storee/pkg/telemetry"
 	"github.com/gofiber/fiber/v2"
 )
 

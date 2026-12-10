@@ -3,10 +3,10 @@ package imageusecase
 import (
 	"context"
 
-	"github.com/Hidayathamir/golang-clean-architecture/internal/dto"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/constant/bucketname"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/constant/s3key"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/errkit"
+	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/pkg/constant/bucketname"
+	"github.com/Hidayathamir/storee/pkg/constant/s3key"
+	"github.com/Hidayathamir/storee/pkg/errkit"
 )
 
 func (u *ImageUsecaseImpl) CleanupDeletedImageStorage(ctx context.Context, req dto.CleanupDeletedImageStorageRequest) error {

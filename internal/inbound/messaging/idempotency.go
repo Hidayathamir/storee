@@ -3,8 +3,8 @@ package messaging
 import (
 	"context"
 
-	"github.com/Hidayathamir/golang-clean-architecture/internal/usecase/idempotencyusecase"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/logkit"
+	"github.com/Hidayathamir/storee/internal/usecase/idempotencyusecase"
+	"github.com/Hidayathamir/storee/pkg/logkit"
 	"github.com/sirupsen/logrus"
 	"github.com/twmb/franz-go/pkg/kgo"
 )

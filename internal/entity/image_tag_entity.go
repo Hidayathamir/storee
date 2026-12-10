@@ -3,7 +3,7 @@ package entity
 import (
 	"time"
 
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/constant/table"
+	"github.com/Hidayathamir/storee/pkg/constant/table"
 )
 
 // ImageTag links an image to a user tagged in it. The optional coordinates are

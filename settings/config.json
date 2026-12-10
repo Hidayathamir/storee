@@ -1,12 +1,12 @@
 {
   "app": {
-    "name": "github.com/Hidayathamir/golang-clean-architecture",
+    "name": "github.com/Hidayathamir/storee",
     "env": "development"
   },
   "auth": {
     "jwt": {
       "secret": "",
-      "issuer": "github.com/Hidayathamir/golang-clean-architecture",
+      "issuer": "github.com/Hidayathamir/storee",
       "expire_seconds": 3600
     }
   },
@@ -21,7 +21,7 @@
     "password": "postgres",
     "host": "localhost",
     "port": 5432,
-    "name": "golang_clean_architecture",
+    "name": "storee",
     "pool": {
       "idle": 10,
       "max": 100,
@@ -36,7 +36,7 @@
       "host": "localhost",
       "port": 1025
     },
-    "from": "no-reply@golang-clean-architecture.local",
+    "from": "no-reply@storee.local",
     "verification_url": "http://localhost:3000/api/users/_verify_email"
   },
   "image": {

@@ -14,7 +14,7 @@ cd "$(dirname "$0")/../.."
 # A worktree gets its own compose project name from the directory, which would
 # collide with the main checkout's fixed container names. Pin it so every
 # checkout drives the same infra containers.
-export COMPOSE_PROJECT_NAME=golang-clean-architecture
+export COMPOSE_PROJECT_NAME=storee
 
 PORT=3000
 BASE="http://127.0.0.1:${PORT}"

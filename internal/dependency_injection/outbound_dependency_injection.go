@@ -1,13 +1,13 @@
 package dependency_injection
 
 import (
-	"github.com/Hidayathamir/golang-clean-architecture/internal/config"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/outbound/cache"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/outbound/email"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/outbound/messaging"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/outbound/repository"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/outbound/search"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/outbound/storage"
+	"github.com/Hidayathamir/storee/internal/config"
+	"github.com/Hidayathamir/storee/internal/outbound/cache"
+	"github.com/Hidayathamir/storee/internal/outbound/email"
+	"github.com/Hidayathamir/storee/internal/outbound/messaging"
+	"github.com/Hidayathamir/storee/internal/outbound/repository"
+	"github.com/Hidayathamir/storee/internal/outbound/search"
+	"github.com/Hidayathamir/storee/internal/outbound/storage"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/elastic/go-elasticsearch/v8"
 	"github.com/redis/go-redis/v9"

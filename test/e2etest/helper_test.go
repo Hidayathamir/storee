@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Hidayathamir/golang-clean-architecture/internal/dto"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/entity"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/inbound/http/response"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/logkit"
+	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/entity"
+	"github.com/Hidayathamir/storee/internal/inbound/http/response"
+	"github.com/Hidayathamir/storee/pkg/logkit"
 	"github.com/stretchr/testify/require"
 )
 

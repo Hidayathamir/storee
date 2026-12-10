@@ -1,4 +1,4 @@
 [[sources]]
 id = "main"
-dsn = "postgres://postgres:postgres@localhost:5432/golang_clean_architecture?sslmode=disable"
+dsn = "postgres://postgres:postgres@localhost:5432/storee?sslmode=disable"
 lazy = true

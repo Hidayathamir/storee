@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Hidayathamir/golang-clean-architecture/internal/config"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/inbound/http/middleware"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/errkit"
+	"github.com/Hidayathamir/storee/internal/config"
+	"github.com/Hidayathamir/storee/internal/inbound/http/middleware"
+	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/gofiber/fiber/v2"
 	"github.com/spf13/viper"
 	"github.com/stretchr/testify/assert"

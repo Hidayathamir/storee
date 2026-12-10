@@ -1,5 +1,5 @@
 package telemetry
 
-const instrumentationScope = "github.com/Hidayathamir/golang-clean-architecture/pkg/telemetry"
+const instrumentationScope = "github.com/Hidayathamir/storee/pkg/telemetry"
 
 type Stop func()

@@ -3,8 +3,8 @@ package entity
 import (
 	"time"
 
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/constant/table"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/errkit"
+	"github.com/Hidayathamir/storee/pkg/constant/table"
+	"github.com/Hidayathamir/storee/pkg/errkit"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )

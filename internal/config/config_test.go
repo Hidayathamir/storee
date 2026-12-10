@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/Hidayathamir/golang-clean-architecture/internal/config"
+	"github.com/Hidayathamir/storee/internal/config"
 )
 
 func TestConfig_ValidateAuthJWTSecret(t *testing.T) {

@@ -4,11 +4,11 @@ import (
 	"context"
 	"errors"
 
-	"github.com/Hidayathamir/golang-clean-architecture/internal/config"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/dto"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/constant/bucketname"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/constant/s3key"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/errkit"
+	"github.com/Hidayathamir/storee/internal/config"
+	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/pkg/constant/bucketname"
+	"github.com/Hidayathamir/storee/pkg/constant/s3key"
+	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/smithy-go"
 )

@@ -1,7 +1,7 @@
 package logrushook
 
 import (
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/telemetry"
+	"github.com/Hidayathamir/storee/pkg/telemetry"
 	"github.com/sirupsen/logrus"
 )
 

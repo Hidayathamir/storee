@@ -5,7 +5,7 @@ package mock
 
 import (
 	"context"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/outbound/messaging"
+	"github.com/Hidayathamir/storee/internal/outbound/messaging"
 	"sync"
 )
 

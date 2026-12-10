@@ -8,13 +8,13 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Hidayathamir/golang-clean-architecture/internal/config"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/outbound/repository"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/provider"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/usecase/idempotencyusecase"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/logkit"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/telemetry"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/validatorkit"
+	"github.com/Hidayathamir/storee/internal/config"
+	"github.com/Hidayathamir/storee/internal/outbound/repository"
+	"github.com/Hidayathamir/storee/internal/provider"
+	"github.com/Hidayathamir/storee/internal/usecase/idempotencyusecase"
+	"github.com/Hidayathamir/storee/pkg/logkit"
+	"github.com/Hidayathamir/storee/pkg/telemetry"
+	"github.com/Hidayathamir/storee/pkg/validatorkit"
 )
 
 func main() {

@@ -1,16 +1,16 @@
 package dependency_injection
 
 import (
-	"github.com/Hidayathamir/golang-clean-architecture/internal/config"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/usecase/chatusecase"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/usecase/hashtagusecase"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/usecase/idempotencyusecase"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/usecase/imageusecase"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/usecase/notifusecase"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/usecase/repostusecase"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/usecase/savedusecase"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/usecase/storyusecase"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/usecase/userusecase"
+	"github.com/Hidayathamir/storee/internal/config"
+	"github.com/Hidayathamir/storee/internal/usecase/chatusecase"
+	"github.com/Hidayathamir/storee/internal/usecase/hashtagusecase"
+	"github.com/Hidayathamir/storee/internal/usecase/idempotencyusecase"
+	"github.com/Hidayathamir/storee/internal/usecase/imageusecase"
+	"github.com/Hidayathamir/storee/internal/usecase/notifusecase"
+	"github.com/Hidayathamir/storee/internal/usecase/repostusecase"
+	"github.com/Hidayathamir/storee/internal/usecase/savedusecase"
+	"github.com/Hidayathamir/storee/internal/usecase/storyusecase"
+	"github.com/Hidayathamir/storee/internal/usecase/userusecase"
 	"gorm.io/gorm"
 )
 

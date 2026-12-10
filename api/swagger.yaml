@@ -1,5 +1,5 @@
 definitions:
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.ChatResponse:
+  github_com_Hidayathamir_storee_internal_dto.ChatResponse:
     properties:
       content:
         type: string
@@ -14,7 +14,7 @@ definitions:
       sender_id:
         type: integer
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.CommentImageRequest:
+  github_com_Hidayathamir_storee_internal_dto.CommentImageRequest:
     properties:
       comment:
         type: string
@@ -26,14 +26,14 @@ definitions:
     - comment
     - image_id
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.CommentLikeResponse:
+  github_com_Hidayathamir_storee_internal_dto.CommentLikeResponse:
     properties:
       like_count:
         type: integer
       liked:
         type: boolean
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.CommentReplyResponse:
+  github_com_Hidayathamir_storee_internal_dto.CommentReplyResponse:
     properties:
       comment:
         type: string
@@ -56,7 +56,7 @@ definitions:
       user_id:
         type: integer
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.CommentResponse:
+  github_com_Hidayathamir_storee_internal_dto.CommentResponse:
     properties:
       comment:
         type: string
@@ -76,23 +76,23 @@ definitions:
         type: integer
       replies:
         items:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.CommentReplyResponse'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.CommentReplyResponse'
         type: array
       updated_at:
         type: string
       user_id:
         type: integer
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.CommentsResponse:
+  github_com_Hidayathamir_storee_internal_dto.CommentsResponse:
     properties:
       data:
         items:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.CommentResponse'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.CommentResponse'
         type: array
       next_cursor:
         type: string
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.ConfirmUploadImageRequest:
+  github_com_Hidayathamir_storee_internal_dto.ConfirmUploadImageRequest:
     properties:
       caption:
         maxLength: 2200
@@ -107,16 +107,16 @@ definitions:
         type: array
       tags:
         items:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ImageTagInput'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ImageTagInput'
         maxItems: 50
         type: array
     required:
     - key
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.ConversationResponse:
+  github_com_Hidayathamir_storee_internal_dto.ConversationResponse:
     properties:
       last_chat:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ChatResponse'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ChatResponse'
       peer_id:
         type: integer
       peer_name:
@@ -126,14 +126,14 @@ definitions:
       unread_count:
         type: integer
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.ConversationsResponse:
+  github_com_Hidayathamir_storee_internal_dto.ConversationsResponse:
     properties:
       data:
         items:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ConversationResponse'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ConversationResponse'
         type: array
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.CreateStoryRequest:
+  github_com_Hidayathamir_storee_internal_dto.CreateStoryRequest:
     properties:
       key:
         maxLength: 1024
@@ -141,59 +141,59 @@ definitions:
     required:
     - key
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.ExploreResponse:
+  github_com_Hidayathamir_storee_internal_dto.ExploreResponse:
     properties:
       data:
         items:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ImageResponse'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ImageResponse'
         type: array
       next_cursor:
         type: string
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.FeedResponse:
+  github_com_Hidayathamir_storee_internal_dto.FeedResponse:
     properties:
       data:
         items:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ImageResponse'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ImageResponse'
         type: array
       next_cursor:
         type: string
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.FollowUserRequest:
+  github_com_Hidayathamir_storee_internal_dto.FollowUserRequest:
     properties:
       following_id:
         type: integer
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.FollowersResponse:
+  github_com_Hidayathamir_storee_internal_dto.FollowersResponse:
     properties:
       data:
         items:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.PublicUserResponse'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.PublicUserResponse'
         type: array
       next_cursor:
         type: string
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.FollowingsResponse:
+  github_com_Hidayathamir_storee_internal_dto.FollowingsResponse:
     properties:
       data:
         items:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.PublicUserResponse'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.PublicUserResponse'
         type: array
       next_cursor:
         type: string
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.HashtagImagesResponse:
+  github_com_Hidayathamir_storee_internal_dto.HashtagImagesResponse:
     properties:
       data:
         items:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ImageResponse'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ImageResponse'
         type: array
       next_cursor:
         type: string
       tag:
         type: string
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.ImageResponse:
+  github_com_Hidayathamir_storee_internal_dto.ImageResponse:
     properties:
       caption:
         type: string
@@ -209,13 +209,13 @@ definitions:
         type: integer
       reposted_by:
         allOf:
-        - $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.PublicUserResponse'
+        - $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.PublicUserResponse'
         description: |-
           RepostedBy is set only when the item reached the viewer through a repost;
           the image itself is always the original post, never a copy.
       tagged_users:
         items:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.TaggedUserResponse'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.TaggedUserResponse'
         type: array
       updated_at:
         type: string
@@ -224,7 +224,7 @@ definitions:
       user_id:
         type: integer
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.ImageTagInput:
+  github_com_Hidayathamir_storee_internal_dto.ImageTagInput:
     properties:
       user_id:
         type: integer
@@ -239,14 +239,14 @@ definitions:
     required:
     - user_id
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.LikeImageRequest:
+  github_com_Hidayathamir_storee_internal_dto.LikeImageRequest:
     properties:
       image_id:
         type: integer
     required:
     - image_id
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.LikeResponse:
+  github_com_Hidayathamir_storee_internal_dto.LikeResponse:
     properties:
       created_at:
         type: string
@@ -261,16 +261,16 @@ definitions:
       user_id:
         type: integer
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.LikesResponse:
+  github_com_Hidayathamir_storee_internal_dto.LikesResponse:
     properties:
       data:
         items:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.LikeResponse'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.LikeResponse'
         type: array
       next_cursor:
         type: string
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.LoginUserRequest:
+  github_com_Hidayathamir_storee_internal_dto.LoginUserRequest:
     properties:
       password:
         maxLength: 100
@@ -282,21 +282,21 @@ definitions:
     - password
     - username
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.MarkChatReadRequest:
+  github_com_Hidayathamir_storee_internal_dto.MarkChatReadRequest:
     properties:
       peer_id:
         type: integer
     required:
     - peer_id
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.MarkNotificationReadRequest:
+  github_com_Hidayathamir_storee_internal_dto.MarkNotificationReadRequest:
     properties:
       notification_id:
         type: integer
     required:
     - notification_id
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.NotificationResponse:
+  github_com_Hidayathamir_storee_internal_dto.NotificationResponse:
     properties:
       actor_id:
         type: integer
@@ -313,7 +313,7 @@ definitions:
       type:
         type: string
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.PresignUploadImageRequest:
+  github_com_Hidayathamir_storee_internal_dto.PresignUploadImageRequest:
     properties:
       content_type:
         type: string
@@ -326,7 +326,7 @@ definitions:
     - content_type
     - filename
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.PresignUploadImageResponse:
+  github_com_Hidayathamir_storee_internal_dto.PresignUploadImageResponse:
     properties:
       key:
         type: string
@@ -335,7 +335,7 @@ definitions:
       url:
         type: string
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.ProfileResponse:
+  github_com_Hidayathamir_storee_internal_dto.ProfileResponse:
     properties:
       avatar_url:
         type: string
@@ -352,7 +352,7 @@ definitions:
       username:
         type: string
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.PublicUserResponse:
+  github_com_Hidayathamir_storee_internal_dto.PublicUserResponse:
     properties:
       created_at:
         type: string
@@ -363,7 +363,7 @@ definitions:
       username:
         type: string
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.RegisterUserRequest:
+  github_com_Hidayathamir_storee_internal_dto.RegisterUserRequest:
     properties:
       email:
         maxLength: 255
@@ -384,41 +384,41 @@ definitions:
     - password
     - username
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.RepostsResponse:
+  github_com_Hidayathamir_storee_internal_dto.RepostsResponse:
     properties:
       data:
         items:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ImageResponse'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ImageResponse'
         type: array
       next_cursor:
         type: string
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.SaveImageRequest:
+  github_com_Hidayathamir_storee_internal_dto.SaveImageRequest:
     properties:
       image_id:
         type: integer
     required:
     - image_id
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.SavedPostsResponse:
+  github_com_Hidayathamir_storee_internal_dto.SavedPostsResponse:
     properties:
       data:
         items:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ImageResponse'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ImageResponse'
         type: array
       next_cursor:
         type: string
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.SearchImagesResponse:
+  github_com_Hidayathamir_storee_internal_dto.SearchImagesResponse:
     properties:
       data:
         items:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ImageResponse'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ImageResponse'
         type: array
       next_cursor:
         type: string
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.SendChatRequest:
+  github_com_Hidayathamir_storee_internal_dto.SendChatRequest:
     properties:
       content:
         maxLength: 2000
@@ -429,25 +429,25 @@ definitions:
     - content
     - recipient_id
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.StoriesResponse:
+  github_com_Hidayathamir_storee_internal_dto.StoriesResponse:
     properties:
       groups:
         items:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.StoryGroup'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.StoryGroup'
         type: array
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.StoryGroup:
+  github_com_Hidayathamir_storee_internal_dto.StoryGroup:
     properties:
       stories:
         items:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.StoryResponse'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.StoryResponse'
         type: array
       user_id:
         type: integer
       username:
         type: string
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.StoryResponse:
+  github_com_Hidayathamir_storee_internal_dto.StoryResponse:
     properties:
       created_at:
         type: string
@@ -462,7 +462,7 @@ definitions:
       user_id:
         type: integer
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.StoryViewerResponse:
+  github_com_Hidayathamir_storee_internal_dto.StoryViewerResponse:
     properties:
       avatar_url:
         type: string
@@ -475,16 +475,16 @@ definitions:
       username:
         type: string
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.TaggedImagesResponse:
+  github_com_Hidayathamir_storee_internal_dto.TaggedImagesResponse:
     properties:
       data:
         items:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ImageResponse'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ImageResponse'
         type: array
       next_cursor:
         type: string
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.TaggedUserResponse:
+  github_com_Hidayathamir_storee_internal_dto.TaggedUserResponse:
     properties:
       avatar_url:
         type: string
@@ -499,26 +499,26 @@ definitions:
       "y":
         type: number
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.ThreadResponse:
+  github_com_Hidayathamir_storee_internal_dto.ThreadResponse:
     properties:
       data:
         items:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ChatResponse'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ChatResponse'
         type: array
       next_cursor:
         type: string
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.UnreadChatCountResponse:
+  github_com_Hidayathamir_storee_internal_dto.UnreadChatCountResponse:
     properties:
       unread_count:
         type: integer
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.UnreadCountResponse:
+  github_com_Hidayathamir_storee_internal_dto.UnreadCountResponse:
     properties:
       unread_count:
         type: integer
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.UpdateImageCommentRequest:
+  github_com_Hidayathamir_storee_internal_dto.UpdateImageCommentRequest:
     properties:
       comment:
         maxLength: 2200
@@ -526,7 +526,7 @@ definitions:
     required:
     - comment
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.UpdateImageRequest:
+  github_com_Hidayathamir_storee_internal_dto.UpdateImageRequest:
     properties:
       caption:
         maxLength: 2200
@@ -538,13 +538,13 @@ definitions:
         type: array
       tags:
         items:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ImageTagInput'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ImageTagInput'
         maxItems: 50
         type: array
     required:
     - caption
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.UpdateUserRequest:
+  github_com_Hidayathamir_storee_internal_dto.UpdateUserRequest:
     properties:
       avatar_url:
         description: |-
@@ -575,16 +575,16 @@ definitions:
         minLength: 12
         type: string
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.UserImagesResponse:
+  github_com_Hidayathamir_storee_internal_dto.UserImagesResponse:
     properties:
       data:
         items:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ImageResponse'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ImageResponse'
         type: array
       next_cursor:
         type: string
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.UserLoginResponse:
+  github_com_Hidayathamir_storee_internal_dto.UserLoginResponse:
     properties:
       avatar_url:
         type: string
@@ -601,7 +601,7 @@ definitions:
       username:
         type: string
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.UserResponse:
+  github_com_Hidayathamir_storee_internal_dto.UserResponse:
     properties:
       avatar_url:
         type: string
@@ -622,14 +622,14 @@ definitions:
       username:
         type: string
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_dto.UserStoriesResponse:
+  github_com_Hidayathamir_storee_internal_dto.UserStoriesResponse:
     properties:
       stories:
         items:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.StoryResponse'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.StoryResponse'
         type: array
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata:
+  github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata:
     properties:
       page:
         type: integer
@@ -640,7 +640,7 @@ definitions:
       total_page:
         type: integer
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-any:
+  github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-any:
     properties:
       data: {}
       error_detail:
@@ -648,321 +648,321 @@ definitions:
       error_message:
         type: string
       paging:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
-  ? github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_ChatResponse
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ChatResponse
   : properties:
       data:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ChatResponse'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ChatResponse'
       error_detail:
         type: string
       error_message:
         type: string
       paging:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
-  ? github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_CommentLikeResponse
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_CommentLikeResponse
   : properties:
       data:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.CommentLikeResponse'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.CommentLikeResponse'
       error_detail:
         type: string
       error_message:
         type: string
       paging:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
-  ? github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_CommentsResponse
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_CommentsResponse
   : properties:
       data:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.CommentsResponse'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.CommentsResponse'
       error_detail:
         type: string
       error_message:
         type: string
       paging:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
-  ? github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_ConversationsResponse
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ConversationsResponse
   : properties:
       data:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ConversationsResponse'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ConversationsResponse'
       error_detail:
         type: string
       error_message:
         type: string
       paging:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
-  ? github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_ExploreResponse
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ExploreResponse
   : properties:
       data:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ExploreResponse'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ExploreResponse'
       error_detail:
         type: string
       error_message:
         type: string
       paging:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
-  ? github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_FeedResponse
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_FeedResponse
   : properties:
       data:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.FeedResponse'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.FeedResponse'
       error_detail:
         type: string
       error_message:
         type: string
       paging:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
-  ? github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_FollowersResponse
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_FollowersResponse
   : properties:
       data:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.FollowersResponse'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.FollowersResponse'
       error_detail:
         type: string
       error_message:
         type: string
       paging:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
-  ? github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_FollowingsResponse
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_FollowingsResponse
   : properties:
       data:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.FollowingsResponse'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.FollowingsResponse'
       error_detail:
         type: string
       error_message:
         type: string
       paging:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
-  ? github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_HashtagImagesResponse
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_HashtagImagesResponse
   : properties:
       data:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.HashtagImagesResponse'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.HashtagImagesResponse'
       error_detail:
         type: string
       error_message:
         type: string
       paging:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
-  ? github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_ImageResponse
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ImageResponse
   : properties:
       data:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ImageResponse'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ImageResponse'
       error_detail:
         type: string
       error_message:
         type: string
       paging:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
-  ? github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_LikesResponse
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_LikesResponse
   : properties:
       data:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.LikesResponse'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.LikesResponse'
       error_detail:
         type: string
       error_message:
         type: string
       paging:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
-  ? github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_NotificationResponseList
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_NotificationResponseList
   : properties:
       data:
         items:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.NotificationResponse'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.NotificationResponse'
         type: array
       error_detail:
         type: string
       error_message:
         type: string
       paging:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
-  ? github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_PresignUploadImageResponse
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_PresignUploadImageResponse
   : properties:
       data:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.PresignUploadImageResponse'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.PresignUploadImageResponse'
       error_detail:
         type: string
       error_message:
         type: string
       paging:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
-  ? github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_ProfileResponse
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ProfileResponse
   : properties:
       data:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ProfileResponse'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ProfileResponse'
       error_detail:
         type: string
       error_message:
         type: string
       paging:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
-  ? github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_RepostsResponse
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_RepostsResponse
   : properties:
       data:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.RepostsResponse'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.RepostsResponse'
       error_detail:
         type: string
       error_message:
         type: string
       paging:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
-  ? github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_SavedPostsResponse
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_SavedPostsResponse
   : properties:
       data:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.SavedPostsResponse'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.SavedPostsResponse'
       error_detail:
         type: string
       error_message:
         type: string
       paging:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
-  ? github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_SearchImagesResponse
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_SearchImagesResponse
   : properties:
       data:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.SearchImagesResponse'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.SearchImagesResponse'
       error_detail:
         type: string
       error_message:
         type: string
       paging:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
-  ? github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_StoriesResponse
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_StoriesResponse
   : properties:
       data:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.StoriesResponse'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.StoriesResponse'
       error_detail:
         type: string
       error_message:
         type: string
       paging:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
-  ? github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_StoryResponse
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_StoryResponse
   : properties:
       data:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.StoryResponse'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.StoryResponse'
       error_detail:
         type: string
       error_message:
         type: string
       paging:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
-  ? github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_StoryViewerResponseList
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_StoryViewerResponseList
   : properties:
       data:
         items:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.StoryViewerResponse'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.StoryViewerResponse'
         type: array
       error_detail:
         type: string
       error_message:
         type: string
       paging:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
-  ? github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_TaggedImagesResponse
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_TaggedImagesResponse
   : properties:
       data:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.TaggedImagesResponse'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.TaggedImagesResponse'
       error_detail:
         type: string
       error_message:
         type: string
       paging:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
-  ? github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_ThreadResponse
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ThreadResponse
   : properties:
       data:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ThreadResponse'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ThreadResponse'
       error_detail:
         type: string
       error_message:
         type: string
       paging:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
-  ? github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_UnreadChatCountResponse
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UnreadChatCountResponse
   : properties:
       data:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.UnreadChatCountResponse'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.UnreadChatCountResponse'
       error_detail:
         type: string
       error_message:
         type: string
       paging:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
-  ? github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_UnreadCountResponse
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UnreadCountResponse
   : properties:
       data:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.UnreadCountResponse'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.UnreadCountResponse'
       error_detail:
         type: string
       error_message:
         type: string
       paging:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
-  ? github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_UserImagesResponse
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UserImagesResponse
   : properties:
       data:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.UserImagesResponse'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.UserImagesResponse'
       error_detail:
         type: string
       error_message:
         type: string
       paging:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
-  ? github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_UserLoginResponse
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UserLoginResponse
   : properties:
       data:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.UserLoginResponse'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.UserLoginResponse'
       error_detail:
         type: string
       error_message:
         type: string
       paging:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
-  ? github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_UserResponse
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UserResponse
   : properties:
       data:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.UserResponse'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.UserResponse'
       error_detail:
         type: string
       error_message:
         type: string
       paging:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
-  ? github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_UserStoriesResponse
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UserStoriesResponse
   : properties:
       data:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.UserStoriesResponse'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.UserStoriesResponse'
       error_detail:
         type: string
       error_message:
         type: string
       paging:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
-  github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string:
+  github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string:
     properties:
       data:
         type: string
@@ -971,7 +971,7 @@ definitions:
       error_message:
         type: string
       paging:
-        $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.PageMetadata'
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
   gorm.DeletedAt:
     properties:
@@ -983,7 +983,7 @@ definitions:
     type: object
 info:
   contact: {}
-  title: Golang Clean Architecture
+  title: Storee
 paths:
   /api/chats:
     post:
@@ -993,12 +993,12 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.SendChatRequest'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.SendChatRequest'
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_ChatResponse'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ChatResponse'
       summary: Send a chat
       tags:
       - chats
@@ -1010,12 +1010,12 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.MarkChatReadRequest'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.MarkChatReadRequest'
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-any'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-any'
       summary: Mark a chat thread read
       tags:
       - chats
@@ -1025,7 +1025,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_UnreadChatCountResponse'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UnreadChatCountResponse'
       summary: Unread chat count
       tags:
       - chats
@@ -1049,7 +1049,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_ThreadResponse'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ThreadResponse'
       summary: Get a chat thread with a user
       tags:
       - chats
@@ -1059,7 +1059,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_ConversationsResponse'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ConversationsResponse'
       summary: List chat conversations
       tags:
       - chats
@@ -1081,7 +1081,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_ExploreResponse'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ExploreResponse'
       security:
       - SimpleApiKeyAuth: []
       summary: Explore images
@@ -1106,7 +1106,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_FeedResponse'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_FeedResponse'
       security:
       - SimpleApiKeyAuth: []
       summary: Get feed
@@ -1136,7 +1136,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_HashtagImagesResponse'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_HashtagImagesResponse'
       security:
       - SimpleApiKeyAuth: []
       summary: Get images by hashtag
@@ -1154,14 +1154,14 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.PresignUploadImageRequest'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.PresignUploadImageRequest'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_PresignUploadImageResponse'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_PresignUploadImageResponse'
       security:
       - SimpleApiKeyAuth: []
       summary: Presign image upload
@@ -1179,14 +1179,14 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.CommentImageRequest'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.CommentImageRequest'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
       security:
       - SimpleApiKeyAuth: []
       summary: Comment image
@@ -1204,14 +1204,14 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.ConfirmUploadImageRequest'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ConfirmUploadImageRequest'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_ImageResponse'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ImageResponse'
       security:
       - SimpleApiKeyAuth: []
       summary: Confirm image upload
@@ -1228,14 +1228,14 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.LikeImageRequest'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.LikeImageRequest'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
       security:
       - SimpleApiKeyAuth: []
       summary: Like image
@@ -1252,14 +1252,14 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.SaveImageRequest'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.SaveImageRequest'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
       security:
       - SimpleApiKeyAuth: []
       summary: Save image
@@ -1289,7 +1289,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_SearchImagesResponse'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_SearchImagesResponse'
       security:
       - SimpleApiKeyAuth: []
       summary: Search images by caption
@@ -1310,7 +1310,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
       security:
       - SimpleApiKeyAuth: []
       summary: Delete image
@@ -1330,7 +1330,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_ImageResponse'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ImageResponse'
       security:
       - SimpleApiKeyAuth: []
       summary: Get image
@@ -1351,14 +1351,14 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.UpdateImageRequest'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.UpdateImageRequest'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
       security:
       - SimpleApiKeyAuth: []
       summary: Update image
@@ -1380,7 +1380,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
       security:
       - SimpleApiKeyAuth: []
       summary: Remove repost
@@ -1401,7 +1401,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
       security:
       - SimpleApiKeyAuth: []
       summary: Repost image
@@ -1431,7 +1431,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_CommentsResponse'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_CommentsResponse'
       security:
       - SimpleApiKeyAuth: []
       summary: Get image comments
@@ -1457,7 +1457,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
       security:
       - SimpleApiKeyAuth: []
       summary: Delete image comment
@@ -1484,14 +1484,14 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.UpdateImageCommentRequest'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.UpdateImageCommentRequest'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
       security:
       - SimpleApiKeyAuth: []
       summary: Update image comment
@@ -1518,7 +1518,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_CommentLikeResponse'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_CommentLikeResponse'
       security:
       - SimpleApiKeyAuth: []
       summary: Unlike a comment
@@ -1544,7 +1544,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_CommentLikeResponse'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_CommentLikeResponse'
       security:
       - SimpleApiKeyAuth: []
       summary: Like a comment
@@ -1565,7 +1565,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
       security:
       - SimpleApiKeyAuth: []
       summary: Unlike image
@@ -1594,7 +1594,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_LikesResponse'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_LikesResponse'
       security:
       - SimpleApiKeyAuth: []
       summary: Get image likes
@@ -1616,7 +1616,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
       security:
       - SimpleApiKeyAuth: []
       summary: Remove saved image
@@ -1638,7 +1638,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_NotificationResponseList'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_NotificationResponseList'
       summary: List notifications
       tags:
       - notifications
@@ -1650,12 +1650,12 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.MarkNotificationReadRequest'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.MarkNotificationReadRequest'
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-any'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-any'
       summary: Mark a notification read
       tags:
       - notifications
@@ -1665,7 +1665,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-any'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-any'
       summary: Mark all notifications read
       tags:
       - notifications
@@ -1675,7 +1675,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_UnreadCountResponse'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UnreadCountResponse'
       summary: Unread notification count
       tags:
       - notifications
@@ -1697,7 +1697,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_SavedPostsResponse'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_SavedPostsResponse'
       security:
       - SimpleApiKeyAuth: []
       summary: List saved images
@@ -1713,7 +1713,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_StoriesResponse'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_StoriesResponse'
       security:
       - SimpleApiKeyAuth: []
       summary: List stories
@@ -1731,14 +1731,14 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.CreateStoryRequest'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.CreateStoryRequest'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_StoryResponse'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_StoryResponse'
       security:
       - SimpleApiKeyAuth: []
       summary: Create story
@@ -1759,7 +1759,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
       security:
       - SimpleApiKeyAuth: []
       summary: Delete story
@@ -1782,7 +1782,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
       security:
       - SimpleApiKeyAuth: []
       summary: Mark a story seen
@@ -1812,7 +1812,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_StoryViewerResponseList'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_StoryViewerResponseList'
       security:
       - SimpleApiKeyAuth: []
       summary: List story viewers
@@ -1834,7 +1834,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_UserStoriesResponse'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UserStoriesResponse'
       security:
       - SimpleApiKeyAuth: []
       summary: Get a user's stories
@@ -1849,12 +1849,12 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.RegisterUserRequest'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.RegisterUserRequest'
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_UserResponse'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UserResponse'
       summary: Register user
       tags:
       - users
@@ -1865,7 +1865,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_UserResponse'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UserResponse'
       security:
       - SimpleApiKeyAuth: []
       summary: Get current user
@@ -1879,12 +1879,12 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.UpdateUserRequest'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.UpdateUserRequest'
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_UserResponse'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UserResponse'
       security:
       - SimpleApiKeyAuth: []
       summary: Update user
@@ -1899,12 +1899,12 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.FollowUserRequest'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.FollowUserRequest'
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
       security:
       - SimpleApiKeyAuth: []
       summary: Follow user
@@ -1919,12 +1919,12 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_dto.LoginUserRequest'
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.LoginUserRequest'
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_UserLoginResponse'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UserLoginResponse'
       summary: Login user
       tags:
       - users
@@ -1942,7 +1942,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
       summary: Verify email
       tags:
       - users
@@ -1961,7 +1961,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_ProfileResponse'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ProfileResponse'
       security:
       - SimpleApiKeyAuth: []
       summary: Get user profile
@@ -1982,7 +1982,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-string'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
       security:
       - SimpleApiKeyAuth: []
       summary: Unfollow user
@@ -2011,7 +2011,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_FollowersResponse'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_FollowersResponse'
       security:
       - SimpleApiKeyAuth: []
       summary: Get user followers
@@ -2040,7 +2040,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_FollowingsResponse'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_FollowingsResponse'
       security:
       - SimpleApiKeyAuth: []
       summary: Get user followings
@@ -2070,7 +2070,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_UserImagesResponse'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UserImagesResponse'
       security:
       - SimpleApiKeyAuth: []
       summary: Get user images
@@ -2100,7 +2100,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_RepostsResponse'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_RepostsResponse'
       security:
       - SimpleApiKeyAuth: []
       summary: List user reposts
@@ -2129,7 +2129,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_Hidayathamir_golang-clean-architecture_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_golang-clean-architecture_internal_dto_TaggedImagesResponse'
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_TaggedImagesResponse'
       security:
       - SimpleApiKeyAuth: []
       summary: Get user tagged photos

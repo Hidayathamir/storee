@@ -3,9 +3,9 @@ package chatusecase
 import (
 	"context"
 
-	"github.com/Hidayathamir/golang-clean-architecture/internal/dto"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/ctx/ctxuserauth"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/errkit"
+	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/pkg/ctx/ctxuserauth"
+	"github.com/Hidayathamir/storee/pkg/errkit"
 )
 
 func (u *ChatUsecaseImpl) CountUnread(ctx context.Context) (dto.UnreadChatCountResponse, error) {

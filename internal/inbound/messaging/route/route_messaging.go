@@ -4,11 +4,11 @@ import (
 	"context"
 	"sync"
 
-	"github.com/Hidayathamir/golang-clean-architecture/internal/config"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/dependency_injection"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/inbound/messaging"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/constant/consumergroup"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/constant/topic"
+	"github.com/Hidayathamir/storee/internal/config"
+	"github.com/Hidayathamir/storee/internal/dependency_injection"
+	"github.com/Hidayathamir/storee/internal/inbound/messaging"
+	"github.com/Hidayathamir/storee/pkg/constant/consumergroup"
+	"github.com/Hidayathamir/storee/pkg/constant/topic"
 	"github.com/twmb/franz-go/pkg/kgo"
 )
 

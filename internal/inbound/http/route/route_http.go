@@ -1,8 +1,8 @@
 package route
 
 import (
-	_ "github.com/Hidayathamir/golang-clean-architecture/api" // need import for swagger
-	"github.com/Hidayathamir/golang-clean-architecture/internal/dependency_injection"
+	_ "github.com/Hidayathamir/storee/api" // need import for swagger
+	"github.com/Hidayathamir/storee/internal/dependency_injection"
 	"github.com/gofiber/contrib/websocket"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/swagger"

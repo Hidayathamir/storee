@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	ws "github.com/Hidayathamir/golang-clean-architecture/internal/inbound/websocket"
+	ws "github.com/Hidayathamir/storee/internal/inbound/websocket"
 	"github.com/stretchr/testify/require"
 )
 

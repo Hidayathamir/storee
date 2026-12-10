@@ -1,8 +1,0 @@
-This repository is an uninitialized copy of the golang-clean-architecture template.
-
-Run once, from the repository root:
-
-    make init-project NAME=<project> MODULE=<github.com/user/project>
-
-See "Uninitialized fork" at the top of AGENTS.md before doing anything else.
-This file is deleted by `make init-project`.

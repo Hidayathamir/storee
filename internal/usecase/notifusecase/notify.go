@@ -3,8 +3,8 @@ package notifusecase
 import (
 	"context"
 
-	"github.com/Hidayathamir/golang-clean-architecture/internal/dto"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/errkit"
+	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/pkg/errkit"
 )
 
 func (u *NotifUsecaseImpl) Notify(ctx context.Context, req dto.NotifyRequest) error {

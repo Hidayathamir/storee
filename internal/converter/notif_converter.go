@@ -1,7 +1,7 @@
 package converter
 
 import (
-	"github.com/Hidayathamir/golang-clean-architecture/internal/dto"
+	"github.com/Hidayathamir/storee/internal/dto"
 )
 
 func DtoNotifEventToDtoNotifyRequest(event dto.NotifEvent, req *dto.NotifyRequest) {

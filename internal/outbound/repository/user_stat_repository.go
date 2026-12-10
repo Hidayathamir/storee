@@ -3,11 +3,11 @@ package repository
 import (
 	"context"
 
-	"github.com/Hidayathamir/golang-clean-architecture/internal/config"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/entity"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/constant/column"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/constant/table"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/errkit"
+	"github.com/Hidayathamir/storee/internal/config"
+	"github.com/Hidayathamir/storee/internal/entity"
+	"github.com/Hidayathamir/storee/pkg/constant/column"
+	"github.com/Hidayathamir/storee/pkg/constant/table"
+	"github.com/Hidayathamir/storee/pkg/errkit"
 	"gorm.io/gorm"
 )
 

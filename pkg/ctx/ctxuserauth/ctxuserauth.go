@@ -3,7 +3,7 @@ package ctxuserauth
 import (
 	"context"
 
-	"github.com/Hidayathamir/golang-clean-architecture/internal/dto"
+	"github.com/Hidayathamir/storee/internal/dto"
 )
 
 type userAuthContextKey struct{}

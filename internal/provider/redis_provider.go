@@ -1,7 +1,7 @@
 package provider
 
 import (
-	"github.com/Hidayathamir/golang-clean-architecture/internal/config"
+	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/redis/go-redis/v9"
 )
 

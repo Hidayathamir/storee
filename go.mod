@@ -1,4 +1,4 @@
-module github.com/Hidayathamir/golang-clean-architecture
+module github.com/Hidayathamir/storee
 
 go 1.27.4
 

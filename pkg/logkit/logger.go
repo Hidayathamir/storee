@@ -1,8 +1,8 @@
 package logkit
 
 import (
-	"github.com/Hidayathamir/golang-clean-architecture/internal/config"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/logrushook"
+	"github.com/Hidayathamir/storee/internal/config"
+	"github.com/Hidayathamir/storee/pkg/logrushook"
 	"github.com/sirupsen/logrus"
 )
 

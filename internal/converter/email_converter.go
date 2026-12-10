@@ -1,7 +1,7 @@
 package converter
 
 import (
-	"github.com/Hidayathamir/golang-clean-architecture/internal/dto"
+	"github.com/Hidayathamir/storee/internal/dto"
 )
 
 func DtoEmailVerificationEventToDtoSendVerificationEmailRequest(event dto.EmailVerificationEvent, req *dto.SendVerificationEmailRequest) {

@@ -1,11 +1,11 @@
 package dependency_injection
 
 import (
-	"github.com/Hidayathamir/golang-clean-architecture/internal/config"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/inbound/http"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/inbound/http/middleware"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/inbound/messaging"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/inbound/websocket"
+	"github.com/Hidayathamir/storee/internal/config"
+	"github.com/Hidayathamir/storee/internal/inbound/http"
+	"github.com/Hidayathamir/storee/internal/inbound/http/middleware"
+	"github.com/Hidayathamir/storee/internal/inbound/messaging"
+	"github.com/Hidayathamir/storee/internal/inbound/websocket"
 	"github.com/gofiber/fiber/v2"
 	"github.com/redis/go-redis/v9"
 )

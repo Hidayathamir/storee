@@ -10,10 +10,10 @@ HAS_TUISTORY := $(shell command -v tuistory 2>/dev/null)
 # sessions (e.g. `make run-webserver` restarts the session `run-all` started).
 # Truncating each log on restart is runsvc.sh's job, not the Makefile's: the restart
 # is performed in-place by tuistory, so a `rm` here races the reopened descriptor.
-WEB_SESSION           := golang-clean-arch-webserver
-WORKERCONSUMER_SESSION := golang-clean-arch-workerconsumer
-WORKERPRODUCER_SESSION := golang-clean-arch-workerproducer
-CLEANER_SESSION       := golang-clean-arch-workeridempotencycleaner
+WEB_SESSION           := storee-webserver
+WORKERCONSUMER_SESSION := storee-workerconsumer
+WORKERPRODUCER_SESSION := storee-workerproducer
+CLEANER_SESSION       := storee-workeridempotencycleaner
 
 define require_tuistory
 @$(if $(HAS_TUISTORY),, $(error ❌ tuistory not found. Install: npm install -g tuistory (see 'make check-tools'). The run-* targets need it for idempotent restarts.))

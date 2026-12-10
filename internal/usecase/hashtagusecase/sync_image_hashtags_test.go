@@ -4,10 +4,10 @@ import (
 	"context"
 	"testing"
 
-	"github.com/Hidayathamir/golang-clean-architecture/internal/dto"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/entity"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/mock"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/usecase/hashtagusecase"
+	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/entity"
+	"github.com/Hidayathamir/storee/internal/mock"
+	"github.com/Hidayathamir/storee/internal/usecase/hashtagusecase"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 )

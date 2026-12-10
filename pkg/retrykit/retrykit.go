@@ -7,7 +7,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/logkit"
+	"github.com/Hidayathamir/storee/pkg/logkit"
 	"github.com/avast/retry-go/v5"
 )
 

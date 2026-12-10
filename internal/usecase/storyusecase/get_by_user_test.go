@@ -6,11 +6,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Hidayathamir/golang-clean-architecture/internal/dto"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/entity"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/mock"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/usecase/storyusecase"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/ctx/ctxuserauth"
+	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/entity"
+	"github.com/Hidayathamir/storee/internal/mock"
+	"github.com/Hidayathamir/storee/internal/usecase/storyusecase"
+	"github.com/Hidayathamir/storee/pkg/ctx/ctxuserauth"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 )

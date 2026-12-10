@@ -1,7 +1,7 @@
 package validatorkit
 
 import (
-	"github.com/Hidayathamir/golang-clean-architecture/internal/config"
+	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/go-playground/validator/v10"
 )
 

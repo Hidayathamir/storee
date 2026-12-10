@@ -5,12 +5,12 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/Hidayathamir/golang-clean-architecture/internal/converter"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/dto"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/entity"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/outbound/repository"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/errkit"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/validatorkit"
+	"github.com/Hidayathamir/storee/internal/converter"
+	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/entity"
+	"github.com/Hidayathamir/storee/internal/outbound/repository"
+	"github.com/Hidayathamir/storee/pkg/errkit"
+	"github.com/Hidayathamir/storee/pkg/validatorkit"
 )
 
 func (u *RepostUsecaseImpl) Repost(ctx context.Context, req dto.RepostImageRequest) error {

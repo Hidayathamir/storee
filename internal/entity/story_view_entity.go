@@ -3,7 +3,7 @@ package entity
 import (
 	"time"
 
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/constant/table"
+	"github.com/Hidayathamir/storee/pkg/constant/table"
 )
 
 // StoryView is one viewer having seen one story. The (story_id,

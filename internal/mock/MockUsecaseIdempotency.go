@@ -5,7 +5,7 @@ package mock
 
 import (
 	"context"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/usecase/idempotencyusecase"
+	"github.com/Hidayathamir/storee/internal/usecase/idempotencyusecase"
 	"sync"
 	"time"
 )

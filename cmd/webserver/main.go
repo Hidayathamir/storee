@@ -7,21 +7,21 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/Hidayathamir/golang-clean-architecture/internal/config"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/dependency_injection"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/inbound/http/route"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/provider"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/errkit"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/logkit"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/otelkit"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/telemetry"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/validatorkit"
+	"github.com/Hidayathamir/storee/internal/config"
+	"github.com/Hidayathamir/storee/internal/dependency_injection"
+	"github.com/Hidayathamir/storee/internal/inbound/http/route"
+	"github.com/Hidayathamir/storee/internal/provider"
+	"github.com/Hidayathamir/storee/pkg/errkit"
+	"github.com/Hidayathamir/storee/pkg/logkit"
+	"github.com/Hidayathamir/storee/pkg/otelkit"
+	"github.com/Hidayathamir/storee/pkg/telemetry"
+	"github.com/Hidayathamir/storee/pkg/validatorkit"
 )
 
 // General API Info
 // for swag (https://github.com/swaggo/swag)
 
-//	@title	Golang Clean Architecture
+//	@title	Storee
 
 //	@securityDefinitions.apikey	SimpleApiKeyAuth
 //	@in							header

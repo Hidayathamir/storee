@@ -4,11 +4,11 @@ import (
 	"context"
 	"testing"
 
-	"github.com/Hidayathamir/golang-clean-architecture/internal/config"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/dto"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/mock"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/usecase/imageusecase"
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/constant/bucketname"
+	"github.com/Hidayathamir/storee/internal/config"
+	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/mock"
+	"github.com/Hidayathamir/storee/internal/usecase/imageusecase"
+	"github.com/Hidayathamir/storee/pkg/constant/bucketname"
 	"github.com/stretchr/testify/require"
 )
 

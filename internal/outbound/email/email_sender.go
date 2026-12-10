@@ -3,7 +3,7 @@ package email
 import (
 	"context"
 
-	"github.com/Hidayathamir/golang-clean-architecture/internal/dto"
+	"github.com/Hidayathamir/storee/internal/dto"
 )
 
 //go:generate moq -out=../../mock/MockEmailSender.go -pkg=mock . Sender

@@ -3,14 +3,14 @@ package imageusecase
 import (
 	"context"
 
-	"github.com/Hidayathamir/golang-clean-architecture/internal/config"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/dto"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/outbound/messaging"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/outbound/repository"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/outbound/search"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/outbound/storage"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/usecase/hashtagusecase"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/usecase/notifusecase"
+	"github.com/Hidayathamir/storee/internal/config"
+	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/outbound/messaging"
+	"github.com/Hidayathamir/storee/internal/outbound/repository"
+	"github.com/Hidayathamir/storee/internal/outbound/search"
+	"github.com/Hidayathamir/storee/internal/outbound/storage"
+	"github.com/Hidayathamir/storee/internal/usecase/hashtagusecase"
+	"github.com/Hidayathamir/storee/internal/usecase/notifusecase"
 	"gorm.io/gorm"
 )
 

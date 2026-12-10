@@ -3,7 +3,7 @@ package telemetry
 import (
 	"context"
 
-	"github.com/Hidayathamir/golang-clean-architecture/pkg/caller"
+	"github.com/Hidayathamir/storee/pkg/caller"
 	"github.com/gofiber/fiber/v2"
 	"github.com/twmb/franz-go/pkg/kgo"
 	"go.opentelemetry.io/otel/trace"

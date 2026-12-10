@@ -1,8 +1,8 @@
 package converter
 
 import (
-	"github.com/Hidayathamir/golang-clean-architecture/internal/dto"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/entity"
+	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/entity"
 )
 
 func EntityStoryToDtoStoryResponse(story entity.Story, res *dto.StoryResponse) {
