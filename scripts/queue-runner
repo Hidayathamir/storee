@@ -1,0 +1,291 @@
+#!/usr/bin/env python3
+"""Run one opencode session per unchecked feature in todo/features.md.
+
+The reason a runner exists is because each feature must run in a fresh
+session and the next one must start only after the previous session (and
+every child it spawned) goes idle.
+"""
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BOARD = ROOT / "todo" / "features.md"
+STATE = ROOT / "todo" / "queue-state.json"
+LOG = ROOT / "logs" / "queue-runner.log"
+
+PENDING_RE = re.compile(r"^- \[ \] \*\*(F\d+)\b")
+DONE_RE = re.compile(r"^- \[x\] \*\*(F\d+)\b")
+
+
+def log(msg):
+    line = f"{time.strftime('%Y-%m-%dT%H:%M:%S')} {msg}"
+    print(line, flush=True)
+    LOG.parent.mkdir(parents=True, exist_ok=True)
+    with LOG.open("a") as fh:
+        fh.write(line + "\n")
+
+
+def api(method, path, body=None):
+    """Call the shared opencode service through its CLI."""
+    cmd = ["opencode", "api", method, path]
+    if body is not None:
+        cmd += ["--data", json.dumps(body)]
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    if res.returncode != 0:
+        raise RuntimeError(f"api {method} {path} failed: {res.stdout[:400]}{res.stderr[:400]}")
+    text = res.stdout.strip()
+    if not text:
+        return None
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        return text
+
+
+def next_feature():
+    """Return the first unchecked feature id, or None when the board is done.
+
+    The reason the board is read fresh every time is because the session
+    itself checks the box, and that check is what marks the feature done.
+    """
+    for line in BOARD.read_text().splitlines():
+        if (m := PENDING_RE.match(line)):
+            return m.group(1)
+    return None
+
+
+def feature_title(feature_id):
+    """Title text from the board line, without the leading feature id.
+
+    The reason the id prefix is stripped is because the session title already
+    prepends the id, and "F2 — F2 — Category" reads badly in the TUI list.
+    """
+    for line in BOARD.read_text().splitlines():
+        if line.startswith("- [") and f"**{feature_id} " in line:
+            title = line.split("**", 1)[1].split("**", 1)[0].strip()
+            return title[len(feature_id):].lstrip(" —-") or feature_id
+    return feature_id
+
+
+def load_state():
+    if STATE.exists():
+        return json.loads(STATE.read_text())
+    return {"attempts": {}, "history": []}
+
+
+def save_state(state):
+    STATE.write_text(json.dumps(state, indent=2) + "\n")
+
+
+def active_sessions():
+    res = api("get", "/api/session/active") or {}
+    return set((res.get("data") or {}).keys())
+
+
+def session_info(sid):
+    res = api("get", f"/api/session/{sid}") or {}
+    return res.get("data") or {}
+
+
+def all_sessions():
+    res = api("get", "/api/session") or {}
+    data = res.get("data") if isinstance(res, dict) else res
+    return data if isinstance(data, list) else []
+
+
+def descendants(root_id, sessions):
+    """Every session that hangs off root_id, transitively."""
+    children = {}
+    for s in sessions:
+        parent = s.get("parentID")
+        if parent:
+            children.setdefault(parent, []).append(s["id"])
+    out, stack = [], [root_id]
+    while stack:
+        for kid in children.get(stack.pop(), []):
+            out.append(kid)
+            stack.append(kid)
+    return out
+
+
+def tree_running(root_id):
+    """True while root_id or any descendant is still running."""
+    active = active_sessions()
+    if root_id in active:
+        return True
+    return any(sid in active for sid in descendants(root_id, all_sessions()))
+
+
+def tail_reply(sid):
+    """Last assistant text of a session, trimmed for the report."""
+    res = api("get", f"/api/session/{sid}/message") or {}
+    data = res.get("data") if isinstance(res, dict) else res
+    if not isinstance(data, list):
+        return ""
+    for item in reversed(data):
+        role = item.get("role") or (item.get("info") or {}).get("role")
+        if role != "assistant":
+            continue
+        for part in item.get("parts") or []:
+            if part.get("type") == "text" and part.get("text"):
+                return part["text"].strip()[-600:]
+    return ""
+
+
+def run_feature(feature_id, args):
+    title = feature_title(feature_id)
+    log(f"start {feature_id}: {title}")
+
+    created = api("post", "/api/session", {
+        "title": f"{feature_id} — {title}"[:80],
+        "location": {"directory": str(ROOT)},
+    })
+    sid = (created or {}).get("data", {}).get("id")
+    if not sid:
+        raise RuntimeError(f"session create failed for {feature_id}")
+    log(f"session {sid}")
+
+    prompt = (
+        "go implement the next feature.\n\n"
+        f"The feature board (todo/features.md) is the source of truth. "
+        f"The next unchecked feature is {feature_id}. Follow the session "
+        "protocol in that file exactly: one feature, then stop."
+    )
+    api("post", f"/api/session/{sid}/prompt", {"text": prompt})
+
+    started = time.time()
+    while tree_running(sid):
+        if args.timeout and time.time() - started > args.timeout:
+            log(f"timeout {feature_id}; interrupting {sid}")
+            api("post", f"/api/session/{sid}/interrupt")
+            break
+        time.sleep(args.poll)
+
+    info = session_info(sid)
+    outcome = info.get("outcome") or "unknown"
+    reply = tail_reply(sid)
+    still_pending = next_feature() == feature_id
+    log(f"end {feature_id}: outcome={outcome} board_still_pending={still_pending}")
+    return {"id": sid, "outcome": outcome, "pending": still_pending, "reply": reply}
+
+
+def cmd_list(_args):
+    state = load_state()
+    for line in BOARD.read_text().splitlines():
+        if DONE_RE.match(line) or PENDING_RE.match(line):
+            mark = "x" if DONE_RE.match(line) else " "
+            fid = (DONE_RE.match(line) or PENDING_RE.match(line)).group(1)
+            attempts = state.get("attempts", {}).get(fid, 0)
+            print(f"[{mark}] {fid}  attempts={attempts}")
+    print(f"\nnext: {next_feature() or 'board complete'}")
+
+
+def cmd_dry_run(args):
+    fid = next_feature()
+    if not fid:
+        print("board complete")
+        return
+    print(f"would start a fresh session in {ROOT}")
+    print(f"  title : {fid} — {feature_title(fid)}")
+    print("  prompt: go implement the next feature. (next unchecked = " + fid + ")")
+    print(f"  wait  : until {fid} session and all children go idle (poll {args.poll}s)")
+    limit = f"{args.timeout}s" if args.timeout else "none"
+    print(f"  stop  : on failure, or after {args.max_tasks} feature(s), or timeout {limit}")
+
+
+def guard_clean_tree():
+    """Refuse to start when the working tree has uncommitted changes.
+
+    The reason this is a hard stop is because a feature session branches from
+    main, and leftover edits would ride along into that feature's commit.
+    """
+    res = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain"], capture_output=True, text=True)
+    dirty = [l for l in res.stdout.splitlines() if l.strip() and not l.startswith("?? logs/")]
+    if dirty:
+        print("uncommitted changes — commit or stash them first:")
+        for line in dirty[:20]:
+            print("  " + line)
+        sys.exit(1)
+
+
+def guard_idle(extra_allow):
+    """Refuse to start while other sessions run, so the board is not raced.
+
+    The reason this is a hard stop is because two sessions editing the same
+    board would pick the same unchecked feature.
+    """
+    active = active_sessions() - set(extra_allow)
+    if active:
+        print("sessions still running (start later or interrupt them):")
+        for sid in sorted(active):
+            info = session_info(sid)
+            print(f"  {sid}  {info.get('title', '')}")
+        sys.exit(1)
+
+
+def cmd_run(args):
+    if not BOARD.exists():
+        sys.exit(f"missing feature board: {BOARD}")
+    if not args.force:
+        guard_clean_tree()
+        guard_idle([])
+    state = load_state()
+    state.setdefault("attempts", {})
+    state.setdefault("history", [])
+    runs = 0
+
+    while runs < args.max_tasks:
+        fid = next_feature()
+        if not fid:
+            log("board complete")
+            break
+        state["attempts"][fid] = state["attempts"].get(fid, 0) + 1
+        save_state(state)
+
+        result = run_feature(fid, args)
+        result["feature"] = fid
+        result["at"] = time.strftime("%Y-%m-%dT%H:%M:%S")
+        state["history"].append(result)
+        save_state(state)
+        runs += 1
+
+        if result["outcome"] != "succeeded":
+            log(f"stop: {fid} ended {result['outcome']} — run the same command to retry")
+            break
+        if result["pending"]:
+            log(f"stop: {fid} finished but did not check the board box — check it, then rerun")
+            break
+
+    log(f"done; {runs} feature(s) processed. next: {next_feature() or 'board complete'}")
+
+
+def main():
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--poll", type=float, default=10, help="seconds between idle checks")
+    common.add_argument("--max-tasks", type=int, default=1, help="features to run this invocation")
+    common.add_argument("--timeout", type=int, default=0, help="per-feature timeout in seconds (0 = none)")
+    common.add_argument("--force", action="store_true", help="skip the clean-tree and idle-session guards")
+
+    parser = argparse.ArgumentParser(description="Run one session per unchecked feature.")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("run", parents=[common], help="run features until failure or --max-tasks")
+    sub.add_parser("list", parents=[common], help="show the board and attempt counts")
+    sub.add_parser("dry-run", parents=[common], help="show what would run, start nothing")
+    args = parser.parse_args()
+
+    if not shutil.which("opencode"):
+        sys.exit("opencode CLI not found on PATH")
+
+    {"run": cmd_run, "list": cmd_list, "dry-run": cmd_dry_run}[args.cmd](args)
+
+
+if __name__ == "__main__":
+    main()

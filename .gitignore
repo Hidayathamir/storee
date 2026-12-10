@@ -6,3 +6,7 @@ signoz/deploy/common/clickhouse/user_scripts/histogramQuantile
 logs/
 node_modules/
 strix_runs/
+
+# The reason the queue runner keeps its runtime state out of git is because
+# attempt counts and history are local to each machine.
+todo/queue-state.json

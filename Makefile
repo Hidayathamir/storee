@@ -140,6 +140,17 @@ trace-logs:
 %:
 	@:
 
+# Run one session per unchecked feature in todo/features.md, in sequence.
+# Usage: make queue-list | make queue-dry-run | make queue-run [MAX_TASKS=3]
+queue-list:
+	@./scripts/queue-runner list
+
+queue-dry-run:
+	@./scripts/queue-runner dry-run
+
+queue-run:
+	@./scripts/queue-runner run --max-tasks $(or $(MAX_TASKS),1)
+
 # Render docs/*.mermaid to docs/*.png (requires Node; fetches mmdc via npx).
 # -s 3 renders at 3x scale for crisp text on hi-dpi displays.
 diagram:
