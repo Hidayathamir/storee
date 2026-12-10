@@ -1,4 +1,73 @@
 definitions:
+  github_com_Hidayathamir_storee_internal_dto.AddressResponse:
+    properties:
+      city:
+        type: string
+      created_at:
+        type: string
+      detail:
+        type: string
+      district:
+        type: string
+      id:
+        type: integer
+      is_default:
+        type: boolean
+      label:
+        type: string
+      phone:
+        type: string
+      postal_code:
+        type: string
+      province:
+        type: string
+      recipient_name:
+        type: string
+      updated_at:
+        type: string
+      user_id:
+        type: integer
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.CreateAddressRequest:
+    properties:
+      city:
+        maxLength: 100
+        type: string
+      detail:
+        maxLength: 255
+        type: string
+      district:
+        maxLength: 100
+        type: string
+      is_default:
+        type: boolean
+      label:
+        enum:
+        - home
+        - office
+        - other
+        type: string
+      phone:
+        maxLength: 30
+        type: string
+      postal_code:
+        maxLength: 20
+        type: string
+      province:
+        maxLength: 100
+        type: string
+      recipient_name:
+        maxLength: 100
+        type: string
+    required:
+    - city
+    - detail
+    - district
+    - phone
+    - postal_code
+    - province
+    - recipient_name
+    type: object
   github_com_Hidayathamir_storee_internal_dto.LoginUserRequest:
     properties:
       password:
@@ -31,6 +100,46 @@ definitions:
     - name
     - password
     - username
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.UpdateAddressRequest:
+    properties:
+      city:
+        maxLength: 100
+        type: string
+      detail:
+        maxLength: 255
+        type: string
+      district:
+        maxLength: 100
+        type: string
+      is_default:
+        type: boolean
+      label:
+        enum:
+        - home
+        - office
+        - other
+        type: string
+      phone:
+        maxLength: 30
+        type: string
+      postal_code:
+        maxLength: 20
+        type: string
+      province:
+        maxLength: 100
+        type: string
+      recipient_name:
+        maxLength: 100
+        type: string
+    required:
+    - city
+    - detail
+    - district
+    - phone
+    - postal_code
+    - province
+    - recipient_name
     type: object
   github_com_Hidayathamir_storee_internal_dto.UpdateUserRequest:
     properties:
@@ -110,6 +219,30 @@ definitions:
       total_page:
         type: integer
     type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-array_github_com_Hidayathamir_storee_internal_dto_AddressResponse
+  : properties:
+      data:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.AddressResponse'
+        type: array
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_AddressResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.AddressResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
   ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UserLoginResponse
   : properties:
       data:
@@ -147,6 +280,100 @@ info:
   contact: {}
   title: Storee
 paths:
+  /api/addresses:
+    get:
+      description: List shipping addresses of the current user
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-array_github_com_Hidayathamir_storee_internal_dto_AddressResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: List addresses
+      tags:
+      - addresses
+    post:
+      description: Create a shipping address for the current user
+      parameters:
+      - description: Create Address Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.CreateAddressRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_AddressResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Create address
+      tags:
+      - addresses
+  /api/addresses/{id}:
+    delete:
+      description: Delete a shipping address of the current user
+      parameters:
+      - description: Address ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Delete address
+      tags:
+      - addresses
+    put:
+      description: Update a shipping address of the current user
+      parameters:
+      - description: Address ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Update Address Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.UpdateAddressRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_AddressResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Update address
+      tags:
+      - addresses
+  /api/addresses/{id}/default:
+    put:
+      description: Mark a shipping address of the current user as the default
+      parameters:
+      - description: Address ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_AddressResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Set default address
+      tags:
+      - addresses
   /api/users:
     post:
       description: Register a new user account
