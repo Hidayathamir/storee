@@ -1,9 +1,12 @@
 # Storee Feature Board
 
-> **How to use:** open a fresh AI session in this repo and say
+> **How to use:** start opencode from the project root
+> (`cd /home/hidayat/data-d/myrepo/storee && opencode`), then say
 > **"go implement the next feature."**
 > The session reads this file, implements the first unchecked feature,
 > updates this file, and stops. One feature per session.
+> Starting outside the project root breaks the flow: AGENTS.md will
+> not auto-load and this board is not at a known path.
 
 ---
 
