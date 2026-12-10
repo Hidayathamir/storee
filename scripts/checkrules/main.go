@@ -43,6 +43,8 @@
 //   - Migration path: cmd/migrate -> pkg/migrate -> sql-migrate, Up only. No
 //     dbconfig.yml, no sql-migrate import outside pkg/migrate, and no
 //     new-migration, migrate-down, or migrate-status Makefile target.
+//   - Layer imports: inbound reaches a usecase, not outbound; usecase and
+//     outbound never reach inbound; outbound never reaches usecase.
 //
 // Run with `make check-rules`. Exits non-zero on any violation.
 // Re-freeze the comment baseline with `make comment-baseline`.
@@ -113,6 +115,7 @@ func main() {
 	violations = append(violations, checkErrorWrapping()...)
 	violations = append(violations, checkComments()...)
 	violations = append(violations, checkMigrationPath()...)
+	violations = append(violations, checkLayerImports()...)
 
 	if len(violations) > 0 {
 		fmt.Fprintln(os.Stderr, "❌ check-rules failed:")
@@ -1281,6 +1284,70 @@ func checkMigrationPath() []string {
 		})
 		if err != nil {
 			violations = append(violations, fmt.Sprintf("walk %s: %v", root, err))
+		}
+	}
+	return violations
+}
+
+// layerImportRule is one forbidden edge between two layers.
+type layerImportRule struct {
+	root      string // directory that must not reach the other layer
+	forbidden string // first path segment under internal/ that is forbidden
+	why       string // human-readable direction
+}
+
+// layerImportRules encode the flow inbound -> usecase -> outbound. Nothing
+// reaches upward, and outbound stays unaware of both callers.
+var layerImportRules = []layerImportRule{
+	{root: "internal/inbound", forbidden: "outbound", why: "inbound reaches a usecase, not outbound"},
+	{root: "internal/usecase", forbidden: "inbound", why: "usecase must not know inbound"},
+	{root: "internal/outbound", forbidden: "inbound", why: "outbound must not know inbound"},
+	{root: "internal/outbound", forbidden: "usecase", why: "outbound must not know usecase"},
+}
+
+// internalLayerOf returns the first path segment under internal/, or an empty
+// string when the import sits outside internal/.
+func internalLayerOf(importPath string) string {
+	_, after, ok := strings.Cut(importPath, "/internal/")
+	if !ok {
+		return ""
+	}
+	return strings.SplitN(after, "/", 2)[0]
+}
+
+// checkLayerImports enforces the import direction between the layers.
+func checkLayerImports() []string {
+	var violations []string
+
+	for _, rule := range layerImportRules {
+		err := filepath.WalkDir(rule.root, func(path string, d os.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if d.IsDir() || !strings.HasSuffix(path, ".go") {
+				return nil
+			}
+
+			fset := token.NewFileSet()
+			file, perr := parser.ParseFile(fset, path, nil, 0)
+			if perr != nil {
+				violations = append(violations, fmt.Sprintf("parse %s: %v", path, perr))
+				return nil
+			}
+
+			for _, imp := range file.Imports {
+				ipath, uerr := strconv.Unquote(imp.Path.Value)
+				if uerr != nil || internalLayerOf(ipath) != rule.forbidden {
+					continue
+				}
+				violations = append(violations, fmt.Sprintf(
+					"%s:%d imports %s - %s",
+					path, fset.Position(imp.Pos()).Line, ipath, rule.why))
+			}
+			return nil
+		})
+		if err != nil {
+			violations = append(violations, fmt.Sprintf("walk %s: %v", rule.root, err))
 		}
 	}
 	return violations

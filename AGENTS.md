@@ -122,6 +122,22 @@ A container must not mix layers — e.g. no `Usecases` field in a `Consumers` st
 
 **Enforced** via `make check-rules` (`scripts/checkrules`): a container file declaring a struct field from a different layer fails.
 
+## Layer imports — inbound → usecase → outbound
+
+The flow runs one way. A layer may import the layer below it, never the layer above.
+
+| From | May import | Must not import |
+| :--- | :--- | :--- |
+| `internal/inbound/**` | `internal/usecase/**` | `internal/outbound/**` |
+| `internal/usecase/**` | `internal/outbound/**` | `internal/inbound/**` |
+| `internal/outbound/**` | — | `internal/inbound/**`, `internal/usecase/**` |
+
+`internal/dto`, `internal/entity`, `internal/config`, `internal/converter`, and `internal/provider` are shared and allowed everywhere. `internal/dependency_injection` wires all layers and is out of scope.
+
+A consumer that needs work done calls a usecase, not an outbound interface. `EmailConsumer` holds `userusecase.UserUsecase`; it does not hold `email.Sender`.
+
+**Enforced** via `make check-rules` (`scripts/checkrules`): an import that crosses one of those edges fails, with the file and line.
+
 ## Error wrapping — `errkit.AddFuncName`
 
 A handled error must be wrapped with `errkit.AddFuncName(err, "<call site>")` before it is returned, in the impl files of every layer: `internal/outbound/*`, `internal/usecase`, `internal/inbound`.
