@@ -144,10 +144,11 @@ def run_feature(feature_id, args):
     title = feature_title(feature_id)
     log(f"start {feature_id}: {title}")
 
-    created = api("post", "/api/session", {
-        "title": f"{feature_id} — {title}"[:80],
-        "location": {"directory": str(ROOT)},
-    })
+    body = {"title": f"{feature_id} — {title}"[:80], "location": {"directory": str(ROOT)}}
+    if args.model:
+        provider_id, _, model_id = args.model.partition("/")
+        body["model"] = {"providerID": provider_id, "id": model_id}
+    created = api("post", "/api/session", body)
     sid = (created or {}).get("data", {}).get("id")
     if not sid:
         raise RuntimeError(f"session create failed for {feature_id}")
@@ -195,6 +196,7 @@ def cmd_dry_run(args):
         return
     print(f"would start a fresh session in {ROOT}")
     print(f"  title : {fid} — {feature_title(fid)}")
+    print(f"  model : {args.model or 'server default'}")
     print("  prompt: go implement the next feature. (next unchecked = " + fid + ")")
     print(f"  wait  : until {fid} session and all children go idle (poll {args.poll}s)")
     limit = f"{args.timeout}s" if args.timeout else "none"
@@ -273,6 +275,8 @@ def main():
     common.add_argument("--max-tasks", type=int, default=1, help="features to run this invocation")
     common.add_argument("--timeout", type=int, default=0, help="per-feature timeout in seconds (0 = none)")
     common.add_argument("--force", action="store_true", help="skip the clean-tree and idle-session guards")
+    common.add_argument("--model", default=os.environ.get("QUEUE_MODEL"),
+                        help="provider/model for each session, e.g. kenari/muse-ember-1-1:free")
 
     parser = argparse.ArgumentParser(description="Run one session per unchecked feature.")
     sub = parser.add_subparsers(dest="cmd", required=True)
