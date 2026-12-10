@@ -21,20 +21,29 @@
 2. Pick the **first unchecked feature** under "Features".
    If all are checked: report "board complete" and stop.
 3. Create a branch `feat/<id>-<slug>` from `main`.
-4. Implement the feature. Follow `AGENTS.md` (layer rules, decorator
+4. **Pre-flight before writing code:**
+   - Read `AGENTS.md` — the Rules section is the contract.
+   - Read the architecture doc (`docs/`, the `architecture` skill).
+   - Open one pattern slice end to end: `internal/usecase/userusecase/`
+     + `internal/inbound/http/user_controller.go` + its repository and
+     migration. Copy that shape; do not invent a new one.
+5. Implement the feature. Follow `AGENTS.md` (layer rules, decorator
    `*_mw_logger.go` wrappers, Conventional Commits).
    Pattern source: `internal/usecase/userusecase/` and
    `internal/inbound/http/user_controller.go`.
-5. Done means: every acceptance criterion passes, unit tests green,
+6. **Template fidelity check before merging:** run `make check-rules`
+   and `make check-codegen` locally — both must be clean. (Hooks also
+   run them at commit/push; running early surfaces drift sooner.)
+7. Done means: every acceptance criterion passes, unit tests green,
    `make build` green, `make generate` + `make swag` run if any
    interface changed, and the feature's e2e test passes
    (`make e2e-full`, or infra up + `make run-all` + `make go-e2e-test`).
-6. Review the diff against the criteria (fresh eyes: dispatch a
+8. Review the diff against the criteria (fresh eyes: dispatch a
    reviewer subagent). Fix findings before merging.
-7. Merge the branch into `main`, push `main`.
-8. Update this file **in the same push**: check the feature box,
+9. Merge the branch into `main`, push `main`.
+10. Update this file **in the same push**: check the feature box,
    update "State" (last completed + next feature).
-9. Stop. Do not start the next feature in the same session.
+11. Stop. Do not start the next feature in the same session.
 
 ## Assumptions (already decided — do not re-ask)
 
