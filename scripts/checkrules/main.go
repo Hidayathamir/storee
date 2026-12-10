@@ -35,11 +35,18 @@
 //     (cache/repository/messaging/search/storage) must be named after that
 //     interface, so `NotificationPublisher cache.NotificationPublisher` rather
 //     than `Publisher cache.NotificationPublisher`.
+//   - Comments: every comment carries the reason it exists, written as
+//     "The reason ... is because ...". Comments a tool reads instead of a
+//     person (//go:generate, //go:build, //nolint, swag "@tag") are exempt.
+//     Pre-existing violations are frozen in comments.baseline; the count per
+//     file may shrink but never grow.
 //
 // Run with `make check-rules`. Exits non-zero on any violation.
+// Re-freeze the comment baseline with `make comment-baseline`.
 package main
 
 import (
+	"flag"
 	"fmt"
 	"go/ast"
 	"go/parser"
@@ -47,6 +54,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -66,7 +74,29 @@ type decoratorRule struct {
 	needsRetry bool                     // retry marker required in method bodies
 }
 
+// commentBaselinePath holds the frozen per-file comment counts.
+const commentBaselinePath = "scripts/checkrules/comments.baseline"
+
+// commentPrefix is the only shape a prose comment may take.
+const commentPrefix = "The reason "
+
+// commentDirective matches a comment a tool reads instead of a reader:
+// //go:generate, //go:build, //nolint, and swag's "//\t@tag" lines.
+var commentDirective = regexp.MustCompile(`^(?:go:|go\s|nolint\b|@)`)
+
 func main() {
+	writeBaseline := flag.Bool("write-comment-baseline", false, "re-freeze "+commentBaselinePath+" and skip the check")
+	flag.Parse()
+
+	if *writeBaseline {
+		if err := writeCommentBaseline(); err != nil {
+			fmt.Fprintln(os.Stderr, "❌ "+err.Error())
+			os.Exit(1)
+		}
+		fmt.Println("✅ comment baseline re-frozen")
+		return
+	}
+
 	var violations []string
 	violations = append(violations, checkDecorators()...)
 	violations = append(violations, checkFileNaming()...)
@@ -78,6 +108,7 @@ func main() {
 	violations = append(violations, checkStructFieldNames()...)
 	violations = append(violations, checkDIContainers()...)
 	violations = append(violations, checkErrorWrapping()...)
+	violations = append(violations, checkComments()...)
 
 	if len(violations) > 0 {
 		fmt.Fprintln(os.Stderr, "❌ check-rules failed:")
@@ -1029,4 +1060,162 @@ func checkDIContainers() []string {
 		violations = append(violations, fmt.Sprintf("walk %s: %v", dir, err))
 	}
 	return violations
+}
+
+// commentText strips the comment marker and surrounding space from one comment.
+func commentText(c *ast.Comment) string {
+	return strings.TrimSpace(strings.TrimPrefix(c.Text, "//"))
+}
+
+// commentGroupIsApproved reports whether a comment group is a tool directive or
+// carries the approved reason prefix. A group counts once, not once per line.
+func commentGroupIsApproved(group *ast.CommentGroup) bool {
+	for _, c := range group.List {
+		if commentDirective.MatchString(commentText(c)) {
+			return true
+		}
+	}
+	return strings.HasPrefix(commentText(group.List[0]), commentPrefix)
+}
+
+// commentCounts maps each file to the number of its comment groups that carry
+// no reason. Generated mocks are exempt.
+func commentCounts() (map[string]int, error) {
+	counts := map[string]int{}
+
+	for _, root := range []string{"internal", "pkg", "cmd"} {
+		err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if d.IsDir() {
+				if d.Name() == "mock" {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			if !strings.HasSuffix(path, ".go") {
+				return nil
+			}
+
+			fset := token.NewFileSet()
+			file, perr := parser.ParseFile(fset, path, nil, parser.ParseComments)
+			if perr != nil {
+				return fmt.Errorf("parse %s: %w", path, perr)
+			}
+			for _, group := range file.Comments {
+				if commentGroupIsApproved(group) {
+					continue
+				}
+				counts[path]++
+			}
+			return nil
+		})
+		if err != nil {
+			return nil, err
+		}
+	}
+	return counts, nil
+}
+
+// checkComments enforces the reason prefix. The baseline is the debt ledger: a
+// file fails when its count grows past its frozen number, or when a frozen
+// number is left behind by a file that was cleaned. Re-freeze with
+// `make comment-baseline` after editing comments.
+func checkComments() []string {
+	counts, err := commentCounts()
+	if err != nil {
+		return []string{err.Error()}
+	}
+
+	baseline, err := readCommentBaseline()
+	if err != nil {
+		return []string{err.Error()}
+	}
+
+	paths := make([]string, 0, len(counts)+len(baseline))
+	seen := map[string]bool{}
+	for path := range counts {
+		if !seen[path] {
+			seen[path] = true
+			paths = append(paths, path)
+		}
+	}
+	for path := range baseline {
+		if !seen[path] {
+			seen[path] = true
+			paths = append(paths, path)
+		}
+	}
+	sort.Strings(paths)
+
+	var violations []string
+	for _, path := range paths {
+		frozen, current := baseline[path], counts[path]
+		if current == frozen {
+			continue
+		}
+		if current > frozen {
+			violations = append(violations, fmt.Sprintf(
+				"%s: %d comments without %q (baseline %d)", path, current, commentPrefix, frozen))
+			continue
+		}
+		violations = append(violations, fmt.Sprintf(
+			"%s: %d comments without %q (baseline %d) - re-freeze with make comment-baseline",
+			path, current, commentPrefix, frozen))
+	}
+	sort.Strings(violations)
+	return violations
+}
+
+func readCommentBaseline() (map[string]int, error) {
+	baseline := map[string]int{}
+
+	data, err := os.ReadFile(commentBaselinePath)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return baseline, nil
+		}
+		return nil, fmt.Errorf("read %s: %w", commentBaselinePath, err)
+	}
+
+	for _, line := range strings.Split(string(data), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		fields := strings.Fields(line)
+		if len(fields) != 2 {
+			return nil, fmt.Errorf("bad line in %s: %q", commentBaselinePath, line)
+		}
+		n, cerr := strconv.Atoi(fields[1])
+		if cerr != nil {
+			return nil, fmt.Errorf("bad count in %s: %q", commentBaselinePath, line)
+		}
+		baseline[fields[0]] = n
+	}
+	return baseline, nil
+}
+
+func writeCommentBaseline() error {
+	counts, err := commentCounts()
+	if err != nil {
+		return err
+	}
+
+	paths := make([]string, 0, len(counts))
+	for path, n := range counts {
+		if n > 0 {
+			paths = append(paths, path)
+		}
+	}
+	sort.Strings(paths)
+
+	var buf strings.Builder
+	buf.WriteString("# Frozen debt: <path> <comment groups without the reason prefix>.\n")
+	buf.WriteString("# Regenerate with: make comment-baseline\n")
+	for _, path := range paths {
+		fmt.Fprintf(&buf, "%s %d\n", path, counts[path])
+	}
+	return os.WriteFile(commentBaselinePath, []byte(buf.String()), 0o644)
 }

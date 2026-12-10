@@ -119,6 +119,10 @@ swag:
 check-rules:
 	go run ./scripts/checkrules
 
+# Re-freeze the frozen comment debt ledger after editing comments.
+comment-baseline:
+	go run ./scripts/checkrules -write-comment-baseline
+
 # Enforce Conventional Commits on a commit message file (see .githooks/commit-msg).
 check-commit-msg:
 	@if [ -z "$(MSG_FILE)" ]; then echo "usage: make check-commit-msg MSG_FILE=<file>"; exit 2; fi
