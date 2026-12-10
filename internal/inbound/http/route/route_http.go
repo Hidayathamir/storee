@@ -57,4 +57,12 @@ func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Contr
 		addresses.Delete("/:id", controllers.AddressController.Delete)
 		addresses.Put("/:id/default", controllers.AddressController.SetDefault)
 	}
+
+	categories := router.Group("/categories")
+	{
+		categories.Post("", controllers.CategoryController.Create)
+		categories.Get("", controllers.CategoryController.Tree)
+		categories.Put("/:id", controllers.CategoryController.Update)
+		categories.Delete("/:id", controllers.CategoryController.Delete)
+	}
 }

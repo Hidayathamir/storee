@@ -42,6 +42,7 @@ func SetupMessagings(cfg *config.Config, repositories *Repositories) *Messagings
 type Repositories struct {
 	UserRepository        repository.UserRepository
 	AddressRepository     repository.AddressRepository
+	CategoryRepository    repository.CategoryRepository
 	OutboxRepository      repository.OutboxRepository
 	IdempotencyRepository repository.IdempotencyRepository
 }
@@ -55,6 +56,10 @@ func SetupRepositories(cfg *config.Config) *Repositories {
 	addressRepository = repository.NewAddressRepository(cfg)
 	addressRepository = repository.NewAddressRepositoryMwLogger(addressRepository)
 
+	var categoryRepository repository.CategoryRepository
+	categoryRepository = repository.NewCategoryRepository(cfg)
+	categoryRepository = repository.NewCategoryRepositoryMwLogger(categoryRepository)
+
 	var outboxRepository repository.OutboxRepository
 	outboxRepository = repository.NewOutboxRepository(cfg)
 	outboxRepository = repository.NewOutboxRepositoryMwLogger(outboxRepository)
@@ -66,6 +71,7 @@ func SetupRepositories(cfg *config.Config) *Repositories {
 	return &Repositories{
 		UserRepository:        userRepository,
 		AddressRepository:     addressRepository,
+		CategoryRepository:    categoryRepository,
 		OutboxRepository:      outboxRepository,
 		IdempotencyRepository: idempotencyRepository,
 	}

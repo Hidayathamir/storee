@@ -28,6 +28,25 @@ definitions:
       user_id:
         type: integer
     type: object
+  github_com_Hidayathamir_storee_internal_dto.CategoryResponse:
+    properties:
+      children:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.CategoryResponse'
+        type: array
+      created_at:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      parent_id:
+        type: integer
+      slug:
+        type: string
+      updated_at:
+        type: string
+    type: object
   github_com_Hidayathamir_storee_internal_dto.CreateAddressRequest:
     properties:
       city:
@@ -67,6 +86,20 @@ definitions:
     - postal_code
     - province
     - recipient_name
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.CreateCategoryRequest:
+    properties:
+      name:
+        maxLength: 100
+        type: string
+      parent_id:
+        type: integer
+      slug:
+        maxLength: 100
+        type: string
+    required:
+    - name
+    - slug
     type: object
   github_com_Hidayathamir_storee_internal_dto.LoginUserRequest:
     properties:
@@ -140,6 +173,20 @@ definitions:
     - postal_code
     - province
     - recipient_name
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.UpdateCategoryRequest:
+    properties:
+      name:
+        maxLength: 100
+        type: string
+      parent_id:
+        type: integer
+      slug:
+        maxLength: 100
+        type: string
+    required:
+    - name
+    - slug
     type: object
   github_com_Hidayathamir_storee_internal_dto.UpdateUserRequest:
     properties:
@@ -232,10 +279,34 @@ definitions:
       paging:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-array_github_com_Hidayathamir_storee_internal_dto_CategoryResponse
+  : properties:
+      data:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.CategoryResponse'
+        type: array
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
   ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_AddressResponse
   : properties:
       data:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.AddressResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_CategoryResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.CategoryResponse'
       error_detail:
         type: string
       error_message:
@@ -374,6 +445,81 @@ paths:
       summary: Set default address
       tags:
       - addresses
+  /api/categories:
+    get:
+      description: List all categories as a tree of roots with nested children
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-array_github_com_Hidayathamir_storee_internal_dto_CategoryResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: List category tree
+      tags:
+      - categories
+    post:
+      description: Create a category, optionally under a parent category
+      parameters:
+      - description: Create Category Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.CreateCategoryRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_CategoryResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Create category
+      tags:
+      - categories
+  /api/categories/{id}:
+    delete:
+      description: Delete a category that has no children and no products
+      parameters:
+      - description: Category ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Delete category
+      tags:
+      - categories
+    put:
+      description: Update a category
+      parameters:
+      - description: Category ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Update Category Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.UpdateCategoryRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_CategoryResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Update category
+      tags:
+      - categories
   /api/users:
     post:
       description: Register a new user account

@@ -140,6 +140,7 @@ func requireNil(t *testing.T, f func() error) {
 func ClearAll() {
 	WaitForAsyncEventsToDrain()
 	ClearMessageIdempotency()
+	ClearCategories()
 	ClearAddresses()
 	ClearUsers()
 	redisClient.FlushAll(context.Background())
@@ -183,6 +184,13 @@ func ClearUsers() {
 	err := db.Unscoped().Where("id is not null").Delete(&entity.User{}).Error
 	if err != nil {
 		logkit.Logger.Panicf("Failed clear user data : %+v", err)
+	}
+}
+
+func ClearCategories() {
+	err := db.Unscoped().Where("id is not null").Delete(&entity.Category{}).Error
+	if err != nil {
+		logkit.Logger.Panicf("Failed clear category data : %+v", err)
 	}
 }
 
