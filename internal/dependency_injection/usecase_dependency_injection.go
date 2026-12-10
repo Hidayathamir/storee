@@ -2,6 +2,7 @@ package dependency_injection
 
 import (
 	"github.com/Hidayathamir/storee/internal/config"
+	"github.com/Hidayathamir/storee/internal/usecase/addressusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/idempotencyusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/userusecase"
 	"gorm.io/gorm"
@@ -9,6 +10,7 @@ import (
 
 type Usecases struct {
 	UserUsecase        userusecase.UserUsecase
+	AddressUsecase     addressusecase.AddressUsecase
 	IdempotencyUsecase idempotencyusecase.IdempotencyUsecase
 }
 
@@ -29,8 +31,13 @@ func SetupUsecases(
 	userUsecase = userusecase.NewUserUsecase(cfg, db, repositories.UserRepository, messagings.EmailProducer, emails.Sender, caches.UserCache)
 	userUsecase = userusecase.NewUserUsecaseMwLogger(userUsecase)
 
+	var addressUsecase addressusecase.AddressUsecase
+	addressUsecase = addressusecase.NewAddressUsecase(cfg, db, repositories.AddressRepository)
+	addressUsecase = addressusecase.NewAddressUsecaseMwLogger(addressUsecase)
+
 	return &Usecases{
 		UserUsecase:        userUsecase,
+		AddressUsecase:     addressUsecase,
 		IdempotencyUsecase: idempotencyUsecase,
 	}
 }

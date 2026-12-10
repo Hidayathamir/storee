@@ -60,4 +60,13 @@ const (
 	Payload           Column = "payload"
 	Status            Column = "status"
 	VerificationToken Column = "verification_token"
+	IsDefault         Column = "is_default"
+	RecipientName     Column = "recipient_name"
+	Phone             Column = "phone"
+	Label             Column = "label"
+	Province          Column = "province"
+	City              Column = "city"
+	District          Column = "district"
+	PostalCode        Column = "postal_code"
+	Detail            Column = "detail"
 )
