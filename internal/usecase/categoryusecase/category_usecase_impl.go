@@ -65,6 +65,11 @@ func (u *CategoryUsecaseImpl) Update(ctx context.Context, req dto.UpdateCategory
 		if err != nil {
 			return dto.CategoryResponse{}, err
 		}
+
+		err = u.ensureNotDescendantOf(ctx, *category.ParentID, category.ID, "categoryusecase.(*CategoryUsecaseImpl).Update")
+		if err != nil {
+			return dto.CategoryResponse{}, err
+		}
 	}
 
 	err = u.CategoryRepository.Update(ctx, u.DB, &category)
@@ -117,25 +122,6 @@ func (u *CategoryUsecaseImpl) Delete(ctx context.Context, req dto.DeleteCategory
 	return nil
 }
 
-func (u *CategoryUsecaseImpl) GetByID(ctx context.Context, req dto.GetCategoryRequest) (dto.CategoryResponse, error) {
-	err := validatorkit.Validate.Struct(&req)
-	if err != nil {
-		err = errkit.SetCode(err, http.StatusBadRequest)
-		return dto.CategoryResponse{}, errkit.AddFuncName(err, "categoryusecase.(*CategoryUsecaseImpl).GetByID")
-	}
-
-	category := entity.Category{}
-	err = u.CategoryRepository.FindByID(ctx, u.DB, &category, req.ID)
-	if err != nil {
-		return dto.CategoryResponse{}, errkit.AddFuncName(err, "categoryusecase.(*CategoryUsecaseImpl).GetByID")
-	}
-
-	res := dto.CategoryResponse{}
-	converter.EntityCategoryToDtoCategoryResponse(category, &res)
-
-	return res, nil
-}
-
 func (u *CategoryUsecaseImpl) Tree(ctx context.Context) ([]dto.CategoryResponse, error) {
 	categoryList := entity.CategoryList{}
 	err := u.CategoryRepository.FindAll(ctx, u.DB, &categoryList)
@@ -146,6 +132,35 @@ func (u *CategoryUsecaseImpl) Tree(ctx context.Context) ([]dto.CategoryResponse,
 	output := buildCategoryTree(categoryList)
 
 	return output, nil
+}
+
+func (u *CategoryUsecaseImpl) ensureNotDescendantOf(ctx context.Context, newParentID int64, categoryID int64, caller string) error {
+	visited := map[int64]bool{}
+	currentID := newParentID
+
+	for {
+		if currentID == categoryID {
+			err := errkit.SetMessage(errkit.SetCode(errors.New("category cannot be moved under its own descendant"), http.StatusBadRequest), "category cannot be moved under its own descendant")
+			return errkit.AddFuncName(err, caller)
+		}
+
+		if visited[currentID] {
+			return nil
+		}
+		visited[currentID] = true
+
+		ancestor := entity.Category{}
+		err := u.CategoryRepository.FindByID(ctx, u.DB, &ancestor, currentID)
+		if err != nil {
+			return errkit.AddFuncName(err, caller)
+		}
+
+		if ancestor.ParentID == nil {
+			return nil
+		}
+
+		currentID = *ancestor.ParentID
+	}
 }
 
 func (u *CategoryUsecaseImpl) ensureParentExists(ctx context.Context, parentID int64, caller string) error {
@@ -188,19 +203,25 @@ func buildCategoryTree(categoryList entity.CategoryList) []dto.CategoryResponse 
 		childrenOf[*category.ParentID] = append(childrenOf[*category.ParentID], category.ID)
 	}
 
-	var materialize func(id int64) dto.CategoryResponse
+	// The reason materialize carries a visited set is because a parent cycle
+	// would otherwise recurse forever instead of dropping the repeated node.
+	var materialize func(id int64, visited map[int64]bool) dto.CategoryResponse
 
-	materialize = func(id int64) dto.CategoryResponse {
+	materialize = func(id int64, visited map[int64]bool) dto.CategoryResponse {
 		res := *nodes[id]
+		visited[id] = true
 		for _, childID := range childrenOf[id] {
-			res.Children = append(res.Children, materialize(childID))
+			if visited[childID] {
+				continue
+			}
+			res.Children = append(res.Children, materialize(childID, visited))
 		}
 		return res
 	}
 
 	roots := make([]dto.CategoryResponse, 0, len(rootIDs))
 	for _, id := range rootIDs {
-		roots = append(roots, materialize(id))
+		roots = append(roots, materialize(id, map[int64]bool{}))
 	}
 
 	return roots

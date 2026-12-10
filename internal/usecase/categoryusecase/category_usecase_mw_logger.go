@@ -68,22 +68,6 @@ func (u *CategoryUsecaseMwLogger) Delete(ctx context.Context, req dto.DeleteCate
 	return err
 }
 
-func (u *CategoryUsecaseMwLogger) GetByID(ctx context.Context, req dto.GetCategoryRequest) (dto.CategoryResponse, error) {
-	ctx, span := telemetry.Start(ctx)
-	defer span.End()
-
-	res, err := u.Next.GetByID(ctx, req)
-	telemetry.RecordError(span, err)
-
-	fields := logrus.Fields{
-		"req": req,
-		"res": res,
-	}
-	logkit.LogMw(ctx, fields, err)
-
-	return res, err
-}
-
 func (u *CategoryUsecaseMwLogger) Tree(ctx context.Context) ([]dto.CategoryResponse, error) {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()

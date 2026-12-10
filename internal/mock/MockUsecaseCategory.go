@@ -26,9 +26,6 @@ var _ categoryusecase.CategoryUsecase = &CategoryUsecaseMock{}
 //			DeleteFunc: func(ctx context.Context, req dto.DeleteCategoryRequest) error {
 //				panic("mock out the Delete method")
 //			},
-//			GetByIDFunc: func(ctx context.Context, req dto.GetCategoryRequest) (dto.CategoryResponse, error) {
-//				panic("mock out the GetByID method")
-//			},
 //			TreeFunc: func(ctx context.Context) ([]dto.CategoryResponse, error) {
 //				panic("mock out the Tree method")
 //			},
@@ -47,9 +44,6 @@ type CategoryUsecaseMock struct {
 
 	// DeleteFunc mocks the Delete method.
 	DeleteFunc func(ctx context.Context, req dto.DeleteCategoryRequest) error
-
-	// GetByIDFunc mocks the GetByID method.
-	GetByIDFunc func(ctx context.Context, req dto.GetCategoryRequest) (dto.CategoryResponse, error)
 
 	// TreeFunc mocks the Tree method.
 	TreeFunc func(ctx context.Context) ([]dto.CategoryResponse, error)
@@ -73,13 +67,6 @@ type CategoryUsecaseMock struct {
 			// Req is the req argument value.
 			Req dto.DeleteCategoryRequest
 		}
-		// GetByID holds details about calls to the GetByID method.
-		GetByID []struct {
-			// Ctx is the ctx argument value.
-			Ctx context.Context
-			// Req is the req argument value.
-			Req dto.GetCategoryRequest
-		}
 		// Tree holds details about calls to the Tree method.
 		Tree []struct {
 			// Ctx is the ctx argument value.
@@ -93,11 +80,10 @@ type CategoryUsecaseMock struct {
 			Req dto.UpdateCategoryRequest
 		}
 	}
-	lockCreate  sync.RWMutex
-	lockDelete  sync.RWMutex
-	lockGetByID sync.RWMutex
-	lockTree    sync.RWMutex
-	lockUpdate  sync.RWMutex
+	lockCreate sync.RWMutex
+	lockDelete sync.RWMutex
+	lockTree   sync.RWMutex
+	lockUpdate sync.RWMutex
 }
 
 // Create calls CreateFunc.
@@ -169,42 +155,6 @@ func (mock *CategoryUsecaseMock) DeleteCalls() []struct {
 	mock.lockDelete.RLock()
 	calls = mock.calls.Delete
 	mock.lockDelete.RUnlock()
-	return calls
-}
-
-// GetByID calls GetByIDFunc.
-func (mock *CategoryUsecaseMock) GetByID(ctx context.Context, req dto.GetCategoryRequest) (dto.CategoryResponse, error) {
-	if mock.GetByIDFunc == nil {
-		panic("CategoryUsecaseMock.GetByIDFunc: method is nil but CategoryUsecase.GetByID was just called")
-	}
-	callInfo := struct {
-		Ctx context.Context
-		Req dto.GetCategoryRequest
-	}{
-		Ctx: ctx,
-		Req: req,
-	}
-	mock.lockGetByID.Lock()
-	mock.calls.GetByID = append(mock.calls.GetByID, callInfo)
-	mock.lockGetByID.Unlock()
-	return mock.GetByIDFunc(ctx, req)
-}
-
-// GetByIDCalls gets all the calls that were made to GetByID.
-// Check the length with:
-//
-//	len(mockedCategoryUsecase.GetByIDCalls())
-func (mock *CategoryUsecaseMock) GetByIDCalls() []struct {
-	Ctx context.Context
-	Req dto.GetCategoryRequest
-} {
-	var calls []struct {
-		Ctx context.Context
-		Req dto.GetCategoryRequest
-	}
-	mock.lockGetByID.RLock()
-	calls = mock.calls.GetByID
-	mock.lockGetByID.RUnlock()
 	return calls
 }
 

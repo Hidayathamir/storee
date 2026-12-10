@@ -25,10 +25,6 @@ type UpdateCategoryRequest struct {
 	ParentID *int64 `json:"parent_id"`
 }
 
-type GetCategoryRequest struct {
-	ID int64 `json:"id" validate:"required"`
-}
-
 type DeleteCategoryRequest struct {
 	ID int64 `json:"id" validate:"required"`
 }

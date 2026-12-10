@@ -12,6 +12,8 @@ create table categories
 
 create index idx_categories_parent_id on categories (parent_id);
 
+create index idx_categories_deleted_at on categories (deleted_at);
+
 create unique index idx_categories_slug_active
     on categories (slug) where deleted_at is null;
 

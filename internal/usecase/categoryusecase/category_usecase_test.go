@@ -187,6 +187,50 @@ func TestCategoryUsecaseImpl_Update_Fail_SelfParent(t *testing.T) {
 	require.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
 }
 
+func TestCategoryUsecaseImpl_Update_Fail_DescendantParent(t *testing.T) {
+	u, repo, _ := newCategoryUsecase(t)
+
+	req := dto.UpdateCategoryRequest{
+		ID:       1,
+		Name:     "Electronics",
+		Slug:     "electronics",
+		ParentID: categoryPtr(3),
+	}
+
+	repo.FindByIDFunc = func(ctx context.Context, db *gorm.DB, category *entity.Category, id int64) error {
+		switch id {
+		case 1:
+			category.ID = id
+			category.Name = "Electronics"
+			category.Slug = "electronics"
+		case 2:
+			category.ID = id
+			category.Name = "Phones"
+			category.ParentID = categoryPtr(1)
+		case 3:
+			category.ID = id
+			category.Name = "Smartphones"
+			category.ParentID = categoryPtr(2)
+		default:
+			return assert.AnError
+		}
+		return nil
+	}
+
+	updateCalled := false
+	repo.UpdateFunc = func(ctx context.Context, db *gorm.DB, category *entity.Category) error {
+		updateCalled = true
+		return nil
+	}
+
+	res, err := u.Update(context.Background(), req)
+
+	require.Error(t, err)
+	require.Equal(t, dto.CategoryResponse{}, res)
+	require.False(t, updateCalled)
+	require.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
+}
+
 func TestCategoryUsecaseImpl_Update_Fail_NotFound(t *testing.T) {
 	u, repo, _ := newCategoryUsecase(t)
 
@@ -320,25 +364,6 @@ func TestCategoryUsecaseImpl_Delete_Fail_NotFound(t *testing.T) {
 	require.False(t, deleteCalled)
 }
 
-func TestCategoryUsecaseImpl_GetByID_Success(t *testing.T) {
-	u, repo, _ := newCategoryUsecase(t)
-
-	req := dto.GetCategoryRequest{ID: 4}
-
-	repo.FindByIDFunc = func(ctx context.Context, db *gorm.DB, category *entity.Category, id int64) error {
-		category.ID = id
-		category.Name = "Electronics"
-		category.Slug = "electronics"
-		return nil
-	}
-
-	res, err := u.GetByID(context.Background(), req)
-
-	require.NoError(t, err)
-	require.Equal(t, int64(4), res.ID)
-	require.Equal(t, "Electronics", res.Name)
-}
-
 func TestCategoryUsecaseImpl_Tree_Success(t *testing.T) {
 	u, repo, _ := newCategoryUsecase(t)
 
@@ -369,6 +394,26 @@ func TestCategoryUsecaseImpl_Tree_Success(t *testing.T) {
 	require.Equal(t, int64(4), res[1].ID)
 	require.Len(t, res[1].Children, 1)
 	require.Equal(t, int64(5), res[1].Children[0].ID)
+}
+
+func TestCategoryUsecaseImpl_Tree_OrphanPromotedToRoot(t *testing.T) {
+	u, repo, _ := newCategoryUsecase(t)
+
+	repo.FindAllFunc = func(ctx context.Context, db *gorm.DB, categoryList *entity.CategoryList) error {
+		*categoryList = entity.CategoryList{
+			{ID: 7, Name: "Orphan", Slug: "orphan", ParentID: categoryPtr(99)},
+			{ID: 8, Name: "Root", Slug: "root"},
+		}
+		return nil
+	}
+
+	res, err := u.Tree(context.Background())
+
+	require.NoError(t, err)
+	require.Len(t, res, 2)
+	require.Equal(t, int64(7), res[0].ID)
+	require.NotNil(t, res[0].ParentID)
+	require.Equal(t, int64(99), *res[0].ParentID)
 }
 
 func TestCategoryUsecaseImpl_Tree_Empty(t *testing.T) {

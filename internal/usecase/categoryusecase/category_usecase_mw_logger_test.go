@@ -58,20 +58,6 @@ func TestCategoryUsecaseMwLogger_Delete(t *testing.T) {
 	require.Nil(t, err)
 }
 
-func TestCategoryUsecaseMwLogger_GetByID(t *testing.T) {
-	logkit.SetLogger(logrus.New())
-	Next := &mock.CategoryUsecaseMock{}
-	u := &categoryusecase.CategoryUsecaseMwLogger{
-		Next: Next,
-	}
-	Next.GetByIDFunc = func(ctx context.Context, req dto.GetCategoryRequest) (dto.CategoryResponse, error) {
-		return dto.CategoryResponse{ID: 1}, nil
-	}
-	res, err := u.GetByID(context.Background(), dto.GetCategoryRequest{})
-	require.NotEmpty(t, res)
-	require.Nil(t, err)
-}
-
 func TestCategoryUsecaseMwLogger_Tree(t *testing.T) {
 	logkit.SetLogger(logrus.New())
 	Next := &mock.CategoryUsecaseMock{}
