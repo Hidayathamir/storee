@@ -69,4 +69,8 @@ const (
 	District          Column = "district"
 	PostalCode        Column = "postal_code"
 	Detail            Column = "detail"
+	Name              Column = "name"
+	Slug              Column = "slug"
+	ParentID          Column = "parent_id"
+	CategoryID        Column = "category_id"
 )
