@@ -26,8 +26,9 @@
    Pattern source: `internal/usecase/userusecase/` and
    `internal/inbound/http/user_controller.go`.
 5. Done means: every acceptance criterion passes, unit tests green,
-   `make build` green, and `make generate` + `make swag` run if any
-   interface changed.
+   `make build` green, `make generate` + `make swag` run if any
+   interface changed, and the feature's e2e test passes
+   (`make e2e-full`, or infra up + `make run-all` + `make go-e2e-test`).
 6. Review the diff against the criteria (fresh eyes: dispatch a
    reviewer subagent). Fix findings before merging.
 7. Merge the branch into `main`, push `main`.
@@ -67,6 +68,8 @@
     - No file under `internal/` mentions story/image/comment/chat/repost
       (grep clean).
     - Swagger documents only remaining endpoints.
+    - Demo e2e tests deleted; `test/e2etest/` keeps only the user and
+      email-verification e2e tests, and they still pass.
 
 ### Phase 1 — User
 
@@ -85,6 +88,8 @@
     - Delete of the default address is allowed; default becomes none.
     - Unit tests for usecase; handler test for routes.
     - Seed: one demo user with two addresses.
+    - E2e: create address → appears in list → set default flips the
+      previous default.
 
 ### Phase 2 — Catalog
 
@@ -98,6 +103,8 @@
     - Delete blocked when the category has children or products
       (error response, not silent cascade).
     - Tree endpoint returns parents with nested children.
+    - E2e: create parent + child category → tree shows nesting →
+      delete parent blocked while child exists.
 
 - [ ] **F3 — Product**
   - Product CRUD belonging to a category.
@@ -112,6 +119,8 @@
     - Only `active` products appear in the public list; `draft`
       visible to owner only.
     - Image upload uses the existing storage outbound (minio).
+    - E2e: create draft product → absent from public list → activate
+      → upload image → present in list.
 
 - [ ] **F4 — Product variant**
   - Variants per product: option combinations (e.g. color=red,
@@ -125,6 +134,8 @@
     - Stock decrement is guarded (no negative stock) — enforced in
       the usecase, covered by test.
     - Deleting a product soft-deletes its variants.
+    - E2e: create two variants with different prices → product price
+      equals the min variant price.
 
 ### Phase 3 — Cart
 
@@ -139,6 +150,8 @@
       data (name, price, stock, image).
     - Cart total = sum of item price × quantity (server-computed).
     - Adding out-of-stock variant returns an error.
+    - E2e: add variant to cart → add same variant again (quantity
+      merges) → update quantity → total correct → remove item.
 
 ### Phase 4 — Checkout
 
@@ -154,6 +167,9 @@
     - Stock is decremented at order creation (guarded).
     - Order item keeps a snapshot — later product edits do not
       change a past order. Covered by test.
+    - E2e: full checkout — cart with two items → create order →
+      cart empty → stock decremented → editing the product later
+      does not change the order snapshot.
 
 ### Phase 5 — Payment
 
@@ -173,6 +189,8 @@
       order update in one transaction.
     - Cancelled order + pending payment: confirming a cancelled
       order marks the payment `failed` and leaves the order.
+    - E2e: pay order → confirm → order `paid` → confirm again
+      (idempotent, still one payment).
 
 ### Phase 6 — Backlog (after MVP)
 
