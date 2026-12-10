@@ -57,7 +57,7 @@ func (u *CategoryUsecaseImpl) Update(ctx context.Context, req dto.UpdateCategory
 
 	if category.ParentID != nil {
 		if *category.ParentID == category.ID {
-			err = errkit.SetCode(errors.New("category cannot be its own parent"), http.StatusBadRequest)
+			err = errkit.SetMessage(errkit.SetCode(errors.New("category cannot be its own parent"), http.StatusBadRequest), "category cannot be its own parent")
 			return dto.CategoryResponse{}, errkit.AddFuncName(err, "categoryusecase.(*CategoryUsecaseImpl).Update")
 		}
 
@@ -96,7 +96,7 @@ func (u *CategoryUsecaseImpl) Delete(ctx context.Context, req dto.DeleteCategory
 		return errkit.AddFuncName(err, "categoryusecase.(*CategoryUsecaseImpl).Delete")
 	}
 	if children > 0 {
-		err = errkit.SetCode(errors.New("category has children"), http.StatusConflict)
+		err = errkit.SetMessage(errkit.SetCode(errors.New("category has children"), http.StatusConflict), "category has children")
 		return errkit.AddFuncName(err, "categoryusecase.(*CategoryUsecaseImpl).Delete")
 	}
 
@@ -105,7 +105,7 @@ func (u *CategoryUsecaseImpl) Delete(ctx context.Context, req dto.DeleteCategory
 		return errkit.AddFuncName(err, "categoryusecase.(*CategoryUsecaseImpl).Delete")
 	}
 	if products > 0 {
-		err = errkit.SetCode(errors.New("category has products"), http.StatusConflict)
+		err = errkit.SetMessage(errkit.SetCode(errors.New("category has products"), http.StatusConflict), "category has products")
 		return errkit.AddFuncName(err, "categoryusecase.(*CategoryUsecaseImpl).Delete")
 	}
 
