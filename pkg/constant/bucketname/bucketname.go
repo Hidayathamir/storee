@@ -1,5 +1,5 @@
 package bucketname
 
 var (
-	Image = "image"
+	File = "image"
 )

@@ -86,7 +86,7 @@ fi
 
 # 7. Run manual smoke test. Required: commit is blocked when the smoke test fails.
 echo "🧪 Running manual smoke test..."
-if ! npx -y @vscode-restclient/cli test/manual/auth_follow_image_smoke.http; then
+if ! npx -y @vscode-restclient/cli test/manual/user_smoke.http; then
 	echo ""
 	echo "❌ Commit blocked: manual smoke test failed."
 	echo "   Start the app and infrastructure first, or bypass with: git commit --no-verify"

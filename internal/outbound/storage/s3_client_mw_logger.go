@@ -22,12 +22,12 @@ func NewS3ClientMwLogger(next S3Client) *S3ClientMwLogger {
 	}
 }
 
-func (c *S3ClientMwLogger) UploadImage(ctx context.Context, req dto.S3UploadImageRequest) (url string, err error) {
+func (c *S3ClientMwLogger) UploadFile(ctx context.Context, req dto.S3UploadFileRequest) (url string, err error) {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()
 
 	url, err = retrykit.StorageRetryWithData(ctx, func() (string, error) {
-		return c.Next.UploadImage(ctx, req)
+		return c.Next.UploadFile(ctx, req)
 	})
 	telemetry.RecordError(span, err)
 
@@ -40,12 +40,12 @@ func (c *S3ClientMwLogger) UploadImage(ctx context.Context, req dto.S3UploadImag
 	return url, err
 }
 
-func (c *S3ClientMwLogger) PresignUploadImage(ctx context.Context, req dto.S3PresignUploadRequest) (dto.S3PresignUploadResponse, error) {
+func (c *S3ClientMwLogger) PresignUploadFile(ctx context.Context, req dto.S3PresignUploadRequest) (dto.S3PresignUploadResponse, error) {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()
 
 	res, err := retrykit.StorageRetryWithData(ctx, func() (dto.S3PresignUploadResponse, error) {
-		return c.Next.PresignUploadImage(ctx, req)
+		return c.Next.PresignUploadFile(ctx, req)
 	})
 	telemetry.RecordError(span, err)
 

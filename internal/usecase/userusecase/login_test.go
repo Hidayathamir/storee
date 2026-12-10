@@ -21,12 +21,11 @@ import (
 	"gorm.io/gorm"
 )
 
-func newLoginUsecase(t *testing.T) (*userusecase.UserUsecaseImpl, *mock.UserRepositoryMock, *mock.UserProducerMock) {
+func newLoginUsecase(t *testing.T) (*userusecase.UserUsecaseImpl, *mock.UserRepositoryMock) {
 	t.Helper()
 
 	gormDB, _ := newFakeDB(t)
 	repo := &mock.UserRepositoryMock{}
-	producer := &mock.UserProducerMock{}
 
 	cfg := config.NewConfig()
 	cfg.SetAuthJWTSecret("test-secret")
@@ -37,15 +36,14 @@ func newLoginUsecase(t *testing.T) (*userusecase.UserUsecaseImpl, *mock.UserRepo
 		Config:         cfg,
 		DB:             gormDB,
 		UserRepository: repo,
-		UserProducer:   producer,
 		UserCache:      newUserCacheMock(t),
 	}
 
-	return u, repo, producer
+	return u, repo
 }
 
 func TestUserUsecaseImpl_Login_Success(t *testing.T) {
-	u, repo, producer := newLoginUsecase(t)
+	u, repo := newLoginUsecase(t)
 
 	req := &dto.LoginUserRequest{
 		Username: "user1",
@@ -59,10 +57,6 @@ func TestUserUsecaseImpl_Login_Success(t *testing.T) {
 		entityMoqParam.ID = 123
 		entityMoqParam.Username = username
 		entityMoqParam.AvatarURL = "https://cdn.example/avatar.png"
-		return nil
-	}
-
-	producer.SendUserFollowedFunc = func(ctx context.Context, db *gorm.DB, event *dto.UserFollowedEvent) error {
 		return nil
 	}
 
@@ -85,7 +79,7 @@ func TestUserUsecaseImpl_Login_Success(t *testing.T) {
 }
 
 func TestUserUsecaseImpl_Login_Fail_ValidateStruct(t *testing.T) {
-	u, repo, producer := newLoginUsecase(t)
+	u, repo := newLoginUsecase(t)
 
 	req := &dto.LoginUserRequest{
 		Username: "",
@@ -101,10 +95,6 @@ func TestUserUsecaseImpl_Login_Fail_ValidateStruct(t *testing.T) {
 		return nil
 	}
 
-	producer.SendUserFollowedFunc = func(ctx context.Context, db *gorm.DB, event *dto.UserFollowedEvent) error {
-		return nil
-	}
-
 	res, err := u.Login(context.Background(), *req)
 
 	require.Equal(t, dto.UserLoginResponse{}, res)
@@ -114,7 +104,7 @@ func TestUserUsecaseImpl_Login_Fail_ValidateStruct(t *testing.T) {
 }
 
 func TestUserUsecaseImpl_Login_Fail_FindByUsername(t *testing.T) {
-	u, repo, producer := newLoginUsecase(t)
+	u, repo := newLoginUsecase(t)
 
 	req := &dto.LoginUserRequest{
 		Username: "user1",
@@ -125,10 +115,6 @@ func TestUserUsecaseImpl_Login_Fail_FindByUsername(t *testing.T) {
 		return assert.AnError
 	}
 
-	producer.SendUserFollowedFunc = func(ctx context.Context, db *gorm.DB, event *dto.UserFollowedEvent) error {
-		return nil
-	}
-
 	res, err := u.Login(context.Background(), *req)
 
 	require.Equal(t, dto.UserLoginResponse{}, res)
@@ -137,7 +123,7 @@ func TestUserUsecaseImpl_Login_Fail_FindByUsername(t *testing.T) {
 }
 
 func TestUserUsecaseImpl_Login_Fail_CompareHashAndPassword(t *testing.T) {
-	u, repo, producer := newLoginUsecase(t)
+	u, repo := newLoginUsecase(t)
 
 	req := &dto.LoginUserRequest{
 		Username: "user1",
@@ -153,10 +139,6 @@ func TestUserUsecaseImpl_Login_Fail_CompareHashAndPassword(t *testing.T) {
 		return nil
 	}
 
-	producer.SendUserFollowedFunc = func(ctx context.Context, db *gorm.DB, event *dto.UserFollowedEvent) error {
-		return nil
-	}
-
 	res, err := u.Login(context.Background(), *req)
 
 	require.Equal(t, dto.UserLoginResponse{}, res)
@@ -166,7 +148,6 @@ func TestUserUsecaseImpl_Login_Fail_CompareHashAndPassword(t *testing.T) {
 func TestUserUsecaseImpl_Login_Fail_SignAccessToken(t *testing.T) {
 	gormDB, _ := newFakeDB(t)
 	repo := &mock.UserRepositoryMock{}
-	producer := &mock.UserProducerMock{}
 
 	cfg := config.NewConfig()
 	cfg.SetAuthJWTSecret("")
@@ -177,7 +158,6 @@ func TestUserUsecaseImpl_Login_Fail_SignAccessToken(t *testing.T) {
 		Config:         cfg,
 		DB:             gormDB,
 		UserRepository: repo,
-		UserProducer:   producer,
 		UserCache:      newUserCacheMock(t),
 	}
 
@@ -195,10 +175,6 @@ func TestUserUsecaseImpl_Login_Fail_SignAccessToken(t *testing.T) {
 		return nil
 	}
 
-	producer.SendUserFollowedFunc = func(ctx context.Context, db *gorm.DB, event *dto.UserFollowedEvent) error {
-		return nil
-	}
-
 	res, err := u.Login(context.Background(), *req)
 
 	require.Equal(t, dto.UserLoginResponse{}, res)
@@ -206,7 +182,7 @@ func TestUserUsecaseImpl_Login_Fail_SignAccessToken(t *testing.T) {
 }
 
 func TestUserUsecaseImpl_Login_UnknownUserStillRunsBcrypt(t *testing.T) {
-	u, repo, _ := newLoginUsecase(t)
+	u, repo := newLoginUsecase(t)
 
 	repo.FindByUsernameFunc = func(ctx context.Context, db *gorm.DB, user *entity.User, username string) error {
 		return gorm.ErrRecordNotFound
@@ -222,7 +198,7 @@ func TestUserUsecaseImpl_Login_UnknownUserStillRunsBcrypt(t *testing.T) {
 }
 
 func TestUserUsecaseImpl_Create_RejectsShortPassword(t *testing.T) {
-	u, _, _ := newLoginUsecase(t)
+	u, _ := newLoginUsecase(t)
 
 	_, err := u.Create(context.Background(), dto.RegisterUserRequest{
 		Username: "user1",
@@ -236,7 +212,7 @@ func TestUserUsecaseImpl_Create_RejectsShortPassword(t *testing.T) {
 }
 
 func TestUserUsecaseImpl_Login_RejectsUnverifiedEmailWhenEnforced(t *testing.T) {
-	u, repo, _ := newLoginUsecase(t)
+	u, repo := newLoginUsecase(t)
 	u.Config.SetAuthEnforceEmailVerification(true)
 
 	repo.FindByUsernameFunc = func(ctx context.Context, db *gorm.DB, user *entity.User, username string) error {
@@ -256,7 +232,7 @@ func TestUserUsecaseImpl_Login_RejectsUnverifiedEmailWhenEnforced(t *testing.T) 
 }
 
 func TestUserUsecaseImpl_Login_AllowsUnverifiedEmailWhenNotEnforced(t *testing.T) {
-	u, repo, _ := newLoginUsecase(t)
+	u, repo := newLoginUsecase(t)
 	u.Config.SetAuthEnforceEmailVerification(false)
 
 	repo.FindByUsernameFunc = func(ctx context.Context, db *gorm.DB, user *entity.User, username string) error {

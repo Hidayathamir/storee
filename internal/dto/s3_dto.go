@@ -14,7 +14,7 @@ type S3DeleteObjectResponse struct {
 	Deleted bool
 }
 
-type S3UploadImageRequest struct {
+type S3UploadFileRequest struct {
 	Key  string
 	Body io.Reader
 }

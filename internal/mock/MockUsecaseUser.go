@@ -20,38 +20,17 @@ var _ userusecase.UserUsecase = &UserUsecaseMock{}
 //
 //		// make and configure a mocked userusecase.UserUsecase
 //		mockedUserUsecase := &UserUsecaseMock{
-//			BatchUpdateUserFollowStatsFunc: func(ctx context.Context, req dto.BatchUpdateUserFollowStatsRequest) error {
-//				panic("mock out the BatchUpdateUserFollowStats method")
-//			},
 //			CreateFunc: func(ctx context.Context, req dto.RegisterUserRequest) (dto.UserResponse, error) {
 //				panic("mock out the Create method")
 //			},
 //			CurrentFunc: func(ctx context.Context, req dto.GetUserRequest) (dto.UserResponse, error) {
 //				panic("mock out the Current method")
 //			},
-//			FollowFunc: func(ctx context.Context, req dto.FollowUserRequest) error {
-//				panic("mock out the Follow method")
-//			},
-//			GetFollowersFunc: func(ctx context.Context, req dto.FollowersRequest) (dto.FollowersResponse, error) {
-//				panic("mock out the GetFollowers method")
-//			},
-//			GetFollowingsFunc: func(ctx context.Context, req dto.FollowingsRequest) (dto.FollowingsResponse, error) {
-//				panic("mock out the GetFollowings method")
-//			},
-//			GetProfileFunc: func(ctx context.Context, req dto.GetProfileRequest) (dto.ProfileResponse, error) {
-//				panic("mock out the GetProfile method")
-//			},
 //			LoginFunc: func(ctx context.Context, req dto.LoginUserRequest) (dto.UserLoginResponse, error) {
 //				panic("mock out the Login method")
 //			},
-//			NotifyUserBeingFollowedFunc: func(ctx context.Context, req dto.NotifyUserBeingFollowedRequest) error {
-//				panic("mock out the NotifyUserBeingFollowed method")
-//			},
 //			SendEmailVerificationFunc: func(ctx context.Context, req dto.EmailVerificationEvent) error {
 //				panic("mock out the SendEmailVerification method")
-//			},
-//			UnfollowFunc: func(ctx context.Context, req dto.UnfollowUserRequest) error {
-//				panic("mock out the Unfollow method")
 //			},
 //			UpdateFunc: func(ctx context.Context, req dto.UpdateUserRequest) (dto.UserResponse, error) {
 //				panic("mock out the Update method")
@@ -69,38 +48,17 @@ var _ userusecase.UserUsecase = &UserUsecaseMock{}
 //
 //	}
 type UserUsecaseMock struct {
-	// BatchUpdateUserFollowStatsFunc mocks the BatchUpdateUserFollowStats method.
-	BatchUpdateUserFollowStatsFunc func(ctx context.Context, req dto.BatchUpdateUserFollowStatsRequest) error
-
 	// CreateFunc mocks the Create method.
 	CreateFunc func(ctx context.Context, req dto.RegisterUserRequest) (dto.UserResponse, error)
 
 	// CurrentFunc mocks the Current method.
 	CurrentFunc func(ctx context.Context, req dto.GetUserRequest) (dto.UserResponse, error)
 
-	// FollowFunc mocks the Follow method.
-	FollowFunc func(ctx context.Context, req dto.FollowUserRequest) error
-
-	// GetFollowersFunc mocks the GetFollowers method.
-	GetFollowersFunc func(ctx context.Context, req dto.FollowersRequest) (dto.FollowersResponse, error)
-
-	// GetFollowingsFunc mocks the GetFollowings method.
-	GetFollowingsFunc func(ctx context.Context, req dto.FollowingsRequest) (dto.FollowingsResponse, error)
-
-	// GetProfileFunc mocks the GetProfile method.
-	GetProfileFunc func(ctx context.Context, req dto.GetProfileRequest) (dto.ProfileResponse, error)
-
 	// LoginFunc mocks the Login method.
 	LoginFunc func(ctx context.Context, req dto.LoginUserRequest) (dto.UserLoginResponse, error)
 
-	// NotifyUserBeingFollowedFunc mocks the NotifyUserBeingFollowed method.
-	NotifyUserBeingFollowedFunc func(ctx context.Context, req dto.NotifyUserBeingFollowedRequest) error
-
 	// SendEmailVerificationFunc mocks the SendEmailVerification method.
 	SendEmailVerificationFunc func(ctx context.Context, req dto.EmailVerificationEvent) error
-
-	// UnfollowFunc mocks the Unfollow method.
-	UnfollowFunc func(ctx context.Context, req dto.UnfollowUserRequest) error
 
 	// UpdateFunc mocks the Update method.
 	UpdateFunc func(ctx context.Context, req dto.UpdateUserRequest) (dto.UserResponse, error)
@@ -113,13 +71,6 @@ type UserUsecaseMock struct {
 
 	// calls tracks calls to the methods.
 	calls struct {
-		// BatchUpdateUserFollowStats holds details about calls to the BatchUpdateUserFollowStats method.
-		BatchUpdateUserFollowStats []struct {
-			// Ctx is the ctx argument value.
-			Ctx context.Context
-			// Req is the req argument value.
-			Req dto.BatchUpdateUserFollowStatsRequest
-		}
 		// Create holds details about calls to the Create method.
 		Create []struct {
 			// Ctx is the ctx argument value.
@@ -134,34 +85,6 @@ type UserUsecaseMock struct {
 			// Req is the req argument value.
 			Req dto.GetUserRequest
 		}
-		// Follow holds details about calls to the Follow method.
-		Follow []struct {
-			// Ctx is the ctx argument value.
-			Ctx context.Context
-			// Req is the req argument value.
-			Req dto.FollowUserRequest
-		}
-		// GetFollowers holds details about calls to the GetFollowers method.
-		GetFollowers []struct {
-			// Ctx is the ctx argument value.
-			Ctx context.Context
-			// Req is the req argument value.
-			Req dto.FollowersRequest
-		}
-		// GetFollowings holds details about calls to the GetFollowings method.
-		GetFollowings []struct {
-			// Ctx is the ctx argument value.
-			Ctx context.Context
-			// Req is the req argument value.
-			Req dto.FollowingsRequest
-		}
-		// GetProfile holds details about calls to the GetProfile method.
-		GetProfile []struct {
-			// Ctx is the ctx argument value.
-			Ctx context.Context
-			// Req is the req argument value.
-			Req dto.GetProfileRequest
-		}
 		// Login holds details about calls to the Login method.
 		Login []struct {
 			// Ctx is the ctx argument value.
@@ -169,26 +92,12 @@ type UserUsecaseMock struct {
 			// Req is the req argument value.
 			Req dto.LoginUserRequest
 		}
-		// NotifyUserBeingFollowed holds details about calls to the NotifyUserBeingFollowed method.
-		NotifyUserBeingFollowed []struct {
-			// Ctx is the ctx argument value.
-			Ctx context.Context
-			// Req is the req argument value.
-			Req dto.NotifyUserBeingFollowedRequest
-		}
 		// SendEmailVerification holds details about calls to the SendEmailVerification method.
 		SendEmailVerification []struct {
 			// Ctx is the ctx argument value.
 			Ctx context.Context
 			// Req is the req argument value.
 			Req dto.EmailVerificationEvent
-		}
-		// Unfollow holds details about calls to the Unfollow method.
-		Unfollow []struct {
-			// Ctx is the ctx argument value.
-			Ctx context.Context
-			// Req is the req argument value.
-			Req dto.UnfollowUserRequest
 		}
 		// Update holds details about calls to the Update method.
 		Update []struct {
@@ -212,56 +121,13 @@ type UserUsecaseMock struct {
 			Req dto.VerifyEmailRequest
 		}
 	}
-	lockBatchUpdateUserFollowStats sync.RWMutex
-	lockCreate                     sync.RWMutex
-	lockCurrent                    sync.RWMutex
-	lockFollow                     sync.RWMutex
-	lockGetFollowers               sync.RWMutex
-	lockGetFollowings              sync.RWMutex
-	lockGetProfile                 sync.RWMutex
-	lockLogin                      sync.RWMutex
-	lockNotifyUserBeingFollowed    sync.RWMutex
-	lockSendEmailVerification      sync.RWMutex
-	lockUnfollow                   sync.RWMutex
-	lockUpdate                     sync.RWMutex
-	lockVerify                     sync.RWMutex
-	lockVerifyEmail                sync.RWMutex
-}
-
-// BatchUpdateUserFollowStats calls BatchUpdateUserFollowStatsFunc.
-func (mock *UserUsecaseMock) BatchUpdateUserFollowStats(ctx context.Context, req dto.BatchUpdateUserFollowStatsRequest) error {
-	if mock.BatchUpdateUserFollowStatsFunc == nil {
-		panic("UserUsecaseMock.BatchUpdateUserFollowStatsFunc: method is nil but UserUsecase.BatchUpdateUserFollowStats was just called")
-	}
-	callInfo := struct {
-		Ctx context.Context
-		Req dto.BatchUpdateUserFollowStatsRequest
-	}{
-		Ctx: ctx,
-		Req: req,
-	}
-	mock.lockBatchUpdateUserFollowStats.Lock()
-	mock.calls.BatchUpdateUserFollowStats = append(mock.calls.BatchUpdateUserFollowStats, callInfo)
-	mock.lockBatchUpdateUserFollowStats.Unlock()
-	return mock.BatchUpdateUserFollowStatsFunc(ctx, req)
-}
-
-// BatchUpdateUserFollowStatsCalls gets all the calls that were made to BatchUpdateUserFollowStats.
-// Check the length with:
-//
-//	len(mockedUserUsecase.BatchUpdateUserFollowStatsCalls())
-func (mock *UserUsecaseMock) BatchUpdateUserFollowStatsCalls() []struct {
-	Ctx context.Context
-	Req dto.BatchUpdateUserFollowStatsRequest
-} {
-	var calls []struct {
-		Ctx context.Context
-		Req dto.BatchUpdateUserFollowStatsRequest
-	}
-	mock.lockBatchUpdateUserFollowStats.RLock()
-	calls = mock.calls.BatchUpdateUserFollowStats
-	mock.lockBatchUpdateUserFollowStats.RUnlock()
-	return calls
+	lockCreate                sync.RWMutex
+	lockCurrent               sync.RWMutex
+	lockLogin                 sync.RWMutex
+	lockSendEmailVerification sync.RWMutex
+	lockUpdate                sync.RWMutex
+	lockVerify                sync.RWMutex
+	lockVerifyEmail           sync.RWMutex
 }
 
 // Create calls CreateFunc.
@@ -336,150 +202,6 @@ func (mock *UserUsecaseMock) CurrentCalls() []struct {
 	return calls
 }
 
-// Follow calls FollowFunc.
-func (mock *UserUsecaseMock) Follow(ctx context.Context, req dto.FollowUserRequest) error {
-	if mock.FollowFunc == nil {
-		panic("UserUsecaseMock.FollowFunc: method is nil but UserUsecase.Follow was just called")
-	}
-	callInfo := struct {
-		Ctx context.Context
-		Req dto.FollowUserRequest
-	}{
-		Ctx: ctx,
-		Req: req,
-	}
-	mock.lockFollow.Lock()
-	mock.calls.Follow = append(mock.calls.Follow, callInfo)
-	mock.lockFollow.Unlock()
-	return mock.FollowFunc(ctx, req)
-}
-
-// FollowCalls gets all the calls that were made to Follow.
-// Check the length with:
-//
-//	len(mockedUserUsecase.FollowCalls())
-func (mock *UserUsecaseMock) FollowCalls() []struct {
-	Ctx context.Context
-	Req dto.FollowUserRequest
-} {
-	var calls []struct {
-		Ctx context.Context
-		Req dto.FollowUserRequest
-	}
-	mock.lockFollow.RLock()
-	calls = mock.calls.Follow
-	mock.lockFollow.RUnlock()
-	return calls
-}
-
-// GetFollowers calls GetFollowersFunc.
-func (mock *UserUsecaseMock) GetFollowers(ctx context.Context, req dto.FollowersRequest) (dto.FollowersResponse, error) {
-	if mock.GetFollowersFunc == nil {
-		panic("UserUsecaseMock.GetFollowersFunc: method is nil but UserUsecase.GetFollowers was just called")
-	}
-	callInfo := struct {
-		Ctx context.Context
-		Req dto.FollowersRequest
-	}{
-		Ctx: ctx,
-		Req: req,
-	}
-	mock.lockGetFollowers.Lock()
-	mock.calls.GetFollowers = append(mock.calls.GetFollowers, callInfo)
-	mock.lockGetFollowers.Unlock()
-	return mock.GetFollowersFunc(ctx, req)
-}
-
-// GetFollowersCalls gets all the calls that were made to GetFollowers.
-// Check the length with:
-//
-//	len(mockedUserUsecase.GetFollowersCalls())
-func (mock *UserUsecaseMock) GetFollowersCalls() []struct {
-	Ctx context.Context
-	Req dto.FollowersRequest
-} {
-	var calls []struct {
-		Ctx context.Context
-		Req dto.FollowersRequest
-	}
-	mock.lockGetFollowers.RLock()
-	calls = mock.calls.GetFollowers
-	mock.lockGetFollowers.RUnlock()
-	return calls
-}
-
-// GetFollowings calls GetFollowingsFunc.
-func (mock *UserUsecaseMock) GetFollowings(ctx context.Context, req dto.FollowingsRequest) (dto.FollowingsResponse, error) {
-	if mock.GetFollowingsFunc == nil {
-		panic("UserUsecaseMock.GetFollowingsFunc: method is nil but UserUsecase.GetFollowings was just called")
-	}
-	callInfo := struct {
-		Ctx context.Context
-		Req dto.FollowingsRequest
-	}{
-		Ctx: ctx,
-		Req: req,
-	}
-	mock.lockGetFollowings.Lock()
-	mock.calls.GetFollowings = append(mock.calls.GetFollowings, callInfo)
-	mock.lockGetFollowings.Unlock()
-	return mock.GetFollowingsFunc(ctx, req)
-}
-
-// GetFollowingsCalls gets all the calls that were made to GetFollowings.
-// Check the length with:
-//
-//	len(mockedUserUsecase.GetFollowingsCalls())
-func (mock *UserUsecaseMock) GetFollowingsCalls() []struct {
-	Ctx context.Context
-	Req dto.FollowingsRequest
-} {
-	var calls []struct {
-		Ctx context.Context
-		Req dto.FollowingsRequest
-	}
-	mock.lockGetFollowings.RLock()
-	calls = mock.calls.GetFollowings
-	mock.lockGetFollowings.RUnlock()
-	return calls
-}
-
-// GetProfile calls GetProfileFunc.
-func (mock *UserUsecaseMock) GetProfile(ctx context.Context, req dto.GetProfileRequest) (dto.ProfileResponse, error) {
-	if mock.GetProfileFunc == nil {
-		panic("UserUsecaseMock.GetProfileFunc: method is nil but UserUsecase.GetProfile was just called")
-	}
-	callInfo := struct {
-		Ctx context.Context
-		Req dto.GetProfileRequest
-	}{
-		Ctx: ctx,
-		Req: req,
-	}
-	mock.lockGetProfile.Lock()
-	mock.calls.GetProfile = append(mock.calls.GetProfile, callInfo)
-	mock.lockGetProfile.Unlock()
-	return mock.GetProfileFunc(ctx, req)
-}
-
-// GetProfileCalls gets all the calls that were made to GetProfile.
-// Check the length with:
-//
-//	len(mockedUserUsecase.GetProfileCalls())
-func (mock *UserUsecaseMock) GetProfileCalls() []struct {
-	Ctx context.Context
-	Req dto.GetProfileRequest
-} {
-	var calls []struct {
-		Ctx context.Context
-		Req dto.GetProfileRequest
-	}
-	mock.lockGetProfile.RLock()
-	calls = mock.calls.GetProfile
-	mock.lockGetProfile.RUnlock()
-	return calls
-}
-
 // Login calls LoginFunc.
 func (mock *UserUsecaseMock) Login(ctx context.Context, req dto.LoginUserRequest) (dto.UserLoginResponse, error) {
 	if mock.LoginFunc == nil {
@@ -516,42 +238,6 @@ func (mock *UserUsecaseMock) LoginCalls() []struct {
 	return calls
 }
 
-// NotifyUserBeingFollowed calls NotifyUserBeingFollowedFunc.
-func (mock *UserUsecaseMock) NotifyUserBeingFollowed(ctx context.Context, req dto.NotifyUserBeingFollowedRequest) error {
-	if mock.NotifyUserBeingFollowedFunc == nil {
-		panic("UserUsecaseMock.NotifyUserBeingFollowedFunc: method is nil but UserUsecase.NotifyUserBeingFollowed was just called")
-	}
-	callInfo := struct {
-		Ctx context.Context
-		Req dto.NotifyUserBeingFollowedRequest
-	}{
-		Ctx: ctx,
-		Req: req,
-	}
-	mock.lockNotifyUserBeingFollowed.Lock()
-	mock.calls.NotifyUserBeingFollowed = append(mock.calls.NotifyUserBeingFollowed, callInfo)
-	mock.lockNotifyUserBeingFollowed.Unlock()
-	return mock.NotifyUserBeingFollowedFunc(ctx, req)
-}
-
-// NotifyUserBeingFollowedCalls gets all the calls that were made to NotifyUserBeingFollowed.
-// Check the length with:
-//
-//	len(mockedUserUsecase.NotifyUserBeingFollowedCalls())
-func (mock *UserUsecaseMock) NotifyUserBeingFollowedCalls() []struct {
-	Ctx context.Context
-	Req dto.NotifyUserBeingFollowedRequest
-} {
-	var calls []struct {
-		Ctx context.Context
-		Req dto.NotifyUserBeingFollowedRequest
-	}
-	mock.lockNotifyUserBeingFollowed.RLock()
-	calls = mock.calls.NotifyUserBeingFollowed
-	mock.lockNotifyUserBeingFollowed.RUnlock()
-	return calls
-}
-
 // SendEmailVerification calls SendEmailVerificationFunc.
 func (mock *UserUsecaseMock) SendEmailVerification(ctx context.Context, req dto.EmailVerificationEvent) error {
 	if mock.SendEmailVerificationFunc == nil {
@@ -585,42 +271,6 @@ func (mock *UserUsecaseMock) SendEmailVerificationCalls() []struct {
 	mock.lockSendEmailVerification.RLock()
 	calls = mock.calls.SendEmailVerification
 	mock.lockSendEmailVerification.RUnlock()
-	return calls
-}
-
-// Unfollow calls UnfollowFunc.
-func (mock *UserUsecaseMock) Unfollow(ctx context.Context, req dto.UnfollowUserRequest) error {
-	if mock.UnfollowFunc == nil {
-		panic("UserUsecaseMock.UnfollowFunc: method is nil but UserUsecase.Unfollow was just called")
-	}
-	callInfo := struct {
-		Ctx context.Context
-		Req dto.UnfollowUserRequest
-	}{
-		Ctx: ctx,
-		Req: req,
-	}
-	mock.lockUnfollow.Lock()
-	mock.calls.Unfollow = append(mock.calls.Unfollow, callInfo)
-	mock.lockUnfollow.Unlock()
-	return mock.UnfollowFunc(ctx, req)
-}
-
-// UnfollowCalls gets all the calls that were made to Unfollow.
-// Check the length with:
-//
-//	len(mockedUserUsecase.UnfollowCalls())
-func (mock *UserUsecaseMock) UnfollowCalls() []struct {
-	Ctx context.Context
-	Req dto.UnfollowUserRequest
-} {
-	var calls []struct {
-		Ctx context.Context
-		Req dto.UnfollowUserRequest
-	}
-	mock.lockUnfollow.RLock()
-	calls = mock.calls.Unfollow
-	mock.lockUnfollow.RUnlock()
 	return calls
 }
 

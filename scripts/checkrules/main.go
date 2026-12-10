@@ -32,7 +32,7 @@
 //     identifier (e.g. the outer return of a DB.Transaction closure, whose inner
 //     body already wrapped) is exempt. Decorators and tests are exempt.
 //   - Struct field names: a field whose type is an outbound interface
-//     (cache/repository/messaging/search/storage) must be named after that
+//     (cache/repository/messaging/storage) must be named after that
 //     interface, so `NotificationPublisher cache.NotificationPublisher` rather
 //     than `Publisher cache.NotificationPublisher`.
 //   - Comments: every comment carries the reason it exists, written as
@@ -486,10 +486,7 @@ var routeFile *ast.File
 // idempotent and therefore intentionally skip the de-dup wrapper (e.g. an
 // Elasticsearch upsert that converges under repeated writes). Any new unwrapped
 // consumer fails the check until it is either wrapped or added here.
-var idempotencyAllowlist = map[string]bool{
-	"ImageUploadedSyncSearch":      true,
-	"ImageUploadedSyncSearchRetry": true,
-}
+var idempotencyAllowlist = map[string]bool{}
 
 // consumeEventFns are the loop functions whose handler argument must be wrapped.
 var consumeEventFns = map[string]bool{
@@ -751,7 +748,6 @@ var errorWrappingRoots = []string{
 	"internal/outbound/repository",
 	"internal/outbound/cache",
 	"internal/outbound/messaging",
-	"internal/outbound/search",
 	"internal/outbound/storage",
 	"internal/usecase",
 	"internal/inbound",
@@ -760,9 +756,17 @@ var errorWrappingRoots = []string{
 // checkErrorWrapping fails when a handled error is returned without
 // errkit.AddFuncName. Decorators and tests are skipped; bare propagation of an
 // err identifier is allowed because the originating body already wrapped it.
+func dirExists(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.IsDir()
+}
+
 func checkErrorWrapping() []string {
 	var violations []string
 	for _, root := range errorWrappingRoots {
+		if !dirExists(root) {
+			continue
+		}
 		err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
 			if err != nil {
 				return err
@@ -911,7 +915,6 @@ var outboundFieldPackages = map[string]bool{
 	"cache":      true,
 	"repository": true,
 	"messaging":  true,
-	"search":     true,
 	"storage":    true,
 }
 
@@ -921,6 +924,9 @@ var outboundFieldPackages = map[string]bool{
 func checkStructFieldNames() []string {
 	var violations []string
 	for _, root := range structFieldNameRoots {
+		if !dirExists(root) {
+			continue
+		}
 		err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
 			if err != nil {
 				return err

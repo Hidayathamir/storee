@@ -479,96 +479,6 @@ func TestUpdateFailed(t *testing.T) {
 	require.NotNil(t, responseBody.ErrorMessage)
 }
 
-func TestFollowUser(t *testing.T) {
-	ClearAll()
-
-	// Register and login follower user
-	token := registerAndLoginDefaultUser(t)
-
-	// Register user to be followed
-	followingUsername := "johndoe"
-	registerUser(t, followingUsername, "rahasia12345", "John Doe")
-
-	followingUser := &entity.User{}
-	err := db.Where("username = ?", followingUsername).First(followingUser).Error
-	require.Nil(t, err)
-
-	// Prepare follow request
-	requestBody := dto.FollowUserRequest{
-		FollowingID: followingUser.ID,
-	}
-	bodyJson, err := json.Marshal(requestBody)
-	require.Nil(t, err)
-
-	// Send follow request
-	req, err := http.NewRequest(http.MethodPost, "http://127.0.0.1:3000/api/users/_follow", strings.NewReader(string(bodyJson)))
-	require.Nil(t, err)
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Accept", "application/json")
-	req.Header.Set("Authorization", bearerToken(token))
-
-	res, err := http.DefaultClient.Do(req)
-	require.Nil(t, err)
-	defer requireNil(t, res.Body.Close)
-
-	// Verify status code is OK
-	require.Equal(t, http.StatusOK, res.StatusCode)
-
-	// Verify response body
-	bytes, err := io.ReadAll(res.Body)
-	require.Nil(t, err)
-
-	responseBody := &response.WebResponse[string]{}
-	err = json.Unmarshal(bytes, responseBody)
-	require.Nil(t, err)
-	require.Equal(t, "ok", responseBody.Data)
-
-	// Verify follow relationship in database
-	followerUser := &entity.User{}
-	err = db.Where("username = ?", defaultUsername).First(followerUser).Error
-	require.Nil(t, err)
-
-	follow := &entity.Follow{}
-	err = db.Where("follower_id = ? AND following_id = ?", followerUser.ID, followingUser.ID).First(follow).Error
-	require.Nil(t, err)
-}
-
-func TestUserFollowScenario(t *testing.T) {
-	ClearAll()
-
-	// Register and login multiple users
-	tokenA := registerAndLoginUser(t, "user_a", "password1234", "User A")
-	tokenB := registerAndLoginUser(t, "user_b", "password1234", "User B")
-	tokenC := registerAndLoginUser(t, "user_c", "password1234", "User C")
-
-	// Get User IDs
-	userA := &entity.User{}
-	err := db.Where("username = ?", "user_a").First(userA).Error
-	require.Nil(t, err)
-
-	userB := &entity.User{}
-	err = db.Where("username = ?", "user_b").First(userB).Error
-	require.Nil(t, err)
-
-	userC := &entity.User{}
-	err = db.Where("username = ?", "user_c").First(userC).Error
-	require.Nil(t, err)
-
-	// 1. User A follows User B
-	followUser(t, tokenA, userB.ID)
-
-	// 2. User C follows User B
-	followUser(t, tokenC, userB.ID)
-
-	// 3. User B follows User A
-	followUser(t, tokenB, userA.ID)
-
-	// Verify follow relationships in Database
-	checkFollow(t, userA.ID, userB.ID)
-	checkFollow(t, userC.ID, userB.ID)
-	checkFollow(t, userB.ID, userA.ID)
-}
-
 func TestUpdateUserAvatarURL(t *testing.T) {
 	ClearAll()
 
@@ -589,9 +499,6 @@ func TestUpdateUserAvatarURL(t *testing.T) {
 
 	current := getCurrentUser(t, token)
 	require.Equal(t, avatar, current.AvatarURL)
-
-	profile := getUserProfile(t, token, user.ID)
-	require.Equal(t, avatar, profile.AvatarURL)
 
 	empty := ""
 	cleared := patchCurrentUser(t, token, dto.UpdateUserRequest{AvatarURL: &empty})
@@ -650,9 +557,6 @@ func TestUpdateUserBio(t *testing.T) {
 
 	current := getCurrentUser(t, token)
 	require.Equal(t, bio, current.Bio)
-
-	profile := getUserProfile(t, token, user.ID)
-	require.Equal(t, bio, profile.Bio)
 
 	empty := ""
 	cleared := patchCurrentUser(t, token, dto.UpdateUserRequest{Bio: &empty})
@@ -735,29 +639,6 @@ func getCurrentUser(t *testing.T, token string) dto.UserResponse {
 	require.Nil(t, err)
 
 	responseBody := &response.WebResponse[dto.UserResponse]{}
-	err = json.Unmarshal(bytes, responseBody)
-	require.Nil(t, err)
-
-	return responseBody.Data
-}
-
-func getUserProfile(t *testing.T, token string, userID int64) dto.ProfileResponse {
-	t.Helper()
-
-	req, err := http.NewRequest(http.MethodGet, "http://127.0.0.1:3000/api/users/"+strconv.FormatInt(userID, 10), nil)
-	require.Nil(t, err)
-	req.Header.Set("Accept", "application/json")
-	req.Header.Set("Authorization", bearerToken(token))
-
-	res, err := http.DefaultClient.Do(req)
-	require.Nil(t, err)
-	defer requireNil(t, res.Body.Close)
-	require.Equal(t, http.StatusOK, res.StatusCode)
-
-	bytes, err := io.ReadAll(res.Body)
-	require.Nil(t, err)
-
-	responseBody := &response.WebResponse[dto.ProfileResponse]{}
 	err = json.Unmarshal(bytes, responseBody)
 	require.Nil(t, err)
 

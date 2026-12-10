@@ -1,0 +1,41 @@
+@baseUrl = http://localhost:3000
+@contentType = application/json
+@username = joko-{{$guid}}
+@email = joko-{{$guid}}@example.com
+@password = joko-secret-1234
+
+### Register user
+# @name register
+POST {{baseUrl}}/api/users
+Content-Type: {{contentType}}
+
+{
+  "username": "{{username}}",
+  "password": "{{password}}",
+  "name": "Joko",
+  "email": "{{email}}"
+}
+
+### Login user
+# @name login
+POST {{baseUrl}}/api/users/_login
+Content-Type: {{contentType}}
+
+{
+  "username": "{{register.response.body.$.data.username}}",
+  "password": "{{password}}"
+}
+
+### Get current user
+GET {{baseUrl}}/api/users/_current
+Accept: {{contentType}}
+Authorization: {{login.response.body.$.data.token}}
+
+### Update current user
+PATCH {{baseUrl}}/api/users/_current
+Content-Type: {{contentType}}
+Authorization: {{login.response.body.$.data.token}}
+
+{
+  "name": "Joko Updated"
+}

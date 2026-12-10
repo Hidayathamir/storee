@@ -161,14 +161,6 @@ func (c *Config) GetAWSBaseEndpoint() string {
 	return c.GetString(AWSBaseEndpoint)
 }
 
-func (c *Config) GetImageMaxUploadBytes() int64 {
-	return c.GetInt64(ImageMaxUploadBytes)
-}
-
-func (c *Config) SetImageMaxUploadBytes(value int64) {
-	c.Set(ImageMaxUploadBytes, value)
-}
-
 func (c *Config) GetDatabaseMigrations() string {
 	return c.GetString(DatabaseMigrations)
 }

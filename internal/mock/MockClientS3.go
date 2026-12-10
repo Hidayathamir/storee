@@ -26,11 +26,11 @@ var _ storage.S3Client = &S3ClientMock{}
 //			ObjectExistsFunc: func(ctx context.Context, req dto.S3ObjectExistsRequest) (dto.S3ObjectExistsResponse, error) {
 //				panic("mock out the ObjectExists method")
 //			},
-//			PresignUploadImageFunc: func(ctx context.Context, req dto.S3PresignUploadRequest) (dto.S3PresignUploadResponse, error) {
-//				panic("mock out the PresignUploadImage method")
+//			PresignUploadFileFunc: func(ctx context.Context, req dto.S3PresignUploadRequest) (dto.S3PresignUploadResponse, error) {
+//				panic("mock out the PresignUploadFile method")
 //			},
-//			UploadImageFunc: func(ctx context.Context, req dto.S3UploadImageRequest) (string, error) {
-//				panic("mock out the UploadImage method")
+//			UploadFileFunc: func(ctx context.Context, req dto.S3UploadFileRequest) (string, error) {
+//				panic("mock out the UploadFile method")
 //			},
 //		}
 //
@@ -45,11 +45,11 @@ type S3ClientMock struct {
 	// ObjectExistsFunc mocks the ObjectExists method.
 	ObjectExistsFunc func(ctx context.Context, req dto.S3ObjectExistsRequest) (dto.S3ObjectExistsResponse, error)
 
-	// PresignUploadImageFunc mocks the PresignUploadImage method.
-	PresignUploadImageFunc func(ctx context.Context, req dto.S3PresignUploadRequest) (dto.S3PresignUploadResponse, error)
+	// PresignUploadFileFunc mocks the PresignUploadFile method.
+	PresignUploadFileFunc func(ctx context.Context, req dto.S3PresignUploadRequest) (dto.S3PresignUploadResponse, error)
 
-	// UploadImageFunc mocks the UploadImage method.
-	UploadImageFunc func(ctx context.Context, req dto.S3UploadImageRequest) (string, error)
+	// UploadFileFunc mocks the UploadFile method.
+	UploadFileFunc func(ctx context.Context, req dto.S3UploadFileRequest) (string, error)
 
 	// calls tracks calls to the methods.
 	calls struct {
@@ -67,25 +67,25 @@ type S3ClientMock struct {
 			// Req is the req argument value.
 			Req dto.S3ObjectExistsRequest
 		}
-		// PresignUploadImage holds details about calls to the PresignUploadImage method.
-		PresignUploadImage []struct {
+		// PresignUploadFile holds details about calls to the PresignUploadFile method.
+		PresignUploadFile []struct {
 			// Ctx is the ctx argument value.
 			Ctx context.Context
 			// Req is the req argument value.
 			Req dto.S3PresignUploadRequest
 		}
-		// UploadImage holds details about calls to the UploadImage method.
-		UploadImage []struct {
+		// UploadFile holds details about calls to the UploadFile method.
+		UploadFile []struct {
 			// Ctx is the ctx argument value.
 			Ctx context.Context
 			// Req is the req argument value.
-			Req dto.S3UploadImageRequest
+			Req dto.S3UploadFileRequest
 		}
 	}
-	lockDeleteObject       sync.RWMutex
-	lockObjectExists       sync.RWMutex
-	lockPresignUploadImage sync.RWMutex
-	lockUploadImage        sync.RWMutex
+	lockDeleteObject      sync.RWMutex
+	lockObjectExists      sync.RWMutex
+	lockPresignUploadFile sync.RWMutex
+	lockUploadFile        sync.RWMutex
 }
 
 // DeleteObject calls DeleteObjectFunc.
@@ -160,10 +160,10 @@ func (mock *S3ClientMock) ObjectExistsCalls() []struct {
 	return calls
 }
 
-// PresignUploadImage calls PresignUploadImageFunc.
-func (mock *S3ClientMock) PresignUploadImage(ctx context.Context, req dto.S3PresignUploadRequest) (dto.S3PresignUploadResponse, error) {
-	if mock.PresignUploadImageFunc == nil {
-		panic("S3ClientMock.PresignUploadImageFunc: method is nil but S3Client.PresignUploadImage was just called")
+// PresignUploadFile calls PresignUploadFileFunc.
+func (mock *S3ClientMock) PresignUploadFile(ctx context.Context, req dto.S3PresignUploadRequest) (dto.S3PresignUploadResponse, error) {
+	if mock.PresignUploadFileFunc == nil {
+		panic("S3ClientMock.PresignUploadFileFunc: method is nil but S3Client.PresignUploadFile was just called")
 	}
 	callInfo := struct {
 		Ctx context.Context
@@ -172,17 +172,17 @@ func (mock *S3ClientMock) PresignUploadImage(ctx context.Context, req dto.S3Pres
 		Ctx: ctx,
 		Req: req,
 	}
-	mock.lockPresignUploadImage.Lock()
-	mock.calls.PresignUploadImage = append(mock.calls.PresignUploadImage, callInfo)
-	mock.lockPresignUploadImage.Unlock()
-	return mock.PresignUploadImageFunc(ctx, req)
+	mock.lockPresignUploadFile.Lock()
+	mock.calls.PresignUploadFile = append(mock.calls.PresignUploadFile, callInfo)
+	mock.lockPresignUploadFile.Unlock()
+	return mock.PresignUploadFileFunc(ctx, req)
 }
 
-// PresignUploadImageCalls gets all the calls that were made to PresignUploadImage.
+// PresignUploadFileCalls gets all the calls that were made to PresignUploadFile.
 // Check the length with:
 //
-//	len(mockedS3Client.PresignUploadImageCalls())
-func (mock *S3ClientMock) PresignUploadImageCalls() []struct {
+//	len(mockedS3Client.PresignUploadFileCalls())
+func (mock *S3ClientMock) PresignUploadFileCalls() []struct {
 	Ctx context.Context
 	Req dto.S3PresignUploadRequest
 } {
@@ -190,44 +190,44 @@ func (mock *S3ClientMock) PresignUploadImageCalls() []struct {
 		Ctx context.Context
 		Req dto.S3PresignUploadRequest
 	}
-	mock.lockPresignUploadImage.RLock()
-	calls = mock.calls.PresignUploadImage
-	mock.lockPresignUploadImage.RUnlock()
+	mock.lockPresignUploadFile.RLock()
+	calls = mock.calls.PresignUploadFile
+	mock.lockPresignUploadFile.RUnlock()
 	return calls
 }
 
-// UploadImage calls UploadImageFunc.
-func (mock *S3ClientMock) UploadImage(ctx context.Context, req dto.S3UploadImageRequest) (string, error) {
-	if mock.UploadImageFunc == nil {
-		panic("S3ClientMock.UploadImageFunc: method is nil but S3Client.UploadImage was just called")
+// UploadFile calls UploadFileFunc.
+func (mock *S3ClientMock) UploadFile(ctx context.Context, req dto.S3UploadFileRequest) (string, error) {
+	if mock.UploadFileFunc == nil {
+		panic("S3ClientMock.UploadFileFunc: method is nil but S3Client.UploadFile was just called")
 	}
 	callInfo := struct {
 		Ctx context.Context
-		Req dto.S3UploadImageRequest
+		Req dto.S3UploadFileRequest
 	}{
 		Ctx: ctx,
 		Req: req,
 	}
-	mock.lockUploadImage.Lock()
-	mock.calls.UploadImage = append(mock.calls.UploadImage, callInfo)
-	mock.lockUploadImage.Unlock()
-	return mock.UploadImageFunc(ctx, req)
+	mock.lockUploadFile.Lock()
+	mock.calls.UploadFile = append(mock.calls.UploadFile, callInfo)
+	mock.lockUploadFile.Unlock()
+	return mock.UploadFileFunc(ctx, req)
 }
 
-// UploadImageCalls gets all the calls that were made to UploadImage.
+// UploadFileCalls gets all the calls that were made to UploadFile.
 // Check the length with:
 //
-//	len(mockedS3Client.UploadImageCalls())
-func (mock *S3ClientMock) UploadImageCalls() []struct {
+//	len(mockedS3Client.UploadFileCalls())
+func (mock *S3ClientMock) UploadFileCalls() []struct {
 	Ctx context.Context
-	Req dto.S3UploadImageRequest
+	Req dto.S3UploadFileRequest
 } {
 	var calls []struct {
 		Ctx context.Context
-		Req dto.S3UploadImageRequest
+		Req dto.S3UploadFileRequest
 	}
-	mock.lockUploadImage.RLock()
-	calls = mock.calls.UploadImage
-	mock.lockUploadImage.RUnlock()
+	mock.lockUploadFile.RLock()
+	calls = mock.calls.UploadFile
+	mock.lockUploadFile.RUnlock()
 	return calls
 }

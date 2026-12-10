@@ -7,9 +7,9 @@ import (
 	"github.com/Hidayathamir/storee/pkg/constant/s3key"
 )
 
-func TestImageBuildsDistinctKeysForRepeatedUploads(t *testing.T) {
-	first := s3key.Image("bob", "photo.jpg")
-	second := s3key.Image("bob", "photo.jpg")
+func TestFileBuildsDistinctKeysForRepeatedUploads(t *testing.T) {
+	first := s3key.File("bob", "photo.jpg")
+	second := s3key.File("bob", "photo.jpg")
 
 	if first == second {
 		t.Fatalf("two presigns produced the same key: %q", first)
@@ -19,7 +19,7 @@ func TestImageBuildsDistinctKeysForRepeatedUploads(t *testing.T) {
 	}
 }
 
-func TestImageKeepsClientFilenameInsideTheUserPrefix(t *testing.T) {
+func TestFileKeepsClientFilenameInsideTheUserPrefix(t *testing.T) {
 	cases := map[string]string{
 		"../../etc/passwd": "passwd",
 		"dir/photo.png":    "photo.png",
@@ -28,7 +28,7 @@ func TestImageKeepsClientFilenameInsideTheUserPrefix(t *testing.T) {
 	}
 
 	for filename, wantSuffix := range cases {
-		key := s3key.Image("bob", filename)
+		key := s3key.File("bob", filename)
 		if !strings.HasPrefix(key, "bob/") {
 			t.Errorf("%q escaped the user prefix: %q", filename, key)
 		}

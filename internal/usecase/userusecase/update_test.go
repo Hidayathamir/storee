@@ -22,12 +22,10 @@ import (
 func TestUserUsecaseImpl_Update_Success(t *testing.T) {
 	gormDB, _ := newFakeDB(t)
 	UserRepository := &mock.UserRepositoryMock{}
-	UserProducer := &mock.UserProducerMock{}
 	u := &userusecase.UserUsecaseImpl{
 		DB:             gormDB,
 		Config:         config.NewConfig(),
 		UserRepository: UserRepository,
-		UserProducer:   UserProducer,
 		UserCache:      newUserCacheMock(t),
 	}
 
@@ -51,10 +49,6 @@ func TestUserUsecaseImpl_Update_Success(t *testing.T) {
 		return nil
 	}
 
-	UserProducer.SendUserFollowedFunc = func(ctx context.Context, db *gorm.DB, event *dto.UserFollowedEvent) error {
-		return nil
-	}
-
 	// ------------------------------------------------------- //
 
 	res, err := u.Update(context.Background(), *req)
@@ -70,12 +64,10 @@ func TestUserUsecaseImpl_Update_Success(t *testing.T) {
 func TestUserUsecaseImpl_Update_Fail_ValidateStruct(t *testing.T) {
 	gormDB, _ := newFakeDB(t)
 	UserRepository := &mock.UserRepositoryMock{}
-	UserProducer := &mock.UserProducerMock{}
 	u := &userusecase.UserUsecaseImpl{
 		DB:             gormDB,
 		Config:         config.NewConfig(),
 		UserRepository: UserRepository,
-		UserProducer:   UserProducer,
 		UserCache:      newUserCacheMock(t),
 	}
 
@@ -90,10 +82,6 @@ func TestUserUsecaseImpl_Update_Fail_ValidateStruct(t *testing.T) {
 	}
 
 	UserRepository.UpdateFunc = func(ctx context.Context, db *gorm.DB, entityMoqParam *entity.User) error {
-		return nil
-	}
-
-	UserProducer.SendUserFollowedFunc = func(ctx context.Context, db *gorm.DB, event *dto.UserFollowedEvent) error {
 		return nil
 	}
 
@@ -114,12 +102,10 @@ func TestUserUsecaseImpl_Update_Fail_ValidateStruct(t *testing.T) {
 func TestUserUsecaseImpl_Update_Fail_FindByID(t *testing.T) {
 	gormDB, _ := newFakeDB(t)
 	UserRepository := &mock.UserRepositoryMock{}
-	UserProducer := &mock.UserProducerMock{}
 	u := &userusecase.UserUsecaseImpl{
 		DB:             gormDB,
 		Config:         config.NewConfig(),
 		UserRepository: UserRepository,
-		UserProducer:   UserProducer,
 		UserCache:      newUserCacheMock(t),
 	}
 
@@ -134,10 +120,6 @@ func TestUserUsecaseImpl_Update_Fail_FindByID(t *testing.T) {
 	}
 
 	UserRepository.UpdateFunc = func(ctx context.Context, db *gorm.DB, entityMoqParam *entity.User) error {
-		return nil
-	}
-
-	UserProducer.SendUserFollowedFunc = func(ctx context.Context, db *gorm.DB, event *dto.UserFollowedEvent) error {
 		return nil
 	}
 
@@ -157,12 +139,10 @@ func TestUserUsecaseImpl_Update_Fail_FindByID(t *testing.T) {
 func TestUserUsecaseImpl_Update_Fail_Update(t *testing.T) {
 	gormDB, _ := newFakeDB(t)
 	UserRepository := &mock.UserRepositoryMock{}
-	UserProducer := &mock.UserProducerMock{}
 	u := &userusecase.UserUsecaseImpl{
 		DB:             gormDB,
 		Config:         config.NewConfig(),
 		UserRepository: UserRepository,
-		UserProducer:   UserProducer,
 		UserCache:      newUserCacheMock(t),
 	}
 
@@ -178,10 +158,6 @@ func TestUserUsecaseImpl_Update_Fail_Update(t *testing.T) {
 
 	UserRepository.UpdateFunc = func(ctx context.Context, db *gorm.DB, entityMoqParam *entity.User) error {
 		return assert.AnError
-	}
-
-	UserProducer.SendUserFollowedFunc = func(ctx context.Context, db *gorm.DB, event *dto.UserFollowedEvent) error {
-		return nil
 	}
 
 	// ------------------------------------------------------- //

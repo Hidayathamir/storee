@@ -1,7 +1,6 @@
 package e2etest
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"io"
@@ -118,13 +117,6 @@ func registerAndLoginDefaultUser(t *testing.T) string {
 	return loginDefaultUser(t)
 }
 
-func registerAndLoginUser(t *testing.T, username, password, name string) string {
-	t.Helper()
-
-	registerUser(t, username, password, name)
-	return loginUser(t, username, password)
-}
-
 func bearerToken(token string) string {
 	return "Bearer " + token
 }
@@ -141,111 +133,12 @@ func loginAndGetDefaultUser(t *testing.T) (string, *entity.User) {
 // this just so it not throw warning
 var _ = loginAndGetDefaultUser
 
-// followUser performs an HTTP request to follow another user.
-func followUser(t *testing.T, token string, followingID int64) {
-	t.Helper()
-
-	// Prepare follow request body
-	requestBody := dto.FollowUserRequest{
-		FollowingID: followingID,
-	}
-	bodyJson, err := json.Marshal(requestBody)
-	require.Nil(t, err)
-
-	// Create and send POST /api/users/_follow request with Authorization header
-	req, err := http.NewRequest(http.MethodPost, "http://127.0.0.1:3000/api/users/_follow", strings.NewReader(string(bodyJson)))
-	require.Nil(t, err)
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Accept", "application/json")
-	req.Header.Set("Authorization", bearerToken(token))
-
-	res, err := http.DefaultClient.Do(req)
-	require.Nil(t, err)
-	defer requireNil(t, res.Body.Close)
-
-	// Verify status code and response data
-	require.Equal(t, http.StatusOK, res.StatusCode)
-
-	bytes, err := io.ReadAll(res.Body)
-	require.Nil(t, err)
-
-	responseBody := &response.WebResponse[string]{}
-	err = json.Unmarshal(bytes, responseBody)
-	require.Nil(t, err)
-	require.Equal(t, "ok", responseBody.Data)
-}
-
-// checkFollow verifies the existence of a follow relationship in the database.
-func checkFollow(t *testing.T, followerID, followingID int64) {
-	t.Helper()
-
-	follow := &entity.Follow{}
-	err := db.Where("follower_id = ? AND following_id = ?", followerID, followingID).First(follow).Error
-	require.Nil(t, err)
-	require.Equal(t, followerID, follow.FollowerID)
-	require.Equal(t, followingID, follow.FollowingID)
-}
-
-func commentImage(t *testing.T, token string, imageID int64, comment string) {
-	t.Helper()
-
-	reqBody := dto.CommentImageRequest{
-		ImageID: imageID,
-		Comment: comment,
-	}
-	bodyJson, err := json.Marshal(reqBody)
-	require.Nil(t, err)
-
-	req, err := http.NewRequest(http.MethodPost, "http://127.0.0.1:3000/api/images/_comment", bytes.NewReader(bodyJson))
-	require.Nil(t, err)
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", bearerToken(token))
-
-	res, err := http.DefaultClient.Do(req)
-	require.Nil(t, err)
-	defer requireNil(t, res.Body.Close)
-
-	require.Equal(t, http.StatusOK, res.StatusCode)
-}
-
-func likeImage(t *testing.T, token string, imageID int64) {
-	t.Helper()
-
-	reqBody := dto.LikeImageRequest{
-		ImageID: imageID,
-	}
-	bodyJson, err := json.Marshal(reqBody)
-	require.Nil(t, err)
-
-	req, err := http.NewRequest(http.MethodPost, "http://127.0.0.1:3000/api/images/_like", bytes.NewReader(bodyJson))
-	require.Nil(t, err)
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", bearerToken(token))
-
-	res, err := http.DefaultClient.Do(req)
-	require.Nil(t, err)
-	defer requireNil(t, res.Body.Close)
-
-	require.Equal(t, http.StatusOK, res.StatusCode)
-}
-
 func requireNil(t *testing.T, f func() error) {
 	require.Nil(t, f())
 }
 
 func ClearAll() {
 	WaitForAsyncEventsToDrain()
-	ClearStories()
-	ClearSavedPosts()
-	ClearReposts()
-	ClearHashtags()
-	ClearComments()
-	ClearLikes()
-	ClearImages()
-	ClearFollows()
-	ClearNotifications()
-	ClearChats()
-	ClearUserStats()
 	ClearMessageIdempotency()
 	ClearUsers()
 	redisClient.FlushAll(context.Background())
@@ -277,7 +170,7 @@ func WaitForAsyncEventsToDrain() {
 }
 
 // ClearMessageIdempotency drops processed-message markers so Kafka consumers
-// re-process events. Needed because follow stats are applied asynchronously.
+// re-process events. Needed because verification emails are sent asynchronously.
 func ClearMessageIdempotency() {
 	err := db.Unscoped().Where("idempotency_key is not null").Delete(&entity.MessageIdempotency{}).Error
 	if err != nil {
@@ -285,87 +178,10 @@ func ClearMessageIdempotency() {
 	}
 }
 
-func ClearFollows() {
-	err := db.Unscoped().Where("id is not null").Delete(&entity.Follow{}).Error
-	if err != nil {
-		logkit.Logger.Panicf("Failed clear follow data : %+v", err)
-	}
-}
-
-func ClearNotifications() {
-	err := db.Unscoped().Where("id is not null").Delete(&entity.Notification{}).Error
-	if err != nil {
-		logkit.Logger.Panicf("Failed clear notification data : %+v", err)
-	}
-}
-
-func ClearChats() {
-	err := db.Unscoped().Where("id is not null").Delete(&entity.Chat{}).Error
-	if err != nil {
-		logkit.Logger.Panicf("Failed clear chat data : %+v", err)
-	}
-}
-
-func ClearUserStats() {
-	err := db.Unscoped().Where("id is not null").Delete(&entity.UserStat{}).Error
-	if err != nil {
-		logkit.Logger.Panicf("Failed clear user stat data : %+v", err)
-	}
-}
-
 func ClearUsers() {
 	err := db.Unscoped().Where("id is not null").Delete(&entity.User{}).Error
 	if err != nil {
 		logkit.Logger.Panicf("Failed clear user data : %+v", err)
-	}
-}
-
-func ClearImages() {
-	err := db.Unscoped().Where("id is not null").Delete(&entity.Image{}).Error
-	if err != nil {
-		logkit.Logger.Panicf("Failed clear image data : %+v", err)
-	}
-}
-
-func ClearStories() {
-	err := db.Unscoped().Where("id is not null").Delete(&entity.Story{}).Error
-	if err != nil {
-		logkit.Logger.Panicf("Failed clear story data : %+v", err)
-	}
-}
-
-func ClearSavedPosts() {
-	err := db.Unscoped().Where("id is not null").Delete(&entity.SavedPost{}).Error
-	if err != nil {
-		logkit.Logger.Panicf("Failed clear saved post data : %+v", err)
-	}
-}
-
-func ClearReposts() {
-	err := db.Unscoped().Where("id is not null").Delete(&entity.Repost{}).Error
-	if err != nil {
-		logkit.Logger.Panicf("Failed clear repost data : %+v", err)
-	}
-}
-
-func ClearHashtags() {
-	err := db.Unscoped().Where("id is not null").Delete(&entity.Hashtag{}).Error
-	if err != nil {
-		logkit.Logger.Panicf("Failed clear hashtag data : %+v", err)
-	}
-}
-
-func ClearLikes() {
-	err := db.Unscoped().Where("id is not null").Delete(&entity.Like{}).Error
-	if err != nil {
-		logkit.Logger.Panicf("Failed clear like data : %+v", err)
-	}
-}
-
-func ClearComments() {
-	err := db.Unscoped().Where("id is not null").Delete(&entity.Comment{}).Error
-	if err != nil {
-		logkit.Logger.Panicf("Failed clear comment data : %+v", err)
 	}
 }
 

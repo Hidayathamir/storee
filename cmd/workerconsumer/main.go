@@ -28,18 +28,16 @@ func main() {
 	s3Client := provider.NewAWSS3Client(cfg)
 	producer := provider.NewKafkaClientProducer(cfg)
 	redisClient := provider.NewRedisClient(cfg)
-	elasticsearchClient := provider.NewElasticsearchClient(cfg)
 
 	repositories := dependency_injection.SetupRepositories(cfg)
 	messagings := dependency_injection.SetupMessagings(cfg, repositories)
 	caches := dependency_injection.SetupCaches(redisClient)
-	searches := dependency_injection.SetupSearches(elasticsearchClient)
 	storages := dependency_injection.SetupStorages(cfg, s3Client)
 	emails := dependency_injection.SetupEmails(cfg)
 
-	usecases := dependency_injection.SetupUsecases(cfg, db, caches, messagings, repositories, searches, storages, emails)
+	usecases := dependency_injection.SetupUsecases(cfg, db, caches, messagings, repositories, storages, emails)
 
-	consumers := dependency_injection.SetupConsumers(cfg, usecases)
+	consumers := dependency_injection.SetupConsumers(usecases)
 
 	stopTraceProvider := telemetry.InitTraceProvider(cfg)
 	defer stopTraceProvider()

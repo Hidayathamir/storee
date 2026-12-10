@@ -15,13 +15,13 @@ import (
 // single upload cannot mint an arbitrarily long key.
 const maxFilenameLength = 128
 
-func Image(username string, filename string) string {
+func File(username string, filename string) string {
 	return fmt.Sprintf("%s/%d-%s_%s", username, time.Now().Unix(), randomSuffix(), safeFilename(filename))
 }
 
 // randomSuffix keeps every presigned key distinct. One key maps to exactly one
-// image (the confirm path treats a repeat key as a retry), so two uploads that
-// share a second and a filename would otherwise collapse into a single image.
+// object (the confirm path treats a repeat key as a retry), so two uploads that
+// share a second and a filename would otherwise collapse into a single object.
 func randomSuffix() string {
 	var buf [6]byte
 	if _, err := rand.Read(buf[:]); err != nil {
@@ -65,14 +65,14 @@ func safeFilename(filename string) string {
 	return name
 }
 
-func ImageURL(baseEndpoint string, key string) string {
-	return fmt.Sprintf("%s/%s/%s", baseEndpoint, bucketname.Image, key)
+func FileURL(baseEndpoint string, key string) string {
+	return fmt.Sprintf("%s/%s/%s", baseEndpoint, bucketname.File, key)
 }
 
-// KeyFromImageURL is the inverse of ImageURL: it strips the base endpoint and
+// KeyFromFileURL is the inverse of FileURL: it strips the base endpoint and
 // bucket prefix so a stored URL can be turned back into an S3 object key.
-func KeyFromImageURL(baseEndpoint string, url string) string {
-	prefix := fmt.Sprintf("%s/%s/", baseEndpoint, bucketname.Image)
+func KeyFromFileURL(baseEndpoint string, url string) string {
+	prefix := fmt.Sprintf("%s/%s/", baseEndpoint, bucketname.File)
 	return strings.TrimPrefix(url, prefix)
 }
 

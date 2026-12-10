@@ -40,7 +40,7 @@ func TestErrorHandlerShowsDetailOn4xx(t *testing.T) {
 	cfg := config.NewConfig()
 	cfg.SetWebExposeErrorDetail(false)
 
-	errNotFound := errkit.SetCode(errors.New("image 42 not found"), http.StatusNotFound)
+	errNotFound := errkit.SetCode(errors.New("user 42 not found"), http.StatusNotFound)
 	app := newErrorApp(cfg, errNotFound)
 
 	res, err := app.Test(httptest.NewRequest(fiber.MethodGet, "/", nil))
@@ -49,7 +49,7 @@ func TestErrorHandlerShowsDetailOn4xx(t *testing.T) {
 
 	body, err := io.ReadAll(res.Body)
 	require.NoError(t, err)
-	assert.Contains(t, string(body), "image 42 not found")
+	assert.Contains(t, string(body), "user 42 not found")
 }
 
 func TestErrorHandlerShowsDetailOn5xxWhenEnabled(t *testing.T) {

@@ -31,8 +31,6 @@ const (
 	EmailFrom            = "email.from"
 	EmailVerificationURL = "email.verification_url"
 
-	ImageMaxUploadBytes = "image.max_upload_bytes"
-
 	KafkaBootstrapServers   = "kafka.bootstrap.servers"
 	KafkaAutoOffsetReset    = "kafka.auto.offset.reset"
 	KafkaConsumerMaxRetries = "kafka.consumer.max_retries"

@@ -35,7 +35,7 @@ func NewAWSS3Client(cfg *config.Config) *s3.Client {
 		o.UsePathStyle = true
 	})
 
-	ensureBucketExists(awsS3Client, bucketname.Image)
+	ensureBucketExists(awsS3Client, bucketname.File)
 
 	return awsS3Client
 }

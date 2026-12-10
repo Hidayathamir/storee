@@ -16,8 +16,8 @@ import (
 //go:generate moq -out=../../mock/MockClientS3.go -pkg=mock . S3Client
 
 type S3Client interface {
-	UploadImage(ctx context.Context, req dto.S3UploadImageRequest) (url string, err error)
-	PresignUploadImage(ctx context.Context, req dto.S3PresignUploadRequest) (dto.S3PresignUploadResponse, error)
+	UploadFile(ctx context.Context, req dto.S3UploadFileRequest) (url string, err error)
+	PresignUploadFile(ctx context.Context, req dto.S3PresignUploadRequest) (dto.S3PresignUploadResponse, error)
 	ObjectExists(ctx context.Context, req dto.S3ObjectExistsRequest) (dto.S3ObjectExistsResponse, error)
 	DeleteObject(ctx context.Context, req dto.S3DeleteObjectRequest) (dto.S3DeleteObjectResponse, error)
 }
@@ -36,27 +36,27 @@ func NewS3Client(cfg *config.Config, awsS3Client *s3.Client) *S3ClientImpl {
 	}
 }
 
-func (c *S3ClientImpl) UploadImage(ctx context.Context, req dto.S3UploadImageRequest) (url string, err error) {
+func (c *S3ClientImpl) UploadFile(ctx context.Context, req dto.S3UploadFileRequest) (url string, err error) {
 	_, err = c.AWSS3Client.PutObject(ctx, &s3.PutObjectInput{
-		Bucket: &bucketname.Image,
+		Bucket: &bucketname.File,
 		Key:    &req.Key,
 		Body:   req.Body,
 	})
 	if err != nil {
-		return "", errkit.AddFuncName(err, "storage.(*S3ClientImpl).UploadImage")
+		return "", errkit.AddFuncName(err, "storage.(*S3ClientImpl).UploadFile")
 	}
 
 	baseEndpoint := c.Cfg.GetAWSBaseEndpoint()
-	url = s3key.ImageURL(baseEndpoint, req.Key)
+	url = s3key.FileURL(baseEndpoint, req.Key)
 
 	return url, nil
 }
 
-func (c *S3ClientImpl) PresignUploadImage(ctx context.Context, req dto.S3PresignUploadRequest) (dto.S3PresignUploadResponse, error) {
+func (c *S3ClientImpl) PresignUploadFile(ctx context.Context, req dto.S3PresignUploadRequest) (dto.S3PresignUploadResponse, error) {
 	presigner := s3.NewPresignClient(c.AWSS3Client)
 
 	input := &s3.PutObjectInput{
-		Bucket:      &bucketname.Image,
+		Bucket:      &bucketname.File,
 		Key:         &req.Key,
 		ContentType: &req.ContentType,
 	}
@@ -68,7 +68,7 @@ func (c *S3ClientImpl) PresignUploadImage(ctx context.Context, req dto.S3Presign
 
 	presigned, err := presigner.PresignPutObject(ctx, input, s3.WithPresignExpires(req.ExpiresIn))
 	if err != nil {
-		return dto.S3PresignUploadResponse{}, errkit.AddFuncName(err, "storage.(*S3ClientImpl).PresignUploadImage")
+		return dto.S3PresignUploadResponse{}, errkit.AddFuncName(err, "storage.(*S3ClientImpl).PresignUploadFile")
 	}
 
 	return dto.S3PresignUploadResponse{UploadURL: presigned.URL, Key: req.Key}, nil
@@ -76,7 +76,7 @@ func (c *S3ClientImpl) PresignUploadImage(ctx context.Context, req dto.S3Presign
 
 func (c *S3ClientImpl) ObjectExists(ctx context.Context, req dto.S3ObjectExistsRequest) (dto.S3ObjectExistsResponse, error) {
 	out, err := c.AWSS3Client.HeadObject(ctx, &s3.HeadObjectInput{
-		Bucket: &bucketname.Image,
+		Bucket: &bucketname.File,
 		Key:    &req.Key,
 	})
 	if err == nil {

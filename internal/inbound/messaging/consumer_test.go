@@ -43,7 +43,7 @@ func TestConsumeEventSingle_PollErrorDoesNotSpin(t *testing.T) {
 
 	go func() {
 		defer close(done)
-		messaging.ConsumeEventSingle(ctx, cfg, producer, "test-group-spin", topic.UserFollowed, func(_ context.Context, _ *kgo.Record) error {
+		messaging.ConsumeEventSingle(ctx, cfg, producer, "test-group-spin", topic.EmailVerification, func(_ context.Context, _ *kgo.Record) error {
 			return nil
 		})
 	}()
