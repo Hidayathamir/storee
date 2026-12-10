@@ -4,9 +4,8 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/Hidayathamir/golang-clean-architecture/internal/converter"
 	"github.com/Hidayathamir/golang-clean-architecture/internal/dto"
-	"github.com/Hidayathamir/golang-clean-architecture/internal/outbound/email"
+	"github.com/Hidayathamir/golang-clean-architecture/internal/usecase/userusecase"
 	"github.com/Hidayathamir/golang-clean-architecture/pkg/errkit"
 	"github.com/Hidayathamir/golang-clean-architecture/pkg/logkit"
 	"github.com/Hidayathamir/golang-clean-architecture/pkg/telemetry"
@@ -14,12 +13,12 @@ import (
 )
 
 type EmailConsumer struct {
-	EmailSender email.Sender
+	Usecase userusecase.UserUsecase
 }
 
-func NewEmailConsumer(emailSender email.Sender) *EmailConsumer {
+func NewEmailConsumer(usecase userusecase.UserUsecase) *EmailConsumer {
 	return &EmailConsumer{
-		EmailSender: emailSender,
+		Usecase: usecase,
 	}
 }
 
@@ -34,10 +33,7 @@ func (c *EmailConsumer) SendVerificationEmail(ctx context.Context, record *kgo.R
 		return errkit.AddFuncName(errkit.WrapNonRetryable(err), "messaging.(*EmailConsumer).SendVerificationEmail")
 	}
 
-	req := dto.SendVerificationEmailRequest{}
-	converter.DtoEmailVerificationEventToDtoSendVerificationEmailRequest(event, &req)
-
-	err = c.EmailSender.SendVerificationEmail(ctx, req)
+	err = c.Usecase.SendEmailVerification(ctx, event)
 	if err != nil {
 		logkit.Logger.WithContext(ctx).WithError(err).Error()
 		return errkit.AddFuncName(err, "messaging.(*EmailConsumer).SendVerificationEmail")
