@@ -12,10 +12,20 @@
 
 ## State
 
-- Last completed: **F0 — Remove demo domain**
-- Next feature: **F1 — Address book**
+- Last completed: **F1 — Address book**
+- Next feature: **F2 — Category**
 - MVP scope: F0–F7. F8+ is backlog (do not implement until F7 is done).
-- Assumptions made this session:
+- Assumptions made this session (F1):
+  - Endpoints live under `/api` like every other route (`/api/addresses`);
+    the board text omits the prefix.
+  - Create/update with `is_default: true` clears the previous default
+    in the same transaction; `is_default: false` on update unsets.
+  - Delete is a hard delete; deleting the default leaves no default
+    (no promotion), per criteria.
+  - List is ordered default-first, then newest first.
+  - Seed is idempotent via NOT EXISTS guards; the partial unique
+    index backstops one-default races.
+- Assumptions made earlier (F0):
   - users keeps its avatar_url and bio columns: they are base-table
     columns, not demo tables, and the user e2e tests cover them.
   - The search outbound went with the demo (image search); F11
@@ -112,7 +122,7 @@
 
 ### Phase 1 — User
 
-- [ ] **F1 — Address book**
+- [x] **F1 — Address book**
   - User can create, list, update, delete shipping addresses.
   - Fields: recipient name, phone, label (home/office/other),
     province, city, district, postal code, detail address,
