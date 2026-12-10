@@ -12,11 +12,24 @@
 
 ## State
 
-- Last completed: none yet
-- Next feature: **F0 — Remove demo domain**
+- Last completed: **F0 — Remove demo domain**
+- Next feature: **F1 — Address book**
 - MVP scope: F0–F7. F8+ is backlog (do not implement until F7 is done).
-- Assumptions made this session: none yet — the agent adds one line
-  here per assumption it makes without asking.
+- Assumptions made this session:
+  - users keeps its avatar_url and bio columns: they are base-table
+    columns, not demo tables, and the user e2e tests cover them.
+  - The search outbound went with the demo (image search); F11
+    reintroduces product search on the kept Elasticsearch infra.
+  - Storage identifiers were renamed image to file (UploadFile,
+    PresignUpload, bucketname.File, s3key.File) so internal/ is grep
+    clean; the bucket value stays "image" per AGENTS.md.
+  - The storages wiring stays in SetupUsecases although it has no
+    consumer yet; F3 (product images) will use it.
+  - Migration history was rewritten (demo migrations deleted) rather
+    than appending drop migrations; a fresh DB gets only the base
+    tables, which is what the criterion asks for.
+  - The pre-commit smoke test now exercises user flows only
+    (test/manual/user_smoke.http); the demo smoke file was deleted.
 
 ---
 
@@ -77,7 +90,7 @@
 
 ### Phase 0 — Cleanup
 
-- [ ] **F0 — Remove demo domain**
+- [x] **F0 — Remove demo domain**
   - Delete stories, images, comments, chat, reposts and their support
     features (hashtag, saved, notif, story views, image tags,
     comment likes, like, follow) from every layer: entity, migration,
