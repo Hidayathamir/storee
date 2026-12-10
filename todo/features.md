@@ -12,6 +12,8 @@
 - Last completed: none yet
 - Next feature: **F0 — Remove demo domain**
 - MVP scope: F0–F7. F8+ is backlog (do not implement until F7 is done).
+- Assumptions made this session: none yet — the agent adds one line
+  here per assumption it makes without asking.
 
 ---
 
@@ -44,6 +46,18 @@
 10. Update this file **in the same push**: check the feature box,
    update "State" (last completed + next feature).
 11. Stop. Do not start the next feature in the same session.
+
+## Session rules (behavior, not steps)
+
+- **Do not ask the user anything.** When the feature is ambiguous,
+  assume the most reasonable answer, record it under "State" as
+  "assumption made: <one line>", and mention it in the final report.
+  The user reviews the merged result, not the questions.
+- **Stay inside the project directory.** Read and write only inside
+  this repo — paths outside trigger a permission prompt that breaks
+  the unattended flow.
+- **Never merge with open findings.** If a reviewer finding cannot be
+  fixed, record it under "State" instead of asking.
 
 ## Assumptions (already decided — do not re-ask)
 
