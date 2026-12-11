@@ -7,6 +7,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/usecase/categoryusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/flashsaleusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/idempotencyusecase"
+	"github.com/Hidayathamir/storee/internal/usecase/notificationusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/orderusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/paymentusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/productreviewusecase"
@@ -37,6 +38,7 @@ type Usecases struct {
 	FlashSaleUsecase      flashsaleusecase.FlashSaleUsecase
 	WishlistUsecase       wishlistusecase.WishlistUsecase
 	SellerFollowUsecase   sellerfollowusecase.SellerFollowUsecase
+	NotificationUsecase   notificationusecase.NotificationUsecase
 	IdempotencyUsecase    idempotencyusecase.IdempotencyUsecase
 }
 
@@ -91,11 +93,11 @@ func SetupUsecases(
 	orderUsecase = orderusecase.NewOrderUsecaseMwLogger(orderUsecase)
 
 	var paymentUsecase paymentusecase.PaymentUsecase
-	paymentUsecase = paymentusecase.NewPaymentUsecase(cfg, db, repositories.PaymentRepository, repositories.OrderRepository, repositories.IdempotencyRepository)
+	paymentUsecase = paymentusecase.NewPaymentUsecase(cfg, db, repositories.PaymentRepository, repositories.OrderRepository, repositories.IdempotencyRepository, messagings.OrderStatusProducer)
 	paymentUsecase = paymentusecase.NewPaymentUsecaseMwLogger(paymentUsecase)
 
 	var shipmentUsecase shipmentusecase.ShipmentUsecase
-	shipmentUsecase = shipmentusecase.NewShipmentUsecase(cfg, db, repositories.ShipmentRepository, repositories.OrderRepository)
+	shipmentUsecase = shipmentusecase.NewShipmentUsecase(cfg, db, repositories.ShipmentRepository, repositories.OrderRepository, messagings.OrderStatusProducer)
 	shipmentUsecase = shipmentusecase.NewShipmentUsecaseMwLogger(shipmentUsecase)
 
 	var productReviewUsecase productreviewusecase.ProductReviewUsecase
@@ -114,6 +116,10 @@ func SetupUsecases(
 	sellerFollowUsecase = sellerfollowusecase.NewSellerFollowUsecase(cfg, db, repositories.SellerFollowRepository, repositories.UserRepository)
 	sellerFollowUsecase = sellerfollowusecase.NewSellerFollowUsecaseMwLogger(sellerFollowUsecase)
 
+	var notificationUsecase notificationusecase.NotificationUsecase
+	notificationUsecase = notificationusecase.NewNotificationUsecase(cfg, db, repositories.NotificationRepository)
+	notificationUsecase = notificationusecase.NewNotificationUsecaseMwLogger(notificationUsecase)
+
 	return &Usecases{
 		UserUsecase:           userUsecase,
 		AddressUsecase:        addressUsecase,
@@ -130,6 +136,7 @@ func SetupUsecases(
 		FlashSaleUsecase:      flashSaleUsecase,
 		WishlistUsecase:       wishlistUsecase,
 		SellerFollowUsecase:   sellerFollowUsecase,
+		NotificationUsecase:   notificationUsecase,
 		IdempotencyUsecase:    idempotencyUsecase,
 	}
 }

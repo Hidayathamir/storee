@@ -1,11 +1,13 @@
 package shipmentusecase_test
 
 import (
+	"context"
 	"database/sql"
 	"testing"
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/Hidayathamir/storee/internal/config"
+	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/mock"
 	"github.com/Hidayathamir/storee/internal/usecase/shipmentusecase"
 	"github.com/stretchr/testify/require"
@@ -33,6 +35,7 @@ type shipmentFakes struct {
 	Shipment *mock.ShipmentRepositoryMock
 	Order    *mock.OrderRepositoryMock
 	DB       sqlmock.Sqlmock
+	Events   *[]dto.OrderStatusEvent
 }
 
 func newShipmentUsecase(t *testing.T) shipmentFakes {
@@ -42,14 +45,23 @@ func newShipmentUsecase(t *testing.T) shipmentFakes {
 	shipmentRepo := &mock.ShipmentRepositoryMock{}
 	orderRepo := &mock.OrderRepositoryMock{}
 
-	u := &shipmentusecase.ShipmentUsecaseImpl{
-		Config:             config.NewConfig(),
-		DB:                 gormDB,
-		ShipmentRepository: shipmentRepo,
-		OrderRepository:    orderRepo,
+	f := shipmentFakes{Shipment: shipmentRepo, Order: orderRepo, DB: sqlMockDB, Events: &[]dto.OrderStatusEvent{}}
+	producer := &mock.OrderStatusProducerMock{}
+	producer.SendOrderStatusFunc = func(ctx context.Context, db *gorm.DB, event *dto.OrderStatusEvent) error {
+		*f.Events = append(*f.Events, *event)
+		return nil
 	}
 
-	return shipmentFakes{Usecase: u, Shipment: shipmentRepo, Order: orderRepo, DB: sqlMockDB}
+	u := &shipmentusecase.ShipmentUsecaseImpl{
+		Config:              config.NewConfig(),
+		DB:                  gormDB,
+		ShipmentRepository:  shipmentRepo,
+		OrderRepository:     orderRepo,
+		OrderStatusProducer: producer,
+	}
+	f.Usecase = u
+
+	return f
 }
 
 func stubBeginCommit(f shipmentFakes) {

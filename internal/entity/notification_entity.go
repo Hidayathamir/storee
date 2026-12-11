@@ -1,0 +1,31 @@
+package entity
+
+import (
+	"time"
+
+	"github.com/Hidayathamir/storee/pkg/constant/table"
+)
+
+type Notification struct {
+	ID        int64      `gorm:"column:id;primaryKey"`
+	UserID    int64      `gorm:"column:user_id"`
+	OrderID   int64      `gorm:"column:order_id"`
+	Type      string     `gorm:"column:type"`
+	Title     string     `gorm:"column:title"`
+	Message   string     `gorm:"column:message"`
+	ReadAt    *time.Time `gorm:"column:read_at"`
+	CreatedAt time.Time  `gorm:"column:created_at;autoCreateTime"`
+	UpdatedAt time.Time  `gorm:"column:updated_at;autoUpdateTime"`
+}
+
+func (n *Notification) TableName() string {
+	return table.Notification
+}
+
+type NotificationList []Notification
+
+const (
+	NotificationTypeOrderPaid      = "order_paid"
+	NotificationTypeOrderShipped   = "order_shipped"
+	NotificationTypeOrderCompleted = "order_completed"
+)

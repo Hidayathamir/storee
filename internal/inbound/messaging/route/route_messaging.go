@@ -30,4 +30,18 @@ func Setup(ctx context.Context, cfg *config.Config, producer *kgo.Client, consum
 		handler := messaging.IdempotencyHandlerSingle(usecases.IdempotencyUsecase, consumerGroup, consumers.EmailConsumer.SendVerificationEmail)
 		messaging.ConsumeEventRetry(ctx, cfg, producer, consumerGroup, _topic, handler)
 	})
+
+	wg.Go(func() {
+		consumerGroup := consumergroup.OrderStatusSend
+		_topic := topic.OrderStatus
+		handler := messaging.IdempotencyHandlerSingle(usecases.IdempotencyUsecase, consumerGroup, consumers.OrderStatusConsumer.SendOrderStatus)
+		messaging.ConsumeEventSingle(ctx, cfg, producer, consumerGroup, _topic, handler)
+	})
+
+	wg.Go(func() {
+		consumerGroup := consumergroup.OrderStatusSendRetry
+		_topic := topic.OrderStatus
+		handler := messaging.IdempotencyHandlerSingle(usecases.IdempotencyUsecase, consumerGroup, consumers.OrderStatusConsumer.SendOrderStatus)
+		messaging.ConsumeEventRetry(ctx, cfg, producer, consumerGroup, _topic, handler)
+	})
 }

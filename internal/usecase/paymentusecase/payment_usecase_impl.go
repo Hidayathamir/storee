@@ -137,6 +137,11 @@ func (u *PaymentUsecaseImpl) Confirm(ctx context.Context, req dto.ConfirmPayment
 					}
 					return errkit.AddFuncName(err, "paymentusecase.(*PaymentUsecaseImpl).Confirm")
 				}
+				// The reason the reconcile path also emits the paid event is because the first confirm may never have landed its event, so re-emitting here closes the gap and the consumer dedup makes a double emit harmless.
+				event := dto.OrderStatusEvent{UserID: order.UserID, OrderID: order.ID, Status: entity.OrderStatusPaid}
+				if err := u.OrderStatusProducer.SendOrderStatus(ctx, tx, &event); err != nil {
+					return errkit.AddFuncName(err, "paymentusecase.(*PaymentUsecaseImpl).Confirm")
+				}
 				return nil
 			}
 			err := errkit.SetMessage(errkit.SetCode(errors.New("order cannot be paid"), http.StatusConflict), "order cannot be paid")
@@ -150,6 +155,11 @@ func (u *PaymentUsecaseImpl) Confirm(ctx context.Context, req dto.ConfirmPayment
 			if isPaymentConflict(err) {
 				return nil
 			}
+			return errkit.AddFuncName(err, "paymentusecase.(*PaymentUsecaseImpl).Confirm")
+		}
+		// The reason the paid event joins this transaction is because the buyer must never miss the notification for a payment that committed, so the outbox row and the status flips share one fate.
+		event := dto.OrderStatusEvent{UserID: order.UserID, OrderID: order.ID, Status: entity.OrderStatusPaid}
+		if err := u.OrderStatusProducer.SendOrderStatus(ctx, tx, &event); err != nil {
 			return errkit.AddFuncName(err, "paymentusecase.(*PaymentUsecaseImpl).Confirm")
 		}
 		return nil

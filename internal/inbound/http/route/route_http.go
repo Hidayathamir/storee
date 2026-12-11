@@ -86,6 +86,14 @@ func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Contr
 		wishlist.Get("", controllers.WishlistController.List)
 	}
 
+	notifications := router.Group("/notifications")
+	{
+		notifications.Get("/unread-count", controllers.NotificationController.UnreadCount)
+		notifications.Put("/read-all", controllers.NotificationController.MarkAllRead)
+		notifications.Get("", controllers.NotificationController.List)
+		notifications.Put("/:id/read", controllers.NotificationController.MarkRead)
+	}
+
 	addresses := router.Group("/addresses")
 	{
 		addresses.Post("", controllers.AddressController.Create)

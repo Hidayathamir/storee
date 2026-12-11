@@ -12,9 +12,23 @@
 
 ## State
 
-- Last completed: **F12 — Wishlist & follow seller**
-- Next feature: **F13 — Notification**
+- Last completed: **F13 — Notification**
+- Next feature: **none — board complete**
 - MVP scope: F0–F7 complete. F8+ is backlog.
+- Assumptions made this session (F13):
+  - Notifications are in-app rows (table `notifications`, unique
+    user+order+type) delivered via the outbox: payment confirm
+    (→paid), shipment create (→shipped, with tracking number) and
+    shipment complete (→completed) insert an `order.status` outbox
+    event in the same transaction as the status flip; reconcile/heal
+    paths re-emit and the consumer dedups, so a lost first emit
+    self-heals. Kafka-disabled drops the event (email-producer parity).
+  - Consumer is idempotency-wrapped per group, validates the event
+    (invalid = non-retryable → DLQ), and inserts idempotently; reads
+    are buyer APIs: `GET /api/notifications` (cursor, newest first),
+    `GET /api/notifications/unread-count`,
+    `PUT /api/notifications/:id/read` (repeat = no-op, foreign = 404),
+    `PUT /api/notifications/read-all`.
 - Assumptions made this session (F12):
   - Wishlist is per-user product saves: POST/DELETE
     /api/products/:id/wishlist, GET /api/wishlist (own only), and
@@ -418,7 +432,7 @@
 - [x] **F12 — Wishlist & follow seller** — like/wishlist and
   follow, re-introduced for e-commerce (product wishlist, seller
   follow).
-- [ ] **F13 — Notification** — order status notifications
+- [x] **F13 — Notification** — order status notifications
   (paid, shipped, completed) via the messaging/outbox infra.
 
 ---

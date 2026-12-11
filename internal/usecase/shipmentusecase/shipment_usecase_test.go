@@ -8,6 +8,7 @@ import (
 
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/entity"
+	"github.com/Hidayathamir/storee/internal/mock"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -381,5 +382,122 @@ func TestShipmentUsecaseImpl_GetByOrderID_Fail_NoShipment(t *testing.T) {
 	_, err := f.Usecase.GetByOrderID(context.Background(), dto.GetShipmentRequest{OrderID: 99, UserID: 1})
 	require.Error(t, err)
 	assert.Equal(t, http.StatusNotFound, errkit.GetHTTPError(err).HTTPCode)
+	require.NoError(t, f.DB.ExpectationsWereMet())
+}
+
+func TestShipmentUsecaseImpl_Create_Success_EmitsShippedEvent(t *testing.T) {
+	f := newShipmentUsecase(t)
+	stubBeginCommit(f)
+	stubOrderLocked(t, f, entity.OrderStatusPaid, 1)
+	stubNoShipment(t, f)
+	f.Shipment.CreateFunc = func(ctx context.Context, db *gorm.DB, shipment *entity.Shipment) error {
+		shipment.ID = 55
+		shipment.TrackingNumber = "TRK-1"
+		shipment.Status = entity.ShipmentStatusShipped
+		return nil
+	}
+	f.Order.UpdateStatusFunc = func(ctx context.Context, db *gorm.DB, order *entity.Order, status string) error {
+		order.Status = status
+		return nil
+	}
+
+	_, err := f.Usecase.Create(context.Background(), dto.CreateShipmentRequest{OrderID: 99, Courier: "jne", TrackingNumber: "TRK-1"})
+	require.NoError(t, err)
+	require.Len(t, *f.Events, 1)
+	require.Equal(t, int64(1), (*f.Events)[0].UserID)
+	require.Equal(t, int64(99), (*f.Events)[0].OrderID)
+	require.Equal(t, entity.OrderStatusShipped, (*f.Events)[0].Status)
+	require.Equal(t, "TRK-1", (*f.Events)[0].TrackingNumber)
+	require.NoError(t, f.DB.ExpectationsWereMet())
+}
+
+func TestShipmentUsecaseImpl_Complete_Success_EmitsCompletedEvent(t *testing.T) {
+	f := newShipmentUsecase(t)
+	stubBeginCommit(f)
+	stubShipmentLocked(t, f, entity.OrderStatusShipped, entity.ShipmentStatusShipped, 1)
+	f.Shipment.MarkDeliveredFunc = func(ctx context.Context, db *gorm.DB, shipment *entity.Shipment) error {
+		shipment.Status = entity.ShipmentStatusDelivered
+		return nil
+	}
+	f.Order.UpdateStatusFunc = func(ctx context.Context, db *gorm.DB, order *entity.Order, status string) error {
+		order.Status = status
+		return nil
+	}
+
+	_, err := f.Usecase.Complete(context.Background(), dto.CompleteShipmentRequest{OrderID: 99, UserID: 1})
+	require.NoError(t, err)
+	require.Len(t, *f.Events, 1)
+	require.Equal(t, entity.OrderStatusCompleted, (*f.Events)[0].Status)
+	require.NoError(t, f.DB.ExpectationsWereMet())
+}
+
+func TestShipmentUsecaseImpl_Complete_HealsDivergence_EmitsCompletedEvent(t *testing.T) {
+	f := newShipmentUsecase(t)
+	stubBeginCommit(f)
+	stubShipmentLocked(t, f, entity.OrderStatusShipped, entity.ShipmentStatusDelivered, 1)
+	f.Order.UpdateStatusFunc = func(ctx context.Context, db *gorm.DB, order *entity.Order, status string) error {
+		order.Status = status
+		return nil
+	}
+
+	_, err := f.Usecase.Complete(context.Background(), dto.CompleteShipmentRequest{OrderID: 99, UserID: 1})
+	require.NoError(t, err)
+	require.Len(t, *f.Events, 1)
+	require.Equal(t, entity.OrderStatusCompleted, (*f.Events)[0].Status)
+	require.NoError(t, f.DB.ExpectationsWereMet())
+}
+
+func TestShipmentUsecaseImpl_Create_Fail_ProducerErrorRollsBack(t *testing.T) {
+	f := newShipmentUsecase(t)
+	f.DB.ExpectBegin()
+	f.DB.ExpectRollback()
+	stubOrderLocked(t, f, entity.OrderStatusPaid, 1)
+	stubNoShipment(t, f)
+	f.Shipment.CreateFunc = func(ctx context.Context, db *gorm.DB, shipment *entity.Shipment) error {
+		shipment.ID = 55
+		shipment.TrackingNumber = "TRK-1"
+		shipment.Status = entity.ShipmentStatusShipped
+		return nil
+	}
+	f.Order.UpdateStatusFunc = func(ctx context.Context, db *gorm.DB, order *entity.Order, status string) error {
+		order.Status = status
+		return nil
+	}
+	f.Usecase.OrderStatusProducer = &mock.OrderStatusProducerMock{
+		SendOrderStatusFunc: func(ctx context.Context, db *gorm.DB, event *dto.OrderStatusEvent) error {
+			err := errkit.SetCode(errors.New("outbox insert failed"), http.StatusInternalServerError)
+			return errkit.AddFuncName(err, "shipmentusecase_test.TestShipmentUsecaseImpl_Create_Fail_ProducerErrorRollsBack")
+		},
+	}
+
+	_, err := f.Usecase.Create(context.Background(), dto.CreateShipmentRequest{OrderID: 99, Courier: "jne", TrackingNumber: "TRK-1"})
+	require.Error(t, err)
+	assert.Equal(t, http.StatusInternalServerError, errkit.GetHTTPError(err).HTTPCode)
+	require.NoError(t, f.DB.ExpectationsWereMet())
+}
+
+func TestShipmentUsecaseImpl_Complete_Fail_ProducerErrorRollsBack(t *testing.T) {
+	f := newShipmentUsecase(t)
+	f.DB.ExpectBegin()
+	f.DB.ExpectRollback()
+	stubShipmentLocked(t, f, entity.OrderStatusShipped, entity.ShipmentStatusShipped, 1)
+	f.Shipment.MarkDeliveredFunc = func(ctx context.Context, db *gorm.DB, shipment *entity.Shipment) error {
+		shipment.Status = entity.ShipmentStatusDelivered
+		return nil
+	}
+	f.Order.UpdateStatusFunc = func(ctx context.Context, db *gorm.DB, order *entity.Order, status string) error {
+		order.Status = status
+		return nil
+	}
+	f.Usecase.OrderStatusProducer = &mock.OrderStatusProducerMock{
+		SendOrderStatusFunc: func(ctx context.Context, db *gorm.DB, event *dto.OrderStatusEvent) error {
+			err := errkit.SetCode(errors.New("outbox insert failed"), http.StatusInternalServerError)
+			return errkit.AddFuncName(err, "shipmentusecase_test.TestShipmentUsecaseImpl_Complete_Fail_ProducerErrorRollsBack")
+		},
+	}
+
+	_, err := f.Usecase.Complete(context.Background(), dto.CompleteShipmentRequest{OrderID: 99, UserID: 1})
+	require.Error(t, err)
+	assert.Equal(t, http.StatusInternalServerError, errkit.GetHTTPError(err).HTTPCode)
 	require.NoError(t, f.DB.ExpectationsWereMet())
 }

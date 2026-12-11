@@ -65,6 +65,11 @@ func (u *ShipmentUsecaseImpl) Create(ctx context.Context, req dto.CreateShipment
 		if err := u.OrderRepository.UpdateStatus(ctx, tx, &order, entity.OrderStatusShipped); err != nil {
 			return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).Create")
 		}
+		// The reason the shipped event joins this transaction is because the buyer must learn the tracking number with the shipment itself, so the outbox row and the shipment row share one fate.
+		event := dto.OrderStatusEvent{UserID: order.UserID, OrderID: order.ID, Status: entity.OrderStatusShipped, TrackingNumber: shipment.TrackingNumber}
+		if err := u.OrderStatusProducer.SendOrderStatus(ctx, tx, &event); err != nil {
+			return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).Create")
+		}
 		return nil
 	})
 	if err != nil {
@@ -107,6 +112,11 @@ func (u *ShipmentUsecaseImpl) Complete(ctx context.Context, req dto.CompleteShip
 			if err := u.OrderRepository.UpdateStatus(ctx, tx, &order, entity.OrderStatusCompleted); err != nil {
 				return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).Complete")
 			}
+			// The reason the heal path also emits the completed event is because the winning race may have rolled back before its event committed, so re-emitting here closes the gap and the consumer dedup makes a double emit harmless.
+			event := dto.OrderStatusEvent{UserID: order.UserID, OrderID: order.ID, Status: entity.OrderStatusCompleted}
+			if err := u.OrderStatusProducer.SendOrderStatus(ctx, tx, &event); err != nil {
+				return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).Complete")
+			}
 			return nil
 		}
 		if order.Status != entity.OrderStatusShipped || shipment.Status != entity.ShipmentStatusShipped {
@@ -119,6 +129,11 @@ func (u *ShipmentUsecaseImpl) Complete(ctx context.Context, req dto.CompleteShip
 			return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).Complete")
 		}
 		if err := u.OrderRepository.UpdateStatus(ctx, tx, &order, entity.OrderStatusCompleted); err != nil {
+			return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).Complete")
+		}
+		// The reason the completed event joins this transaction is because the delivery notice must not be lost when the order completes, so the outbox row and the completion share one fate.
+		event := dto.OrderStatusEvent{UserID: order.UserID, OrderID: order.ID, Status: entity.OrderStatusCompleted}
+		if err := u.OrderStatusProducer.SendOrderStatus(ctx, tx, &event); err != nil {
 			return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).Complete")
 		}
 		return nil

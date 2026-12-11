@@ -128,4 +128,6 @@ const (
 	UnitPrice         Column = "unit_price"
 	FollowerID        Column = "follower_id"
 	FollowingID       Column = "following_id"
+	Type              Column = "type"
+	ReadAt            Column = "read_at"
 )
