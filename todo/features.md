@@ -12,10 +12,21 @@
 
 ## State
 
-- Last completed: **F2 — Category**
-- Next feature: **F3 — Product**
+- Last completed: **F3 — Product**
+- Next feature: **F4 — Product variant**
 - MVP scope: F0–F7. F8+ is backlog (do not implement until F7 is done).
-- Assumptions made this session (F2):
+- Assumptions made this session (F3):
+  - MVP is single-seller, so drafts are visible to any authenticated
+    user (the seller); guests see active only. Authenticated writes.
+  - Public reads use optional auth (bad/absent token = guest) so the
+    seller sees drafts on the same endpoints; invalid token never 401s.
+  - Pagination is cursor-based via pkg/pagination (has_more/next_cursor).
+  - Images up to 5: JSON create/update takes stored URLs (http/https);
+    upload via POST /products/:id/images (multipart, sniffed, ≤10MB,
+    unique key products/<id>/... via s3key). Omitted images on PUT keep
+    the gallery; explicit list replaces it.
+  - Product delete is soft; product_images cascade on hard delete.
+- Assumptions made earlier (F2):
   - Endpoints live under `/api/categories` with AuthMiddleware, like
     `/api/addresses`; the catalog is single-seller, no public read yet.
   - The products table arrives with F3, so `CountProducts` probes for
@@ -167,7 +178,7 @@
     - E2e: create parent + child category → tree shows nesting →
       delete parent blocked while child exists.
 
-- [ ] **F3 — Product**
+- [x] **F3 — Product**
   - Product CRUD belonging to a category.
   - Fields: name, slug (unique), description, category_id,
     status (`draft`, `active`), images (up to 5, stored via the
