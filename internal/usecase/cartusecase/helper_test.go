@@ -1,0 +1,58 @@
+package cartusecase_test
+
+import (
+	"database/sql"
+	"testing"
+
+	"github.com/DATA-DOG/go-sqlmock"
+	"github.com/Hidayathamir/storee/internal/config"
+	"github.com/Hidayathamir/storee/internal/mock"
+	"github.com/Hidayathamir/storee/internal/usecase/cartusecase"
+	"github.com/stretchr/testify/require"
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
+)
+
+func newFakeDB(t *testing.T) (gormDB *gorm.DB, sqlMockDB sqlmock.Sqlmock) {
+	t.Helper()
+
+	var sqlDB *sql.DB
+	var err error
+
+	sqlDB, sqlMockDB, err = sqlmock.New()
+	require.NoError(t, err)
+
+	gormDB, err = gorm.Open(postgres.New(postgres.Config{Conn: sqlDB, PreferSimpleProtocol: true}), &gorm.Config{})
+	require.NoError(t, err)
+
+	return gormDB, sqlMockDB
+}
+
+type cartFakes struct {
+	Usecase *cartusecase.CartUsecaseImpl
+	Cart    *mock.CartRepositoryMock
+	Variant *mock.ProductVariantRepositoryMock
+	DB      sqlmock.Sqlmock
+}
+
+func newCartUsecase(t *testing.T) cartFakes {
+	t.Helper()
+
+	gormDB, sqlMockDB := newFakeDB(t)
+	cartRepo := &mock.CartRepositoryMock{}
+	variantRepo := &mock.ProductVariantRepositoryMock{}
+
+	u := &cartusecase.CartUsecaseImpl{
+		Config:                   config.NewConfig(),
+		DB:                       gormDB,
+		CartRepository:           cartRepo,
+		ProductVariantRepository: variantRepo,
+	}
+
+	return cartFakes{Usecase: u, Cart: cartRepo, Variant: variantRepo, DB: sqlMockDB}
+}
+
+func stubBeginCommit(f cartFakes) {
+	f.DB.ExpectBegin()
+	f.DB.ExpectCommit()
+}

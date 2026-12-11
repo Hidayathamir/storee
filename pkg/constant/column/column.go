@@ -83,4 +83,6 @@ const (
 	Stock             Column = "stock"
 	OptionName        Column = "option_name"
 	OptionValue       Column = "option_value"
+	CartID            Column = "cart_id"
+	Quantity          Column = "quantity"
 )

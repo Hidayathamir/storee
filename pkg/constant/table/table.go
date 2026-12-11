@@ -10,4 +10,6 @@ const (
 	ProductImage         = "product_images"
 	ProductVariant       = "product_variants"
 	ProductVariantOption = "product_variant_options"
+	Cart                 = "carts"
+	CartItem             = "cart_items"
 )

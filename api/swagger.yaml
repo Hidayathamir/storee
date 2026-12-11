@@ -1,4 +1,14 @@
 definitions:
+  github_com_Hidayathamir_storee_internal_dto.AddCartItemRequest:
+    properties:
+      quantity:
+        minimum: 1
+        type: integer
+      variant_id:
+        type: integer
+    required:
+    - variant_id
+    type: object
   github_com_Hidayathamir_storee_internal_dto.AddressResponse:
     properties:
       city:
@@ -23,6 +33,56 @@ definitions:
         type: string
       recipient_name:
         type: string
+      updated_at:
+        type: string
+      user_id:
+        type: integer
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.CartItemResponse:
+    properties:
+      cart_id:
+        type: integer
+      created_at:
+        type: string
+      id:
+        type: integer
+      image_url:
+        type: string
+      options:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.VariantOption'
+        type: array
+      price:
+        type: integer
+      product_id:
+        type: integer
+      product_name:
+        type: string
+      quantity:
+        type: integer
+      stock:
+        type: integer
+      subtotal:
+        type: integer
+      updated_at:
+        type: string
+      variant_id:
+        type: integer
+      variant_sku:
+        type: string
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.CartResponse:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: integer
+      items:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.CartItemResponse'
+        type: array
+      total:
+        type: integer
       updated_at:
         type: string
       user_id:
@@ -285,6 +345,14 @@ definitions:
     - province
     - recipient_name
     type: object
+  github_com_Hidayathamir_storee_internal_dto.UpdateCartItemRequest:
+    properties:
+      quantity:
+        minimum: 1
+        type: integer
+    required:
+    - quantity
+    type: object
   github_com_Hidayathamir_storee_internal_dto.UpdateCategoryRequest:
     properties:
       name:
@@ -466,6 +534,28 @@ definitions:
   : properties:
       data:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.AddressResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_CartItemResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.CartItemResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_CartResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.CartResponse'
       error_detail:
         type: string
       error_message:
@@ -659,6 +749,84 @@ paths:
       summary: Set default address
       tags:
       - addresses
+  /api/cart:
+    get:
+      description: Get the current user cart with live product data and a server-computed
+        total
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_CartResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Get cart
+      tags:
+      - cart
+  /api/cart/items:
+    post:
+      description: Add a variant to the current user cart; adding the same variant
+        again merges the quantity
+      parameters:
+      - description: Add Cart Item Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.AddCartItemRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_CartItemResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Add item to cart
+      tags:
+      - cart
+  /api/cart/items/{id}:
+    delete:
+      description: Remove one item from the current user cart
+      parameters:
+      - description: Cart Item ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Remove cart item
+      tags:
+      - cart
+    put:
+      description: Set the quantity of one cart item of the current user
+      parameters:
+      - description: Cart Item ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Update Cart Item Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.UpdateCartItemRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_CartItemResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Update cart item quantity
+      tags:
+      - cart
   /api/categories:
     get:
       description: List all categories as a tree of roots with nested children

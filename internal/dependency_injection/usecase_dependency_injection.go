@@ -3,6 +3,7 @@ package dependency_injection
 import (
 	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/usecase/addressusecase"
+	"github.com/Hidayathamir/storee/internal/usecase/cartusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/categoryusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/idempotencyusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/productusecase"
@@ -17,6 +18,7 @@ type Usecases struct {
 	CategoryUsecase       categoryusecase.CategoryUsecase
 	ProductUsecase        productusecase.ProductUsecase
 	ProductVariantUsecase productvariantusecase.ProductVariantUsecase
+	CartUsecase           cartusecase.CartUsecase
 	IdempotencyUsecase    idempotencyusecase.IdempotencyUsecase
 }
 
@@ -53,12 +55,17 @@ func SetupUsecases(
 	productVariantUsecase = productvariantusecase.NewProductVariantUsecase(cfg, db, repositories.ProductVariantRepository, repositories.ProductRepository)
 	productVariantUsecase = productvariantusecase.NewProductVariantUsecaseMwLogger(productVariantUsecase)
 
+	var cartUsecase cartusecase.CartUsecase
+	cartUsecase = cartusecase.NewCartUsecase(cfg, db, repositories.CartRepository, repositories.ProductVariantRepository)
+	cartUsecase = cartusecase.NewCartUsecaseMwLogger(cartUsecase)
+
 	return &Usecases{
 		UserUsecase:           userUsecase,
 		AddressUsecase:        addressUsecase,
 		CategoryUsecase:       categoryUsecase,
 		ProductUsecase:        productUsecase,
 		ProductVariantUsecase: productVariantUsecase,
+		CartUsecase:           cartUsecase,
 		IdempotencyUsecase:    idempotencyUsecase,
 	}
 }

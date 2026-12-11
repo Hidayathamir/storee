@@ -17,6 +17,7 @@ type ProductVariant struct {
 	UpdatedAt time.Time              `gorm:"column:updated_at;autoUpdateTime"`
 	DeletedAt gorm.DeletedAt         `gorm:"column:deleted_at"`
 	Options   []ProductVariantOption `gorm:"foreignKey:VariantID;references:ID"`
+	Product   *Product               `gorm:"foreignKey:ProductID;references:ID"`
 }
 
 func (pv *ProductVariant) TableName() string {
