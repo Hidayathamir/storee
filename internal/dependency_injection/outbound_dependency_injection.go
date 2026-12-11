@@ -46,6 +46,7 @@ type Repositories struct {
 	ProductRepository        repository.ProductRepository
 	ProductVariantRepository repository.ProductVariantRepository
 	CartRepository           repository.CartRepository
+	OrderRepository          repository.OrderRepository
 	OutboxRepository         repository.OutboxRepository
 	IdempotencyRepository    repository.IdempotencyRepository
 }
@@ -74,6 +75,9 @@ func SetupRepositories(cfg *config.Config) *Repositories {
 	var cartRepository repository.CartRepository
 	cartRepository = repository.NewCartRepository(cfg)
 	cartRepository = repository.NewCartRepositoryMwLogger(cartRepository)
+	var orderRepository repository.OrderRepository
+	orderRepository = repository.NewOrderRepository(cfg)
+	orderRepository = repository.NewOrderRepositoryMwLogger(orderRepository)
 
 	var outboxRepository repository.OutboxRepository
 	outboxRepository = repository.NewOutboxRepository(cfg)
@@ -90,6 +94,7 @@ func SetupRepositories(cfg *config.Config) *Repositories {
 		ProductRepository:        productRepository,
 		ProductVariantRepository: productVariantRepository,
 		CartRepository:           cartRepository,
+		OrderRepository:          orderRepository,
 		OutboxRepository:         outboxRepository,
 		IdempotencyRepository:    idempotencyRepository,
 	}

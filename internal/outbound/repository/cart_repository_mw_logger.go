@@ -166,6 +166,41 @@ func (r *CartRepositoryMwLogger) FindItemsByCartID(ctx context.Context, db *gorm
 	return err
 }
 
+func (r *CartRepositoryMwLogger) FindByUserIDForUpdate(ctx context.Context, db *gorm.DB, cart *entity.Cart, userID int64) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.FindByUserIDForUpdate(ctx, db, cart, userID)
+	})
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"user_id": userID,
+		"cart":    cart,
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return err
+}
+
+func (r *CartRepositoryMwLogger) ClearItemsByCartID(ctx context.Context, db *gorm.DB, itemList *entity.CartItemList) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.ClearItemsByCartID(ctx, db, itemList)
+	})
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"count": len(*itemList),
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return err
+}
+
 func (r *CartRepositoryMwLogger) AttachLiveData(ctx context.Context, db *gorm.DB, itemList *entity.CartItemList) error {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()

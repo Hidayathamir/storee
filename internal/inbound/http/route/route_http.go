@@ -100,4 +100,11 @@ func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Contr
 		cart.Put("/items/:id", controllers.CartController.Update)
 		cart.Delete("/items/:id", controllers.CartController.Delete)
 	}
+
+	orders := router.Group("/orders")
+	{
+		orders.Post("", controllers.OrderController.Create)
+		orders.Get("", controllers.OrderController.List)
+		orders.Get("/:id", controllers.OrderController.GetByID)
+	}
 }

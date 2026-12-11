@@ -24,11 +24,17 @@ var _ repository.CartRepository = &CartRepositoryMock{}
 //			AttachLiveDataFunc: func(ctx context.Context, db *gorm.DB, itemList *entity.CartItemList) error {
 //				panic("mock out the AttachLiveData method")
 //			},
+//			ClearItemsByCartIDFunc: func(ctx context.Context, db *gorm.DB, itemList *entity.CartItemList) error {
+//				panic("mock out the ClearItemsByCartID method")
+//			},
 //			DeleteItemFunc: func(ctx context.Context, db *gorm.DB, item *entity.CartItem) error {
 //				panic("mock out the DeleteItem method")
 //			},
 //			FindByUserIDFunc: func(ctx context.Context, db *gorm.DB, cart *entity.Cart, userID int64) error {
 //				panic("mock out the FindByUserID method")
+//			},
+//			FindByUserIDForUpdateFunc: func(ctx context.Context, db *gorm.DB, cart *entity.Cart, userID int64) error {
+//				panic("mock out the FindByUserIDForUpdate method")
 //			},
 //			FindItemByCartAndVariantFunc: func(ctx context.Context, db *gorm.DB, item *entity.CartItem, cartID int64, variantID int64) error {
 //				panic("mock out the FindItemByCartAndVariant method")
@@ -58,11 +64,17 @@ type CartRepositoryMock struct {
 	// AttachLiveDataFunc mocks the AttachLiveData method.
 	AttachLiveDataFunc func(ctx context.Context, db *gorm.DB, itemList *entity.CartItemList) error
 
+	// ClearItemsByCartIDFunc mocks the ClearItemsByCartID method.
+	ClearItemsByCartIDFunc func(ctx context.Context, db *gorm.DB, itemList *entity.CartItemList) error
+
 	// DeleteItemFunc mocks the DeleteItem method.
 	DeleteItemFunc func(ctx context.Context, db *gorm.DB, item *entity.CartItem) error
 
 	// FindByUserIDFunc mocks the FindByUserID method.
 	FindByUserIDFunc func(ctx context.Context, db *gorm.DB, cart *entity.Cart, userID int64) error
+
+	// FindByUserIDForUpdateFunc mocks the FindByUserIDForUpdate method.
+	FindByUserIDForUpdateFunc func(ctx context.Context, db *gorm.DB, cart *entity.Cart, userID int64) error
 
 	// FindItemByCartAndVariantFunc mocks the FindItemByCartAndVariant method.
 	FindItemByCartAndVariantFunc func(ctx context.Context, db *gorm.DB, item *entity.CartItem, cartID int64, variantID int64) error
@@ -93,6 +105,15 @@ type CartRepositoryMock struct {
 			// ItemList is the itemList argument value.
 			ItemList *entity.CartItemList
 		}
+		// ClearItemsByCartID holds details about calls to the ClearItemsByCartID method.
+		ClearItemsByCartID []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// ItemList is the itemList argument value.
+			ItemList *entity.CartItemList
+		}
 		// DeleteItem holds details about calls to the DeleteItem method.
 		DeleteItem []struct {
 			// Ctx is the ctx argument value.
@@ -104,6 +125,17 @@ type CartRepositoryMock struct {
 		}
 		// FindByUserID holds details about calls to the FindByUserID method.
 		FindByUserID []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// Cart is the cart argument value.
+			Cart *entity.Cart
+			// UserID is the userID argument value.
+			UserID int64
+		}
+		// FindByUserIDForUpdate holds details about calls to the FindByUserIDForUpdate method.
+		FindByUserIDForUpdate []struct {
 			// Ctx is the ctx argument value.
 			Ctx context.Context
 			// Db is the db argument value.
@@ -181,8 +213,10 @@ type CartRepositoryMock struct {
 		}
 	}
 	lockAttachLiveData           sync.RWMutex
+	lockClearItemsByCartID       sync.RWMutex
 	lockDeleteItem               sync.RWMutex
 	lockFindByUserID             sync.RWMutex
+	lockFindByUserIDForUpdate    sync.RWMutex
 	lockFindItemByCartAndVariant sync.RWMutex
 	lockFindItemByID             sync.RWMutex
 	lockFindItemsByCartID        sync.RWMutex
@@ -228,6 +262,46 @@ func (mock *CartRepositoryMock) AttachLiveDataCalls() []struct {
 	mock.lockAttachLiveData.RLock()
 	calls = mock.calls.AttachLiveData
 	mock.lockAttachLiveData.RUnlock()
+	return calls
+}
+
+// ClearItemsByCartID calls ClearItemsByCartIDFunc.
+func (mock *CartRepositoryMock) ClearItemsByCartID(ctx context.Context, db *gorm.DB, itemList *entity.CartItemList) error {
+	if mock.ClearItemsByCartIDFunc == nil {
+		panic("CartRepositoryMock.ClearItemsByCartIDFunc: method is nil but CartRepository.ClearItemsByCartID was just called")
+	}
+	callInfo := struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		ItemList *entity.CartItemList
+	}{
+		Ctx:      ctx,
+		Db:       db,
+		ItemList: itemList,
+	}
+	mock.lockClearItemsByCartID.Lock()
+	mock.calls.ClearItemsByCartID = append(mock.calls.ClearItemsByCartID, callInfo)
+	mock.lockClearItemsByCartID.Unlock()
+	return mock.ClearItemsByCartIDFunc(ctx, db, itemList)
+}
+
+// ClearItemsByCartIDCalls gets all the calls that were made to ClearItemsByCartID.
+// Check the length with:
+//
+//	len(mockedCartRepository.ClearItemsByCartIDCalls())
+func (mock *CartRepositoryMock) ClearItemsByCartIDCalls() []struct {
+	Ctx      context.Context
+	Db       *gorm.DB
+	ItemList *entity.CartItemList
+} {
+	var calls []struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		ItemList *entity.CartItemList
+	}
+	mock.lockClearItemsByCartID.RLock()
+	calls = mock.calls.ClearItemsByCartID
+	mock.lockClearItemsByCartID.RUnlock()
 	return calls
 }
 
@@ -312,6 +386,50 @@ func (mock *CartRepositoryMock) FindByUserIDCalls() []struct {
 	mock.lockFindByUserID.RLock()
 	calls = mock.calls.FindByUserID
 	mock.lockFindByUserID.RUnlock()
+	return calls
+}
+
+// FindByUserIDForUpdate calls FindByUserIDForUpdateFunc.
+func (mock *CartRepositoryMock) FindByUserIDForUpdate(ctx context.Context, db *gorm.DB, cart *entity.Cart, userID int64) error {
+	if mock.FindByUserIDForUpdateFunc == nil {
+		panic("CartRepositoryMock.FindByUserIDForUpdateFunc: method is nil but CartRepository.FindByUserIDForUpdate was just called")
+	}
+	callInfo := struct {
+		Ctx    context.Context
+		Db     *gorm.DB
+		Cart   *entity.Cart
+		UserID int64
+	}{
+		Ctx:    ctx,
+		Db:     db,
+		Cart:   cart,
+		UserID: userID,
+	}
+	mock.lockFindByUserIDForUpdate.Lock()
+	mock.calls.FindByUserIDForUpdate = append(mock.calls.FindByUserIDForUpdate, callInfo)
+	mock.lockFindByUserIDForUpdate.Unlock()
+	return mock.FindByUserIDForUpdateFunc(ctx, db, cart, userID)
+}
+
+// FindByUserIDForUpdateCalls gets all the calls that were made to FindByUserIDForUpdate.
+// Check the length with:
+//
+//	len(mockedCartRepository.FindByUserIDForUpdateCalls())
+func (mock *CartRepositoryMock) FindByUserIDForUpdateCalls() []struct {
+	Ctx    context.Context
+	Db     *gorm.DB
+	Cart   *entity.Cart
+	UserID int64
+} {
+	var calls []struct {
+		Ctx    context.Context
+		Db     *gorm.DB
+		Cart   *entity.Cart
+		UserID int64
+	}
+	mock.lockFindByUserIDForUpdate.RLock()
+	calls = mock.calls.FindByUserIDForUpdate
+	mock.lockFindByUserIDForUpdate.RUnlock()
 	return calls
 }
 

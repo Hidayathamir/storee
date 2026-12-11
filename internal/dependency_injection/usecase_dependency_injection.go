@@ -6,6 +6,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/usecase/cartusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/categoryusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/idempotencyusecase"
+	"github.com/Hidayathamir/storee/internal/usecase/orderusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/productusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/productvariantusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/userusecase"
@@ -19,6 +20,7 @@ type Usecases struct {
 	ProductUsecase        productusecase.ProductUsecase
 	ProductVariantUsecase productvariantusecase.ProductVariantUsecase
 	CartUsecase           cartusecase.CartUsecase
+	OrderUsecase          orderusecase.OrderUsecase
 	IdempotencyUsecase    idempotencyusecase.IdempotencyUsecase
 }
 
@@ -59,6 +61,10 @@ func SetupUsecases(
 	cartUsecase = cartusecase.NewCartUsecase(cfg, db, repositories.CartRepository, repositories.ProductVariantRepository)
 	cartUsecase = cartusecase.NewCartUsecaseMwLogger(cartUsecase)
 
+	var orderUsecase orderusecase.OrderUsecase
+	orderUsecase = orderusecase.NewOrderUsecase(cfg, db, repositories.OrderRepository, repositories.CartRepository, repositories.AddressRepository, repositories.ProductVariantRepository, repositories.ProductRepository)
+	orderUsecase = orderusecase.NewOrderUsecaseMwLogger(orderUsecase)
+
 	return &Usecases{
 		UserUsecase:           userUsecase,
 		AddressUsecase:        addressUsecase,
@@ -66,6 +72,7 @@ func SetupUsecases(
 		ProductUsecase:        productUsecase,
 		ProductVariantUsecase: productVariantUsecase,
 		CartUsecase:           cartUsecase,
+		OrderUsecase:          orderUsecase,
 		IdempotencyUsecase:    idempotencyUsecase,
 	}
 }

@@ -85,4 +85,7 @@ const (
 	OptionValue       Column = "option_value"
 	CartID            Column = "cart_id"
 	Quantity          Column = "quantity"
+	OrderID           Column = "order_id"
+	OrderItemID       Column = "order_item_id"
+	AddressID         Column = "address_id"
 )

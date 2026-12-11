@@ -1,0 +1,66 @@
+package entity
+
+import (
+	"time"
+
+	"github.com/Hidayathamir/storee/pkg/constant/table"
+)
+
+type Order struct {
+	ID        int64       `gorm:"column:id;primaryKey"`
+	UserID    int64       `gorm:"column:user_id"`
+	AddressID int64       `gorm:"column:address_id"`
+	Status    string      `gorm:"column:status"`
+	Total     int64       `gorm:"column:total"`
+	CreatedAt time.Time   `gorm:"column:created_at;autoCreateTime"`
+	UpdatedAt time.Time   `gorm:"column:updated_at;autoUpdateTime"`
+	Address   *Address    `gorm:"foreignKey:AddressID;references:ID"`
+	Items     []OrderItem `gorm:"foreignKey:OrderID;references:ID"`
+}
+
+func (o *Order) TableName() string {
+	return table.Order
+}
+
+type OrderList []Order
+
+const (
+	OrderStatusPendingPayment = "pending_payment"
+	OrderStatusPaid           = "paid"
+	OrderStatusCancelled      = "cancelled"
+)
+
+type OrderItem struct {
+	ID          int64             `gorm:"column:id;primaryKey"`
+	OrderID     int64             `gorm:"column:order_id"`
+	VariantID   int64             `gorm:"column:variant_id"`
+	ProductID   int64             `gorm:"column:product_id"`
+	ProductName string            `gorm:"column:product_name"`
+	VariantSKU  string            `gorm:"column:variant_sku"`
+	UnitPrice   int64             `gorm:"column:unit_price"`
+	Quantity    int64             `gorm:"column:quantity"`
+	CreatedAt   time.Time         `gorm:"column:created_at;autoCreateTime"`
+	UpdatedAt   time.Time         `gorm:"column:updated_at;autoUpdateTime"`
+	Options     []OrderItemOption `gorm:"foreignKey:OrderItemID;references:ID"`
+}
+
+func (oi *OrderItem) TableName() string {
+	return table.OrderItem
+}
+
+type OrderItemList []OrderItem
+
+type OrderItemOption struct {
+	ID          int64     `gorm:"column:id;primaryKey"`
+	OrderItemID int64     `gorm:"column:order_item_id"`
+	OptionName  string    `gorm:"column:option_name"`
+	OptionValue string    `gorm:"column:option_value"`
+	CreatedAt   time.Time `gorm:"column:created_at;autoCreateTime"`
+	UpdatedAt   time.Time `gorm:"column:updated_at;autoUpdateTime"`
+}
+
+func (oio *OrderItemOption) TableName() string {
+	return table.OrderItemOption
+}
+
+type OrderItemOptionList []OrderItemOption

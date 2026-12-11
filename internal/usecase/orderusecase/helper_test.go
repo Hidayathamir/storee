@@ -1,0 +1,67 @@
+package orderusecase_test
+
+import (
+	"database/sql"
+	"testing"
+
+	"github.com/DATA-DOG/go-sqlmock"
+	"github.com/Hidayathamir/storee/internal/config"
+	"github.com/Hidayathamir/storee/internal/mock"
+	"github.com/Hidayathamir/storee/internal/usecase/orderusecase"
+	"github.com/stretchr/testify/require"
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
+)
+
+func newFakeDB(t *testing.T) (gormDB *gorm.DB, sqlMockDB sqlmock.Sqlmock) {
+	t.Helper()
+
+	var sqlDB *sql.DB
+	var err error
+
+	sqlDB, sqlMockDB, err = sqlmock.New()
+	require.NoError(t, err)
+
+	gormDB, err = gorm.Open(postgres.New(postgres.Config{Conn: sqlDB, PreferSimpleProtocol: true}), &gorm.Config{})
+	require.NoError(t, err)
+
+	return gormDB, sqlMockDB
+}
+
+type orderFakes struct {
+	Usecase *orderusecase.OrderUsecaseImpl
+	Order   *mock.OrderRepositoryMock
+	Cart    *mock.CartRepositoryMock
+	Address *mock.AddressRepositoryMock
+	Variant *mock.ProductVariantRepositoryMock
+	Product *mock.ProductRepositoryMock
+	DB      sqlmock.Sqlmock
+}
+
+func newOrderUsecase(t *testing.T) orderFakes {
+	t.Helper()
+
+	gormDB, sqlMockDB := newFakeDB(t)
+	orderRepo := &mock.OrderRepositoryMock{}
+	cartRepo := &mock.CartRepositoryMock{}
+	addressRepo := &mock.AddressRepositoryMock{}
+	variantRepo := &mock.ProductVariantRepositoryMock{}
+	productRepo := &mock.ProductRepositoryMock{}
+
+	u := &orderusecase.OrderUsecaseImpl{
+		Config:                   config.NewConfig(),
+		DB:                       gormDB,
+		OrderRepository:          orderRepo,
+		CartRepository:           cartRepo,
+		AddressRepository:        addressRepo,
+		ProductVariantRepository: variantRepo,
+		ProductRepository:        productRepo,
+	}
+
+	return orderFakes{Usecase: u, Order: orderRepo, Cart: cartRepo, Address: addressRepo, Variant: variantRepo, Product: productRepo, DB: sqlMockDB}
+}
+
+func stubBeginCommit(f orderFakes) {
+	f.DB.ExpectBegin()
+	f.DB.ExpectCommit()
+}
