@@ -12,9 +12,25 @@
 
 ## State
 
-- Last completed: **F4 — Product variant**
-- Next feature: **F5 — Cart**
+- Last completed: **F5 — Cart**
+- Next feature: **F6 — Order**
 - MVP scope: F0–F7. F8+ is backlog (do not implement until F7 is done).
+- Assumptions made this session (F5):
+  - Carts are per user with no guest cart; the cart row is created
+    on first add (unique user_id, ON CONFLICT DO NOTHING + reload).
+  - Adding the same variant merges quantity via an atomic upsert
+    on the active (cart_id, variant_id) partial unique index;
+    quantity defaults to 1 when omitted.
+  - Stock is checked against the locked live variant on add and
+    update (create, merge, and post-upsert reload); exceeding
+    stock is 409. Reads join live variant/product (name, price,
+    stock, first image, options); total is server-computed.
+  - Items whose variant was soft-deleted are excluded from the
+    cart response and total (F6 must still reject them at
+    checkout). Empty cart (no row yet) returns user_id with
+    empty items and total 0.
+  - Quantity is set-only on update (min 1); removal is a soft
+    delete, so re-adding a variant creates a fresh row.
 - Assumptions made this session (F4):
   - Variants live in product_variants + product_variant_options
     (one row per option name/value); PUT replaces options.
@@ -226,7 +242,7 @@
 
 ### Phase 3 — Cart
 
-- [ ] **F5 — Cart**
+- [x] **F5 — Cart**
   - Per-user cart: add variant, change quantity, remove item, list.
   - Endpoints: `POST /cart/items`, `GET /cart`,
     `PUT /cart/items/:id`, `DELETE /cart/items/:id`.
