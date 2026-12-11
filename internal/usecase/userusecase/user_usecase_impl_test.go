@@ -2,6 +2,12 @@ package userusecase_test
 
 import (
 	"context"
+	"net/http"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
 	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/entity"
@@ -18,11 +24,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
-	"net/http"
-	"strconv"
-	"strings"
-	"testing"
-	"time"
 )
 
 func TestUserUsecaseImpl_Create_Success(t *testing.T) {
@@ -65,7 +66,7 @@ func TestUserUsecaseImpl_Create_Success(t *testing.T) {
 
 	// ------------------------------------------------------- //
 
-	var expected = dto.UserResponse{
+	expected := dto.UserResponse{
 		ID:        7,
 		Username:  "user1",
 		Name:      "name1",
@@ -293,7 +294,7 @@ func TestUserUsecaseImpl_Current_Success(t *testing.T) {
 
 	// ------------------------------------------------------- //
 
-	var expected = dto.UserResponse{}
+	expected := dto.UserResponse{}
 
 	require.Equal(t, expected, res)
 	require.Nil(t, err)
@@ -753,7 +754,7 @@ func TestUserUsecaseImpl_Update_Success(t *testing.T) {
 
 	// ------------------------------------------------------- //
 
-	var expected = dto.UserResponse{Name: "name1"}
+	expected := dto.UserResponse{Name: "name1"}
 
 	require.Equal(t, expected, res)
 	require.Nil(t, err)
@@ -1474,8 +1475,8 @@ func TestUserUsecaseImpl_VerifyEmail_AlreadyVerifiedWithExpiredTokenSucceeds(t *
 
 func TestNewUserUsecase(t *testing.T) {
 	gormDB, _ := newFakeDB(t)
-	var DB = gormDB
-	var Config = config.NewConfig()
+	DB := gormDB
+	Config := config.NewConfig()
 
 	var UserRepository repository.UserRepository = &mock.UserRepositoryMock{}
 

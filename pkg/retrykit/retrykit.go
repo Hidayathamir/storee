@@ -146,7 +146,7 @@ func retryIf(err error) bool {
 
 func isNetworkConnectionError(err error) bool {
 	var netErr net.Error
-	if errors.As(err, &netErr) && (netErr.Timeout()) {
+	if errors.As(err, &netErr) && netErr.Timeout() {
 		return true
 	}
 	if errors.Is(err, syscall.ECONNRESET) || errors.Is(err, syscall.ETIMEDOUT) || errors.Is(err, syscall.ECONNREFUSED) {

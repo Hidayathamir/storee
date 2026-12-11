@@ -153,7 +153,8 @@ func (r *ProductVariantRepositoryMwLogger) FindMinPriceByProductID(ctx context.C
 	price, err := retrykit.DBRetryWithData(ctx, func() (struct {
 		Price int64
 		Found bool
-	}, error) {
+	}, error,
+	) {
 		p, f, e := r.Next.FindMinPriceByProductID(ctx, db, productID)
 		return struct {
 			Price int64

@@ -2,7 +2,7 @@
 # Pre-commit:
 #   1. Regenerate docs/*.png if any docs/*.mermaid is staged.
 #   2. Keep errkit.AddFuncName call arguments in sync with function names (auto-fix).
-#   3. Enforce gofmt on staged Go files.
+#   3. Enforce formatting (goimports/gofumpt) on staged Go files.
 #   4. Run golangci-lint on staged Go packages (required — no skip).
 #   5. Run unit tests (required — no skip).
 #   6. Enforce project rules before the commit is created.
@@ -37,14 +37,26 @@ if [ -n "$staged_go" ]; then
 	git add -u internal pkg cmd
 fi
 
-# 3. Enforce gofmt on staged Go files (auto-format + re-stage).
+# 3. Enforce formatting (goimports grouping + gofumpt) on staged Go files.
+# The reason this step writes back to the working tree is because gofmt alone
+# accepts any import grouping and leaves the file you edited different from
+# the copy that gets committed, which is how unstaged changes appeared after
+# a push. Auto-format staged packages, then re-stage so index == working tree.
 if [ -n "$staged_go" ]; then
-	unformatted=$(gofmt -l $staged_go)
-	if [ -n "$unformatted" ]; then
-		echo "🎨 gofmt: reformatting staged Go files..."
-		gofmt -w $staged_go
-		echo "$staged_go" | xargs -r git add
+	if ! command -v golangci-lint >/dev/null 2>&1; then
+		echo ""
+		echo "❌ Commit blocked: golangci-lint not found (needed to format staged files)."
+		echo "   Install: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest"
+		exit 1
 	fi
+	echo "🎨 goimports/gofumpt: formatting staged Go files..."
+	staged_pkgs=$(echo "$staged_go" | xargs -n1 dirname | sort -u | sed 's|^|./|')
+	if ! golangci-lint run --fix $staged_pkgs; then
+		echo ""
+		echo "❌ Commit blocked: formatting failed (see output above)."
+		exit 1
+	fi
+	git add -u internal pkg cmd test
 fi
 
 # 4. Run golangci-lint on packages touched by staged Go files.

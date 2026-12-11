@@ -1,10 +1,9 @@
 package userusecase_test
 
 import (
+	"context"
 	"database/sql"
 	"testing"
-
-	"context"
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/Hidayathamir/storee/internal/config"

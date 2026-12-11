@@ -7,7 +7,7 @@ import (
 )
 
 func NewFiber(cfg *config.Config) *fiber.App {
-	var app = fiber.New(fiber.Config{
+	app := fiber.New(fiber.Config{
 		AppName:      cfg.GetAppName(),
 		ErrorHandler: response.NewErrorHandler(cfg),
 		Prefork:      cfg.GetWebPrefork(),
