@@ -43,7 +43,7 @@ Single file: `settings/config.json`. Parsed via Viper in `internal/config/config
 
 1. Define entity in `internal/entity/`.
 2. Define DTOs in `internal/dto/`.
-3. Create interface + impl in `internal/usecase/<name>usecase/` — add the `//go:generate moq` directive.
+3. Create interface + impl in `internal/usecase/<name>usecase/` — add the `//go:generate moq` directive. The interface lives in `<name>_usecase.go` and every method of the impl lives in the single sibling `<name>_usecase_impl.go` (never per-operation files); its tests live in `<name>_usecase_impl_test.go`. Enforced by `make check-rules` (`checkUsecaseImplFiles`).
 4. Create outbound interface + impl in `internal/outbound/<layer>/` — add the `//go:generate moq` directive.
 5. Add MwLogger decorators for **both** usecase and infra (see the `otel-architecture` skill → "Decorator pattern"; the structure itself is an enforced rule in AGENTS.md).
 6. Wire in `internal/dependency_injection/` (real impl first, then logger wrapper). Put the new type in the container for its layer — one file per layer, one field, no mixing layers (enforced rule in AGENTS.md → "Dependency injection containers").
@@ -68,7 +68,7 @@ Enforced by `make check-rules` (`checkRepositoryTableColumnLiterals`): any strin
 |---------|---------|---------|
 | `snake_case.go` | `user_controller.go` | All Go files |
 | `*_mw_logger.go` | `user_repository_mw_logger.go` | Logger decorator |
-| `*_test.go` | `user_usecase_test.go` | Tests (external test package: `package foo_test`) |
+| `*_test.go` | `user_usecase_impl_test.go` | Tests (external test package: `package foo_test`); usecase impl tests are named `<name>_usecase_impl_test.go` after their `<name>_usecase_impl.go` |
 | `helper_test.go` | `helper_test.go` | Shared test fixtures per package |
 | `mock/Mock{Interface}.go` | `mock/MockRepositoryUser.go` | Moq-generated mocks |
 

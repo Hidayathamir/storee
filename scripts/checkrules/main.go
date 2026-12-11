@@ -7,6 +7,9 @@
 //     {@Name}MwLogger type.
 //   - Decorator pattern (usecase): every {@name}_usecase.go interface must have
 //     a sibling {@name}_usecase_mw_logger.go defining a {@Name}MwLogger type.
+//   - Usecase implementation file: every {@name}_usecase.go interface must have
+//     a sibling {@name}_usecase_impl.go holding the implementation. The impl is
+//     one file per use case, never split per operation.
 //   - Decorator body: every error-returning method in a decorator must start a
 //     span, retry the real call, record the error on the span, and emit the log.
 //   - File naming: Go files use snake_case; decorators end in _mw_logger.go;
@@ -104,6 +107,7 @@ func main() {
 
 	var violations []string
 	violations = append(violations, checkDecorators()...)
+	violations = append(violations, checkUsecaseImplFiles()...)
 	violations = append(violations, checkFileNaming()...)
 	violations = append(violations, checkTestPackages()...)
 	violations = append(violations, checkMigrations()...)
@@ -268,6 +272,34 @@ func checkDecoratorBody(path, src string, needsRetry bool) []string {
 					fmt.Sprintf("decorator body: %s method %s missing %s", path, name, m.label))
 			}
 		}
+	}
+	return violations
+}
+
+// checkUsecaseImplFiles enforces that every {@name}_usecase.go interface in
+// internal/usecase has a sibling {@name}_usecase_impl.go, so an implementation
+// is never split across per-operation files. A lingering
+// {@name}_usecase_test.go is not an error — only the missing impl file fails.
+func checkUsecaseImplFiles() []string {
+	var violations []string
+
+	err := filepath.WalkDir("internal/usecase", func(path string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() || !strings.HasSuffix(path, "_usecase.go") {
+			return nil
+		}
+		implPath := strings.TrimSuffix(path, ".go") + "_impl.go"
+		if _, err := os.Stat(implPath); err != nil {
+			violations = append(violations,
+				fmt.Sprintf("usecase impl missing: %s defines an interface but %s does not exist",
+					path, filepath.Base(implPath)))
+		}
+		return nil
+	})
+	if err != nil {
+		violations = append(violations, fmt.Sprintf("walk internal/usecase: %v", err))
 	}
 	return violations
 }

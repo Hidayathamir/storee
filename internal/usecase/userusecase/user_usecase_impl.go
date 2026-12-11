@@ -1,0 +1,445 @@
+package userusecase
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"github.com/Hidayathamir/storee/internal/converter"
+	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/entity"
+	"github.com/Hidayathamir/storee/pkg/errkit"
+	"github.com/Hidayathamir/storee/pkg/logkit"
+	"github.com/Hidayathamir/storee/pkg/validatorkit"
+	"github.com/golang-jwt/jwt/v5"
+	"golang.org/x/crypto/bcrypt"
+	"gorm.io/gorm"
+	"net/http"
+	"net/url"
+	"strconv"
+	"time"
+)
+
+const verificationTokenTTL = 24 * time.Hour
+
+// registerConflictMessage is deliberately blind to which unique constraint
+// collided: a caller that can tell "username taken" from "email taken" from a
+// plain success turns registration into a free account-existence oracle.
+const registerConflictMessage = "registration conflict"
+
+func (u *UserUsecaseImpl) Create(ctx context.Context, req dto.RegisterUserRequest) (dto.UserResponse, error) {
+	err := validatorkit.Validate.Struct(&req)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		return dto.UserResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Create")
+	}
+
+	password, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+	if err != nil {
+		return dto.UserResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Create")
+	}
+
+	token, err := generateVerificationToken()
+	if err != nil {
+		return dto.UserResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Create")
+	}
+
+	user := entity.User{}
+	converter.DtoRegisterUserRequestToEntityUser(req, &user, string(password))
+	expiresAt := time.Now().Add(verificationTokenTTL)
+	user.VerificationToken = token
+	user.VerificationTokenExpiresAt = &expiresAt
+
+	// The user row and its verification event commit together, so registration
+	// never succeeds without an email on the way, and vice versa.
+	err = u.DB.Transaction(func(tx *gorm.DB) error {
+		err := u.UserRepository.Create(ctx, tx, &user)
+		if err != nil {
+			return errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Create")
+		}
+
+		event := dto.EmailVerificationEvent{
+			UserID: user.ID,
+			Email:  user.Email,
+			Name:   user.Name,
+			Token:  user.VerificationToken,
+		}
+		err = u.EmailProducer.SendVerificationEmail(ctx, tx, &event)
+		if err != nil {
+			return errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Create")
+		}
+		return nil
+	})
+	if err != nil {
+		if errors.Is(err, gorm.ErrDuplicatedKey) {
+			err = newRegisterConflictError()
+		}
+		return dto.UserResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Create")
+	}
+
+	res := dto.UserResponse{}
+	converter.EntityUserToDtoUserResponse(user, &res)
+
+	return res, nil
+}
+
+// generateVerificationToken returns a 32-byte random token, hex encoded. The
+// value is unguessable and short enough to travel in a URL.
+func generateVerificationToken() (string, error) {
+	buf := make([]byte, 32)
+	_, err := rand.Read(buf)
+	if err != nil {
+		return "", errkit.AddFuncName(err, "userusecase.generateVerificationToken")
+	}
+	return hex.EncodeToString(buf), nil
+}
+
+// newRegisterConflictError builds the single conflict response used for both a
+// taken username and a taken email. It carries neither the driver message nor
+// the constraint name, so the two cases are indistinguishable to the caller.
+func newRegisterConflictError() error {
+	return errkit.WrapE(
+		errors.New(registerConflictMessage),
+		&errkit.HTTPError{HTTPCode: http.StatusConflict, Message: registerConflictMessage},
+	)
+}
+
+func (u *UserUsecaseImpl) Current(ctx context.Context, req dto.GetUserRequest) (dto.UserResponse, error) {
+	err := validatorkit.Validate.Struct(&req)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		return dto.UserResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Current")
+	}
+
+	cachedUserAuth, err := u.UserCache.Get(ctx, req.ID)
+	if err == nil && cachedUserAuth != nil {
+		res := dto.UserResponse{}
+		converter.DtoUserAuthToDtoUserResponse(*cachedUserAuth, &res)
+		return res, nil
+	}
+
+	user := entity.User{}
+	err = u.UserRepository.FindByID(ctx, u.DB, &user, req.ID)
+	if err != nil {
+		return dto.UserResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Current")
+	}
+
+	userAuth := dto.UserAuth{}
+	converter.EntityUserToDtoUserAuth(user, &userAuth)
+
+	err = u.UserCache.Set(ctx, &userAuth)
+	logkit.LogIfErr(err)
+
+	res := dto.UserResponse{}
+	converter.EntityUserToDtoUserResponse(user, &res)
+
+	return res, nil
+}
+
+type accessTokenClaims struct {
+	Ver int64 `json:"ver"`
+	jwt.RegisteredClaims
+}
+
+func (u *UserUsecaseImpl) signAccessToken(_ context.Context, user entity.User) (string, error) {
+	secret := u.Config.GetAuthJWTSecret()
+	if secret == "" {
+		err := fmt.Errorf("jwt secret is not configured")
+		err = errkit.SetCode(err, http.StatusInternalServerError)
+		return "", errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).signAccessToken")
+	}
+
+	expireSeconds := u.Config.GetAuthJWTExpireSeconds()
+	if expireSeconds <= 0 {
+		err := fmt.Errorf("jwt expire seconds must be greater than zero")
+		err = errkit.SetCode(err, http.StatusInternalServerError)
+		return "", errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).signAccessToken")
+	}
+
+	issuer := u.Config.GetAuthJWTIssuer()
+	now := time.Now()
+	claims := accessTokenClaims{
+		Ver: user.TokenVersion,
+		RegisteredClaims: jwt.RegisteredClaims{
+			Subject:   strconv.FormatInt(user.ID, 10),
+			Issuer:    issuer,
+			IssuedAt:  jwt.NewNumericDate(now),
+			ExpiresAt: jwt.NewNumericDate(now.Add(time.Duration(expireSeconds) * time.Second)),
+		},
+	}
+
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+	tokenString, err := token.SignedString([]byte(secret))
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusInternalServerError)
+		return "", errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).signAccessToken")
+	}
+
+	return tokenString, nil
+}
+
+func (u *UserUsecaseImpl) parseAccessToken(_ context.Context, tokenString string) (int64, int64, error) {
+	if tokenString == "" {
+		err := fmt.Errorf("token is empty")
+		err = errkit.SetCode(err, http.StatusUnauthorized)
+		return 0, 0, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).parseAccessToken")
+	}
+
+	secret := u.Config.GetAuthJWTSecret()
+	if secret == "" {
+		err := fmt.Errorf("jwt secret is not configured")
+		err = errkit.SetCode(err, http.StatusInternalServerError)
+		return 0, 0, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).parseAccessToken")
+	}
+
+	claims := &accessTokenClaims{}
+	token, err := jwt.ParseWithClaims(tokenString, claims, func(t *jwt.Token) (any, error) {
+		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, fmt.Errorf("unexpected signing method: %v", t.Header["alg"])
+		}
+		return []byte(secret), nil
+	})
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusUnauthorized)
+		return 0, 0, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).parseAccessToken")
+	}
+
+	if !token.Valid {
+		err := fmt.Errorf("token is invalid")
+		err = errkit.SetCode(err, http.StatusUnauthorized)
+		return 0, 0, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).parseAccessToken")
+	}
+
+	if claims.Subject == "" {
+		err := fmt.Errorf("token subject is empty")
+		err = errkit.SetCode(err, http.StatusUnauthorized)
+		return 0, 0, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).parseAccessToken")
+	}
+
+	userID, err := strconv.ParseInt(claims.Subject, 10, 64)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusUnauthorized)
+		return 0, 0, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).parseAccessToken")
+	}
+
+	return userID, claims.Ver, nil
+}
+
+// dummyPasswordHash is compared against when the username does not exist, so a
+// miss costs the same as a wrong password. Without it, response time reveals
+// which usernames are registered.
+var dummyPasswordHash = func() []byte {
+	hash, err := bcrypt.GenerateFromPassword([]byte("timing-equalizer-not-a-real-password"), bcrypt.DefaultCost)
+	if err != nil {
+		panic(err)
+	}
+	return hash
+}()
+
+func (u *UserUsecaseImpl) Login(ctx context.Context, req dto.LoginUserRequest) (dto.UserLoginResponse, error) {
+	err := validatorkit.Validate.Struct(&req)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		return dto.UserLoginResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Login")
+	}
+
+	user := entity.User{}
+	err = u.UserRepository.FindByUsername(ctx, u.DB, &user, req.Username)
+	if err != nil {
+		_ = bcrypt.CompareHashAndPassword(dummyPasswordHash, []byte(req.Password))
+
+		err = errkit.SetMessage(errkit.SetCode(errors.New("invalid credentials"), http.StatusUnauthorized), "invalid credentials")
+		return dto.UserLoginResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Login")
+	}
+
+	err = user.ValidatePassword(req.Password)
+	if err != nil {
+		err = errkit.SetMessage(errkit.SetCode(errors.New("invalid credentials"), http.StatusUnauthorized), "invalid credentials")
+		return dto.UserLoginResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Login")
+	}
+
+	// Off by default so the template works out of the box; when enabled, the
+	// verification email stops being decorative.
+	if u.Config.GetAuthEnforceEmailVerification() && !user.IsEmailVerified() {
+		err := errors.New("email is not verified")
+		err = errkit.SetMessage(errkit.SetCode(err, http.StatusForbidden), "email is not verified")
+		return dto.UserLoginResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Login")
+	}
+
+	token, err := u.signAccessToken(ctx, user)
+	if err != nil {
+		return dto.UserLoginResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Login")
+	}
+
+	res := dto.UserLoginResponse{}
+	converter.EntityUserToDtoUserLoginResponse(user, &res)
+	res.Token = token
+
+	return res, nil
+}
+
+// SendEmailVerification is the Kafka consumer entry point for the
+// email.verification topic. It maps the event to a sender request; the actual
+// provider call lives behind the outbound email.Sender interface.
+func (u *UserUsecaseImpl) SendEmailVerification(ctx context.Context, req dto.EmailVerificationEvent) error {
+	err := validatorkit.Validate.Struct(&req)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		return errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).SendEmailVerification")
+	}
+
+	sendReq := dto.SendVerificationEmailRequest{}
+	converter.DtoEmailVerificationEventToDtoSendVerificationEmailRequest(req, &sendReq)
+
+	err = u.EmailSender.SendVerificationEmail(ctx, sendReq)
+	if err != nil {
+		return errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).SendEmailVerification")
+	}
+
+	return nil
+}
+
+func (u *UserUsecaseImpl) Update(ctx context.Context, req dto.UpdateUserRequest) (dto.UserResponse, error) {
+	err := validatorkit.Validate.Struct(&req)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		return dto.UserResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Update")
+	}
+
+	// An empty string clears the photo; a non-empty one must be an absolute
+	// http(s) URL, which is what the presigned upload flow hands back.
+	if req.AvatarURL != nil && *req.AvatarURL != "" {
+		parsed, parseErr := url.Parse(*req.AvatarURL)
+		if parseErr != nil || parsed.Host == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
+			err := errors.New("avatar_url must be an absolute http(s) URL")
+			err = errkit.SetMessage(errkit.SetCode(err, http.StatusBadRequest), "avatar_url must be an absolute http(s) URL")
+			return dto.UserResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Update")
+		}
+	}
+
+	user := entity.User{}
+	err = u.UserRepository.FindByID(ctx, u.DB, &user, req.ID)
+	if err != nil {
+		return dto.UserResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Update")
+	}
+
+	var password string
+	if req.Password != "" {
+		if req.CurrentPassword == "" {
+			err := errors.New("current password is required to change password")
+			err = errkit.SetMessage(errkit.SetCode(err, http.StatusBadRequest), "current password is required")
+			return dto.UserResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Update")
+		}
+
+		if err := user.ValidatePassword(req.CurrentPassword); err != nil {
+			err = errkit.SetMessage(errkit.SetCode(errors.New("invalid current password"), http.StatusUnauthorized), "invalid current password")
+			return dto.UserResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Update")
+		}
+
+		hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+		if err != nil {
+			return dto.UserResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Update")
+		}
+		password = string(hashedPassword)
+		user.TokenVersion++
+	}
+
+	converter.DtoUpdateUserRequestToEntityUser(req, &user, password)
+
+	err = u.UserRepository.Update(ctx, u.DB, &user)
+	if err != nil {
+		return dto.UserResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Update")
+	}
+
+	err = u.UserCache.Delete(ctx, req.ID)
+	logkit.LogIfErr(err)
+
+	res := dto.UserResponse{}
+	converter.EntityUserToDtoUserResponse(user, &res)
+
+	return res, nil
+}
+
+func (u *UserUsecaseImpl) Verify(ctx context.Context, req dto.VerifyUserRequest) (dto.UserAuth, error) {
+	err := validatorkit.Validate.Struct(&req)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		return dto.UserAuth{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Verify")
+	}
+
+	userID, tokenVersion, err := u.parseAccessToken(ctx, req.Token)
+	if err != nil {
+		return dto.UserAuth{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Verify")
+	}
+
+	userAuth := dto.UserAuth{}
+	cachedUserAuth, err := u.UserCache.Get(ctx, userID)
+	if err == nil && cachedUserAuth != nil {
+		userAuth = *cachedUserAuth
+	} else {
+		user := entity.User{}
+		err = u.UserRepository.FindByID(ctx, u.DB, &user, userID)
+		if err != nil {
+			return dto.UserAuth{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Verify")
+		}
+
+		converter.EntityUserToDtoUserAuth(user, &userAuth)
+
+		err = u.UserCache.Set(ctx, &userAuth)
+		logkit.LogIfErr(err)
+	}
+
+	if userAuth.DeletedAt.Valid {
+		err := errors.New("user is deleted")
+		err = errkit.SetCode(err, http.StatusUnauthorized)
+		return dto.UserAuth{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Verify")
+	}
+	if userAuth.TokenVersion != tokenVersion {
+		err := errors.New("token has been revoked")
+		err = errkit.SetCode(err, http.StatusUnauthorized)
+		return dto.UserAuth{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Verify")
+	}
+
+	return userAuth, nil
+}
+
+func (u *UserUsecaseImpl) VerifyEmail(ctx context.Context, req dto.VerifyEmailRequest) error {
+	err := validatorkit.Validate.Struct(&req)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		return errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).VerifyEmail")
+	}
+
+	user := entity.User{}
+	err = u.UserRepository.FindByVerificationToken(ctx, u.DB, &user, req.Token)
+	if err != nil {
+		return errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).VerifyEmail")
+	}
+
+	// Idempotent: a second confirm with the same link is a no-op success, even
+	// after the TTL has passed — the account is already verified.
+	if user.IsEmailVerified() {
+		return nil
+	}
+
+	if user.VerificationTokenExpiresAt == nil || user.VerificationTokenExpiresAt.Before(time.Now()) {
+		err := errors.New("verification link is expired or invalid")
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		return errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).VerifyEmail")
+	}
+
+	now := time.Now()
+	user.EmailVerifiedAt = &now
+	err = u.UserRepository.Update(ctx, u.DB, &user)
+	if err != nil {
+		return errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).VerifyEmail")
+	}
+
+	// The cached auth view is now stale (it does not carry email state anyway);
+	// drop it so the next request reloads the row.
+	err = u.UserCache.Delete(ctx, user.ID)
+	logkit.LogIfErr(err)
+
+	return nil
+}
