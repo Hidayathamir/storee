@@ -223,6 +223,21 @@ definitions:
     required:
     - sku
     type: object
+  github_com_Hidayathamir_storee_internal_dto.CreateShipmentRequest:
+    properties:
+      courier:
+        maxLength: 100
+        type: string
+      service:
+        maxLength: 100
+        type: string
+      tracking_number:
+        maxLength: 255
+        type: string
+    required:
+    - courier
+    - tracking_number
+    type: object
   github_com_Hidayathamir_storee_internal_dto.ListOrdersResponse:
     properties:
       has_more:
@@ -405,6 +420,29 @@ definitions:
     - name
     - password
     - username
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.ShipmentResponse:
+    properties:
+      courier:
+        type: string
+      created_at:
+        type: string
+      delivered_at:
+        type: string
+      id:
+        type: integer
+      order_id:
+        type: integer
+      service:
+        type: string
+      shipped_at:
+        type: string
+      status:
+        type: string
+      tracking_number:
+        type: string
+      updated_at:
+        type: string
     type: object
   github_com_Hidayathamir_storee_internal_dto.UpdateAddressRequest:
     properties:
@@ -745,6 +783,17 @@ definitions:
   : properties:
       data:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ProductVariantResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ShipmentResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ShipmentResponse'
       error_detail:
         type: string
       error_message:
@@ -1097,6 +1146,26 @@ paths:
       summary: Get order
       tags:
       - orders
+  /api/orders/{id}/complete:
+    post:
+      description: Confirm delivery of a shipped order, flipping shipment and order
+        to completed
+      parameters:
+      - description: Order ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ShipmentResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Confirm receipt
+      tags:
+      - shipments
   /api/orders/{id}/pay:
     post:
       description: Create a mock payment for a pending_payment order, or return the
@@ -1122,6 +1191,50 @@ paths:
       summary: Pay order
       tags:
       - payments
+  /api/orders/{id}/shipment:
+    get:
+      description: Get the shipment of one order of the current user
+      parameters:
+      - description: Order ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ShipmentResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Get shipment
+      tags:
+      - shipments
+  /api/orders/{id}/shipments:
+    post:
+      description: Create the shipment for a paid order and flip the order to shipped
+      parameters:
+      - description: Order ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Create Shipment Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.CreateShipmentRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ShipmentResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Ship order
+      tags:
+      - shipments
   /api/payments/{id}/confirm:
     post:
       description: Simulate the mock gateway callback; idempotent and flips the order
