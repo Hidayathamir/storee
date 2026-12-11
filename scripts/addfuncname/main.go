@@ -162,7 +162,7 @@ func processFile(filePath string) error {
 	if err := format.Node(&buf, fset, file); err != nil {
 		return err
 	}
-	return os.WriteFile(filePath, []byte(buf.String()), 0644)
+	return os.WriteFile(filePath, []byte(buf.String()), 0o644)
 }
 
 func isAddFuncName(call *ast.CallExpr) bool {

@@ -3,3 +3,9 @@ version: "2"
 linters:
   enable:
     - tagalign
+    - misspell
+
+formatters:
+  enable:
+    - goimports
+    - gofumpt

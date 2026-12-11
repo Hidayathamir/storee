@@ -2,8 +2,9 @@ package idempotencyusecase
 
 import (
 	"context"
-	"github.com/Hidayathamir/storee/pkg/errkit"
 	"time"
+
+	"github.com/Hidayathamir/storee/pkg/errkit"
 )
 
 func (u *IdempotencyUsecaseImpl) InsertIfNotExists(ctx context.Context, key, consumerGroup, topic string, partition int32, offset int64) (bool, error) {
