@@ -28,6 +28,8 @@ const (
 	OrderStatusPendingPayment = "pending_payment"
 	OrderStatusPaid           = "paid"
 	OrderStatusCancelled      = "cancelled"
+	OrderStatusShipped        = "shipped"
+	OrderStatusCompleted      = "completed"
 )
 
 type OrderItem struct {

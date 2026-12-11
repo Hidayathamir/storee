@@ -502,6 +502,37 @@
                 }
             }
         },
+        "/api/orders/{id}/complete": {
+            "post": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Confirm delivery of a shipped order, flipping shipment and order to completed",
+                "tags": [
+                    "shipments"
+                ],
+                "summary": "Confirm receipt",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Order ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ShipmentResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/orders/{id}/pay": {
             "post": {
                 "security": [
@@ -536,6 +567,77 @@
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_PaymentResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/orders/{id}/shipment": {
+            "get": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Get the shipment of one order of the current user",
+                "tags": [
+                    "shipments"
+                ],
+                "summary": "Get shipment",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Order ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ShipmentResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/orders/{id}/shipments": {
+            "post": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Create the shipment for a paid order and flip the order to shipped",
+                "tags": [
+                    "shipments"
+                ],
+                "summary": "Ship order",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Order ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Create Shipment Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.CreateShipmentRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ShipmentResponse"
                         }
                     }
                 }
@@ -1382,6 +1484,27 @@
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.CreateShipmentRequest": {
+            "type": "object",
+            "required": [
+                "courier",
+                "tracking_number"
+            ],
+            "properties": {
+                "courier": {
+                    "type": "string",
+                    "maxLength": 100
+                },
+                "service": {
+                    "type": "string",
+                    "maxLength": 100
+                },
+                "tracking_number": {
+                    "type": "string",
+                    "maxLength": 255
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.ListOrdersResponse": {
             "type": "object",
             "properties": {
@@ -1653,6 +1776,41 @@
                 "username": {
                     "type": "string",
                     "maxLength": 100
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_dto.ShipmentResponse": {
+            "type": "object",
+            "properties": {
+                "courier": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "delivered_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "order_id": {
+                    "type": "integer"
+                },
+                "service": {
+                    "type": "string"
+                },
+                "shipped_at": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "tracking_number": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
                 }
             }
         },
@@ -2143,6 +2301,23 @@
             "properties": {
                 "data": {
                     "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ProductVariantResponse"
+                },
+                "error_detail": {
+                    "type": "string"
+                },
+                "error_message": {
+                    "type": "string"
+                },
+                "paging": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ShipmentResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ShipmentResponse"
                 },
                 "error_detail": {
                     "type": "string"

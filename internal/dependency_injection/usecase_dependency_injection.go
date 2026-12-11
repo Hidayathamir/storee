@@ -10,6 +10,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/usecase/paymentusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/productusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/productvariantusecase"
+	"github.com/Hidayathamir/storee/internal/usecase/shipmentusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/userusecase"
 	"gorm.io/gorm"
 )
@@ -23,6 +24,7 @@ type Usecases struct {
 	CartUsecase           cartusecase.CartUsecase
 	OrderUsecase          orderusecase.OrderUsecase
 	PaymentUsecase        paymentusecase.PaymentUsecase
+	ShipmentUsecase       shipmentusecase.ShipmentUsecase
 	IdempotencyUsecase    idempotencyusecase.IdempotencyUsecase
 }
 
@@ -71,6 +73,10 @@ func SetupUsecases(
 	paymentUsecase = paymentusecase.NewPaymentUsecase(cfg, db, repositories.PaymentRepository, repositories.OrderRepository, repositories.IdempotencyRepository)
 	paymentUsecase = paymentusecase.NewPaymentUsecaseMwLogger(paymentUsecase)
 
+	var shipmentUsecase shipmentusecase.ShipmentUsecase
+	shipmentUsecase = shipmentusecase.NewShipmentUsecase(cfg, db, repositories.ShipmentRepository, repositories.OrderRepository)
+	shipmentUsecase = shipmentusecase.NewShipmentUsecaseMwLogger(shipmentUsecase)
+
 	return &Usecases{
 		UserUsecase:           userUsecase,
 		AddressUsecase:        addressUsecase,
@@ -80,6 +86,7 @@ func SetupUsecases(
 		CartUsecase:           cartUsecase,
 		OrderUsecase:          orderUsecase,
 		PaymentUsecase:        paymentUsecase,
+		ShipmentUsecase:       shipmentUsecase,
 		IdempotencyUsecase:    idempotencyUsecase,
 	}
 }

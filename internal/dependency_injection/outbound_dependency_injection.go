@@ -48,6 +48,7 @@ type Repositories struct {
 	CartRepository           repository.CartRepository
 	OrderRepository          repository.OrderRepository
 	PaymentRepository        repository.PaymentRepository
+	ShipmentRepository       repository.ShipmentRepository
 	OutboxRepository         repository.OutboxRepository
 	IdempotencyRepository    repository.IdempotencyRepository
 }
@@ -82,6 +83,9 @@ func SetupRepositories(cfg *config.Config) *Repositories {
 	var paymentRepository repository.PaymentRepository
 	paymentRepository = repository.NewPaymentRepository(cfg)
 	paymentRepository = repository.NewPaymentRepositoryMwLogger(paymentRepository)
+	var shipmentRepository repository.ShipmentRepository
+	shipmentRepository = repository.NewShipmentRepository(cfg)
+	shipmentRepository = repository.NewShipmentRepositoryMwLogger(shipmentRepository)
 
 	var outboxRepository repository.OutboxRepository
 	outboxRepository = repository.NewOutboxRepository(cfg)
@@ -100,6 +104,7 @@ func SetupRepositories(cfg *config.Config) *Repositories {
 		CartRepository:           cartRepository,
 		OrderRepository:          orderRepository,
 		PaymentRepository:        paymentRepository,
+		ShipmentRepository:       shipmentRepository,
 		OutboxRepository:         outboxRepository,
 		IdempotencyRepository:    idempotencyRepository,
 	}

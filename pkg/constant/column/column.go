@@ -92,4 +92,9 @@ const (
 	Amount            Column = "amount"
 	Token             Column = "token"
 	PaidAt            Column = "paid_at"
+	Courier           Column = "courier"
+	Service           Column = "service"
+	TrackingNumber    Column = "tracking_number"
+	ShippedAt         Column = "shipped_at"
+	DeliveredAt       Column = "delivered_at"
 )
