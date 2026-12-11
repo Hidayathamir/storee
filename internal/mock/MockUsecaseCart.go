@@ -29,6 +29,9 @@ var _ cartusecase.CartUsecase = &CartUsecaseMock{}
 //			GetCartFunc: func(ctx context.Context, req dto.GetCartRequest) (dto.CartResponse, error) {
 //				panic("mock out the GetCart method")
 //			},
+//			PreviewFunc: func(ctx context.Context, req dto.CartPreviewRequest) (dto.CartPreviewResponse, error) {
+//				panic("mock out the Preview method")
+//			},
 //			UpdateItemFunc: func(ctx context.Context, req dto.UpdateCartItemRequest) (dto.CartItemResponse, error) {
 //				panic("mock out the UpdateItem method")
 //			},
@@ -47,6 +50,9 @@ type CartUsecaseMock struct {
 
 	// GetCartFunc mocks the GetCart method.
 	GetCartFunc func(ctx context.Context, req dto.GetCartRequest) (dto.CartResponse, error)
+
+	// PreviewFunc mocks the Preview method.
+	PreviewFunc func(ctx context.Context, req dto.CartPreviewRequest) (dto.CartPreviewResponse, error)
 
 	// UpdateItemFunc mocks the UpdateItem method.
 	UpdateItemFunc func(ctx context.Context, req dto.UpdateCartItemRequest) (dto.CartItemResponse, error)
@@ -74,6 +80,13 @@ type CartUsecaseMock struct {
 			// Req is the req argument value.
 			Req dto.GetCartRequest
 		}
+		// Preview holds details about calls to the Preview method.
+		Preview []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.CartPreviewRequest
+		}
 		// UpdateItem holds details about calls to the UpdateItem method.
 		UpdateItem []struct {
 			// Ctx is the ctx argument value.
@@ -85,6 +98,7 @@ type CartUsecaseMock struct {
 	lockAddItem    sync.RWMutex
 	lockDeleteItem sync.RWMutex
 	lockGetCart    sync.RWMutex
+	lockPreview    sync.RWMutex
 	lockUpdateItem sync.RWMutex
 }
 
@@ -193,6 +207,42 @@ func (mock *CartUsecaseMock) GetCartCalls() []struct {
 	mock.lockGetCart.RLock()
 	calls = mock.calls.GetCart
 	mock.lockGetCart.RUnlock()
+	return calls
+}
+
+// Preview calls PreviewFunc.
+func (mock *CartUsecaseMock) Preview(ctx context.Context, req dto.CartPreviewRequest) (dto.CartPreviewResponse, error) {
+	if mock.PreviewFunc == nil {
+		panic("CartUsecaseMock.PreviewFunc: method is nil but CartUsecase.Preview was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.CartPreviewRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockPreview.Lock()
+	mock.calls.Preview = append(mock.calls.Preview, callInfo)
+	mock.lockPreview.Unlock()
+	return mock.PreviewFunc(ctx, req)
+}
+
+// PreviewCalls gets all the calls that were made to Preview.
+// Check the length with:
+//
+//	len(mockedCartUsecase.PreviewCalls())
+func (mock *CartUsecaseMock) PreviewCalls() []struct {
+	Ctx context.Context
+	Req dto.CartPreviewRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.CartPreviewRequest
+	}
+	mock.lockPreview.RLock()
+	calls = mock.calls.Preview
+	mock.lockPreview.RUnlock()
 	return calls
 }
 

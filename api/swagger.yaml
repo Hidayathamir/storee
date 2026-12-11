@@ -44,6 +44,10 @@ definitions:
         type: integer
       created_at:
         type: string
+      flash_available:
+        type: integer
+      flash_sale_price:
+        type: integer
       id:
         type: integer
       image_url:
@@ -70,6 +74,21 @@ definitions:
         type: integer
       variant_sku:
         type: string
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.CartPreviewRequest:
+    properties:
+      voucher_code:
+        maxLength: 100
+        type: string
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.CartPreviewResponse:
+    properties:
+      discount_amount:
+        type: integer
+      subtotal:
+        type: integer
+      total:
+        type: integer
     type: object
   github_com_Hidayathamir_storee_internal_dto.CartResponse:
     properties:
@@ -161,10 +180,34 @@ definitions:
     - name
     - slug
     type: object
+  github_com_Hidayathamir_storee_internal_dto.CreateFlashSaleRequest:
+    properties:
+      ends_at:
+        type: string
+      name:
+        maxLength: 255
+        type: string
+      starts_at:
+        type: string
+      variants:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.FlashSaleVariantRequest'
+        maxItems: 100
+        minItems: 1
+        type: array
+    required:
+    - ends_at
+    - name
+    - starts_at
+    - variants
+    type: object
   github_com_Hidayathamir_storee_internal_dto.CreateOrderRequest:
     properties:
       address_id:
         type: integer
+      voucher_code:
+        maxLength: 100
+        type: string
     required:
     - address_id
     type: object
@@ -224,12 +267,14 @@ definitions:
         maxItems: 10
         type: array
       price:
+        maximum: 9223372036854776000
         minimum: 0
         type: integer
       sku:
         maxLength: 100
         type: string
       stock:
+        maximum: 1000000000
         minimum: 0
         type: integer
     required:
@@ -249,6 +294,100 @@ definitions:
     required:
     - courier
     - tracking_number
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.CreateVoucherRequest:
+    properties:
+      code:
+        maxLength: 100
+        type: string
+      discount_type:
+        enum:
+        - amount
+        - percent
+        type: string
+      discount_value:
+        maximum: 9223372036854776000
+        minimum: 1
+        type: integer
+      expires_at:
+        type: string
+      min_spend:
+        maximum: 9223372036854776000
+        minimum: 0
+        type: integer
+      usage_limit:
+        maximum: 9223372036854776000
+        minimum: 0
+        type: integer
+    required:
+    - code
+    - discount_type
+    - discount_value
+    - expires_at
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.FlashSaleResponse:
+    properties:
+      created_at:
+        type: string
+      ends_at:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      starts_at:
+        type: string
+      updated_at:
+        type: string
+      variants:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.FlashSaleVariantResponse'
+        type: array
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.FlashSaleVariantRequest:
+    properties:
+      flash_price:
+        maximum: 9223372036854776000
+        minimum: 0
+        type: integer
+      flash_stock:
+        maximum: 1000000000
+        minimum: 0
+        type: integer
+      variant_id:
+        type: integer
+    required:
+    - variant_id
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.FlashSaleVariantResponse:
+    properties:
+      created_at:
+        type: string
+      flash_price:
+        type: integer
+      flash_sale_id:
+        type: integer
+      flash_stock:
+        type: integer
+      flash_used:
+        type: integer
+      id:
+        type: integer
+      updated_at:
+        type: string
+      variant_id:
+        type: integer
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.ListFlashSalesResponse:
+    properties:
+      has_more:
+        type: boolean
+      items:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.FlashSaleResponse'
+        type: array
+      next_cursor:
+        type: string
     type: object
   github_com_Hidayathamir_storee_internal_dto.ListOrdersResponse:
     properties:
@@ -290,6 +429,17 @@ definitions:
       next_cursor:
         type: string
     type: object
+  github_com_Hidayathamir_storee_internal_dto.ListVouchersResponse:
+    properties:
+      has_more:
+        type: boolean
+      items:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.VoucherResponse'
+        type: array
+      next_cursor:
+        type: string
+    type: object
   github_com_Hidayathamir_storee_internal_dto.LoginUserRequest:
     properties:
       password:
@@ -306,6 +456,10 @@ definitions:
     properties:
       created_at:
         type: string
+      flash_quantity:
+        type: integer
+      flash_sale_price:
+        type: integer
       id:
         type: integer
       options:
@@ -319,6 +473,8 @@ definitions:
       product_name:
         type: string
       quantity:
+        type: integer
+      regular_quantity:
         type: integer
       subtotal:
         type: integer
@@ -337,6 +493,8 @@ definitions:
         type: integer
       created_at:
         type: string
+      discount_amount:
+        type: integer
       id:
         type: integer
       items:
@@ -345,11 +503,17 @@ definitions:
         type: array
       status:
         type: string
+      subtotal:
+        type: integer
       total:
         type: integer
       updated_at:
         type: string
       user_id:
+        type: integer
+      voucher_code:
+        type: string
+      voucher_id:
         type: integer
     type: object
   github_com_Hidayathamir_storee_internal_dto.PaymentResponse:
@@ -405,6 +569,10 @@ definitions:
         type: string
       updated_at:
         type: string
+      variants:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ProductVariantResponse'
+        type: array
     type: object
   github_com_Hidayathamir_storee_internal_dto.ProductReviewResponse:
     properties:
@@ -436,6 +604,10 @@ definitions:
     properties:
       created_at:
         type: string
+      flash_available:
+        type: integer
+      flash_sale_price:
+        type: integer
       id:
         type: integer
       options:
@@ -559,6 +731,20 @@ definitions:
     - name
     - slug
     type: object
+  github_com_Hidayathamir_storee_internal_dto.UpdateFlashSaleRequest:
+    properties:
+      ends_at:
+        type: string
+      name:
+        maxLength: 255
+        type: string
+      starts_at:
+        type: string
+    required:
+    - ends_at
+    - name
+    - starts_at
+    type: object
   github_com_Hidayathamir_storee_internal_dto.UpdateProductRequest:
     properties:
       category_id:
@@ -607,12 +793,14 @@ definitions:
         maxItems: 10
         type: array
       price:
+        maximum: 9223372036854776000
         minimum: 0
         type: integer
       sku:
         maxLength: 100
         type: string
       stock:
+        maximum: 1000000000
         minimum: 0
         type: integer
     required:
@@ -646,6 +834,36 @@ definitions:
         maxLength: 100
         minLength: 12
         type: string
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.UpdateVoucherRequest:
+    properties:
+      code:
+        maxLength: 100
+        type: string
+      discount_type:
+        enum:
+        - amount
+        - percent
+        type: string
+      discount_value:
+        maximum: 9223372036854776000
+        minimum: 1
+        type: integer
+      expires_at:
+        type: string
+      min_spend:
+        maximum: 9223372036854776000
+        minimum: 0
+        type: integer
+      usage_limit:
+        maximum: 9223372036854776000
+        minimum: 0
+        type: integer
+    required:
+    - code
+    - discount_type
+    - discount_value
+    - expires_at
     type: object
   github_com_Hidayathamir_storee_internal_dto.UserLoginResponse:
     properties:
@@ -696,6 +914,29 @@ definitions:
     required:
     - name
     - value
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.VoucherResponse:
+    properties:
+      code:
+        type: string
+      created_at:
+        type: string
+      discount_type:
+        type: string
+      discount_value:
+        type: integer
+      expires_at:
+        type: string
+      id:
+        type: integer
+      min_spend:
+        type: integer
+      updated_at:
+        type: string
+      usage_limit:
+        type: integer
+      used_count:
+        type: integer
     type: object
   github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata:
     properties:
@@ -756,6 +997,17 @@ definitions:
       paging:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_CartPreviewResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.CartPreviewResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
   ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_CartResponse
   : properties:
       data:
@@ -771,6 +1023,28 @@ definitions:
   : properties:
       data:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.CategoryResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_FlashSaleResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.FlashSaleResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListFlashSalesResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ListFlashSalesResponse'
       error_detail:
         type: string
       error_message:
@@ -815,6 +1089,17 @@ definitions:
   : properties:
       data:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ListProductsResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListVouchersResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ListVouchersResponse'
       error_detail:
         type: string
       error_message:
@@ -914,6 +1199,17 @@ definitions:
   : properties:
       data:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.UserResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_VoucherResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.VoucherResponse'
       error_detail:
         type: string
       error_message:
@@ -1108,6 +1404,27 @@ paths:
       summary: Update cart item quantity
       tags:
       - cart
+  /api/cart/preview:
+    post:
+      description: Compute subtotal, voucher discount and total for the current cart
+        without reserving stock
+      parameters:
+      - description: Cart Preview Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.CartPreviewRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_CartPreviewResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Preview cart totals
+      tags:
+      - cart
   /api/categories:
     get:
       description: List all categories as a tree of roots with nested children
@@ -1183,6 +1500,108 @@ paths:
       summary: Update category
       tags:
       - categories
+  /api/flash-sales:
+    get:
+      description: List flash sales with cursor pagination
+      parameters:
+      - description: Cursor from previous page
+        in: query
+        name: cursor
+        type: string
+      - description: Page size (default 20, max 100)
+        in: query
+        name: limit
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListFlashSalesResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: List flash sales
+      tags:
+      - flash-sales
+    post:
+      description: Create a time-boxed sale with per-variant flash price and stock
+      parameters:
+      - description: Create Flash Sale Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.CreateFlashSaleRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_FlashSaleResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Create flash sale
+      tags:
+      - flash-sales
+  /api/flash-sales/{id}:
+    delete:
+      description: Soft-delete a flash sale and end its promo pricing at once
+      parameters:
+      - description: Flash Sale ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Delete flash sale
+      tags:
+      - flash-sales
+    get:
+      description: Get one flash sale with its variant links
+      parameters:
+      - description: Flash Sale ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_FlashSaleResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Get flash sale
+      tags:
+      - flash-sales
+    put:
+      description: Move the name or window of a flash sale; variant links stay unchanged
+      parameters:
+      - description: Flash Sale ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Update Flash Sale Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.UpdateFlashSaleRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_FlashSaleResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Update flash sale
+      tags:
+      - flash-sales
   /api/orders:
     get:
       description: List orders of the current user with cursor pagination
@@ -1778,6 +2197,109 @@ paths:
       summary: Update product variant
       tags:
       - product-variants
+  /api/vouchers:
+    get:
+      description: List vouchers with cursor pagination
+      parameters:
+      - description: Cursor from previous page
+        in: query
+        name: cursor
+        type: string
+      - description: Page size (default 20, max 100)
+        in: query
+        name: limit
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListVouchersResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: List vouchers
+      tags:
+      - vouchers
+    post:
+      description: Create a voucher with amount or percent discount, minimum spend
+        and expiry
+      parameters:
+      - description: Create Voucher Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.CreateVoucherRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_VoucherResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Create voucher
+      tags:
+      - vouchers
+  /api/vouchers/{id}:
+    delete:
+      description: Soft-delete a voucher so its code can be reused
+      parameters:
+      - description: Voucher ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Delete voucher
+      tags:
+      - vouchers
+    get:
+      description: Get one voucher by ID
+      parameters:
+      - description: Voucher ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_VoucherResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Get voucher
+      tags:
+      - vouchers
+    put:
+      description: Update a voucher that has not been redeemed yet
+      parameters:
+      - description: Voucher ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Update Voucher Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.UpdateVoucherRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_VoucherResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Update voucher
+      tags:
+      - vouchers
 securityDefinitions:
   SimpleApiKeyAuth:
     description: Simple token authorization

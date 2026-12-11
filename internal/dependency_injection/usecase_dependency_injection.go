@@ -5,6 +5,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/usecase/addressusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/cartusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/categoryusecase"
+	"github.com/Hidayathamir/storee/internal/usecase/flashsaleusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/idempotencyusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/orderusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/paymentusecase"
@@ -13,6 +14,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/usecase/productvariantusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/shipmentusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/userusecase"
+	"github.com/Hidayathamir/storee/internal/usecase/voucherusecase"
 	"gorm.io/gorm"
 )
 
@@ -27,6 +29,8 @@ type Usecases struct {
 	PaymentUsecase        paymentusecase.PaymentUsecase
 	ShipmentUsecase       shipmentusecase.ShipmentUsecase
 	ProductReviewUsecase  productreviewusecase.ProductReviewUsecase
+	VoucherUsecase        voucherusecase.VoucherUsecase
+	FlashSaleUsecase      flashsaleusecase.FlashSaleUsecase
 	IdempotencyUsecase    idempotencyusecase.IdempotencyUsecase
 }
 
@@ -56,19 +60,27 @@ func SetupUsecases(
 	categoryUsecase = categoryusecase.NewCategoryUsecaseMwLogger(categoryUsecase)
 
 	var productUsecase productusecase.ProductUsecase
-	productUsecase = productusecase.NewProductUsecase(cfg, db, repositories.ProductRepository, repositories.CategoryRepository, repositories.ProductVariantRepository, repositories.ProductReviewRepository, storages.S3Client)
+	productUsecase = productusecase.NewProductUsecase(cfg, db, repositories.ProductRepository, repositories.CategoryRepository, repositories.ProductVariantRepository, repositories.ProductReviewRepository, repositories.FlashSaleRepository, storages.S3Client)
 	productUsecase = productusecase.NewProductUsecaseMwLogger(productUsecase)
 
 	var productVariantUsecase productvariantusecase.ProductVariantUsecase
-	productVariantUsecase = productvariantusecase.NewProductVariantUsecase(cfg, db, repositories.ProductVariantRepository, repositories.ProductRepository)
+	productVariantUsecase = productvariantusecase.NewProductVariantUsecase(cfg, db, repositories.ProductVariantRepository, repositories.ProductRepository, repositories.FlashSaleRepository)
 	productVariantUsecase = productvariantusecase.NewProductVariantUsecaseMwLogger(productVariantUsecase)
 
 	var cartUsecase cartusecase.CartUsecase
-	cartUsecase = cartusecase.NewCartUsecase(cfg, db, repositories.CartRepository, repositories.ProductVariantRepository)
+	cartUsecase = cartusecase.NewCartUsecase(cfg, db, repositories.CartRepository, repositories.ProductVariantRepository, repositories.FlashSaleRepository, repositories.VoucherRepository)
 	cartUsecase = cartusecase.NewCartUsecaseMwLogger(cartUsecase)
 
+	var voucherUsecase voucherusecase.VoucherUsecase
+	voucherUsecase = voucherusecase.NewVoucherUsecase(cfg, db, repositories.VoucherRepository)
+	voucherUsecase = voucherusecase.NewVoucherUsecaseMwLogger(voucherUsecase)
+
+	var flashSaleUsecase flashsaleusecase.FlashSaleUsecase
+	flashSaleUsecase = flashsaleusecase.NewFlashSaleUsecase(cfg, db, repositories.FlashSaleRepository, repositories.ProductVariantRepository)
+	flashSaleUsecase = flashsaleusecase.NewFlashSaleUsecaseMwLogger(flashSaleUsecase)
+
 	var orderUsecase orderusecase.OrderUsecase
-	orderUsecase = orderusecase.NewOrderUsecase(cfg, db, repositories.OrderRepository, repositories.CartRepository, repositories.AddressRepository, repositories.ProductVariantRepository, repositories.ProductRepository)
+	orderUsecase = orderusecase.NewOrderUsecase(cfg, db, repositories.OrderRepository, repositories.CartRepository, repositories.AddressRepository, repositories.ProductVariantRepository, repositories.ProductRepository, repositories.VoucherRepository, repositories.FlashSaleRepository)
 	orderUsecase = orderusecase.NewOrderUsecaseMwLogger(orderUsecase)
 
 	var paymentUsecase paymentusecase.PaymentUsecase
@@ -94,6 +106,8 @@ func SetupUsecases(
 		PaymentUsecase:        paymentUsecase,
 		ShipmentUsecase:       shipmentUsecase,
 		ProductReviewUsecase:  productReviewUsecase,
+		VoucherUsecase:        voucherUsecase,
+		FlashSaleUsecase:      flashSaleUsecase,
 		IdempotencyUsecase:    idempotencyUsecase,
 	}
 }

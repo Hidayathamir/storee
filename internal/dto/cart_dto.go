@@ -3,20 +3,33 @@ package dto
 import "time"
 
 type CartItemResponse struct {
-	ID          int64           `json:"id"`
-	CartID      int64           `json:"cart_id"`
-	VariantID   int64           `json:"variant_id"`
-	Quantity    int64           `json:"quantity"`
-	ProductID   int64           `json:"product_id"`
-	ProductName string          `json:"product_name"`
-	VariantSKU  string          `json:"variant_sku"`
-	Price       int64           `json:"price"`
-	Stock       int64           `json:"stock"`
-	ImageURL    string          `json:"image_url"`
-	Options     []VariantOption `json:"options"`
-	Subtotal    int64           `json:"subtotal"`
-	CreatedAt   time.Time       `json:"created_at"`
-	UpdatedAt   time.Time       `json:"updated_at"`
+	ID             int64           `json:"id"`
+	CartID         int64           `json:"cart_id"`
+	VariantID      int64           `json:"variant_id"`
+	Quantity       int64           `json:"quantity"`
+	ProductID      int64           `json:"product_id"`
+	ProductName    string          `json:"product_name"`
+	VariantSKU     string          `json:"variant_sku"`
+	Price          int64           `json:"price"`
+	FlashSalePrice *int64          `json:"flash_sale_price"`
+	FlashAvailable int64           `json:"flash_available"`
+	Stock          int64           `json:"stock"`
+	ImageURL       string          `json:"image_url"`
+	Options        []VariantOption `json:"options"`
+	Subtotal       int64           `json:"subtotal"`
+	CreatedAt      time.Time       `json:"created_at"`
+	UpdatedAt      time.Time       `json:"updated_at"`
+}
+
+type CartPreviewRequest struct {
+	UserID      int64  `json:"-"            validate:"required"`
+	VoucherCode string `json:"voucher_code" validate:"omitempty,max=100"`
+}
+
+type CartPreviewResponse struct {
+	Subtotal       int64 `json:"subtotal"`
+	DiscountAmount int64 `json:"discount_amount"`
+	Total          int64 `json:"total"`
 }
 
 type CartResponse struct {

@@ -6,18 +6,19 @@ import (
 )
 
 type ProductResponse struct {
-	ID            int64     `json:"id"`
-	Name          string    `json:"name"`
-	Slug          string    `json:"slug"`
-	Description   string    `json:"description"`
-	CategoryID    int64     `json:"category_id"`
-	Status        string    `json:"status"`
-	Price         *int64    `json:"price"`
-	AverageRating float64   `json:"average_rating"`
-	ReviewCount   int64     `json:"review_count"`
-	Images        []string  `json:"images"`
-	CreatedAt     time.Time `json:"created_at"`
-	UpdatedAt     time.Time `json:"updated_at"`
+	ID            int64                    `json:"id"`
+	Name          string                   `json:"name"`
+	Slug          string                   `json:"slug"`
+	Description   string                   `json:"description"`
+	CategoryID    int64                    `json:"category_id"`
+	Status        string                   `json:"status"`
+	Price         *int64                   `json:"price"`
+	AverageRating float64                  `json:"average_rating"`
+	ReviewCount   int64                    `json:"review_count"`
+	Variants      []ProductVariantResponse `json:"variants"`
+	Images        []string                 `json:"images"`
+	CreatedAt     time.Time                `json:"created_at"`
+	UpdatedAt     time.Time                `json:"updated_at"`
 }
 
 const MaxProductImages = 5

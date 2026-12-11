@@ -63,3 +63,15 @@ func TestCartUsecaseMwLogger_GetCart(t *testing.T) {
 	require.NotEmpty(t, res)
 	require.Nil(t, err)
 }
+
+func TestCartUsecaseMwLogger_Preview(t *testing.T) {
+	logkit.SetLogger(logrus.New())
+	next := &mock.CartUsecaseMock{}
+	u := &cartusecase.CartUsecaseMwLogger{Next: next}
+	next.PreviewFunc = func(ctx context.Context, req dto.CartPreviewRequest) (dto.CartPreviewResponse, error) {
+		return dto.CartPreviewResponse{Subtotal: 100, Total: 90}, nil
+	}
+	res, err := u.Preview(context.Background(), dto.CartPreviewRequest{})
+	require.NotEmpty(t, res)
+	require.Nil(t, err)
+}

@@ -49,6 +49,13 @@ func EntityProductToDtoProductResponse(product entity.Product, res *dto.ProductR
 		res.AverageRating = product.ReviewStats.AverageRating
 		res.ReviewCount = product.ReviewStats.ReviewCount
 	}
+	// The reason preloaded variants ride the product response is because flash fields live on the variant rows loaded with the product.
+	res.Variants = make([]dto.ProductVariantResponse, 0, len(product.Variants))
+	for _, variant := range product.Variants {
+		variantRes := dto.ProductVariantResponse{}
+		EntityProductVariantToDtoProductVariantResponse(variant, &variantRes)
+		res.Variants = append(res.Variants, variantRes)
+	}
 	res.Images = ProductImageURLs(product.Images)
 	res.CreatedAt = product.CreatedAt
 	res.UpdatedAt = product.UpdatedAt

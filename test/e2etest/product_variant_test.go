@@ -23,7 +23,8 @@ type variantGuard struct {
 func newProductVariantGuard() *variantGuard {
 	repo := repository.NewProductVariantRepository(config.NewConfig())
 	productRepo := repository.NewProductRepository(config.NewConfig())
-	return &variantGuard{usecase: productvariantusecase.NewProductVariantUsecase(cfg, db, repo, productRepo)}
+	flashRepo := repository.NewFlashSaleRepository(config.NewConfig())
+	return &variantGuard{usecase: productvariantusecase.NewProductVariantUsecase(cfg, db, repo, productRepo, flashRepo)}
 }
 
 func (g *variantGuard) Decrement(ctx context.Context, variantID int64, quantity int64) error {

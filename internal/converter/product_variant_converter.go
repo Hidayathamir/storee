@@ -28,6 +28,13 @@ func EntityProductVariantToDtoProductVariantResponse(variant entity.ProductVaria
 	res.ProductID = variant.ProductID
 	res.SKU = variant.SKU
 	res.Price = variant.Price
+	// The reason the flash fields copy through even when no sale is
+	// active is because the client must tell "no promo" from "promo
+	// sold out" without a second request.
+	res.FlashSalePrice = variant.FlashSalePriceVal
+	if variant.FlashSaleAvailable != nil {
+		res.FlashAvailable = *variant.FlashSaleAvailable
+	}
 	res.Stock = variant.Stock
 	res.Options = variantOptions(variant.Options)
 	res.CreatedAt = variant.CreatedAt

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/Hidayathamir/storee/internal/converter"
 	"github.com/Hidayathamir/storee/internal/dto"
@@ -171,6 +172,13 @@ func (u *ProductUsecaseImpl) GetByID(ctx context.Context, req dto.GetProductRequ
 		err = errkit.SetMessage(errkit.SetCode(errors.New("product not found"), http.StatusNotFound), "product not found")
 		return dto.ProductResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).GetByID")
 	}
+
+	// The reason GetByID attaches flash fields to the preloaded variants is because the detail response must show the active promo price beside each variant.
+	variantList := entity.ProductVariantList(product.Variants)
+	if err := u.FlashSaleRepository.AttachActiveForVariants(ctx, u.DB, &variantList, time.Now()); err != nil {
+		return dto.ProductResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).GetByID")
+	}
+	product.Variants = []entity.ProductVariant(variantList)
 
 	// The reason GetByID attaches review stats through the review repository is because the average rating lives on product_reviews, not on the products row.
 	stats := entity.ProductReviewStats{}

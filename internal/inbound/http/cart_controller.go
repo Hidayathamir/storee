@@ -159,3 +159,36 @@ func (c *CartController) Delete(ctx *fiber.Ctx) error {
 
 	return response.Data(ctx, http.StatusOK, "ok")
 }
+
+// Preview godoc
+//
+//	@Summary		Preview cart totals
+//	@Description	Compute subtotal, voucher discount and total for the current cart without reserving stock
+//	@Tags			cart
+//	@Security		SimpleApiKeyAuth
+//	@Param			request	body		dto.CartPreviewRequest	true	"Cart Preview Request"
+//	@Success		200		{object}	response.WebResponse[dto.CartPreviewResponse]
+//	@Router			/api/cart/preview [post]
+func (c *CartController) Preview(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	userAuth := ctxuserauth.Get(ctx.UserContext())
+
+	req := dto.CartPreviewRequest{}
+	err := ctx.BodyParser(&req)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*CartController).Preview")
+	}
+	req.UserID = userAuth.ID
+
+	res, err := c.Usecase.Preview(ctx.UserContext(), req)
+	if err != nil {
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*CartController).Preview")
+	}
+
+	return response.Data(ctx, http.StatusOK, res)
+}

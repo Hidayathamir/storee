@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
+	"time"
 
 	"github.com/Hidayathamir/storee/internal/converter"
 	"github.com/Hidayathamir/storee/internal/dto"
@@ -56,7 +58,8 @@ func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderReques
 		}
 
 		orderItems := make(entity.OrderItemList, 0, len(itemList))
-		var total int64
+		var subtotal int64
+		flashRedeems := make([]flashRedeem, 0, len(itemList))
 		for _, item := range itemList {
 			variant := entity.ProductVariant{}
 			if err := u.ProductVariantRepository.FindByIDForUpdate(ctx, tx, &variant, item.VariantID); err != nil {
@@ -78,18 +81,64 @@ func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderReques
 				}
 				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
 			}
-			orderItems = append(orderItems, snapshotOrderItem(item, variant, product))
-			subtotal := variant.Price * item.Quantity
-			if variant.Price > 0 && subtotal/variant.Price != item.Quantity {
+			// The reason the promo link is attached inside the checkout transaction is because the
+			// regular and flash split must be priced from the locked variant row, never from a
+			// stale unlocked read taken before the locks.
+			locked := entity.ProductVariantList{variant}
+			if err := u.FlashSaleRepository.AttachActiveForVariantsForUpdate(ctx, tx, &locked, time.Now()); err != nil {
+				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
+			}
+			variant = locked[0]
+			oi, rowSubtotal, redeem, rerr := splitOrderItem(item, variant, product, "orderusecase.(*OrderUsecaseImpl).Create")
+			if rerr != nil {
+				return rerr
+			}
+			orderItems = append(orderItems, oi)
+			if redeem.linkID > 0 {
+				flashRedeems = append(flashRedeems, redeem)
+			}
+			if rowSubtotal > 0 && subtotal > 0 && (subtotal+rowSubtotal) < subtotal {
 				err := errkit.SetMessage(errkit.SetCode(errors.New("order total overflow"), http.StatusBadRequest), "order total overflow")
 				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
 			}
-			total += subtotal
+			subtotal += rowSubtotal
 		}
+
+		discount := int64(0)
+		voucherCode := strings.TrimSpace(req.VoucherCode)
+		if voucherCode != "" {
+			voucher := entity.Voucher{}
+			if err := u.VoucherRepository.FindByCodeForUpdate(ctx, tx, &voucher, voucherCode); err != nil {
+				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
+			}
+			now := time.Now()
+			if !voucher.ExpiresAt.After(now) {
+				err := errkit.SetMessage(errkit.SetCode(errors.New("voucher expired"), http.StatusBadRequest), "voucher expired")
+				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
+			}
+			if voucher.UsageLimit > 0 && voucher.UsedCount >= voucher.UsageLimit {
+				err := errkit.SetMessage(errkit.SetCode(errors.New("voucher exhausted"), http.StatusConflict), "voucher exhausted")
+				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
+			}
+			if subtotal < voucher.MinSpend {
+				err := errkit.SetMessage(errkit.SetCode(errors.New("voucher minimum spend not met"), http.StatusBadRequest), "voucher minimum spend not met")
+				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
+			}
+			discount = voucherDiscount(voucher.DiscountType, voucher.DiscountValue, subtotal)
+			if err := u.VoucherRepository.Redeem(ctx, tx, &voucher, now); err != nil {
+				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
+			}
+			voucherID := voucher.ID
+			order.VoucherID = &voucherID
+			order.VoucherCode = voucher.Code
+			order.DiscountAmount = discount
+		}
+		total := subtotal - discount
 
 		order.UserID = req.UserID
 		order.AddressID = req.AddressID
 		order.Status = entity.OrderStatusPendingPayment
+		order.Subtotal = subtotal
 		order.Total = total
 		if err := u.OrderRepository.Create(ctx, tx, &order); err != nil {
 			return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
@@ -115,6 +164,12 @@ func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderReques
 
 		for _, item := range itemList {
 			if err := u.ProductVariantRepository.DecrementStock(ctx, tx, item.VariantID, item.Quantity); err != nil {
+				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
+			}
+		}
+
+		for _, redeem := range flashRedeems {
+			if err := u.FlashSaleRepository.RedeemFlash(ctx, tx, redeem.linkID, redeem.quantity); err != nil {
 				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
 			}
 		}
@@ -218,4 +273,80 @@ func snapshotOrderItem(item entity.CartItem, variant entity.ProductVariant, prod
 		Quantity:    item.Quantity,
 		Options:     options,
 	}
+}
+
+// The reason splitOrderItem prices flash units first and spills the rest to
+// regular price is because the promo pool is shared capped stock, so a buyer
+// gets at most the remaining promo units at promo price and the remainder at
+// the regular variant price.
+func splitOrderItem(item entity.CartItem, variant entity.ProductVariant, product entity.Product, caller string) (entity.OrderItem, int64, flashRedeem, error) {
+	flashQty := int64(0)
+	if variant.FlashSaleLinkID != nil && variant.FlashSaleAvailable != nil && variant.FlashSalePriceVal != nil {
+		flashQty = item.Quantity
+		if *variant.FlashSaleAvailable < flashQty {
+			flashQty = *variant.FlashSaleAvailable
+		}
+		if flashQty < 0 {
+			flashQty = 0
+		}
+	}
+	regularQty := item.Quantity - flashQty
+	rowSubtotal := variant.Price * regularQty
+	if variant.FlashSalePriceVal != nil {
+		rowSubtotal += *variant.FlashSalePriceVal * flashQty
+	}
+	if variant.Price > 0 && variant.Price*regularQty/variant.Price != regularQty {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("order total overflow"), http.StatusBadRequest), "order total overflow")
+		return entity.OrderItem{}, 0, flashRedeem{}, errkit.AddFuncName(err, caller)
+	}
+	if variant.FlashSalePriceVal != nil && multipliedOverflows(*variant.FlashSalePriceVal, flashQty) {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("order total overflow"), http.StatusBadRequest), "order total overflow")
+		return entity.OrderItem{}, 0, flashRedeem{}, errkit.AddFuncName(err, caller)
+	}
+	if rowSubtotal < 0 {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("order total overflow"), http.StatusBadRequest), "order total overflow")
+		return entity.OrderItem{}, 0, flashRedeem{}, errkit.AddFuncName(err, caller)
+	}
+	oi := snapshotOrderItem(item, variant, product)
+	oi.RegularQuantity = regularQty
+	oi.FlashQuantity = flashQty
+	if variant.FlashSalePriceVal != nil {
+		oi.FlashSalePrice = variant.FlashSalePriceVal
+	}
+	redeem := flashRedeem{}
+	if flashQty > 0 && variant.FlashSaleLinkID != nil {
+		redeem = flashRedeem{linkID: *variant.FlashSaleLinkID, quantity: flashQty}
+	}
+	return oi, rowSubtotal, redeem, nil
+}
+
+type flashRedeem struct {
+	linkID   int64
+	quantity int64
+}
+
+// The reason the percent discount truncates toward zero is because money is stored in integer minor
+// units, so a fractional remainder must never round the discount up past the subtotal.
+func voucherDiscount(discountType string, discountValue int64, subtotal int64) int64 {
+	var discount int64
+	if discountType == entity.VoucherDiscountPercent {
+		discount = subtotal * discountValue / 100
+	} else {
+		discount = discountValue
+	}
+	if discount > subtotal {
+		discount = subtotal
+	}
+	if discount < 0 {
+		discount = 0
+	}
+	return discount
+}
+
+// The reason overflow is checked by division after the fact is because Go has no checked multiply, and a wrapped product must fail loudly instead of pricing an order near zero.
+func multipliedOverflows(a int64, b int64) bool {
+	if a == 0 || b == 0 {
+		return false
+	}
+	return a*b/a != b
 }

@@ -16,6 +16,7 @@ type CartUsecase interface {
 	UpdateItem(ctx context.Context, req dto.UpdateCartItemRequest) (dto.CartItemResponse, error)
 	DeleteItem(ctx context.Context, req dto.DeleteCartItemRequest) error
 	GetCart(ctx context.Context, req dto.GetCartRequest) (dto.CartResponse, error)
+	Preview(ctx context.Context, req dto.CartPreviewRequest) (dto.CartPreviewResponse, error)
 }
 
 var _ CartUsecase = &CartUsecaseImpl{}
@@ -26,6 +27,8 @@ type CartUsecaseImpl struct {
 
 	CartRepository           repository.CartRepository
 	ProductVariantRepository repository.ProductVariantRepository
+	FlashSaleRepository      repository.FlashSaleRepository
+	VoucherRepository        repository.VoucherRepository
 }
 
 func NewCartUsecase(
@@ -33,6 +36,8 @@ func NewCartUsecase(
 	DB *gorm.DB,
 	CartRepository repository.CartRepository,
 	ProductVariantRepository repository.ProductVariantRepository,
+	FlashSaleRepository repository.FlashSaleRepository,
+	VoucherRepository repository.VoucherRepository,
 ) *CartUsecaseImpl {
 	return &CartUsecaseImpl{
 		Config: Cfg,
@@ -40,5 +45,7 @@ func NewCartUsecase(
 
 		CartRepository:           CartRepository,
 		ProductVariantRepository: ProductVariantRepository,
+		FlashSaleRepository:      FlashSaleRepository,
+		VoucherRepository:        VoucherRepository,
 	}
 }

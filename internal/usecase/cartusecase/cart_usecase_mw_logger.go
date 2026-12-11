@@ -83,3 +83,19 @@ func (u *CartUsecaseMwLogger) GetCart(ctx context.Context, req dto.GetCartReques
 
 	return res, err
 }
+
+func (u *CartUsecaseMwLogger) Preview(ctx context.Context, req dto.CartPreviewRequest) (dto.CartPreviewResponse, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	res, err := u.Next.Preview(ctx, req)
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"req": req,
+		"res": res,
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return res, err
+}
