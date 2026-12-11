@@ -172,6 +172,13 @@ func (u *ProductUsecaseImpl) GetByID(ctx context.Context, req dto.GetProductRequ
 		return dto.ProductResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).GetByID")
 	}
 
+	// The reason GetByID attaches review stats through the review repository is because the average rating lives on product_reviews, not on the products row.
+	stats := entity.ProductReviewStats{}
+	if err := u.ProductReviewRepository.FindStatsByProductID(ctx, u.DB, &stats, product.ID); err != nil {
+		return dto.ProductResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).GetByID")
+	}
+	product.ReviewStats = &stats
+
 	res := dto.ProductResponse{}
 	converter.EntityProductToDtoProductResponse(product, &res)
 	return res, nil
@@ -212,6 +219,11 @@ func (u *ProductUsecaseImpl) List(ctx context.Context, req dto.ListProductsReque
 	hasMore := len(productList) > limit
 	if hasMore {
 		productList = productList[:limit]
+	}
+
+	// The reason List attaches review stats after trimming the page is because the extra-row probe must not skew the averages.
+	if err := u.ProductReviewRepository.AttachReviewStats(ctx, u.DB, &productList); err != nil {
+		return dto.ListProductsResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).List")
 	}
 
 	items := make([]dto.ProductResponse, 0, len(productList))

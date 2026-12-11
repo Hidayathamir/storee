@@ -60,6 +60,8 @@ func setupProductPublicRoute(router fiber.Router, controllers *dependency_inject
 		// see drafts.
 		products.Get("", middlewares.OptionalAuthMiddleware, controllers.ProductController.List)
 		products.Get("/:id", middlewares.OptionalAuthMiddleware, controllers.ProductController.GetByID)
+		products.Get("/:id/reviews", middlewares.OptionalAuthMiddleware, controllers.ProductReviewController.ListByProduct)
+		products.Get("/:id/reviews/summary", middlewares.OptionalAuthMiddleware, controllers.ProductReviewController.GetSummary)
 	}
 }
 
@@ -93,6 +95,9 @@ func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Contr
 		products.Put("/:id", controllers.ProductController.Update)
 		products.Delete("/:id", controllers.ProductController.Delete)
 		products.Post("/:id/images", controllers.ProductController.UploadImage)
+		products.Post("/:id/reviews", controllers.ProductReviewController.Create)
+		products.Put("/:id/reviews/:review_id", controllers.ProductReviewController.Update)
+		products.Delete("/:id/reviews/:review_id", controllers.ProductReviewController.Delete)
 		products.Post("/:id/variants", controllers.ProductVariantController.Create)
 		products.Get("/:id/variants", controllers.ProductVariantController.List)
 	}

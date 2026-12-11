@@ -36,6 +36,7 @@ type productFakes struct {
 	Product  *mock.ProductRepositoryMock
 	Category *mock.CategoryRepositoryMock
 	Variant  *mock.ProductVariantRepositoryMock
+	Review   *mock.ProductReviewRepositoryMock
 	S3       *mock.S3ClientMock
 	DB       sqlmock.Sqlmock
 }
@@ -47,6 +48,14 @@ func newProductUsecase(t *testing.T) productFakes {
 	productRepo := &mock.ProductRepositoryMock{}
 	categoryRepo := &mock.CategoryRepositoryMock{}
 	variantRepo := &mock.ProductVariantRepositoryMock{}
+	reviewRepo := &mock.ProductReviewRepositoryMock{}
+	reviewRepo.FindStatsByProductIDFunc = func(ctx context.Context, db *gorm.DB, stats *entity.ProductReviewStats, productID int64) error {
+		stats.ProductID = productID
+		return nil
+	}
+	reviewRepo.AttachReviewStatsFunc = func(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error {
+		return nil
+	}
 	s3Client := &mock.S3ClientMock{}
 
 	u := &productusecase.ProductUsecaseImpl{
@@ -55,10 +64,11 @@ func newProductUsecase(t *testing.T) productFakes {
 		ProductRepository:        productRepo,
 		CategoryRepository:       categoryRepo,
 		ProductVariantRepository: variantRepo,
+		ProductReviewRepository:  reviewRepo,
 		S3Client:                 s3Client,
 	}
 
-	return productFakes{Usecase: u, Product: productRepo, Category: categoryRepo, Variant: variantRepo, S3: s3Client, DB: sqlMockDB}
+	return productFakes{Usecase: u, Product: productRepo, Category: categoryRepo, Variant: variantRepo, Review: reviewRepo, S3: s3Client, DB: sqlMockDB}
 }
 
 func stubCategoryFound(f productFakes) {
