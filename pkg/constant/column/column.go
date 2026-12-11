@@ -88,4 +88,8 @@ const (
 	OrderID           Column = "order_id"
 	OrderItemID       Column = "order_item_id"
 	AddressID         Column = "address_id"
+	Method            Column = "method"
+	Amount            Column = "amount"
+	Token             Column = "token"
+	PaidAt            Column = "paid_at"
 )

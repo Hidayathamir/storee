@@ -93,6 +93,38 @@ func (r *OrderRepositoryMwLogger) FindPageByUserID(ctx context.Context, db *gorm
 	return err
 }
 
+func (r *OrderRepositoryMwLogger) FindByIDForUpdate(ctx context.Context, db *gorm.DB, order *entity.Order, id int64) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.FindByIDForUpdate(ctx, db, order, id)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"id":    id,
+		"order": order,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}
+
+func (r *OrderRepositoryMwLogger) UpdateStatus(ctx context.Context, db *gorm.DB, order *entity.Order, status string) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.UpdateStatus(ctx, db, order, status)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"order":  order,
+		"status": status,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}
+
 func (r *OrderRepositoryMwLogger) FindByID(ctx context.Context, db *gorm.DB, order *entity.Order, id int64, userID int64) error {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()

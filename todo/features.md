@@ -12,9 +12,20 @@
 
 ## State
 
-- Last completed: **F6 — Order**
-- Next feature: **F7 — Payment (mock gateway)**
-- MVP scope: F0–F7. F8+ is backlog (do not implement until F7 is done).
+- Last completed: **F7 — Payment (mock gateway)**
+- Next feature: **F8 — Shipping** (backlog; MVP F0–F7 is complete)
+- MVP scope: F0–F7 complete. F8+ is backlog.
+- Assumptions made this session (F7):
+  - Payment is one row per order (unique order_id). Pay on a
+    pending_payment order reuses the existing pending payment;
+    non-pending orders get 409, non-owner/unknown gets 404.
+  - Confirm is an unauthenticated, guest-rate-limited callback
+    gated by the payment token (required only while pending);
+    it dedups through message_idempotency inside the confirm
+    transaction and never echoes the token back.
+  - Confirming a cancelled order marks the payment failed and
+    leaves the order cancelled (200, no error, no retry loop);
+    replaying any confirm is a no-op 200.
 - Assumptions made this session (F6):
   - Order items snapshot product name, SKU, unit price, quantity,
     and options into order_items/order_item_options from the locked
@@ -293,7 +304,7 @@
 
 ### Phase 5 — Payment
 
-- [ ] **F7 — Payment (mock gateway)**
+- [x] **F7 — Payment (mock gateway)**
   - Pay a pending order through a mock gateway; confirmation flips
     the order to `paid`.
   - Endpoints: `POST /orders/:id/pay` (creates payment, returns

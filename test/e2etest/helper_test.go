@@ -140,6 +140,7 @@ func requireNil(t *testing.T, f func() error) {
 func ClearAll() {
 	WaitForAsyncEventsToDrain()
 	ClearMessageIdempotency()
+	ClearPayments()
 	ClearOrderItemOptions()
 	ClearOrderItems()
 	ClearOrders()
@@ -196,6 +197,12 @@ func ClearUsers() {
 	}
 }
 
+func ClearPayments() {
+	err := db.Unscoped().Where("id is not null").Delete(&entity.Payment{}).Error
+	if err != nil {
+		logkit.Logger.Panicf("Failed clear payments data : %+v", err)
+	}
+}
 func ClearOrderItemOptions() {
 	err := db.Unscoped().Where("id is not null").Delete(&entity.OrderItemOption{}).Error
 	if err != nil {
