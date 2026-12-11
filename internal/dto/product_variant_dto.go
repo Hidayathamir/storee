@@ -1,0 +1,52 @@
+package dto
+
+import "time"
+
+type VariantOption struct {
+	Name  string `json:"name"  validate:"required,max=100"`
+	Value string `json:"value" validate:"required,max=100"`
+}
+
+type ProductVariantResponse struct {
+	ID        int64           `json:"id"`
+	ProductID int64           `json:"product_id"`
+	SKU       string          `json:"sku"`
+	Price     int64           `json:"price"`
+	Stock     int64           `json:"stock"`
+	Options   []VariantOption `json:"options"`
+	CreatedAt time.Time       `json:"created_at"`
+	UpdatedAt time.Time       `json:"updated_at"`
+}
+
+type CreateProductVariantRequest struct {
+	ProductID int64           `json:"-"       validate:"required"`
+	SKU       string          `json:"sku"     validate:"required,max=100"`
+	Price     int64           `json:"price"   validate:"min=0"`
+	Stock     int64           `json:"stock"   validate:"min=0"`
+	Options   []VariantOption `json:"options" validate:"max=10,dive"`
+}
+
+type UpdateProductVariantRequest struct {
+	ID      int64           `json:"-"       validate:"required"`
+	SKU     string          `json:"sku"     validate:"required,max=100"`
+	Price   int64           `json:"price"   validate:"min=0"`
+	Stock   int64           `json:"stock"   validate:"min=0"`
+	Options []VariantOption `json:"options" validate:"max=10,dive"`
+}
+
+type ListProductVariantsRequest struct {
+	ProductID int64 `json:"-" validate:"required"`
+}
+
+type ListProductVariantsResponse struct {
+	Items []ProductVariantResponse `json:"items"`
+}
+
+type DeleteProductVariantRequest struct {
+	ID int64 `json:"id" validate:"required"`
+}
+
+type DecrementVariantStockRequest struct {
+	VariantID int64 `json:"-" validate:"required"`
+	Quantity  int64 `json:"-" validate:"required,min=1"`
+}

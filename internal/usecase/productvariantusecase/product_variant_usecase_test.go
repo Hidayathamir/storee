@@ -1,0 +1,230 @@
+package productvariantusecase_test
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"testing"
+
+	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/entity"
+	"github.com/Hidayathamir/storee/pkg/errkit"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
+)
+
+func validCreateVariantRequest() dto.CreateProductVariantRequest {
+	return dto.CreateProductVariantRequest{
+		ProductID: 7,
+		SKU:       "PHONE-RED-M",
+		Price:     150000,
+		Stock:     12,
+		Options: []dto.VariantOption{
+			{Name: "color", Value: "red"},
+			{Name: "size", Value: "M"},
+		},
+	}
+}
+
+func stubProductFound(t *testing.T, f variantFakes) {
+	t.Helper()
+	f.Product.FindByIDFunc = func(ctx context.Context, db *gorm.DB, product *entity.Product, id int64) error {
+		require.Equal(t, int64(7), id)
+		product.ID = id
+		return nil
+	}
+}
+
+func TestProductVariantUsecaseImpl_Create_Success(t *testing.T) {
+	f := newVariantUsecase(t)
+	stubProductFound(t, f)
+
+	f.Variant.CreateFunc = func(ctx context.Context, db *gorm.DB, variant *entity.ProductVariant) error {
+		variant.ID = 42
+		require.Equal(t, int64(7), variant.ProductID)
+		require.Equal(t, "PHONE-RED-M", variant.SKU)
+		require.Equal(t, int64(150000), variant.Price)
+		require.Equal(t, int64(12), variant.Stock)
+		require.Len(t, variant.Options, 2)
+		require.Equal(t, "color", variant.Options[0].OptionName)
+		require.Equal(t, "red", variant.Options[0].OptionValue)
+		return nil
+	}
+	f.Variant.FindByIDFunc = func(ctx context.Context, db *gorm.DB, variant *entity.ProductVariant, id int64) error {
+		require.Equal(t, int64(42), id)
+		*variant = entity.ProductVariant{
+			ID: 42, ProductID: 7, SKU: "PHONE-RED-M", Price: 150000, Stock: 12,
+			Options: []entity.ProductVariantOption{
+				{VariantID: 42, OptionName: "color", OptionValue: "red"},
+				{VariantID: 42, OptionName: "size", OptionValue: "M"},
+			},
+		}
+		return nil
+	}
+
+	res, err := f.Usecase.Create(context.Background(), validCreateVariantRequest())
+
+	require.NoError(t, err)
+	require.Equal(t, int64(42), res.ID)
+	require.Equal(t, int64(7), res.ProductID)
+	require.Equal(t, int64(150000), res.Price)
+	require.Equal(t, []dto.VariantOption{{Name: "color", Value: "red"}, {Name: "size", Value: "M"}}, res.Options)
+}
+
+func TestProductVariantUsecaseImpl_Create_Fail_DuplicateOptionName(t *testing.T) {
+	f := newVariantUsecase(t)
+	req := validCreateVariantRequest()
+	req.Options = []dto.VariantOption{{Name: "color", Value: "red"}, {Name: "color", Value: "blue"}}
+
+	_, err := f.Usecase.Create(context.Background(), req)
+
+	require.Error(t, err)
+	require.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
+}
+
+func TestProductVariantUsecaseImpl_Create_Fail_UnknownProduct(t *testing.T) {
+	f := newVariantUsecase(t)
+	f.Product.FindByIDFunc = func(ctx context.Context, db *gorm.DB, product *entity.Product, id int64) error {
+		return assert.AnError
+	}
+
+	_, err := f.Usecase.Create(context.Background(), validCreateVariantRequest())
+
+	require.Error(t, err)
+}
+
+func TestProductVariantUsecaseImpl_Create_Fail_DuplicateSKU(t *testing.T) {
+	f := newVariantUsecase(t)
+	stubProductFound(t, f)
+	f.Variant.CreateFunc = func(ctx context.Context, db *gorm.DB, variant *entity.ProductVariant) error {
+		return errkit.SetCode(assert.AnError, http.StatusConflict)
+	}
+
+	_, err := f.Usecase.Create(context.Background(), validCreateVariantRequest())
+
+	require.Error(t, err)
+	require.Equal(t, http.StatusConflict, errkit.GetHTTPError(err).HTTPCode)
+}
+
+func TestProductVariantUsecaseImpl_Update_Success(t *testing.T) {
+	f := newVariantUsecase(t)
+	stubBeginCommit(f)
+
+	f.Variant.FindByIDForUpdateFunc = func(ctx context.Context, db *gorm.DB, variant *entity.ProductVariant, id int64) error {
+		require.Equal(t, int64(42), id)
+		variant.ID = 42
+		variant.ProductID = 7
+		variant.SKU = "OLD"
+		return nil
+	}
+	replaceCalled := false
+	f.Variant.ReplaceOptionsFunc = func(ctx context.Context, db *gorm.DB, variantID int64, options []entity.ProductVariantOption) error {
+		replaceCalled = true
+		require.Equal(t, int64(42), variantID)
+		require.Len(t, options, 1)
+		require.Equal(t, entity.ProductVariantOption{VariantID: 42, OptionName: "color", OptionValue: "red"}, options[0])
+		return nil
+	}
+	f.Variant.UpdateFunc = func(ctx context.Context, db *gorm.DB, variant *entity.ProductVariant) error {
+		require.Equal(t, "PHONE-RED-M", variant.SKU)
+		require.Equal(t, int64(7), variant.ProductID)
+		require.Equal(t, int64(140000), variant.Price)
+		require.Len(t, variant.Options, 1)
+		return nil
+	}
+	f.Variant.FindByIDFunc = func(ctx context.Context, db *gorm.DB, variant *entity.ProductVariant, id int64) error {
+		*variant = entity.ProductVariant{
+			ID: 42, ProductID: 7, SKU: "PHONE-RED-M", Price: 140000, Stock: 20,
+			Options: []entity.ProductVariantOption{{VariantID: 42, OptionName: "color", OptionValue: "red"}},
+		}
+		return nil
+	}
+
+	res, err := f.Usecase.Update(context.Background(), dto.UpdateProductVariantRequest{
+		ID: 42, SKU: "PHONE-RED-M", Price: 140000, Stock: 20,
+		Options: []dto.VariantOption{{Name: "color", Value: "red"}},
+	})
+
+	require.NoError(t, err)
+	require.True(t, replaceCalled)
+	require.Equal(t, "PHONE-RED-M", res.SKU)
+	require.Equal(t, int64(140000), res.Price)
+	require.Equal(t, []dto.VariantOption{{Name: "color", Value: "red"}}, res.Options)
+}
+
+func TestProductVariantUsecaseImpl_Delete_Success(t *testing.T) {
+	f := newVariantUsecase(t)
+
+	f.Variant.FindByIDFunc = func(ctx context.Context, db *gorm.DB, variant *entity.ProductVariant, id int64) error {
+		variant.ID = id
+		return nil
+	}
+	f.Variant.DeleteFunc = func(ctx context.Context, db *gorm.DB, variant *entity.ProductVariant) error {
+		require.Equal(t, int64(42), variant.ID)
+		return nil
+	}
+
+	err := f.Usecase.Delete(context.Background(), dto.DeleteProductVariantRequest{ID: 42})
+	require.NoError(t, err)
+}
+
+func TestProductVariantUsecaseImpl_ListByProduct_Success(t *testing.T) {
+	f := newVariantUsecase(t)
+	stubProductFound(t, f)
+
+	f.Variant.FindByProductIDFunc = func(ctx context.Context, db *gorm.DB, variantList *entity.ProductVariantList, productID int64) error {
+		require.Equal(t, int64(7), productID)
+		*variantList = entity.ProductVariantList{
+			{ID: 1, ProductID: 7, SKU: "A", Price: 100, Stock: 1, Options: []entity.ProductVariantOption{{VariantID: 1, OptionName: "color", OptionValue: "red"}}},
+			{ID: 2, ProductID: 7, SKU: "B", Price: 90, Stock: 2},
+		}
+		return nil
+	}
+
+	res, err := f.Usecase.ListByProduct(context.Background(), dto.ListProductVariantsRequest{ProductID: 7})
+
+	require.NoError(t, err)
+	require.Len(t, res.Items, 2)
+	require.Equal(t, "A", res.Items[0].SKU)
+	require.Equal(t, "red", res.Items[0].Options[0].Value)
+	require.Empty(t, res.Items[1].Options)
+}
+
+func TestProductVariantUsecaseImpl_DecrementStock_SuccessByDelegation(t *testing.T) {
+	f := newVariantUsecase(t)
+	stubBeginCommit(f)
+
+	f.Variant.DecrementStockFunc = func(ctx context.Context, db *gorm.DB, variantID int64, quantity int64) error {
+		require.Equal(t, int64(42), variantID)
+		require.Equal(t, int64(3), quantity)
+		return nil
+	}
+
+	err := f.Usecase.DecrementStock(context.Background(), dto.DecrementVariantStockRequest{VariantID: 42, Quantity: 3})
+	require.NoError(t, err)
+}
+
+func TestProductVariantUsecaseImpl_DecrementStock_FailInsufficient(t *testing.T) {
+	f := newVariantUsecase(t)
+	f.DB.ExpectBegin()
+	f.DB.ExpectRollback()
+
+	f.Variant.DecrementStockFunc = func(ctx context.Context, db *gorm.DB, variantID int64, quantity int64) error {
+		return errkit.SetMessage(errkit.SetCode(errors.New("insufficient stock"), http.StatusConflict), "insufficient stock")
+	}
+
+	err := f.Usecase.DecrementStock(context.Background(), dto.DecrementVariantStockRequest{VariantID: 42, Quantity: 99})
+
+	require.Error(t, err)
+	require.Equal(t, http.StatusConflict, errkit.GetHTTPError(err).HTTPCode)
+}
+
+func TestProductVariantUsecaseImpl_DecrementStock_FailZeroQuantity(t *testing.T) {
+	f := newVariantUsecase(t)
+
+	err := f.Usecase.DecrementStock(context.Background(), dto.DecrementVariantStockRequest{VariantID: 42, Quantity: 0})
+
+	require.Error(t, err)
+	require.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
+}

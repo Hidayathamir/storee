@@ -12,6 +12,7 @@ type ProductResponse struct {
 	Description string    `json:"description"`
 	CategoryID  int64     `json:"category_id"`
 	Status      string    `json:"status"`
+	Price       *int64    `json:"price"`
 	Images      []string  `json:"images"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`

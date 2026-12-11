@@ -22,6 +22,9 @@ var _ repository.ProductRepository = &ProductRepositoryMock{}
 //
 //		// make and configure a mocked repository.ProductRepository
 //		mockedProductRepository := &ProductRepositoryMock{
+//			AttachMinPricesFunc: func(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error {
+//				panic("mock out the AttachMinPrices method")
+//			},
 //			CreateFunc: func(ctx context.Context, db *gorm.DB, product *entity.Product) error {
 //				panic("mock out the Create method")
 //			},
@@ -50,6 +53,9 @@ var _ repository.ProductRepository = &ProductRepositoryMock{}
 //
 //	}
 type ProductRepositoryMock struct {
+	// AttachMinPricesFunc mocks the AttachMinPrices method.
+	AttachMinPricesFunc func(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error
+
 	// CreateFunc mocks the Create method.
 	CreateFunc func(ctx context.Context, db *gorm.DB, product *entity.Product) error
 
@@ -73,6 +79,15 @@ type ProductRepositoryMock struct {
 
 	// calls tracks calls to the methods.
 	calls struct {
+		// AttachMinPrices holds details about calls to the AttachMinPrices method.
+		AttachMinPrices []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// ProductList is the productList argument value.
+			ProductList *entity.ProductList
+		}
 		// Create holds details about calls to the Create method.
 		Create []struct {
 			// Ctx is the ctx argument value.
@@ -153,6 +168,7 @@ type ProductRepositoryMock struct {
 			Product *entity.Product
 		}
 	}
+	lockAttachMinPrices   sync.RWMutex
 	lockCreate            sync.RWMutex
 	lockDelete            sync.RWMutex
 	lockFindByID          sync.RWMutex
@@ -160,6 +176,46 @@ type ProductRepositoryMock struct {
 	lockFindPage          sync.RWMutex
 	lockReplaceImages     sync.RWMutex
 	lockUpdate            sync.RWMutex
+}
+
+// AttachMinPrices calls AttachMinPricesFunc.
+func (mock *ProductRepositoryMock) AttachMinPrices(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error {
+	if mock.AttachMinPricesFunc == nil {
+		panic("ProductRepositoryMock.AttachMinPricesFunc: method is nil but ProductRepository.AttachMinPrices was just called")
+	}
+	callInfo := struct {
+		Ctx         context.Context
+		Db          *gorm.DB
+		ProductList *entity.ProductList
+	}{
+		Ctx:         ctx,
+		Db:          db,
+		ProductList: productList,
+	}
+	mock.lockAttachMinPrices.Lock()
+	mock.calls.AttachMinPrices = append(mock.calls.AttachMinPrices, callInfo)
+	mock.lockAttachMinPrices.Unlock()
+	return mock.AttachMinPricesFunc(ctx, db, productList)
+}
+
+// AttachMinPricesCalls gets all the calls that were made to AttachMinPrices.
+// Check the length with:
+//
+//	len(mockedProductRepository.AttachMinPricesCalls())
+func (mock *ProductRepositoryMock) AttachMinPricesCalls() []struct {
+	Ctx         context.Context
+	Db          *gorm.DB
+	ProductList *entity.ProductList
+} {
+	var calls []struct {
+		Ctx         context.Context
+		Db          *gorm.DB
+		ProductList *entity.ProductList
+	}
+	mock.lockAttachMinPrices.RLock()
+	calls = mock.calls.AttachMinPrices
+	mock.lockAttachMinPrices.RUnlock()
+	return calls
 }
 
 // Create calls CreateFunc.

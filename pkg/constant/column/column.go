@@ -77,4 +77,10 @@ const (
 	ImageURL          Column = "image_url"
 	Position          Column = "position"
 	ProductID         Column = "product_id"
+	VariantID         Column = "variant_id"
+	SKU               Column = "sku"
+	Price             Column = "price"
+	Stock             Column = "stock"
+	OptionName        Column = "option_name"
+	OptionValue       Column = "option_value"
 )

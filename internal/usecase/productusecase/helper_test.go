@@ -35,6 +35,7 @@ type productFakes struct {
 	Usecase  *productusecase.ProductUsecaseImpl
 	Product  *mock.ProductRepositoryMock
 	Category *mock.CategoryRepositoryMock
+	Variant  *mock.ProductVariantRepositoryMock
 	S3       *mock.S3ClientMock
 	DB       sqlmock.Sqlmock
 }
@@ -45,17 +46,19 @@ func newProductUsecase(t *testing.T) productFakes {
 	gormDB, sqlMockDB := newFakeDB(t)
 	productRepo := &mock.ProductRepositoryMock{}
 	categoryRepo := &mock.CategoryRepositoryMock{}
+	variantRepo := &mock.ProductVariantRepositoryMock{}
 	s3Client := &mock.S3ClientMock{}
 
 	u := &productusecase.ProductUsecaseImpl{
-		Config:             config.NewConfig(),
-		DB:                 gormDB,
-		ProductRepository:  productRepo,
-		CategoryRepository: categoryRepo,
-		S3Client:           s3Client,
+		Config:                   config.NewConfig(),
+		DB:                       gormDB,
+		ProductRepository:        productRepo,
+		CategoryRepository:       categoryRepo,
+		ProductVariantRepository: variantRepo,
+		S3Client:                 s3Client,
 	}
 
-	return productFakes{Usecase: u, Product: productRepo, Category: categoryRepo, S3: s3Client, DB: sqlMockDB}
+	return productFakes{Usecase: u, Product: productRepo, Category: categoryRepo, Variant: variantRepo, S3: s3Client, DB: sqlMockDB}
 }
 
 func stubCategoryFound(f productFakes) {

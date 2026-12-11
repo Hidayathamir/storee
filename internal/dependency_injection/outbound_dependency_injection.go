@@ -40,12 +40,13 @@ func SetupMessagings(cfg *config.Config, repositories *Repositories) *Messagings
 }
 
 type Repositories struct {
-	UserRepository        repository.UserRepository
-	AddressRepository     repository.AddressRepository
-	CategoryRepository    repository.CategoryRepository
-	ProductRepository     repository.ProductRepository
-	OutboxRepository      repository.OutboxRepository
-	IdempotencyRepository repository.IdempotencyRepository
+	UserRepository           repository.UserRepository
+	AddressRepository        repository.AddressRepository
+	CategoryRepository       repository.CategoryRepository
+	ProductRepository        repository.ProductRepository
+	ProductVariantRepository repository.ProductVariantRepository
+	OutboxRepository         repository.OutboxRepository
+	IdempotencyRepository    repository.IdempotencyRepository
 }
 
 func SetupRepositories(cfg *config.Config) *Repositories {
@@ -65,6 +66,10 @@ func SetupRepositories(cfg *config.Config) *Repositories {
 	productRepository = repository.NewProductRepository(cfg)
 	productRepository = repository.NewProductRepositoryMwLogger(productRepository)
 
+	var productVariantRepository repository.ProductVariantRepository
+	productVariantRepository = repository.NewProductVariantRepository(cfg)
+	productVariantRepository = repository.NewProductVariantRepositoryMwLogger(productVariantRepository)
+
 	var outboxRepository repository.OutboxRepository
 	outboxRepository = repository.NewOutboxRepository(cfg)
 	outboxRepository = repository.NewOutboxRepositoryMwLogger(outboxRepository)
@@ -74,12 +79,13 @@ func SetupRepositories(cfg *config.Config) *Repositories {
 	idempotencyRepository = repository.NewIdempotencyRepositoryMwLogger(idempotencyRepository)
 
 	return &Repositories{
-		UserRepository:        userRepository,
-		AddressRepository:     addressRepository,
-		CategoryRepository:    categoryRepository,
-		ProductRepository:     productRepository,
-		OutboxRepository:      outboxRepository,
-		IdempotencyRepository: idempotencyRepository,
+		UserRepository:           userRepository,
+		AddressRepository:        addressRepository,
+		CategoryRepository:       categoryRepository,
+		ProductRepository:        productRepository,
+		ProductVariantRepository: productVariantRepository,
+		OutboxRepository:         outboxRepository,
+		IdempotencyRepository:    idempotencyRepository,
 	}
 }
 

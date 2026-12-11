@@ -197,9 +197,14 @@ func TestProductUsecaseImpl_Update_ReplacesImagesOnlyWhenProvided(t *testing.T) 
 
 func TestProductUsecaseImpl_Delete_Success(t *testing.T) {
 	f := newProductUsecase(t)
+	stubBeginCommit(f)
 
 	f.Product.FindByIDFunc = func(ctx context.Context, db *gorm.DB, product *entity.Product, id int64) error {
 		product.ID = id
+		return nil
+	}
+	f.Variant.DeleteByProductIDFunc = func(ctx context.Context, db *gorm.DB, productID int64) error {
+		require.Equal(t, int64(5), productID)
 		return nil
 	}
 	f.Product.DeleteFunc = func(ctx context.Context, db *gorm.DB, product *entity.Product) error {
@@ -223,6 +228,26 @@ func TestProductUsecaseImpl_GetByID_GuestDraftHidden(t *testing.T) {
 
 	require.Error(t, err)
 	require.Equal(t, http.StatusNotFound, errkit.GetHTTPError(err).HTTPCode)
+}
+
+func TestProductUsecaseImpl_GetByID_PriceIsMinVariantPrice(t *testing.T) {
+	f := newProductUsecase(t)
+	product := entity.Product{
+		ID: 5, Name: "Phone X", Status: entity.ProductStatusActive,
+		Variants: []entity.ProductVariant{
+			{ID: 1, ProductID: 5, Price: 15000},
+			{ID: 2, ProductID: 5, Price: 9000},
+		},
+	}
+	f.Product.FindByIDFunc = func(ctx context.Context, db *gorm.DB, p *entity.Product, id int64) error {
+		*p = product
+		return nil
+	}
+	res, err := f.Usecase.GetByID(context.Background(), dto.GetProductRequest{ID: 5, IsOwner: false})
+
+	require.NoError(t, err)
+	require.NotNil(t, res.Price)
+	require.Equal(t, int64(9000), *res.Price)
 }
 
 func TestProductUsecaseImpl_GetByID_OwnerDraftVisible(t *testing.T) {

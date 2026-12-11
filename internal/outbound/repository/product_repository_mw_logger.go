@@ -132,6 +132,23 @@ func (r *ProductRepositoryMwLogger) FindPage(ctx context.Context, db *gorm.DB, p
 	return err
 }
 
+func (r *ProductRepositoryMwLogger) AttachMinPrices(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.AttachMinPrices(ctx, db, productList)
+	})
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"count": len(*productList),
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return err
+}
+
 func (r *ProductRepositoryMwLogger) ReplaceImages(ctx context.Context, db *gorm.DB, productID int64, images []entity.ProductImage) error {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()
