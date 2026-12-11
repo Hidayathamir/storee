@@ -1,0 +1,47 @@
+package entity
+
+import (
+	"time"
+
+	"github.com/Hidayathamir/storee/pkg/constant/table"
+	"gorm.io/gorm"
+)
+
+type Product struct {
+	ID          int64          `gorm:"column:id;primaryKey"`
+	Name        string         `gorm:"column:name"`
+	Slug        string         `gorm:"column:slug"`
+	Description string         `gorm:"column:description"`
+	CategoryID  int64          `gorm:"column:category_id"`
+	Status      string         `gorm:"column:status"`
+	CreatedAt   time.Time      `gorm:"column:created_at;autoCreateTime"`
+	UpdatedAt   time.Time      `gorm:"column:updated_at;autoUpdateTime"`
+	DeletedAt   gorm.DeletedAt `gorm:"column:deleted_at"`
+	Images      []ProductImage `gorm:"foreignKey:ProductID;references:ID"`
+}
+
+func (p *Product) TableName() string {
+	return table.Product
+}
+
+const (
+	ProductStatusDraft  = "draft"
+	ProductStatusActive = "active"
+)
+
+type ProductList []Product
+
+type ProductImage struct {
+	ID        int64     `gorm:"column:id;primaryKey"`
+	ProductID int64     `gorm:"column:product_id"`
+	ImageURL  string    `gorm:"column:image_url"`
+	Position  int       `gorm:"column:position"`
+	CreatedAt time.Time `gorm:"column:created_at;autoCreateTime"`
+	UpdatedAt time.Time `gorm:"column:updated_at;autoUpdateTime"`
+}
+
+func (pi *ProductImage) TableName() string {
+	return table.ProductImage
+}
+
+type ProductImageList []ProductImage

@@ -1,0 +1,151 @@
+package repository
+
+import (
+	"context"
+
+	"github.com/Hidayathamir/storee/internal/entity"
+	"github.com/Hidayathamir/storee/pkg/logkit"
+	"github.com/Hidayathamir/storee/pkg/pagination"
+	"github.com/Hidayathamir/storee/pkg/retrykit"
+	"github.com/Hidayathamir/storee/pkg/telemetry"
+	"github.com/sirupsen/logrus"
+	"gorm.io/gorm"
+)
+
+var _ ProductRepository = &ProductRepositoryMwLogger{}
+
+type ProductRepositoryMwLogger struct {
+	Next ProductRepository
+}
+
+func NewProductRepositoryMwLogger(next ProductRepository) *ProductRepositoryMwLogger {
+	return &ProductRepositoryMwLogger{
+		Next: next,
+	}
+}
+
+func (r *ProductRepositoryMwLogger) Create(ctx context.Context, db *gorm.DB, product *entity.Product) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.Create(ctx, db, product)
+	})
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"product": product,
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return err
+}
+
+func (r *ProductRepositoryMwLogger) Update(ctx context.Context, db *gorm.DB, product *entity.Product) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.Update(ctx, db, product)
+	})
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"product": product,
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return err
+}
+
+func (r *ProductRepositoryMwLogger) Delete(ctx context.Context, db *gorm.DB, product *entity.Product) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.Delete(ctx, db, product)
+	})
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"product": product,
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return err
+}
+
+func (r *ProductRepositoryMwLogger) FindByID(ctx context.Context, db *gorm.DB, product *entity.Product, id int64) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.FindByID(ctx, db, product, id)
+	})
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"id":      id,
+		"product": product,
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return err
+}
+
+func (r *ProductRepositoryMwLogger) FindByIDForUpdate(ctx context.Context, db *gorm.DB, product *entity.Product, id int64) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.FindByIDForUpdate(ctx, db, product, id)
+	})
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"id":      id,
+		"product": product,
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return err
+}
+
+func (r *ProductRepositoryMwLogger) FindPage(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.FindPage(ctx, db, productList, categoryID, status, cursor, hasCursor, limit)
+	})
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"category_id": categoryID,
+		"status":      status,
+		"has_cursor":  hasCursor,
+		"limit":       limit,
+		"count":       len(*productList),
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return err
+}
+
+func (r *ProductRepositoryMwLogger) ReplaceImages(ctx context.Context, db *gorm.DB, productID int64, images []entity.ProductImage) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.ReplaceImages(ctx, db, productID, images)
+	})
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"product_id": productID,
+		"images":     images,
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return err
+}

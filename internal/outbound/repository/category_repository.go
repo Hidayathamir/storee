@@ -88,16 +88,9 @@ func (r *CategoryRepositoryImpl) FindAll(ctx context.Context, db *gorm.DB, categ
 }
 
 func (r *CategoryRepositoryImpl) CountProducts(ctx context.Context, db *gorm.DB, categoryID int64) (int64, error) {
-	// The reason the products table is probed before counting is because
-	// that table is created by F3, so counting unconditionally would fail
-	// with a missing-relation error until F3 lands.
-	if !db.WithContext(ctx).Migrator().HasTable("products") {
-		return 0, nil
-	}
-
 	var total int64
 
-	err := db.WithContext(ctx).Table("products").
+	err := db.WithContext(ctx).Model(&entity.Product{}).
 		Where(column.CategoryID.Eq(categoryID)).
 		Count(&total).Error
 	if err != nil {

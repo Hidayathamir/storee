@@ -101,6 +101,45 @@ definitions:
     - name
     - slug
     type: object
+  github_com_Hidayathamir_storee_internal_dto.CreateProductRequest:
+    properties:
+      category_id:
+        type: integer
+      description:
+        maxLength: 5000
+        type: string
+      images:
+        items:
+          type: string
+        maxItems: 5
+        type: array
+      name:
+        maxLength: 255
+        type: string
+      slug:
+        maxLength: 255
+        type: string
+      status:
+        enum:
+        - draft
+        - active
+        type: string
+    required:
+    - category_id
+    - name
+    - slug
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.ListProductsResponse:
+    properties:
+      has_more:
+        type: boolean
+      items:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ProductResponse'
+        type: array
+      next_cursor:
+        type: string
+    type: object
   github_com_Hidayathamir_storee_internal_dto.LoginUserRequest:
     properties:
       password:
@@ -112,6 +151,29 @@ definitions:
     required:
     - password
     - username
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.ProductResponse:
+    properties:
+      category_id:
+        type: integer
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: integer
+      images:
+        items:
+          type: string
+        type: array
+      name:
+        type: string
+      slug:
+        type: string
+      status:
+        type: string
+      updated_at:
+        type: string
     type: object
   github_com_Hidayathamir_storee_internal_dto.RegisterUserRequest:
     properties:
@@ -185,6 +247,34 @@ definitions:
         maxLength: 100
         type: string
     required:
+    - name
+    - slug
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.UpdateProductRequest:
+    properties:
+      category_id:
+        type: integer
+      description:
+        maxLength: 5000
+        type: string
+      images:
+        items:
+          type: string
+        maxItems: 5
+        type: array
+      name:
+        maxLength: 255
+        type: string
+      slug:
+        maxLength: 255
+        type: string
+      status:
+        enum:
+        - draft
+        - active
+        type: string
+    required:
+    - category_id
     - name
     - slug
     type: object
@@ -307,6 +397,28 @@ definitions:
   : properties:
       data:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.CategoryResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListProductsResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ListProductsResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ProductResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ProductResponse'
       error_detail:
         type: string
       error_message:
@@ -520,6 +632,138 @@ paths:
       summary: Update category
       tags:
       - categories
+  /api/products:
+    get:
+      description: List products with cursor pagination; guests see active only
+      parameters:
+      - description: Category ID filter
+        in: query
+        name: category_id
+        type: integer
+      - description: Status filter (draft or active)
+        in: query
+        name: status
+        type: string
+      - description: Cursor from previous page
+        in: query
+        name: cursor
+        type: string
+      - description: Page size (default 20, max 100)
+        in: query
+        name: limit
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListProductsResponse'
+      summary: List products
+      tags:
+      - products
+    post:
+      description: Create a product in a category, optionally with image URLs
+      parameters:
+      - description: Create Product Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.CreateProductRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ProductResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Create product
+      tags:
+      - products
+  /api/products/{id}:
+    delete:
+      description: Soft-delete a product
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Delete product
+      tags:
+      - products
+    get:
+      description: Get one product by ID; drafts are owner-only
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ProductResponse'
+      summary: Get product
+      tags:
+      - products
+    put:
+      description: Update a product; omitted images keep the current gallery
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Update Product Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.UpdateProductRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ProductResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Update product
+      tags:
+      - products
+  /api/products/{id}/images:
+    post:
+      consumes:
+      - multipart/form-data
+      description: 'Upload one image file (multipart field: file) to the storage bucket'
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Image file
+        in: formData
+        name: file
+        required: true
+        type: file
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ProductResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Upload product image
+      tags:
+      - products
   /api/users:
     post:
       description: Register a new user account

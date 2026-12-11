@@ -1,0 +1,282 @@
+package http
+
+import (
+	"bytes"
+	"io"
+	"net/http"
+	"strconv"
+
+	"github.com/Hidayathamir/storee/internal/config"
+	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/inbound/http/response"
+	"github.com/Hidayathamir/storee/internal/usecase/productusecase"
+	"github.com/Hidayathamir/storee/pkg/ctx/ctxuserauth"
+	"github.com/Hidayathamir/storee/pkg/errkit"
+	"github.com/Hidayathamir/storee/pkg/logkit"
+	"github.com/Hidayathamir/storee/pkg/telemetry"
+	"github.com/gofiber/fiber/v2"
+)
+
+type ProductController struct {
+	Cfg     *config.Config
+	Usecase productusecase.ProductUsecase
+}
+
+func NewProductController(cfg *config.Config, usecase productusecase.ProductUsecase) *ProductController {
+	return &ProductController{
+		Cfg:     cfg,
+		Usecase: usecase,
+	}
+}
+
+// Create godoc
+//
+//	@Summary		Create product
+//	@Description	Create a product in a category, optionally with image URLs
+//	@Tags			products
+//	@Security		SimpleApiKeyAuth
+//	@Param			request	body		dto.CreateProductRequest	true	"Create Product Request"
+//	@Success		200		{object}	response.WebResponse[dto.ProductResponse]
+//	@Router			/api/products [post]
+func (c *ProductController) Create(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	req := dto.CreateProductRequest{}
+	err := ctx.BodyParser(&req)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ProductController).Create")
+	}
+
+	res, err := c.Usecase.Create(ctx.UserContext(), req)
+	if err != nil {
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ProductController).Create")
+	}
+
+	return response.Data(ctx, http.StatusOK, res)
+}
+
+// List godoc
+//
+//	@Summary		List products
+//	@Description	List products with cursor pagination; guests see active only
+//	@Tags			products
+//	@Param			category_id	query		int		false	"Category ID filter"
+//	@Param			status		query		string	false	"Status filter (draft or active)"
+//	@Param			cursor		query		string	false	"Cursor from previous page"
+//	@Param			limit		query		int		false	"Page size (default 20, max 100)"
+//	@Success		200			{object}	response.WebResponse[dto.ListProductsResponse]
+//	@Router			/api/products [get]
+func (c *ProductController) List(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	req := dto.ListProductsRequest{
+		Status:  ctx.Query("status"),
+		Cursor:  ctx.Query("cursor"),
+		IsOwner: ctxuserauth.Get(ctx.UserContext()) != nil,
+	}
+
+	if raw := ctx.Query("category_id"); raw != "" {
+		categoryID, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil {
+			err = errkit.SetCode(err, http.StatusBadRequest)
+			logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+			return errkit.AddFuncName(err, "http.(*ProductController).List")
+		}
+		req.CategoryID = &categoryID
+	}
+
+	if raw := ctx.Query("limit"); raw != "" {
+		limit, err := strconv.Atoi(raw)
+		if err != nil {
+			err = errkit.SetCode(err, http.StatusBadRequest)
+			logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+			return errkit.AddFuncName(err, "http.(*ProductController).List")
+		}
+		req.Limit = limit
+	}
+
+	res, err := c.Usecase.List(ctx.UserContext(), req)
+	if err != nil {
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ProductController).List")
+	}
+
+	return response.Data(ctx, http.StatusOK, res)
+}
+
+// GetByID godoc
+//
+//	@Summary		Get product
+//	@Description	Get one product by ID; drafts are owner-only
+//	@Tags			products
+//	@Param			id	path		int	true	"Product ID"
+//	@Success		200	{object}	response.WebResponse[dto.ProductResponse]
+//	@Router			/api/products/{id} [get]
+func (c *ProductController) GetByID(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	id, err := strconv.ParseInt(ctx.Params("id"), 10, 64)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ProductController).GetByID")
+	}
+
+	req := dto.GetProductRequest{
+		ID:      id,
+		IsOwner: ctxuserauth.Get(ctx.UserContext()) != nil,
+	}
+
+	res, err := c.Usecase.GetByID(ctx.UserContext(), req)
+	if err != nil {
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ProductController).GetByID")
+	}
+
+	return response.Data(ctx, http.StatusOK, res)
+}
+
+// Update godoc
+//
+//	@Summary		Update product
+//	@Description	Update a product; omitted images keep the current gallery
+//	@Tags			products
+//	@Security		SimpleApiKeyAuth
+//	@Param			id		path		int							true	"Product ID"
+//	@Param			request	body		dto.UpdateProductRequest	true	"Update Product Request"
+//	@Success		200		{object}	response.WebResponse[dto.ProductResponse]
+//	@Router			/api/products/{id} [put]
+func (c *ProductController) Update(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	id, err := strconv.ParseInt(ctx.Params("id"), 10, 64)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ProductController).Update")
+	}
+
+	req := dto.UpdateProductRequest{}
+	err = ctx.BodyParser(&req)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ProductController).Update")
+	}
+
+	req.ID = id
+
+	res, err := c.Usecase.Update(ctx.UserContext(), req)
+	if err != nil {
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ProductController).Update")
+	}
+
+	return response.Data(ctx, http.StatusOK, res)
+}
+
+// Delete godoc
+//
+//	@Summary		Delete product
+//	@Description	Soft-delete a product
+//	@Tags			products
+//	@Security		SimpleApiKeyAuth
+//	@Param			id	path		int	true	"Product ID"
+//	@Success		200	{object}	response.WebResponse[string]
+//	@Router			/api/products/{id} [delete]
+func (c *ProductController) Delete(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	id, err := strconv.ParseInt(ctx.Params("id"), 10, 64)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ProductController).Delete")
+	}
+
+	req := dto.DeleteProductRequest{
+		ID: id,
+	}
+
+	err = c.Usecase.Delete(ctx.UserContext(), req)
+	if err != nil {
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ProductController).Delete")
+	}
+
+	return response.Data(ctx, http.StatusOK, "ok")
+}
+
+// UploadImage godoc
+//
+//	@Summary		Upload product image
+//	@Description	Upload one image file (multipart field: file) to the storage bucket
+//	@Tags			products
+//	@Security		SimpleApiKeyAuth
+//	@Accept			multipart/form-data
+//	@Param			id		path		int		true	"Product ID"
+//	@Param			file	formData	file	true	"Image file"
+//	@Success		200		{object}	response.WebResponse[dto.ProductResponse]
+//	@Router			/api/products/{id}/images [post]
+func (c *ProductController) UploadImage(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	id, err := strconv.ParseInt(ctx.Params("id"), 10, 64)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ProductController).UploadImage")
+	}
+
+	fileHeader, err := ctx.FormFile("file")
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ProductController).UploadImage")
+	}
+
+	file, err := fileHeader.Open()
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ProductController).UploadImage")
+	}
+	defer func() { _ = file.Close() }()
+
+	// The reason the upload is buffered and sniffed is because the declared
+	// part type is client-controlled, so only the body bytes can prove the
+	// upload is actually an image.
+	data, readErr := io.ReadAll(file)
+	if readErr != nil {
+		readErr = errkit.SetCode(readErr, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(readErr).Error()
+		return errkit.AddFuncName(readErr, "http.(*ProductController).UploadImage")
+	}
+	contentType := http.DetectContentType(data)
+	body := io.Reader(bytes.NewReader(data))
+
+	req := dto.UploadProductImageRequest{
+		ProductID:   id,
+		Filename:    fileHeader.Filename,
+		ContentType: contentType,
+		Size:        fileHeader.Size,
+		Body:        body,
+	}
+
+	res, err := c.Usecase.UploadImage(ctx.UserContext(), req)
+	if err != nil {
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ProductController).UploadImage")
+	}
+
+	return response.Data(ctx, http.StatusOK, res)
+}

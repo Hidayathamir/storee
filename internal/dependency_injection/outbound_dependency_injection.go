@@ -43,6 +43,7 @@ type Repositories struct {
 	UserRepository        repository.UserRepository
 	AddressRepository     repository.AddressRepository
 	CategoryRepository    repository.CategoryRepository
+	ProductRepository     repository.ProductRepository
 	OutboxRepository      repository.OutboxRepository
 	IdempotencyRepository repository.IdempotencyRepository
 }
@@ -60,6 +61,10 @@ func SetupRepositories(cfg *config.Config) *Repositories {
 	categoryRepository = repository.NewCategoryRepository(cfg)
 	categoryRepository = repository.NewCategoryRepositoryMwLogger(categoryRepository)
 
+	var productRepository repository.ProductRepository
+	productRepository = repository.NewProductRepository(cfg)
+	productRepository = repository.NewProductRepositoryMwLogger(productRepository)
+
 	var outboxRepository repository.OutboxRepository
 	outboxRepository = repository.NewOutboxRepository(cfg)
 	outboxRepository = repository.NewOutboxRepositoryMwLogger(outboxRepository)
@@ -72,6 +77,7 @@ func SetupRepositories(cfg *config.Config) *Repositories {
 		UserRepository:        userRepository,
 		AddressRepository:     addressRepository,
 		CategoryRepository:    categoryRepository,
+		ProductRepository:     productRepository,
 		OutboxRepository:      outboxRepository,
 		IdempotencyRepository: idempotencyRepository,
 	}

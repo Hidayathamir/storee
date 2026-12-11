@@ -18,9 +18,10 @@ func Setup(app *fiber.App, controllers *dependency_injection.Controllers, middle
 	api := root.Group("/api", middlewares.OtelFiberMiddleware, middlewares.TraceIDMiddleware)
 
 	setupGuestRoute(api, controllers, middlewares)
+	setupProductPublicRoute(api, controllers, middlewares)
 
 	authenticated := api.Group("", middlewares.AuthMiddleware)
-	setupAuthRoute(authenticated, controllers)
+	setupAuthRoute(authenticated, controllers, middlewares)
 }
 
 func setupHomeRoute(router fiber.Router) {
@@ -42,7 +43,18 @@ func setupGuestRoute(router fiber.Router, controllers *dependency_injection.Cont
 	}
 }
 
-func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Controllers) {
+func setupProductPublicRoute(router fiber.Router, controllers *dependency_injection.Controllers, middlewares *dependency_injection.Middlewares) {
+	products := router.Group("/products")
+	{
+		// The reason public reads pass through optional auth is because guests
+		// must see only active products while the signed-in seller must also
+		// see drafts.
+		products.Get("", middlewares.OptionalAuthMiddleware, controllers.ProductController.List)
+		products.Get("/:id", middlewares.OptionalAuthMiddleware, controllers.ProductController.GetByID)
+	}
+}
+
+func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Controllers, middlewares *dependency_injection.Middlewares) {
 	users := router.Group("/users")
 	{
 		users.Patch("/_current", controllers.UserController.Update)
@@ -64,5 +76,13 @@ func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Contr
 		categories.Get("", controllers.CategoryController.Tree)
 		categories.Put("/:id", controllers.CategoryController.Update)
 		categories.Delete("/:id", controllers.CategoryController.Delete)
+	}
+
+	products := router.Group("/products")
+	{
+		products.Post("", controllers.ProductController.Create)
+		products.Put("/:id", controllers.ProductController.Update)
+		products.Delete("/:id", controllers.ProductController.Delete)
+		products.Post("/:id/images", controllers.ProductController.UploadImage)
 	}
 }
