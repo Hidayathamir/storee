@@ -12,10 +12,25 @@
 
 ## State
 
-- Last completed: **F3 — Product**
-- Next feature: **F4 — Product variant**
+- Last completed: **F4 — Product variant**
+- Next feature: **F5 — Cart**
 - MVP scope: F0–F7. F8+ is backlog (do not implement until F7 is done).
-- Assumptions made this session (F3):
+- Assumptions made this session (F4):
+  - Variants live in product_variants + product_variant_options
+    (one row per option name/value); PUT replaces options.
+  - SKU unique across all products via a partial unique index
+    (deleted SKUs reusable); duplicate option names rejected (400).
+  - Price/stock are int64 minor units, >= 0 (DB check + validation).
+    Product price is derived min variant price (null when no variants),
+    attached on list via one grouped query and on detail via preload.
+  - Stock decrement is a usecase method with a guarded conditional
+    UPDATE (stock >= qty, else 409 conflict); no HTTP endpoint —
+    F6 checkout calls it.
+  - Product delete soft-deletes variants in the same transaction;
+    variant rows stay soft-deleted, options cascade on hard delete.
+  - Variant writes are authenticated (seller); variant list requires
+    auth too (board places it with the writes; single-seller MVP).
+- Assumptions made earlier (F3):
   - MVP is single-seller, so drafts are visible to any authenticated
     user (the seller); guests see active only. Authenticated writes.
   - Public reads use optional auth (bad/absent token = guest) so the
@@ -194,7 +209,7 @@
     - E2e: create draft product → absent from public list → activate
       → upload image → present in list.
 
-- [ ] **F4 — Product variant**
+- [x] **F4 — Product variant**
   - Variants per product: option combinations (e.g. color=red,
     size=M) with own price, stock, and SKU (unique).
   - Endpoints: `POST /products/:id/variants`,
