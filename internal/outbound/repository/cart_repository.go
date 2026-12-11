@@ -26,6 +26,8 @@ type CartRepository interface {
 	DeleteItem(ctx context.Context, db *gorm.DB, item *entity.CartItem) error
 	FindItemsByCartID(ctx context.Context, db *gorm.DB, itemList *entity.CartItemList, cartID int64) error
 	AttachLiveData(ctx context.Context, db *gorm.DB, itemList *entity.CartItemList) error
+	FindByUserIDForUpdate(ctx context.Context, db *gorm.DB, cart *entity.Cart, userID int64) error
+	ClearItemsByCartID(ctx context.Context, db *gorm.DB, itemList *entity.CartItemList) error
 }
 
 var _ CartRepository = &CartRepositoryImpl{}
@@ -186,6 +188,35 @@ func (r *CartRepositoryImpl) AttachLiveData(ctx context.Context, db *gorm.DB, it
 	}
 	for i := range *itemList {
 		(*itemList)[i].Variant = variantByID[(*itemList)[i].VariantID]
+	}
+	return nil
+}
+
+func (r *CartRepositoryImpl) FindByUserIDForUpdate(ctx context.Context, db *gorm.DB, cart *entity.Cart, userID int64) error {
+	err := db.WithContext(ctx).Clauses(lockForUpdate()).Where(column.UserID.Eq(userID)).Take(cart).Error
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusNotFound)
+		return errkit.AddFuncName(err, "repository.(*CartRepositoryImpl).FindByUserIDForUpdate")
+	}
+	return nil
+}
+
+// The reason ClearItemsByCartID re-checks each row's quantity while
+// deleting is because the row lock on the cart alone cannot stop a
+// quantity update, so a racing edit must abort checkout instead of
+// being silently cleared with the snapshotted rows.
+func (r *CartRepositoryImpl) ClearItemsByCartID(ctx context.Context, db *gorm.DB, itemList *entity.CartItemList) error {
+	for _, item := range *itemList {
+		idQuery, idArg := column.ID.Eq(item.ID)
+		qtyQuery, qtyArg := column.Quantity.Eq(item.Quantity)
+		res := db.WithContext(ctx).Where(idQuery, idArg).Where(qtyQuery, qtyArg).Delete(&entity.CartItem{})
+		if res.Error != nil {
+			return errkit.AddFuncName(res.Error, "repository.(*CartRepositoryImpl).ClearItemsByCartID")
+		}
+		if res.RowsAffected != 1 {
+			err := errkit.SetMessage(errkit.SetCode(errors.New("cart changed during checkout"), http.StatusConflict), "cart changed during checkout")
+			return errkit.AddFuncName(err, "repository.(*CartRepositoryImpl).ClearItemsByCartID")
+		}
 	}
 	return nil
 }

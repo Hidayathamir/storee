@@ -161,6 +161,13 @@ definitions:
     - name
     - slug
     type: object
+  github_com_Hidayathamir_storee_internal_dto.CreateOrderRequest:
+    properties:
+      address_id:
+        type: integer
+    required:
+    - address_id
+    type: object
   github_com_Hidayathamir_storee_internal_dto.CreateProductRequest:
     properties:
       category_id:
@@ -208,6 +215,17 @@ definitions:
     required:
     - sku
     type: object
+  github_com_Hidayathamir_storee_internal_dto.ListOrdersResponse:
+    properties:
+      has_more:
+        type: boolean
+      items:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.OrderResponse'
+        type: array
+      next_cursor:
+        type: string
+    type: object
   github_com_Hidayathamir_storee_internal_dto.ListProductVariantsResponse:
     properties:
       items:
@@ -237,6 +255,56 @@ definitions:
     required:
     - password
     - username
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.OrderItemResponse:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: integer
+      options:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.VariantOption'
+        type: array
+      order_id:
+        type: integer
+      product_id:
+        type: integer
+      product_name:
+        type: string
+      quantity:
+        type: integer
+      subtotal:
+        type: integer
+      unit_price:
+        type: integer
+      updated_at:
+        type: string
+      variant_id:
+        type: integer
+      variant_sku:
+        type: string
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.OrderResponse:
+    properties:
+      address_id:
+        type: integer
+      created_at:
+        type: string
+      id:
+        type: integer
+      items:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.OrderItemResponse'
+        type: array
+      status:
+        type: string
+      total:
+        type: integer
+      updated_at:
+        type: string
+      user_id:
+        type: integer
     type: object
   github_com_Hidayathamir_storee_internal_dto.ProductResponse:
     properties:
@@ -574,6 +642,17 @@ definitions:
       paging:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListOrdersResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ListOrdersResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
   ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListProductVariantsResponse
   : properties:
       data:
@@ -589,6 +668,17 @@ definitions:
   : properties:
       data:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ListProductsResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_OrderResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.OrderResponse'
       error_detail:
         type: string
       error_message:
@@ -902,6 +992,67 @@ paths:
       summary: Update category
       tags:
       - categories
+  /api/orders:
+    get:
+      description: List orders of the current user with cursor pagination
+      parameters:
+      - description: Cursor from previous page
+        in: query
+        name: cursor
+        type: string
+      - description: Page size (default 20, max 100)
+        in: query
+        name: limit
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListOrdersResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: List orders
+      tags:
+      - orders
+    post:
+      description: Create a pending_payment order from the current user cart, snapshotting
+        items and decrementing stock
+      parameters:
+      - description: Create Order Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.CreateOrderRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_OrderResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Create order from cart
+      tags:
+      - orders
+  /api/orders/{id}:
+    get:
+      description: Get one order of the current user with its item snapshots
+      parameters:
+      - description: Order ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_OrderResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Get order
+      tags:
+      - orders
   /api/products:
     get:
       description: List products with cursor pagination; guests see active only

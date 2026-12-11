@@ -12,4 +12,7 @@ const (
 	ProductVariantOption = "product_variant_options"
 	Cart                 = "carts"
 	CartItem             = "cart_items"
+	Order                = "orders"
+	OrderItem            = "order_items"
+	OrderItemOption      = "order_item_options"
 )

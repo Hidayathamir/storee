@@ -1,0 +1,113 @@
+package repository
+
+import (
+	"context"
+
+	"github.com/Hidayathamir/storee/internal/entity"
+	"github.com/Hidayathamir/storee/pkg/logkit"
+	"github.com/Hidayathamir/storee/pkg/pagination"
+	"github.com/Hidayathamir/storee/pkg/retrykit"
+	"github.com/Hidayathamir/storee/pkg/telemetry"
+	"github.com/sirupsen/logrus"
+	"gorm.io/gorm"
+)
+
+var _ OrderRepository = &OrderRepositoryMwLogger{}
+
+type OrderRepositoryMwLogger struct {
+	Next OrderRepository
+}
+
+func NewOrderRepositoryMwLogger(next OrderRepository) *OrderRepositoryMwLogger {
+	return &OrderRepositoryMwLogger{
+		Next: next,
+	}
+}
+
+func (r *OrderRepositoryMwLogger) Create(ctx context.Context, db *gorm.DB, order *entity.Order) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.Create(ctx, db, order)
+	})
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"order": order,
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return err
+}
+
+func (r *OrderRepositoryMwLogger) CreateItems(ctx context.Context, db *gorm.DB, itemList *entity.OrderItemList) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.CreateItems(ctx, db, itemList)
+	})
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"count": len(*itemList),
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return err
+}
+
+func (r *OrderRepositoryMwLogger) CreateItemOptions(ctx context.Context, db *gorm.DB, optionList *entity.OrderItemOptionList) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.CreateItemOptions(ctx, db, optionList)
+	})
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"count": len(*optionList),
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return err
+}
+
+func (r *OrderRepositoryMwLogger) FindPageByUserID(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, userID int64, cursor pagination.Cursor, hasCursor bool, limit int) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.FindPageByUserID(ctx, db, orderList, userID, cursor, hasCursor, limit)
+	})
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"user_id": userID,
+		"count":   len(*orderList),
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return err
+}
+
+func (r *OrderRepositoryMwLogger) FindByID(ctx context.Context, db *gorm.DB, order *entity.Order, id int64, userID int64) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.FindByID(ctx, db, order, id, userID)
+	})
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"id":      id,
+		"user_id": userID,
+		"order":   order,
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return err
+}

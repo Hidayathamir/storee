@@ -1,0 +1,45 @@
+package converter
+
+import (
+	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/entity"
+)
+
+func EntityOrderItemToDtoOrderItemResponse(item entity.OrderItem, res *dto.OrderItemResponse) {
+	res.ID = item.ID
+	res.OrderID = item.OrderID
+	res.VariantID = item.VariantID
+	res.ProductID = item.ProductID
+	res.ProductName = item.ProductName
+	res.VariantSKU = item.VariantSKU
+	res.UnitPrice = item.UnitPrice
+	res.Quantity = item.Quantity
+	res.Subtotal = item.UnitPrice * item.Quantity
+	res.Options = orderItemOptions(item.Options)
+	res.CreatedAt = item.CreatedAt
+	res.UpdatedAt = item.UpdatedAt
+}
+
+func EntityOrderToDtoOrderResponse(order entity.Order, res *dto.OrderResponse) {
+	res.ID = order.ID
+	res.UserID = order.UserID
+	res.AddressID = order.AddressID
+	res.Status = order.Status
+	res.Total = order.Total
+	res.Items = make([]dto.OrderItemResponse, 0, len(order.Items))
+	for _, item := range order.Items {
+		itemRes := dto.OrderItemResponse{}
+		EntityOrderItemToDtoOrderItemResponse(item, &itemRes)
+		res.Items = append(res.Items, itemRes)
+	}
+	res.CreatedAt = order.CreatedAt
+	res.UpdatedAt = order.UpdatedAt
+}
+
+func orderItemOptions(options []entity.OrderItemOption) []dto.VariantOption {
+	out := make([]dto.VariantOption, 0, len(options))
+	for _, option := range options {
+		out = append(out, dto.VariantOption{Name: option.OptionName, Value: option.OptionValue})
+	}
+	return out
+}

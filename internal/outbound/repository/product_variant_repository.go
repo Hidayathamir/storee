@@ -110,7 +110,9 @@ func (r *ProductVariantRepositoryImpl) FindByID(ctx context.Context, db *gorm.DB
 }
 
 func (r *ProductVariantRepositoryImpl) FindByIDForUpdate(ctx context.Context, db *gorm.DB, variant *entity.ProductVariant, id int64) error {
-	err := db.WithContext(ctx).Clauses(lockForUpdate()).Where(column.ID.Eq(id)).Take(variant).Error
+	err := db.WithContext(ctx).Clauses(lockForUpdate()).Preload("Options", func(db *gorm.DB) *gorm.DB {
+		return db.Order(column.ID.Str())
+	}).Where(column.ID.Eq(id)).Take(variant).Error
 	if err != nil {
 		err = errkit.SetCode(err, http.StatusNotFound)
 		return errkit.AddFuncName(err, "repository.(*ProductVariantRepositoryImpl).FindByIDForUpdate")

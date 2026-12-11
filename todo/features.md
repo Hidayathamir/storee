@@ -12,9 +12,26 @@
 
 ## State
 
-- Last completed: **F5 — Cart**
-- Next feature: **F6 — Order**
+- Last completed: **F6 — Order**
+- Next feature: **F7 — Payment (mock gateway)**
 - MVP scope: F0–F7. F8+ is backlog (do not implement until F7 is done).
+- Assumptions made this session (F6):
+  - Order items snapshot product name, SKU, unit price, quantity,
+    and options into order_items/order_item_options from the locked
+    variant + product rows; later edits never change past orders.
+    FKs to address/variant/product use RESTRICT so hard deletes
+    cannot erase order history (soft deletes unaffected).
+  - Checkout locks cart, then each variant, then its product, in
+    one transaction; any unavailable item (soft-deleted variant or
+    product) or stock shortage fails 409 with nothing written.
+    Empty cart (no row or no items) is 400.
+  - Cart clears by deleting the snapshotted rows with a quantity
+    re-check, so a racing quantity edit aborts checkout (409)
+    instead of being silently lost; stock decrements via the
+    guarded variant repository update in the same transaction.
+  - address_id must belong to the buyer (else 404); only the id is
+    stored on the order. Orders list is cursor-paginated (newest
+    first), own orders only; foreign order reads are 404.
 - Assumptions made this session (F5):
   - Carts are per user with no guest cart; the cart row is created
     on first add (unique user_id, ON CONFLICT DO NOTHING + reload).
@@ -258,7 +275,7 @@
 
 ### Phase 4 — Checkout
 
-- [ ] **F6 — Order**
+- [x] **F6 — Order**
   - Create an order from the cart; order items snapshot product
     name, variant options, and unit price at checkout time.
   - Endpoints: `POST /orders` (from cart, with address_id),
