@@ -27,9 +27,10 @@ type ProductUsecaseImpl struct {
 	Config *config.Config
 	DB     *gorm.DB
 
-	ProductRepository  repository.ProductRepository
-	CategoryRepository repository.CategoryRepository
-	S3Client           storage.S3Client
+	ProductRepository        repository.ProductRepository
+	CategoryRepository       repository.CategoryRepository
+	ProductVariantRepository repository.ProductVariantRepository
+	S3Client                 storage.S3Client
 }
 
 func NewProductUsecase(
@@ -37,14 +38,16 @@ func NewProductUsecase(
 	DB *gorm.DB,
 	ProductRepository repository.ProductRepository,
 	CategoryRepository repository.CategoryRepository,
+	ProductVariantRepository repository.ProductVariantRepository,
 	S3Client storage.S3Client,
 ) *ProductUsecaseImpl {
 	return &ProductUsecaseImpl{
 		Config: Cfg,
 		DB:     DB,
 
-		ProductRepository:  ProductRepository,
-		CategoryRepository: CategoryRepository,
-		S3Client:           S3Client,
+		ProductRepository:        ProductRepository,
+		CategoryRepository:       CategoryRepository,
+		ProductVariantRepository: ProductVariantRepository,
+		S3Client:                 S3Client,
 	}
 }

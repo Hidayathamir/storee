@@ -6,16 +6,18 @@ import (
 	"github.com/Hidayathamir/storee/internal/usecase/categoryusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/idempotencyusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/productusecase"
+	"github.com/Hidayathamir/storee/internal/usecase/productvariantusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/userusecase"
 	"gorm.io/gorm"
 )
 
 type Usecases struct {
-	UserUsecase        userusecase.UserUsecase
-	AddressUsecase     addressusecase.AddressUsecase
-	CategoryUsecase    categoryusecase.CategoryUsecase
-	ProductUsecase     productusecase.ProductUsecase
-	IdempotencyUsecase idempotencyusecase.IdempotencyUsecase
+	UserUsecase           userusecase.UserUsecase
+	AddressUsecase        addressusecase.AddressUsecase
+	CategoryUsecase       categoryusecase.CategoryUsecase
+	ProductUsecase        productusecase.ProductUsecase
+	ProductVariantUsecase productvariantusecase.ProductVariantUsecase
+	IdempotencyUsecase    idempotencyusecase.IdempotencyUsecase
 }
 
 func SetupUsecases(
@@ -44,14 +46,19 @@ func SetupUsecases(
 	categoryUsecase = categoryusecase.NewCategoryUsecaseMwLogger(categoryUsecase)
 
 	var productUsecase productusecase.ProductUsecase
-	productUsecase = productusecase.NewProductUsecase(cfg, db, repositories.ProductRepository, repositories.CategoryRepository, storages.S3Client)
+	productUsecase = productusecase.NewProductUsecase(cfg, db, repositories.ProductRepository, repositories.CategoryRepository, repositories.ProductVariantRepository, storages.S3Client)
 	productUsecase = productusecase.NewProductUsecaseMwLogger(productUsecase)
 
+	var productVariantUsecase productvariantusecase.ProductVariantUsecase
+	productVariantUsecase = productvariantusecase.NewProductVariantUsecase(cfg, db, repositories.ProductVariantRepository, repositories.ProductRepository)
+	productVariantUsecase = productvariantusecase.NewProductVariantUsecaseMwLogger(productVariantUsecase)
+
 	return &Usecases{
-		UserUsecase:        userUsecase,
-		AddressUsecase:     addressUsecase,
-		CategoryUsecase:    categoryUsecase,
-		ProductUsecase:     productUsecase,
-		IdempotencyUsecase: idempotencyUsecase,
+		UserUsecase:           userUsecase,
+		AddressUsecase:        addressUsecase,
+		CategoryUsecase:       categoryUsecase,
+		ProductUsecase:        productUsecase,
+		ProductVariantUsecase: productVariantUsecase,
+		IdempotencyUsecase:    idempotencyUsecase,
 	}
 }

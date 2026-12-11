@@ -34,6 +34,7 @@ type ProductRepository interface {
 	FindByIDForUpdate(ctx context.Context, db *gorm.DB, product *entity.Product, id int64) error
 	FindPage(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error
 	ReplaceImages(ctx context.Context, db *gorm.DB, productID int64, images []entity.ProductImage) error
+	AttachMinPrices(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error
 }
 
 var _ ProductRepository = &ProductRepositoryImpl{}
@@ -49,7 +50,7 @@ func NewProductRepository(cfg *config.Config) *ProductRepositoryImpl {
 }
 
 func (r *ProductRepositoryImpl) Create(ctx context.Context, db *gorm.DB, product *entity.Product) error {
-	err := db.WithContext(ctx).Omit("Images").Create(product).Error
+	err := db.WithContext(ctx).Omit("Images", "Variants").Create(product).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrDuplicatedKey) {
 			err = errkit.SetCode(err, http.StatusConflict)
@@ -63,7 +64,7 @@ func (r *ProductRepositoryImpl) Create(ctx context.Context, db *gorm.DB, product
 }
 
 func (r *ProductRepositoryImpl) Update(ctx context.Context, db *gorm.DB, product *entity.Product) error {
-	err := db.WithContext(ctx).Omit("Images").Save(product).Error
+	err := db.WithContext(ctx).Omit("Images", "Variants").Save(product).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrDuplicatedKey) {
 			err = errkit.SetCode(err, http.StatusConflict)
@@ -87,6 +88,8 @@ func (r *ProductRepositoryImpl) Delete(ctx context.Context, db *gorm.DB, product
 func (r *ProductRepositoryImpl) FindByID(ctx context.Context, db *gorm.DB, product *entity.Product, id int64) error {
 	err := db.WithContext(ctx).Preload("Images", func(db *gorm.DB) *gorm.DB {
 		return db.Order(column.Position.Str()).Order(column.ID.Str())
+	}).Preload("Variants", func(db *gorm.DB) *gorm.DB {
+		return db.Order(column.ID.Str())
 	}).Where(column.ID.Eq(id)).Take(product).Error
 	if err != nil {
 		err = errkit.SetCode(err, http.StatusNotFound)
@@ -156,6 +159,9 @@ func (r *ProductRepositoryImpl) FindPage(ctx context.Context, db *gorm.DB, produ
 			(*productList)[i].Images = byProduct[(*productList)[i].ID]
 		}
 	}
+	if err := r.AttachMinPrices(ctx, db, productList); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -172,6 +178,42 @@ func (r *ProductRepositoryImpl) ReplaceImages(ctx context.Context, db *gorm.DB, 
 	}
 	if err := db.WithContext(ctx).Create(&images).Error; err != nil {
 		return errkit.AddFuncName(err, "repository.(*ProductRepositoryImpl).ReplaceImages")
+	}
+	return nil
+}
+
+// The reason AttachMinPrices runs a second grouped query is because the page
+// query must stay on the products table for cursor ordering, while the
+// display price is one MIN aggregate per product.
+func (r *ProductRepositoryImpl) AttachMinPrices(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error {
+	if len(*productList) == 0 {
+		return nil
+	}
+	ids := make([]int64, 0, len(*productList))
+	for _, p := range *productList {
+		ids = append(ids, p.ID)
+	}
+	type minPriceRow struct {
+		ProductID int64  `gorm:"column:product_id"`
+		MinPrice  *int64 `gorm:"column:min_price"`
+	}
+	rows := []minPriceRow{}
+	q, arg := column.ProductID.In(ids)
+	err := db.WithContext(ctx).Model(&entity.ProductVariant{}).
+		Select(column.ProductID.Str()+", MIN("+column.Price.Str()+") AS min_price").
+		Where(q, arg).
+		Group(column.ProductID.Str()).
+		Scan(&rows).Error
+	if err != nil {
+		return errkit.AddFuncName(err, "repository.(*ProductRepositoryImpl).AttachMinPrices")
+	}
+	byProduct := make(map[int64]*int64, len(rows))
+	for _, row := range rows {
+		price := row.MinPrice
+		byProduct[row.ProductID] = price
+	}
+	for i := range *productList {
+		(*productList)[i].MinPrice = byProduct[(*productList)[i].ID]
 	}
 	return nil
 }

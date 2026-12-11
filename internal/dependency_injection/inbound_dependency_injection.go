@@ -10,10 +10,11 @@ import (
 )
 
 type Controllers struct {
-	UserController     *http.UserController
-	AddressController  *http.AddressController
-	CategoryController *http.CategoryController
-	ProductController  *http.ProductController
+	UserController           *http.UserController
+	AddressController        *http.AddressController
+	CategoryController       *http.CategoryController
+	ProductController        *http.ProductController
+	ProductVariantController *http.ProductVariantController
 }
 
 func SetupControllers(cfg *config.Config, usecases *Usecases) *Controllers {
@@ -21,12 +22,14 @@ func SetupControllers(cfg *config.Config, usecases *Usecases) *Controllers {
 	addressController := http.NewAddressController(cfg, usecases.AddressUsecase)
 	categoryController := http.NewCategoryController(cfg, usecases.CategoryUsecase)
 	productController := http.NewProductController(cfg, usecases.ProductUsecase)
+	productVariantController := http.NewProductVariantController(cfg, usecases.ProductVariantUsecase)
 
 	return &Controllers{
-		UserController:     userController,
-		AddressController:  addressController,
-		CategoryController: categoryController,
-		ProductController:  productController,
+		UserController:           userController,
+		AddressController:        addressController,
+		CategoryController:       categoryController,
+		ProductController:        productController,
+		ProductVariantController: productVariantController,
 	}
 }
 

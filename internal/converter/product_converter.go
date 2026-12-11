@@ -32,6 +32,19 @@ func EntityProductToDtoProductResponse(product entity.Product, res *dto.ProductR
 	res.Description = product.Description
 	res.CategoryID = product.CategoryID
 	res.Status = product.Status
+	// The reason price comes from the loaded variants is because the
+	// display price is derived as the minimum variant price, never stored.
+	if product.MinPrice != nil {
+		res.Price = product.MinPrice
+	} else if len(product.Variants) > 0 {
+		min := product.Variants[0].Price
+		for _, v := range product.Variants[1:] {
+			if v.Price < min {
+				min = v.Price
+			}
+		}
+		res.Price = &min
+	}
 	res.Images = ProductImageURLs(product.Images)
 	res.CreatedAt = product.CreatedAt
 	res.UpdatedAt = product.UpdatedAt

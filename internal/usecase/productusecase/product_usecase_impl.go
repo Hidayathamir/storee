@@ -133,13 +133,21 @@ func (u *ProductUsecaseImpl) Delete(ctx context.Context, req dto.DeleteProductRe
 		return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Delete")
 	}
 
-	product := entity.Product{}
-	err = u.ProductRepository.FindByID(ctx, u.DB, &product, req.ID)
-	if err != nil {
-		return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Delete")
-	}
-
-	err = u.ProductRepository.Delete(ctx, u.DB, &product)
+	// The reason product and variant deletes share one transaction is because
+	// a soft-deleted product must never leave live variants behind.
+	err = u.DB.Transaction(func(tx *gorm.DB) error {
+		product := entity.Product{}
+		if err := u.ProductRepository.FindByID(ctx, tx, &product, req.ID); err != nil {
+			return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Delete")
+		}
+		if err := u.ProductVariantRepository.DeleteByProductID(ctx, tx, product.ID); err != nil {
+			return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Delete")
+		}
+		if err := u.ProductRepository.Delete(ctx, tx, &product); err != nil {
+			return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Delete")
+		}
+		return nil
+	})
 	if err != nil {
 		return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Delete")
 	}

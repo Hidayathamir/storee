@@ -140,6 +140,8 @@ func requireNil(t *testing.T, f func() error) {
 func ClearAll() {
 	WaitForAsyncEventsToDrain()
 	ClearMessageIdempotency()
+	ClearProductVariantOptions()
+	ClearProductVariants()
 	ClearProductImages()
 	ClearProducts()
 	ClearCategories()
@@ -193,6 +195,20 @@ func ClearProductImages() {
 	err := db.Unscoped().Where("id is not null").Delete(&entity.ProductImage{}).Error
 	if err != nil {
 		logkit.Logger.Panicf("Failed clear product image data : %+v", err)
+	}
+}
+
+func ClearProductVariantOptions() {
+	err := db.Unscoped().Where("id is not null").Delete(&entity.ProductVariantOption{}).Error
+	if err != nil {
+		logkit.Logger.Panicf("Failed clear product variant options data : %+v", err)
+	}
+}
+
+func ClearProductVariants() {
+	err := db.Unscoped().Where("id is not null").Delete(&entity.ProductVariant{}).Error
+	if err != nil {
+		logkit.Logger.Panicf("Failed clear product variants data : %+v", err)
 	}
 }
 
