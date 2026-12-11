@@ -92,4 +92,12 @@ func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Contr
 		variants.Put("/:id", controllers.ProductVariantController.Update)
 		variants.Delete("/:id", controllers.ProductVariantController.Delete)
 	}
+
+	cart := router.Group("/cart")
+	{
+		cart.Post("/items", controllers.CartController.Add)
+		cart.Get("", controllers.CartController.Get)
+		cart.Put("/items/:id", controllers.CartController.Update)
+		cart.Delete("/items/:id", controllers.CartController.Delete)
+	}
 }

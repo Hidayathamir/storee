@@ -40,7 +40,7 @@ func NewProductVariantRepository(cfg *config.Config) *ProductVariantRepositoryIm
 }
 
 func (r *ProductVariantRepositoryImpl) Create(ctx context.Context, db *gorm.DB, variant *entity.ProductVariant) error {
-	err := db.WithContext(ctx).Create(variant).Error
+	err := db.WithContext(ctx).Omit("Product").Create(variant).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrDuplicatedKey) {
 			err = errkit.SetCode(err, http.StatusConflict)
@@ -54,7 +54,7 @@ func (r *ProductVariantRepositoryImpl) Create(ctx context.Context, db *gorm.DB, 
 }
 
 func (r *ProductVariantRepositoryImpl) Update(ctx context.Context, db *gorm.DB, variant *entity.ProductVariant) error {
-	err := db.WithContext(ctx).Omit("Options").Save(variant).Error
+	err := db.WithContext(ctx).Omit("Options", "Product").Save(variant).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrDuplicatedKey) {
 			err = errkit.SetCode(err, http.StatusConflict)

@@ -1,0 +1,337 @@
+package cartusecase_test
+
+import (
+	"context"
+	"net/http"
+	"testing"
+
+	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/entity"
+	"github.com/Hidayathamir/storee/pkg/errkit"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
+)
+
+func stubLiveAttach(f cartFakes) {
+	f.Cart.AttachLiveDataFunc = func(ctx context.Context, db *gorm.DB, itemList *entity.CartItemList) error {
+		for i := range *itemList {
+			(*itemList)[i].Variant = &entity.ProductVariant{ID: (*itemList)[i].VariantID, ProductID: 7, SKU: "PHONE-RED-M", Price: 150000, Stock: 12, Product: &entity.Product{ID: 7, Name: "Phone X", Images: []entity.ProductImage{{ProductID: 7, ImageURL: "https://example.com/phone.jpg", Position: 0}}}}
+		}
+		return nil
+	}
+}
+
+func stubCartFound(t *testing.T, f cartFakes, cartID int64) {
+	t.Helper()
+	f.Cart.FindOrCreateByUserIDFunc = func(ctx context.Context, db *gorm.DB, cart *entity.Cart, userID int64) error {
+		cart.ID = cartID
+		cart.UserID = userID
+		return nil
+	}
+}
+
+func stubVariantFound(t *testing.T, f cartFakes, stock int64) {
+	t.Helper()
+	f.Variant.FindByIDFunc = func(ctx context.Context, db *gorm.DB, variant *entity.ProductVariant, id int64) error {
+		variant.ID = id
+		variant.ProductID = 7
+		variant.SKU = "PHONE-RED-M"
+		variant.Price = 150000
+		variant.Stock = stock
+		return nil
+	}
+	f.Variant.FindByIDForUpdateFunc = func(ctx context.Context, db *gorm.DB, variant *entity.ProductVariant, id int64) error {
+		variant.ID = id
+		variant.ProductID = 7
+		variant.SKU = "PHONE-RED-M"
+		variant.Price = 150000
+		variant.Stock = stock
+		return nil
+	}
+}
+
+func TestCartUsecaseImpl_AddItem_Create_Success(t *testing.T) {
+	f := newCartUsecase(t)
+	stubBeginCommit(f)
+	stubCartFound(t, f, 10)
+	stubVariantFound(t, f, 12)
+	f.Cart.UpsertItemFunc = func(ctx context.Context, db *gorm.DB, item *entity.CartItem) error {
+		item.ID = 20
+		require.Equal(t, int64(10), item.CartID)
+		require.Equal(t, int64(42), item.VariantID)
+		require.Equal(t, int64(1), item.Quantity)
+		return nil
+	}
+	cartFindCalls := 0
+	f.Cart.FindItemByCartAndVariantFunc = func(ctx context.Context, db *gorm.DB, item *entity.CartItem, cartID int64, variantID int64) error {
+		cartFindCalls++
+		if cartFindCalls == 1 {
+			return gorm.ErrRecordNotFound
+		}
+		item.ID = 20
+		item.CartID = cartID
+		item.VariantID = variantID
+		item.Quantity = 1
+		return nil
+	}
+	stubLiveAttach(f)
+
+	res, err := f.Usecase.AddItem(context.Background(), dto.AddCartItemRequest{UserID: 1, VariantID: 42})
+	require.NoError(t, err)
+	require.Equal(t, int64(20), res.ID)
+	require.Equal(t, int64(7), res.ProductID)
+	require.Equal(t, "Phone X", res.ProductName)
+	require.Equal(t, int64(150000), res.Price)
+	require.Equal(t, int64(150000), res.Subtotal)
+	require.Equal(t, "https://example.com/phone.jpg", res.ImageURL)
+	require.NoError(t, f.DB.ExpectationsWereMet())
+}
+
+func TestCartUsecaseImpl_AddItem_Merge_Success(t *testing.T) {
+	f := newCartUsecase(t)
+	stubBeginCommit(f)
+	stubCartFound(t, f, 10)
+	stubVariantFound(t, f, 12)
+	f.Cart.FindItemByCartAndVariantFunc = func(ctx context.Context, db *gorm.DB, item *entity.CartItem, cartID int64, variantID int64) error {
+		item.ID = 20
+		item.CartID = cartID
+		item.VariantID = variantID
+		item.Quantity = 2
+		return nil
+	}
+	updated := false
+	f.Cart.UpdateItemFunc = func(ctx context.Context, db *gorm.DB, item *entity.CartItem) error {
+		updated = true
+		require.Equal(t, int64(5), item.Quantity)
+		return nil
+	}
+	stubLiveAttach(f)
+
+	res, err := f.Usecase.AddItem(context.Background(), dto.AddCartItemRequest{UserID: 1, VariantID: 42, Quantity: 3})
+	require.NoError(t, err)
+	require.True(t, updated)
+	require.Equal(t, int64(5), res.Quantity)
+	require.Equal(t, int64(750000), res.Subtotal)
+	require.NoError(t, f.DB.ExpectationsWereMet())
+}
+
+func TestCartUsecaseImpl_AddItem_Fail_OutOfStock(t *testing.T) {
+	f := newCartUsecase(t)
+	f.DB.ExpectBegin()
+	f.DB.ExpectRollback()
+	stubCartFound(t, f, 10)
+	stubVariantFound(t, f, 0)
+
+	_, err := f.Usecase.AddItem(context.Background(), dto.AddCartItemRequest{UserID: 1, VariantID: 42})
+	require.Error(t, err)
+	require.Equal(t, http.StatusConflict, errkit.GetHTTPError(err).HTTPCode)
+	require.NoError(t, f.DB.ExpectationsWereMet())
+}
+
+func TestCartUsecaseImpl_AddItem_Fail_MergedExceedsStock(t *testing.T) {
+	f := newCartUsecase(t)
+	f.DB.ExpectBegin()
+	f.DB.ExpectRollback()
+	stubCartFound(t, f, 10)
+	stubVariantFound(t, f, 4)
+	f.Cart.FindItemByCartAndVariantFunc = func(ctx context.Context, db *gorm.DB, item *entity.CartItem, cartID int64, variantID int64) error {
+		item.ID = 20
+		item.CartID = cartID
+		item.VariantID = variantID
+		item.Quantity = 3
+		return nil
+	}
+
+	_, err := f.Usecase.AddItem(context.Background(), dto.AddCartItemRequest{UserID: 1, VariantID: 42, Quantity: 2})
+	require.Error(t, err)
+	require.Equal(t, http.StatusConflict, errkit.GetHTTPError(err).HTTPCode)
+	require.NoError(t, f.DB.ExpectationsWereMet())
+}
+
+func TestCartUsecaseImpl_AddItem_Fail_VariantNotFound(t *testing.T) {
+	f := newCartUsecase(t)
+	f.DB.ExpectBegin()
+	f.DB.ExpectRollback()
+	stubCartFound(t, f, 10)
+	f.Variant.FindByIDForUpdateFunc = func(ctx context.Context, db *gorm.DB, variant *entity.ProductVariant, id int64) error {
+		return errkit.SetCode(gorm.ErrRecordNotFound, http.StatusNotFound)
+	}
+
+	_, err := f.Usecase.AddItem(context.Background(), dto.AddCartItemRequest{UserID: 1, VariantID: 999})
+	require.Error(t, err)
+	require.Equal(t, http.StatusNotFound, errkit.GetHTTPError(err).HTTPCode)
+	require.NoError(t, f.DB.ExpectationsWereMet())
+}
+
+func TestCartUsecaseImpl_AddItem_Fail_NegativeQuantity(t *testing.T) {
+	f := newCartUsecase(t)
+
+	_, err := f.Usecase.AddItem(context.Background(), dto.AddCartItemRequest{UserID: 1, VariantID: 42, Quantity: -1})
+	require.Error(t, err)
+	require.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
+}
+
+func TestCartUsecaseImpl_AddItem_Fail_ZeroVariant(t *testing.T) {
+	f := newCartUsecase(t)
+
+	_, err := f.Usecase.AddItem(context.Background(), dto.AddCartItemRequest{UserID: 1})
+	require.Error(t, err)
+	require.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
+}
+
+func TestCartUsecaseImpl_UpdateItem_Success(t *testing.T) {
+	f := newCartUsecase(t)
+	f.Cart.FindItemByIDFunc = func(ctx context.Context, db *gorm.DB, item *entity.CartItem, id int64, userID int64) error {
+		item.ID = id
+		item.CartID = 10
+		item.VariantID = 42
+		item.Quantity = 1
+		require.Equal(t, int64(1), userID)
+		return nil
+	}
+	stubVariantFound(t, f, 12)
+	f.Cart.UpdateItemFunc = func(ctx context.Context, db *gorm.DB, item *entity.CartItem) error {
+		require.Equal(t, int64(7), item.Quantity)
+		return nil
+	}
+	stubLiveAttach(f)
+
+	res, err := f.Usecase.UpdateItem(context.Background(), dto.UpdateCartItemRequest{ID: 20, UserID: 1, Quantity: 7})
+	require.NoError(t, err)
+	require.Equal(t, int64(7), res.Quantity)
+	require.Equal(t, int64(1050000), res.Subtotal)
+}
+
+func TestCartUsecaseImpl_UpdateItem_Fail_ExceedsStock(t *testing.T) {
+	f := newCartUsecase(t)
+	f.Cart.FindItemByIDFunc = func(ctx context.Context, db *gorm.DB, item *entity.CartItem, id int64, userID int64) error {
+		item.ID = id
+		item.VariantID = 42
+		return nil
+	}
+	stubVariantFound(t, f, 3)
+
+	_, err := f.Usecase.UpdateItem(context.Background(), dto.UpdateCartItemRequest{ID: 20, UserID: 1, Quantity: 9})
+	require.Error(t, err)
+	require.Equal(t, http.StatusConflict, errkit.GetHTTPError(err).HTTPCode)
+}
+
+func TestCartUsecaseImpl_UpdateItem_Fail_NotFound(t *testing.T) {
+	f := newCartUsecase(t)
+	f.Cart.FindItemByIDFunc = func(ctx context.Context, db *gorm.DB, item *entity.CartItem, id int64, userID int64) error {
+		return errkit.SetCode(gorm.ErrRecordNotFound, http.StatusNotFound)
+	}
+
+	_, err := f.Usecase.UpdateItem(context.Background(), dto.UpdateCartItemRequest{ID: 999, UserID: 1, Quantity: 2})
+	require.Error(t, err)
+	require.Equal(t, http.StatusNotFound, errkit.GetHTTPError(err).HTTPCode)
+}
+
+func TestCartUsecaseImpl_DeleteItem_Success(t *testing.T) {
+	f := newCartUsecase(t)
+	f.Cart.FindItemByIDFunc = func(ctx context.Context, db *gorm.DB, item *entity.CartItem, id int64, userID int64) error {
+		item.ID = id
+		item.CartID = 10
+		return nil
+	}
+	f.Cart.DeleteItemFunc = func(ctx context.Context, db *gorm.DB, item *entity.CartItem) error {
+		require.Equal(t, int64(20), item.ID)
+		return nil
+	}
+
+	err := f.Usecase.DeleteItem(context.Background(), dto.DeleteCartItemRequest{ID: 20, UserID: 1})
+	require.NoError(t, err)
+}
+
+func TestCartUsecaseImpl_GetCart_Success_TotalComputed(t *testing.T) {
+	f := newCartUsecase(t)
+	f.Cart.FindByUserIDFunc = func(ctx context.Context, db *gorm.DB, cart *entity.Cart, userID int64) error {
+		cart.ID = 10
+		cart.UserID = userID
+		return nil
+	}
+	f.Cart.FindItemsByCartIDFunc = func(ctx context.Context, db *gorm.DB, itemList *entity.CartItemList, cartID int64) error {
+		require.Equal(t, int64(10), cartID)
+		*itemList = entity.CartItemList{
+			{ID: 20, CartID: 10, VariantID: 42, Quantity: 2},
+			{ID: 21, CartID: 10, VariantID: 43, Quantity: 1},
+		}
+		return nil
+	}
+	f.Cart.AttachLiveDataFunc = func(ctx context.Context, db *gorm.DB, itemList *entity.CartItemList) error {
+		prices := map[int64]int64{42: 150000, 43: 20000}
+		for i := range *itemList {
+			(*itemList)[i].Variant = &entity.ProductVariant{ID: (*itemList)[i].VariantID, ProductID: 7, Price: prices[(*itemList)[i].VariantID], Stock: 12, Product: &entity.Product{ID: 7, Name: "Phone X"}}
+		}
+		return nil
+	}
+
+	res, err := f.Usecase.GetCart(context.Background(), dto.GetCartRequest{UserID: 1})
+	require.NoError(t, err)
+	require.Equal(t, int64(10), res.ID)
+	require.Len(t, res.Items, 2)
+	require.Equal(t, int64(300000), res.Items[0].Subtotal)
+	require.Equal(t, int64(320000), res.Total)
+}
+
+func TestCartUsecaseImpl_GetCart_NoCart_Empty(t *testing.T) {
+	f := newCartUsecase(t)
+	f.Cart.FindByUserIDFunc = func(ctx context.Context, db *gorm.DB, cart *entity.Cart, userID int64) error {
+		return gorm.ErrRecordNotFound
+	}
+
+	res, err := f.Usecase.GetCart(context.Background(), dto.GetCartRequest{UserID: 1})
+	require.NoError(t, err)
+	require.Empty(t, res.Items)
+	require.Equal(t, int64(0), res.Total)
+}
+
+func TestCartUsecaseImpl_AddItem_Fail_FirstAddExceedsStock(t *testing.T) {
+	f := newCartUsecase(t)
+	f.DB.ExpectBegin()
+	f.DB.ExpectRollback()
+	stubCartFound(t, f, 10)
+	stubVariantFound(t, f, 5)
+
+	_, err := f.Usecase.AddItem(context.Background(), dto.AddCartItemRequest{UserID: 1, VariantID: 42, Quantity: 99})
+	require.Error(t, err)
+	require.Equal(t, http.StatusConflict, errkit.GetHTTPError(err).HTTPCode)
+	require.NoError(t, f.DB.ExpectationsWereMet())
+}
+
+func TestCartUsecaseImpl_GetCart_SkipsDeletedVariant(t *testing.T) {
+	f := newCartUsecase(t)
+	f.Cart.FindByUserIDFunc = func(ctx context.Context, db *gorm.DB, cart *entity.Cart, userID int64) error {
+		cart.ID = 10
+		cart.UserID = userID
+		return nil
+	}
+	f.Cart.FindItemsByCartIDFunc = func(ctx context.Context, db *gorm.DB, itemList *entity.CartItemList, cartID int64) error {
+		*itemList = entity.CartItemList{
+			{ID: 20, CartID: 10, VariantID: 42, Quantity: 2},
+			{ID: 21, CartID: 10, VariantID: 43, Quantity: 5},
+		}
+		return nil
+	}
+	f.Cart.AttachLiveDataFunc = func(ctx context.Context, db *gorm.DB, itemList *entity.CartItemList) error {
+		(*itemList)[0].Variant = &entity.ProductVariant{ID: 42, ProductID: 7, Price: 150000, Stock: 12, Product: &entity.Product{ID: 7, Name: "Phone X"}}
+		return nil
+	}
+
+	res, err := f.Usecase.GetCart(context.Background(), dto.GetCartRequest{UserID: 1})
+	require.NoError(t, err)
+	require.Len(t, res.Items, 1)
+	require.Equal(t, int64(300000), res.Total)
+}
+
+func TestCartUsecaseImpl_GetCart_Fail_Repository(t *testing.T) {
+	f := newCartUsecase(t)
+	f.Cart.FindByUserIDFunc = func(ctx context.Context, db *gorm.DB, cart *entity.Cart, userID int64) error {
+		return assert.AnError
+	}
+
+	_, err := f.Usecase.GetCart(context.Background(), dto.GetCartRequest{UserID: 1})
+	require.Error(t, err)
+	require.ErrorIs(t, err, assert.AnError)
+}
