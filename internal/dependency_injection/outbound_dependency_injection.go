@@ -54,6 +54,8 @@ type Repositories struct {
 	ProductReviewRepository  repository.ProductReviewRepository
 	VoucherRepository        repository.VoucherRepository
 	FlashSaleRepository      repository.FlashSaleRepository
+	WishlistRepository       repository.WishlistRepository
+	SellerFollowRepository   repository.SellerFollowRepository
 	OutboxRepository         repository.OutboxRepository
 	IdempotencyRepository    repository.IdempotencyRepository
 }
@@ -100,6 +102,12 @@ func SetupRepositories(cfg *config.Config) *Repositories {
 	var flashSaleRepository repository.FlashSaleRepository
 	flashSaleRepository = repository.NewFlashSaleRepository(cfg)
 	flashSaleRepository = repository.NewFlashSaleRepositoryMwLogger(flashSaleRepository)
+	var wishlistRepository repository.WishlistRepository
+	wishlistRepository = repository.NewWishlistRepository(cfg)
+	wishlistRepository = repository.NewWishlistRepositoryMwLogger(wishlistRepository)
+	var sellerFollowRepository repository.SellerFollowRepository
+	sellerFollowRepository = repository.NewSellerFollowRepository(cfg)
+	sellerFollowRepository = repository.NewSellerFollowRepositoryMwLogger(sellerFollowRepository)
 
 	var outboxRepository repository.OutboxRepository
 	outboxRepository = repository.NewOutboxRepository(cfg)
@@ -122,6 +130,8 @@ func SetupRepositories(cfg *config.Config) *Repositories {
 		ProductReviewRepository:  productReviewRepository,
 		VoucherRepository:        voucherRepository,
 		FlashSaleRepository:      flashSaleRepository,
+		WishlistRepository:       wishlistRepository,
+		SellerFollowRepository:   sellerFollowRepository,
 		OutboxRepository:         outboxRepository,
 		IdempotencyRepository:    idempotencyRepository,
 	}

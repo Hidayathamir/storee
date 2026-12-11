@@ -13,9 +13,11 @@ import (
 	"github.com/Hidayathamir/storee/internal/usecase/productsearchusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/productusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/productvariantusecase"
+	"github.com/Hidayathamir/storee/internal/usecase/sellerfollowusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/shipmentusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/userusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/voucherusecase"
+	"github.com/Hidayathamir/storee/internal/usecase/wishlistusecase"
 	"gorm.io/gorm"
 )
 
@@ -33,6 +35,8 @@ type Usecases struct {
 	ProductSearchUsecase  productsearchusecase.ProductSearchUsecase
 	VoucherUsecase        voucherusecase.VoucherUsecase
 	FlashSaleUsecase      flashsaleusecase.FlashSaleUsecase
+	WishlistUsecase       wishlistusecase.WishlistUsecase
+	SellerFollowUsecase   sellerfollowusecase.SellerFollowUsecase
 	IdempotencyUsecase    idempotencyusecase.IdempotencyUsecase
 }
 
@@ -102,6 +106,14 @@ func SetupUsecases(
 	productSearchUsecase = productsearchusecase.NewProductSearchUsecase(cfg, db, repositories.ProductRepository, repositories.ProductReviewRepository, searches.ProductIndexer)
 	productSearchUsecase = productsearchusecase.NewProductSearchUsecaseMwLogger(productSearchUsecase)
 
+	var wishlistUsecase wishlistusecase.WishlistUsecase
+	wishlistUsecase = wishlistusecase.NewWishlistUsecase(cfg, db, repositories.WishlistRepository, repositories.ProductRepository)
+	wishlistUsecase = wishlistusecase.NewWishlistUsecaseMwLogger(wishlistUsecase)
+
+	var sellerFollowUsecase sellerfollowusecase.SellerFollowUsecase
+	sellerFollowUsecase = sellerfollowusecase.NewSellerFollowUsecase(cfg, db, repositories.SellerFollowRepository, repositories.UserRepository)
+	sellerFollowUsecase = sellerfollowusecase.NewSellerFollowUsecaseMwLogger(sellerFollowUsecase)
+
 	return &Usecases{
 		UserUsecase:           userUsecase,
 		AddressUsecase:        addressUsecase,
@@ -116,6 +128,8 @@ func SetupUsecases(
 		ProductSearchUsecase:  productSearchUsecase,
 		VoucherUsecase:        voucherUsecase,
 		FlashSaleUsecase:      flashSaleUsecase,
+		WishlistUsecase:       wishlistUsecase,
+		SellerFollowUsecase:   sellerFollowUsecase,
 		IdempotencyUsecase:    idempotencyUsecase,
 	}
 }

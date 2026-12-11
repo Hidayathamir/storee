@@ -12,9 +12,27 @@
 
 ## State
 
-- Last completed: **F11 — Search**
-- Next feature: **F12 — Wishlist & follow seller**
+- Last completed: **F12 — Wishlist & follow seller**
+- Next feature: **F13 — Notification**
 - MVP scope: F0–F7 complete. F8+ is backlog.
+- Assumptions made this session (F12):
+  - Wishlist is per-user product saves: POST/DELETE
+    /api/products/:id/wishlist, GET /api/wishlist (own only), and
+    GET /api/products/:id/wishlist/status. Add/remove are idempotent
+    (ON CONFLICT DO NOTHING + reload; repeat remove is 200 "ok"). Add
+    and status require the product to exist (404 unknown); drafts may
+    be wishlisted. List is cursor-paginated newest first; products
+    hydrate live by ID in wishlist order (missing product is null).
+  - Follow seller is user-to-user (single-seller MVP: the target user
+    id is the seller): POST/DELETE /api/users/:id/follow (idempotent),
+    GET /api/users/:id/followers and /following (public, cursor-
+    paginated, hydrated public users without email), and
+    GET /api/users/:id/follow/status (auth). Self-follow is 400;
+    unknown seller is 404 on follow/status/lists.
+  - Tables wishlist_items and seller_follows are hard deletes with a
+    unique pair and FK cascade; seller_follows also checks
+    follower <> following. Two usecases (wishlistusecase,
+    sellerfollowusecase) mirror the review slice shape.
 - Assumptions made this session (F11):
   - Search is `GET /api/products/_search?q&category_id&limit&offset`
     (public, optional auth like product reads); results hydrate from the
@@ -397,7 +415,7 @@
   variant price/stock.
 - [x] **F11 — Search** — product search via Elasticsearch (the
   search outbound already exists in the template).
-- [ ] **F12 — Wishlist & follow seller** — like/wishlist and
+- [x] **F12 — Wishlist & follow seller** — like/wishlist and
   follow, re-introduced for e-commerce (product wishlist, seller
   follow).
 - [ ] **F13 — Notification** — order status notifications

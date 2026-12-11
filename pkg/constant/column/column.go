@@ -126,4 +126,6 @@ const (
 	RegularQuantity   Column = "regular_quantity"
 	FlashQuantity     Column = "flash_quantity"
 	UnitPrice         Column = "unit_price"
+	FollowerID        Column = "follower_id"
+	FollowingID       Column = "following_id"
 )

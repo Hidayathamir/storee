@@ -21,4 +21,6 @@ const (
 	Voucher              = "vouchers"
 	FlashSale            = "flash_sales"
 	FlashSaleVariant     = "flash_sale_variants"
+	WishlistItem         = "wishlist_items"
+	SellerFollow         = "seller_follows"
 )
