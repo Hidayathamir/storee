@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
 	"github.com/Hidayathamir/storee/internal/config"
@@ -21,6 +22,8 @@ type OrderRepository interface {
 	CreateItemOptions(ctx context.Context, db *gorm.DB, optionList *entity.OrderItemOptionList) error
 	FindPageByUserID(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, userID int64, cursor pagination.Cursor, hasCursor bool, limit int) error
 	FindByID(ctx context.Context, db *gorm.DB, order *entity.Order, id int64, userID int64) error
+	FindByIDForUpdate(ctx context.Context, db *gorm.DB, order *entity.Order, id int64) error
+	UpdateStatus(ctx context.Context, db *gorm.DB, order *entity.Order, status string) error
 }
 
 var _ OrderRepository = &OrderRepositoryImpl{}
@@ -109,5 +112,34 @@ func (r *OrderRepositoryImpl) FindByID(ctx context.Context, db *gorm.DB, order *
 		err = errkit.SetCode(err, http.StatusNotFound)
 		return errkit.AddFuncName(err, "repository.(*OrderRepositoryImpl).FindByID")
 	}
+	return nil
+}
+
+func (r *OrderRepositoryImpl) FindByIDForUpdate(ctx context.Context, db *gorm.DB, order *entity.Order, id int64) error {
+	err := db.WithContext(ctx).Clauses(lockForUpdate()).
+		Where(column.ID.Eq(id)).
+		Take(order).Error
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusNotFound)
+		return errkit.AddFuncName(err, "repository.(*OrderRepositoryImpl).FindByIDForUpdate")
+	}
+	return nil
+}
+
+// The reason UpdateStatus guards on the current status is because a confirm racing another transition must fail loudly instead of overwriting it, so the caller can re-read and return the real state.
+func (r *OrderRepositoryImpl) UpdateStatus(ctx context.Context, db *gorm.DB, order *entity.Order, status string) error {
+	updates := map[string]any{column.Status.Str(): status}
+	res := db.WithContext(ctx).Model(&entity.Order{}).
+		Where(column.ID.Eq(order.ID)).
+		Where(column.Status.Eq(order.Status)).
+		Updates(updates)
+	if res.Error != nil {
+		return errkit.AddFuncName(res.Error, "repository.(*OrderRepositoryImpl).UpdateStatus")
+	}
+	if res.RowsAffected != 1 {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("order changed"), http.StatusConflict), "order changed")
+		return errkit.AddFuncName(err, "repository.(*OrderRepositoryImpl).UpdateStatus")
+	}
+	order.Status = status
 	return nil
 }

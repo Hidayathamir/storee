@@ -168,6 +168,14 @@ definitions:
     required:
     - address_id
     type: object
+  github_com_Hidayathamir_storee_internal_dto.CreatePaymentRequest:
+    properties:
+      method:
+        enum:
+        - mock_card
+        - mock_bank
+        type: string
+    type: object
   github_com_Hidayathamir_storee_internal_dto.CreateProductRequest:
     properties:
       category_id:
@@ -301,6 +309,31 @@ definitions:
         type: string
       total:
         type: integer
+      updated_at:
+        type: string
+      user_id:
+        type: integer
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.PaymentResponse:
+    properties:
+      amount:
+        type: integer
+      created_at:
+        type: string
+      id:
+        type: integer
+      method:
+        type: string
+      order_id:
+        type: integer
+      paid_at:
+        type: string
+      payment_url:
+        type: string
+      status:
+        type: string
+      token:
+        type: string
       updated_at:
         type: string
       user_id:
@@ -686,6 +719,17 @@ definitions:
       paging:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_PaymentResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.PaymentResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
   ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ProductResponse
   : properties:
       data:
@@ -1053,6 +1097,53 @@ paths:
       summary: Get order
       tags:
       - orders
+  /api/orders/{id}/pay:
+    post:
+      description: Create a mock payment for a pending_payment order, or return the
+        existing pending one
+      parameters:
+      - description: Order ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Pay Order Request
+        in: body
+        name: request
+        schema:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.CreatePaymentRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_PaymentResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Pay order
+      tags:
+      - payments
+  /api/payments/{id}/confirm:
+    post:
+      description: Simulate the mock gateway callback; idempotent and flips the order
+        to paid
+      parameters:
+      - description: Payment ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Payment token
+        in: query
+        name: token
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_PaymentResponse'
+      summary: Confirm payment
+      tags:
+      - payments
   /api/products:
     get:
       description: List products with cursor pagination; guests see active only

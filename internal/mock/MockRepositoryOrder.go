@@ -34,8 +34,14 @@ var _ repository.OrderRepository = &OrderRepositoryMock{}
 //			FindByIDFunc: func(ctx context.Context, db *gorm.DB, order *entity.Order, id int64, userID int64) error {
 //				panic("mock out the FindByID method")
 //			},
+//			FindByIDForUpdateFunc: func(ctx context.Context, db *gorm.DB, order *entity.Order, id int64) error {
+//				panic("mock out the FindByIDForUpdate method")
+//			},
 //			FindPageByUserIDFunc: func(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, userID int64, cursor pagination.Cursor, hasCursor bool, limit int) error {
 //				panic("mock out the FindPageByUserID method")
+//			},
+//			UpdateStatusFunc: func(ctx context.Context, db *gorm.DB, order *entity.Order, status string) error {
+//				panic("mock out the UpdateStatus method")
 //			},
 //		}
 //
@@ -56,8 +62,14 @@ type OrderRepositoryMock struct {
 	// FindByIDFunc mocks the FindByID method.
 	FindByIDFunc func(ctx context.Context, db *gorm.DB, order *entity.Order, id int64, userID int64) error
 
+	// FindByIDForUpdateFunc mocks the FindByIDForUpdate method.
+	FindByIDForUpdateFunc func(ctx context.Context, db *gorm.DB, order *entity.Order, id int64) error
+
 	// FindPageByUserIDFunc mocks the FindPageByUserID method.
 	FindPageByUserIDFunc func(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, userID int64, cursor pagination.Cursor, hasCursor bool, limit int) error
+
+	// UpdateStatusFunc mocks the UpdateStatus method.
+	UpdateStatusFunc func(ctx context.Context, db *gorm.DB, order *entity.Order, status string) error
 
 	// calls tracks calls to the methods.
 	calls struct {
@@ -101,6 +113,17 @@ type OrderRepositoryMock struct {
 			// UserID is the userID argument value.
 			UserID int64
 		}
+		// FindByIDForUpdate holds details about calls to the FindByIDForUpdate method.
+		FindByIDForUpdate []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// Order is the order argument value.
+			Order *entity.Order
+			// ID is the id argument value.
+			ID int64
+		}
 		// FindPageByUserID holds details about calls to the FindPageByUserID method.
 		FindPageByUserID []struct {
 			// Ctx is the ctx argument value.
@@ -118,12 +141,25 @@ type OrderRepositoryMock struct {
 			// Limit is the limit argument value.
 			Limit int
 		}
+		// UpdateStatus holds details about calls to the UpdateStatus method.
+		UpdateStatus []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// Order is the order argument value.
+			Order *entity.Order
+			// Status is the status argument value.
+			Status string
+		}
 	}
 	lockCreate            sync.RWMutex
 	lockCreateItemOptions sync.RWMutex
 	lockCreateItems       sync.RWMutex
 	lockFindByID          sync.RWMutex
+	lockFindByIDForUpdate sync.RWMutex
 	lockFindPageByUserID  sync.RWMutex
+	lockUpdateStatus      sync.RWMutex
 }
 
 // Create calls CreateFunc.
@@ -294,6 +330,50 @@ func (mock *OrderRepositoryMock) FindByIDCalls() []struct {
 	return calls
 }
 
+// FindByIDForUpdate calls FindByIDForUpdateFunc.
+func (mock *OrderRepositoryMock) FindByIDForUpdate(ctx context.Context, db *gorm.DB, order *entity.Order, id int64) error {
+	if mock.FindByIDForUpdateFunc == nil {
+		panic("OrderRepositoryMock.FindByIDForUpdateFunc: method is nil but OrderRepository.FindByIDForUpdate was just called")
+	}
+	callInfo := struct {
+		Ctx   context.Context
+		Db    *gorm.DB
+		Order *entity.Order
+		ID    int64
+	}{
+		Ctx:   ctx,
+		Db:    db,
+		Order: order,
+		ID:    id,
+	}
+	mock.lockFindByIDForUpdate.Lock()
+	mock.calls.FindByIDForUpdate = append(mock.calls.FindByIDForUpdate, callInfo)
+	mock.lockFindByIDForUpdate.Unlock()
+	return mock.FindByIDForUpdateFunc(ctx, db, order, id)
+}
+
+// FindByIDForUpdateCalls gets all the calls that were made to FindByIDForUpdate.
+// Check the length with:
+//
+//	len(mockedOrderRepository.FindByIDForUpdateCalls())
+func (mock *OrderRepositoryMock) FindByIDForUpdateCalls() []struct {
+	Ctx   context.Context
+	Db    *gorm.DB
+	Order *entity.Order
+	ID    int64
+} {
+	var calls []struct {
+		Ctx   context.Context
+		Db    *gorm.DB
+		Order *entity.Order
+		ID    int64
+	}
+	mock.lockFindByIDForUpdate.RLock()
+	calls = mock.calls.FindByIDForUpdate
+	mock.lockFindByIDForUpdate.RUnlock()
+	return calls
+}
+
 // FindPageByUserID calls FindPageByUserIDFunc.
 func (mock *OrderRepositoryMock) FindPageByUserID(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, userID int64, cursor pagination.Cursor, hasCursor bool, limit int) error {
 	if mock.FindPageByUserIDFunc == nil {
@@ -347,5 +427,49 @@ func (mock *OrderRepositoryMock) FindPageByUserIDCalls() []struct {
 	mock.lockFindPageByUserID.RLock()
 	calls = mock.calls.FindPageByUserID
 	mock.lockFindPageByUserID.RUnlock()
+	return calls
+}
+
+// UpdateStatus calls UpdateStatusFunc.
+func (mock *OrderRepositoryMock) UpdateStatus(ctx context.Context, db *gorm.DB, order *entity.Order, status string) error {
+	if mock.UpdateStatusFunc == nil {
+		panic("OrderRepositoryMock.UpdateStatusFunc: method is nil but OrderRepository.UpdateStatus was just called")
+	}
+	callInfo := struct {
+		Ctx    context.Context
+		Db     *gorm.DB
+		Order  *entity.Order
+		Status string
+	}{
+		Ctx:    ctx,
+		Db:     db,
+		Order:  order,
+		Status: status,
+	}
+	mock.lockUpdateStatus.Lock()
+	mock.calls.UpdateStatus = append(mock.calls.UpdateStatus, callInfo)
+	mock.lockUpdateStatus.Unlock()
+	return mock.UpdateStatusFunc(ctx, db, order, status)
+}
+
+// UpdateStatusCalls gets all the calls that were made to UpdateStatus.
+// Check the length with:
+//
+//	len(mockedOrderRepository.UpdateStatusCalls())
+func (mock *OrderRepositoryMock) UpdateStatusCalls() []struct {
+	Ctx    context.Context
+	Db     *gorm.DB
+	Order  *entity.Order
+	Status string
+} {
+	var calls []struct {
+		Ctx    context.Context
+		Db     *gorm.DB
+		Order  *entity.Order
+		Status string
+	}
+	mock.lockUpdateStatus.RLock()
+	calls = mock.calls.UpdateStatus
+	mock.lockUpdateStatus.RUnlock()
 	return calls
 }

@@ -18,6 +18,7 @@ func Setup(app *fiber.App, controllers *dependency_injection.Controllers, middle
 	api := root.Group("/api", middlewares.OtelFiberMiddleware, middlewares.TraceIDMiddleware)
 
 	setupGuestRoute(api, controllers, middlewares)
+	setupPaymentCallbackRoute(api, controllers, middlewares)
 	setupProductPublicRoute(api, controllers, middlewares)
 
 	authenticated := api.Group("", middlewares.AuthMiddleware)
@@ -40,6 +41,14 @@ func setupGuestRoute(router fiber.Router, controllers *dependency_injection.Cont
 		users.Post("", middlewares.RateLimitGuestMiddleware, controllers.UserController.Register)
 		users.Post("/_login", middlewares.RateLimitGuestMiddleware, middlewares.LoginRateLimitMiddleware, controllers.UserController.Login)
 		users.Get("/_verify_email", middlewares.RateLimitGuestMiddleware, controllers.UserController.VerifyEmail)
+	}
+}
+
+// The reason the payment callback sits outside the auth group is because the gateway holds no user session, so the per-payment token is its only credential and the guest rate limit bounds guessing.
+func setupPaymentCallbackRoute(router fiber.Router, controllers *dependency_injection.Controllers, middlewares *dependency_injection.Middlewares) {
+	payments := router.Group("/payments")
+	{
+		payments.Post("/:id/confirm", middlewares.RateLimitGuestMiddleware, controllers.PaymentController.Confirm)
 	}
 }
 
@@ -106,5 +115,6 @@ func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Contr
 		orders.Post("", controllers.OrderController.Create)
 		orders.Get("", controllers.OrderController.List)
 		orders.Get("/:id", controllers.OrderController.GetByID)
+		orders.Post("/:id/pay", controllers.PaymentController.Pay)
 	}
 }
