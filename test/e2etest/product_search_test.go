@@ -1,0 +1,146 @@
+package e2etest
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"testing"
+	"time"
+
+	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/inbound/http/response"
+	"github.com/stretchr/testify/require"
+)
+
+func doSearchRequest(t *testing.T, token, path string) (int, []byte) {
+	t.Helper()
+	req, err := http.NewRequest(http.MethodGet, "http://127.0.0.1:3000"+path, nil)
+	require.NoError(t, err)
+	req.Header.Set("Accept", "application/json")
+	if token != "" {
+		req.Header.Set("Authorization", bearerToken(token))
+	}
+	res, err := http.DefaultClient.Do(req)
+	require.NoError(t, err)
+	defer func() { _ = res.Body.Close() }()
+	data, err := io.ReadAll(res.Body)
+	require.NoError(t, err)
+	return res.StatusCode, data
+}
+
+func searchProducts(t *testing.T, token, query string) dto.SearchProductsResponse {
+	t.Helper()
+	deadline := time.Now().Add(15 * time.Second)
+	var last dto.SearchProductsResponse
+	for {
+		status, data := doSearchRequest(t, token, "/api/products/_search"+query)
+		require.Equal(t, http.StatusOK, status, string(data))
+		body := &response.WebResponse[dto.SearchProductsResponse]{}
+		require.NoError(t, json.Unmarshal(data, body))
+		last = body.Data
+		if time.Now().After(deadline) {
+			return last
+		}
+		// The reason search polls instead of asserting once is because indexing is refresh=true but the check tolerates slow first-index creation on a cold cluster.
+		if len(last.Items) > 0 {
+			return last
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+}
+
+func TestProductSearchFlow(t *testing.T) {
+	ClearAll()
+	ClearSearchIndex()
+
+	token := registerAndLoginDefaultUser(t)
+
+	status, data := doProductRequest(t, token, http.MethodPost, "/api/categories", categoryRequest("Phones", "phones-search", nil))
+	require.Equal(t, http.StatusOK, status, string(data))
+	categoryBody := &response.WebResponse[dto.CategoryResponse]{}
+	require.NoError(t, json.Unmarshal(data, categoryBody))
+	categoryID := categoryBody.Data.ID
+	require.NotZero(t, categoryID)
+
+	// Draft stays hidden from guests.
+	status, data = doProductRequest(t, token, http.MethodPost, "/api/products", dto.CreateProductRequest{
+		Name: "Zebra Phone Draft", Slug: "zebra-phone-draft", Description: "draft zebra phone", CategoryID: categoryID,
+	})
+	require.Equal(t, http.StatusOK, status, string(data))
+	draft := &response.WebResponse[dto.ProductResponse]{}
+	require.NoError(t, json.Unmarshal(data, draft))
+	draftID := draft.Data.ID
+
+	guestDraft := searchProducts(t, "", "?q=zebra")
+	require.NotContains(t, searchIDs(guestDraft.Items), draftID)
+	ownerDraft := searchProducts(t, token, "?q=zebra")
+	require.Contains(t, searchIDs(ownerDraft.Items), draftID)
+
+	// Activate and search by name/description/category.
+	status, data = doProductRequest(t, token, http.MethodPut, fmt.Sprintf("/api/products/%d", draftID), dto.UpdateProductRequest{
+		Name: "Zebra Phone Draft", Slug: "zebra-phone-draft", Description: "draft zebra phone", CategoryID: categoryID, Status: "active",
+	})
+	require.Equal(t, http.StatusOK, status, string(data))
+
+	guestActive := searchProducts(t, "", "?q=zebra&category_id="+fmt.Sprint(categoryID))
+	require.Contains(t, searchIDs(guestActive.Items), draftID)
+	require.GreaterOrEqual(t, guestActive.Total, int64(1))
+
+	// Reindex rebuilds from the database (covers pre-existing rows).
+	status, data = doProductRequest(t, token, http.MethodPost, "/api/products/_reindex", nil)
+	require.Equal(t, http.StatusOK, status, string(data))
+	reindexed := &response.WebResponse[dto.ReindexProductsResponse]{}
+	require.NoError(t, json.Unmarshal(data, reindexed))
+	require.GreaterOrEqual(t, reindexed.Data.Indexed, int64(1))
+
+	// Non-matching query returns empty.
+	status, data = doSearchRequest(t, "", "/api/products/_search?q=zzzznotfound")
+	require.Equal(t, http.StatusOK, status, string(data))
+	empty := &response.WebResponse[dto.SearchProductsResponse]{}
+	require.NoError(t, json.Unmarshal(data, empty))
+	require.Empty(t, empty.Data.Items)
+
+	// Delete removes it from search (poll until gone).
+	status, data = doProductRequest(t, token, http.MethodDelete, fmt.Sprintf("/api/products/%d", draftID), nil)
+	require.Equal(t, http.StatusOK, status, string(data))
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		current := searchProducts(t, "", "?q=zebra")
+		if !containsID(searchIDs(current.Items), draftID) {
+			break
+		}
+		require.True(t, time.Now().Before(deadline), "product still in search after delete")
+		time.Sleep(500 * time.Millisecond)
+	}
+}
+
+func searchIDs(items []dto.ProductResponse) []int64 {
+	ids := make([]int64, 0, len(items))
+	for _, item := range items {
+		ids = append(ids, item.ID)
+	}
+	return ids
+}
+
+func containsID(ids []int64, want int64) bool {
+	for _, id := range ids {
+		if id == want {
+			return true
+		}
+	}
+	return false
+}
+
+func ClearSearchIndex() {
+	req, err := http.NewRequest(http.MethodDelete, "http://127.0.0.1:9200/products", nil)
+	if err != nil {
+		return
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return
+	}
+	defer func() { _ = res.Body.Close() }()
+	_, _ = io.ReadAll(res.Body)
+}

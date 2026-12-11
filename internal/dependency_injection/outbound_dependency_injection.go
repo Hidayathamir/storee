@@ -6,8 +6,10 @@ import (
 	"github.com/Hidayathamir/storee/internal/outbound/email"
 	"github.com/Hidayathamir/storee/internal/outbound/messaging"
 	"github.com/Hidayathamir/storee/internal/outbound/repository"
+	"github.com/Hidayathamir/storee/internal/outbound/search"
 	"github.com/Hidayathamir/storee/internal/outbound/storage"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/elastic/go-elasticsearch/v8"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -150,5 +152,19 @@ func SetupEmails(cfg *config.Config) *Emails {
 
 	return &Emails{
 		Sender: sender,
+	}
+}
+
+type Searches struct {
+	ProductIndexer search.ProductIndexer
+}
+
+func SetupSearches(cfg *config.Config, elasticClient *elasticsearch.Client) *Searches {
+	var productIndexer search.ProductIndexer
+	productIndexer = search.NewProductIndexer(cfg, elasticClient)
+	productIndexer = search.NewProductIndexerMwLogger(productIndexer)
+
+	return &Searches{
+		ProductIndexer: productIndexer,
 	}
 }

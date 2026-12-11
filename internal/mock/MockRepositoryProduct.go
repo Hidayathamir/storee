@@ -37,6 +37,9 @@ var _ repository.ProductRepository = &ProductRepositoryMock{}
 //			FindByIDForUpdateFunc: func(ctx context.Context, db *gorm.DB, product *entity.Product, id int64) error {
 //				panic("mock out the FindByIDForUpdate method")
 //			},
+//			FindByIDsFunc: func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, ids []int64) error {
+//				panic("mock out the FindByIDs method")
+//			},
 //			FindPageFunc: func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
 //				panic("mock out the FindPage method")
 //			},
@@ -67,6 +70,9 @@ type ProductRepositoryMock struct {
 
 	// FindByIDForUpdateFunc mocks the FindByIDForUpdate method.
 	FindByIDForUpdateFunc func(ctx context.Context, db *gorm.DB, product *entity.Product, id int64) error
+
+	// FindByIDsFunc mocks the FindByIDs method.
+	FindByIDsFunc func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, ids []int64) error
 
 	// FindPageFunc mocks the FindPage method.
 	FindPageFunc func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error
@@ -128,6 +134,17 @@ type ProductRepositoryMock struct {
 			// ID is the id argument value.
 			ID int64
 		}
+		// FindByIDs holds details about calls to the FindByIDs method.
+		FindByIDs []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// ProductList is the productList argument value.
+			ProductList *entity.ProductList
+			// Ids is the ids argument value.
+			Ids []int64
+		}
 		// FindPage holds details about calls to the FindPage method.
 		FindPage []struct {
 			// Ctx is the ctx argument value.
@@ -173,6 +190,7 @@ type ProductRepositoryMock struct {
 	lockDelete            sync.RWMutex
 	lockFindByID          sync.RWMutex
 	lockFindByIDForUpdate sync.RWMutex
+	lockFindByIDs         sync.RWMutex
 	lockFindPage          sync.RWMutex
 	lockReplaceImages     sync.RWMutex
 	lockUpdate            sync.RWMutex
@@ -383,6 +401,50 @@ func (mock *ProductRepositoryMock) FindByIDForUpdateCalls() []struct {
 	mock.lockFindByIDForUpdate.RLock()
 	calls = mock.calls.FindByIDForUpdate
 	mock.lockFindByIDForUpdate.RUnlock()
+	return calls
+}
+
+// FindByIDs calls FindByIDsFunc.
+func (mock *ProductRepositoryMock) FindByIDs(ctx context.Context, db *gorm.DB, productList *entity.ProductList, ids []int64) error {
+	if mock.FindByIDsFunc == nil {
+		panic("ProductRepositoryMock.FindByIDsFunc: method is nil but ProductRepository.FindByIDs was just called")
+	}
+	callInfo := struct {
+		Ctx         context.Context
+		Db          *gorm.DB
+		ProductList *entity.ProductList
+		Ids         []int64
+	}{
+		Ctx:         ctx,
+		Db:          db,
+		ProductList: productList,
+		Ids:         ids,
+	}
+	mock.lockFindByIDs.Lock()
+	mock.calls.FindByIDs = append(mock.calls.FindByIDs, callInfo)
+	mock.lockFindByIDs.Unlock()
+	return mock.FindByIDsFunc(ctx, db, productList, ids)
+}
+
+// FindByIDsCalls gets all the calls that were made to FindByIDs.
+// Check the length with:
+//
+//	len(mockedProductRepository.FindByIDsCalls())
+func (mock *ProductRepositoryMock) FindByIDsCalls() []struct {
+	Ctx         context.Context
+	Db          *gorm.DB
+	ProductList *entity.ProductList
+	Ids         []int64
+} {
+	var calls []struct {
+		Ctx         context.Context
+		Db          *gorm.DB
+		ProductList *entity.ProductList
+		Ids         []int64
+	}
+	mock.lockFindByIDs.RLock()
+	calls = mock.calls.FindByIDs
+	mock.lockFindByIDs.RUnlock()
 	return calls
 }
 

@@ -59,6 +59,7 @@ func setupProductPublicRoute(router fiber.Router, controllers *dependency_inject
 		// must see only active products while the signed-in seller must also
 		// see drafts.
 		products.Get("", middlewares.OptionalAuthMiddleware, controllers.ProductController.List)
+		products.Get("/_search", middlewares.OptionalAuthMiddleware, controllers.ProductSearchController.Search)
 		products.Get("/:id", middlewares.OptionalAuthMiddleware, controllers.ProductController.GetByID)
 		products.Get("/:id/reviews", middlewares.OptionalAuthMiddleware, controllers.ProductReviewController.ListByProduct)
 		products.Get("/:id/reviews/summary", middlewares.OptionalAuthMiddleware, controllers.ProductReviewController.GetSummary)
@@ -96,6 +97,7 @@ func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Contr
 		products.Delete("/:id", controllers.ProductController.Delete)
 		products.Post("/:id/images", controllers.ProductController.UploadImage)
 		products.Post("/:id/reviews", controllers.ProductReviewController.Create)
+		products.Post("/_reindex", controllers.ProductSearchController.Reindex)
 		products.Put("/:id/reviews/:review_id", controllers.ProductReviewController.Update)
 		products.Delete("/:id/reviews/:review_id", controllers.ProductReviewController.Delete)
 		products.Post("/:id/variants", controllers.ProductVariantController.Create)

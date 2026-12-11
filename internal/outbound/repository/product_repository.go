@@ -36,6 +36,7 @@ type ProductRepository interface {
 	FindPage(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error
 	ReplaceImages(ctx context.Context, db *gorm.DB, productID int64, images []entity.ProductImage) error
 	AttachMinPrices(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error
+	FindByIDs(ctx context.Context, db *gorm.DB, productList *entity.ProductList, ids []int64) error
 }
 
 var _ ProductRepository = &ProductRepositoryImpl{}
@@ -220,6 +221,28 @@ func (r *ProductRepositoryImpl) AttachMinPrices(ctx context.Context, db *gorm.DB
 	}
 	for i := range *productList {
 		(*productList)[i].MinPrice = byProduct[(*productList)[i].ID]
+	}
+	return nil
+}
+
+// The reason FindByIDs preloads images and variants is because search
+// hydration must return the same display shape as the product list and
+// detail endpoints.
+func (r *ProductRepositoryImpl) FindByIDs(ctx context.Context, db *gorm.DB, productList *entity.ProductList, ids []int64) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	q, arg := column.ID.In(ids)
+	err := db.WithContext(ctx).Preload("Images", func(db *gorm.DB) *gorm.DB {
+		return db.Order(column.Position.Str()).Order(column.ID.Str())
+	}).Preload("Variants", func(db *gorm.DB) *gorm.DB {
+		return db.Order(column.ID.Str())
+	}).Where(q, arg).Find(productList).Error
+	if err != nil {
+		return errkit.AddFuncName(err, "repository.(*ProductRepositoryImpl).FindByIDs")
+	}
+	if err := r.AttachMinPrices(ctx, db, productList); err != nil {
+		return err
 	}
 	return nil
 }

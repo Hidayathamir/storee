@@ -20,6 +20,7 @@ type Controllers struct {
 	PaymentController        *http.PaymentController
 	ShipmentController       *http.ShipmentController
 	ProductReviewController  *http.ProductReviewController
+	ProductSearchController  *http.ProductSearchController
 	VoucherController        *http.VoucherController
 	FlashSaleController      *http.FlashSaleController
 }
@@ -35,6 +36,7 @@ func SetupControllers(cfg *config.Config, usecases *Usecases) *Controllers {
 	paymentController := http.NewPaymentController(cfg, usecases.PaymentUsecase)
 	shipmentController := http.NewShipmentController(cfg, usecases.ShipmentUsecase)
 	productReviewController := http.NewProductReviewController(cfg, usecases.ProductReviewUsecase)
+	productSearchController := http.NewProductSearchController(cfg, usecases.ProductSearchUsecase)
 	voucherController := http.NewVoucherController(cfg, usecases.VoucherUsecase)
 	flashSaleController := http.NewFlashSaleController(cfg, usecases.FlashSaleUsecase)
 
@@ -49,6 +51,7 @@ func SetupControllers(cfg *config.Config, usecases *Usecases) *Controllers {
 		PaymentController:        paymentController,
 		ShipmentController:       shipmentController,
 		ProductReviewController:  productReviewController,
+		ProductSearchController:  productSearchController,
 		VoucherController:        voucherController,
 		FlashSaleController:      flashSaleController,
 	}
