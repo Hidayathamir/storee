@@ -8,6 +8,7 @@ import (
 
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/entity"
+	"github.com/Hidayathamir/storee/internal/mock"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -286,5 +287,81 @@ func TestPaymentUsecaseImpl_Confirm_Fail_NotFound(t *testing.T) {
 	_, err := f.Usecase.Confirm(context.Background(), dto.ConfirmPaymentRequest{ID: 77, Token: "tok-1"})
 	require.Error(t, err)
 	assert.Equal(t, http.StatusNotFound, errkit.GetHTTPError(err).HTTPCode)
+	require.NoError(t, f.DB.ExpectationsWereMet())
+}
+
+func TestPaymentUsecaseImpl_Confirm_Success_EmitsPaidEvent(t *testing.T) {
+	f := newPaymentUsecase(t)
+	stubBeginCommit(f)
+	stubPaymentLocked(t, f, entity.PaymentStatusPending)
+	stubOrderLocked(t, f, entity.OrderStatusPendingPayment)
+	f.Idempotency.InsertIfNotExistsFunc = func(ctx context.Context, db *gorm.DB, key, consumerGroup, topic string, partition int32, offset int64) (bool, error) {
+		return true, nil
+	}
+	f.Order.UpdateStatusFunc = func(ctx context.Context, db *gorm.DB, order *entity.Order, status string) error {
+		order.Status = status
+		return nil
+	}
+	f.Payment.MarkPaidFunc = func(ctx context.Context, db *gorm.DB, payment *entity.Payment) error {
+		payment.Status = entity.PaymentStatusPaid
+		return nil
+	}
+
+	_, err := f.Usecase.Confirm(context.Background(), dto.ConfirmPaymentRequest{ID: 77, Token: "tok-1"})
+	require.NoError(t, err)
+	require.Len(t, *f.Events, 1)
+	require.Equal(t, int64(1), (*f.Events)[0].UserID)
+	require.Equal(t, int64(99), (*f.Events)[0].OrderID)
+	require.Equal(t, entity.OrderStatusPaid, (*f.Events)[0].Status)
+	require.NoError(t, f.DB.ExpectationsWereMet())
+}
+
+func TestPaymentUsecaseImpl_Confirm_ReconcilePaidOrder_EmitsPaidEvent(t *testing.T) {
+	f := newPaymentUsecase(t)
+	stubBeginCommit(f)
+	stubPaymentLocked(t, f, entity.PaymentStatusPending)
+	stubOrderLocked(t, f, entity.OrderStatusPaid)
+	f.Idempotency.InsertIfNotExistsFunc = func(ctx context.Context, db *gorm.DB, key, consumerGroup, topic string, partition int32, offset int64) (bool, error) {
+		return true, nil
+	}
+	f.Payment.MarkPaidFunc = func(ctx context.Context, db *gorm.DB, payment *entity.Payment) error {
+		payment.Status = entity.PaymentStatusPaid
+		return nil
+	}
+
+	_, err := f.Usecase.Confirm(context.Background(), dto.ConfirmPaymentRequest{ID: 77, Token: "tok-1"})
+	require.NoError(t, err)
+	require.Len(t, *f.Events, 1)
+	require.Equal(t, entity.OrderStatusPaid, (*f.Events)[0].Status)
+	require.NoError(t, f.DB.ExpectationsWereMet())
+}
+
+func TestPaymentUsecaseImpl_Confirm_Fail_ProducerErrorRollsBack(t *testing.T) {
+	f := newPaymentUsecase(t)
+	f.DB.ExpectBegin()
+	f.DB.ExpectRollback()
+	stubPaymentLocked(t, f, entity.PaymentStatusPending)
+	stubOrderLocked(t, f, entity.OrderStatusPendingPayment)
+	f.Idempotency.InsertIfNotExistsFunc = func(ctx context.Context, db *gorm.DB, key, consumerGroup, topic string, partition int32, offset int64) (bool, error) {
+		return true, nil
+	}
+	f.Order.UpdateStatusFunc = func(ctx context.Context, db *gorm.DB, order *entity.Order, status string) error {
+		order.Status = status
+		return nil
+	}
+	f.Payment.MarkPaidFunc = func(ctx context.Context, db *gorm.DB, payment *entity.Payment) error {
+		payment.Status = entity.PaymentStatusPaid
+		return nil
+	}
+	f.Usecase.OrderStatusProducer = &mock.OrderStatusProducerMock{
+		SendOrderStatusFunc: func(ctx context.Context, db *gorm.DB, event *dto.OrderStatusEvent) error {
+			err := errkit.SetCode(errors.New("outbox insert failed"), http.StatusInternalServerError)
+			return errkit.AddFuncName(err, "paymentusecase_test.TestPaymentUsecaseImpl_Confirm_Fail_ProducerErrorRollsBack")
+		},
+	}
+
+	_, err := f.Usecase.Confirm(context.Background(), dto.ConfirmPaymentRequest{ID: 77, Token: "tok-1"})
+	require.Error(t, err)
+	assert.Equal(t, http.StatusInternalServerError, errkit.GetHTTPError(err).HTTPCode)
 	require.NoError(t, f.DB.ExpectationsWereMet())
 }

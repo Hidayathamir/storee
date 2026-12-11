@@ -25,6 +25,7 @@ type Controllers struct {
 	FlashSaleController      *http.FlashSaleController
 	WishlistController       *http.WishlistController
 	SellerFollowController   *http.SellerFollowController
+	NotificationController   *http.NotificationController
 }
 
 func SetupControllers(cfg *config.Config, usecases *Usecases) *Controllers {
@@ -43,6 +44,7 @@ func SetupControllers(cfg *config.Config, usecases *Usecases) *Controllers {
 	flashSaleController := http.NewFlashSaleController(cfg, usecases.FlashSaleUsecase)
 	wishlistController := http.NewWishlistController(cfg, usecases.WishlistUsecase)
 	sellerFollowController := http.NewSellerFollowController(cfg, usecases.SellerFollowUsecase)
+	notificationController := http.NewNotificationController(cfg, usecases.NotificationUsecase)
 
 	return &Controllers{
 		UserController:           userController,
@@ -60,18 +62,22 @@ func SetupControllers(cfg *config.Config, usecases *Usecases) *Controllers {
 		FlashSaleController:      flashSaleController,
 		WishlistController:       wishlistController,
 		SellerFollowController:   sellerFollowController,
+		NotificationController:   notificationController,
 	}
 }
 
 type Consumers struct {
-	EmailConsumer *messaging.EmailConsumer
+	EmailConsumer       *messaging.EmailConsumer
+	OrderStatusConsumer *messaging.OrderStatusConsumer
 }
 
 func SetupConsumers(usecases *Usecases) *Consumers {
 	emailConsumer := messaging.NewEmailConsumer(usecases.UserUsecase)
+	orderStatusConsumer := messaging.NewOrderStatusConsumer(usecases.NotificationUsecase)
 
 	return &Consumers{
-		EmailConsumer: emailConsumer,
+		EmailConsumer:       emailConsumer,
+		OrderStatusConsumer: orderStatusConsumer,
 	}
 }
 

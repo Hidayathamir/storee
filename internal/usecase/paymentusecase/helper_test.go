@@ -1,11 +1,13 @@
 package paymentusecase_test
 
 import (
+	"context"
 	"database/sql"
 	"testing"
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/Hidayathamir/storee/internal/config"
+	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/mock"
 	"github.com/Hidayathamir/storee/internal/usecase/paymentusecase"
 	"github.com/stretchr/testify/require"
@@ -34,6 +36,7 @@ type paymentFakes struct {
 	Order       *mock.OrderRepositoryMock
 	Idempotency *mock.IdempotencyRepositoryMock
 	DB          sqlmock.Sqlmock
+	Events      *[]dto.OrderStatusEvent
 }
 
 func newPaymentUsecase(t *testing.T) paymentFakes {
@@ -44,15 +47,24 @@ func newPaymentUsecase(t *testing.T) paymentFakes {
 	orderRepo := &mock.OrderRepositoryMock{}
 	idempotencyRepo := &mock.IdempotencyRepositoryMock{}
 
+	f := paymentFakes{Payment: paymentRepo, Order: orderRepo, Idempotency: idempotencyRepo, DB: sqlMockDB, Events: &[]dto.OrderStatusEvent{}}
+	producer := &mock.OrderStatusProducerMock{}
+	producer.SendOrderStatusFunc = func(ctx context.Context, db *gorm.DB, event *dto.OrderStatusEvent) error {
+		*f.Events = append(*f.Events, *event)
+		return nil
+	}
+
 	u := &paymentusecase.PaymentUsecaseImpl{
 		Config:                config.NewConfig(),
 		DB:                    gormDB,
 		PaymentRepository:     paymentRepo,
 		OrderRepository:       orderRepo,
 		IdempotencyRepository: idempotencyRepo,
+		OrderStatusProducer:   producer,
 	}
+	f.Usecase = u
 
-	return paymentFakes{Usecase: u, Payment: paymentRepo, Order: orderRepo, Idempotency: idempotencyRepo, DB: sqlMockDB}
+	return f
 }
 
 func stubBeginCommit(f paymentFakes) {

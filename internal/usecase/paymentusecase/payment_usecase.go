@@ -5,6 +5,7 @@ import (
 
 	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/outbound/messaging"
 	"github.com/Hidayathamir/storee/internal/outbound/repository"
 	"gorm.io/gorm"
 )
@@ -25,6 +26,7 @@ type PaymentUsecaseImpl struct {
 	PaymentRepository     repository.PaymentRepository
 	OrderRepository       repository.OrderRepository
 	IdempotencyRepository repository.IdempotencyRepository
+	OrderStatusProducer   messaging.OrderStatusProducer
 }
 
 func NewPaymentUsecase(
@@ -33,6 +35,7 @@ func NewPaymentUsecase(
 	PaymentRepository repository.PaymentRepository,
 	OrderRepository repository.OrderRepository,
 	IdempotencyRepository repository.IdempotencyRepository,
+	OrderStatusProducer messaging.OrderStatusProducer,
 ) *PaymentUsecaseImpl {
 	return &PaymentUsecaseImpl{
 		Config: Cfg,
@@ -41,5 +44,6 @@ func NewPaymentUsecase(
 		PaymentRepository:     PaymentRepository,
 		OrderRepository:       OrderRepository,
 		IdempotencyRepository: IdempotencyRepository,
+		OrderStatusProducer:   OrderStatusProducer,
 	}
 }

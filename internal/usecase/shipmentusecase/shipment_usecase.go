@@ -5,6 +5,7 @@ import (
 
 	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/outbound/messaging"
 	"github.com/Hidayathamir/storee/internal/outbound/repository"
 	"gorm.io/gorm"
 )
@@ -23,8 +24,9 @@ type ShipmentUsecaseImpl struct {
 	Config *config.Config
 	DB     *gorm.DB
 
-	ShipmentRepository repository.ShipmentRepository
-	OrderRepository    repository.OrderRepository
+	ShipmentRepository  repository.ShipmentRepository
+	OrderRepository     repository.OrderRepository
+	OrderStatusProducer messaging.OrderStatusProducer
 }
 
 func NewShipmentUsecase(
@@ -32,12 +34,14 @@ func NewShipmentUsecase(
 	DB *gorm.DB,
 	ShipmentRepository repository.ShipmentRepository,
 	OrderRepository repository.OrderRepository,
+	OrderStatusProducer messaging.OrderStatusProducer,
 ) *ShipmentUsecaseImpl {
 	return &ShipmentUsecaseImpl{
 		Config: Cfg,
 		DB:     DB,
 
-		ShipmentRepository: ShipmentRepository,
-		OrderRepository:    OrderRepository,
+		ShipmentRepository:  ShipmentRepository,
+		OrderRepository:     OrderRepository,
+		OrderStatusProducer: OrderStatusProducer,
 	}
 }

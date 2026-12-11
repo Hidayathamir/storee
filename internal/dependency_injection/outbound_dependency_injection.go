@@ -28,7 +28,8 @@ func SetupCaches(redisClient *redis.Client) *Caches {
 }
 
 type Messagings struct {
-	EmailProducer messaging.EmailProducer
+	EmailProducer       messaging.EmailProducer
+	OrderStatusProducer messaging.OrderStatusProducer
 }
 
 func SetupMessagings(cfg *config.Config, repositories *Repositories) *Messagings {
@@ -36,8 +37,13 @@ func SetupMessagings(cfg *config.Config, repositories *Repositories) *Messagings
 	emailProducer = messaging.NewEmailProducer(cfg, repositories.OutboxRepository)
 	emailProducer = messaging.NewEmailProducerMwLogger(emailProducer)
 
+	var orderStatusProducer messaging.OrderStatusProducer
+	orderStatusProducer = messaging.NewOrderStatusProducer(cfg, repositories.OutboxRepository)
+	orderStatusProducer = messaging.NewOrderStatusProducerMwLogger(orderStatusProducer)
+
 	return &Messagings{
-		EmailProducer: emailProducer,
+		EmailProducer:       emailProducer,
+		OrderStatusProducer: orderStatusProducer,
 	}
 }
 
@@ -56,6 +62,7 @@ type Repositories struct {
 	FlashSaleRepository      repository.FlashSaleRepository
 	WishlistRepository       repository.WishlistRepository
 	SellerFollowRepository   repository.SellerFollowRepository
+	NotificationRepository   repository.NotificationRepository
 	OutboxRepository         repository.OutboxRepository
 	IdempotencyRepository    repository.IdempotencyRepository
 }
@@ -108,6 +115,9 @@ func SetupRepositories(cfg *config.Config) *Repositories {
 	var sellerFollowRepository repository.SellerFollowRepository
 	sellerFollowRepository = repository.NewSellerFollowRepository(cfg)
 	sellerFollowRepository = repository.NewSellerFollowRepositoryMwLogger(sellerFollowRepository)
+	var notificationRepository repository.NotificationRepository
+	notificationRepository = repository.NewNotificationRepository(cfg)
+	notificationRepository = repository.NewNotificationRepositoryMwLogger(notificationRepository)
 
 	var outboxRepository repository.OutboxRepository
 	outboxRepository = repository.NewOutboxRepository(cfg)
@@ -132,6 +142,7 @@ func SetupRepositories(cfg *config.Config) *Repositories {
 		FlashSaleRepository:      flashSaleRepository,
 		WishlistRepository:       wishlistRepository,
 		SellerFollowRepository:   sellerFollowRepository,
+		NotificationRepository:   notificationRepository,
 		OutboxRepository:         outboxRepository,
 		IdempotencyRepository:    idempotencyRepository,
 	}
