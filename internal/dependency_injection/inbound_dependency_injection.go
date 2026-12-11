@@ -19,6 +19,7 @@ type Controllers struct {
 	OrderController          *http.OrderController
 	PaymentController        *http.PaymentController
 	ShipmentController       *http.ShipmentController
+	ProductReviewController  *http.ProductReviewController
 }
 
 func SetupControllers(cfg *config.Config, usecases *Usecases) *Controllers {
@@ -31,6 +32,7 @@ func SetupControllers(cfg *config.Config, usecases *Usecases) *Controllers {
 	orderController := http.NewOrderController(cfg, usecases.OrderUsecase)
 	paymentController := http.NewPaymentController(cfg, usecases.PaymentUsecase)
 	shipmentController := http.NewShipmentController(cfg, usecases.ShipmentUsecase)
+	productReviewController := http.NewProductReviewController(cfg, usecases.ProductReviewUsecase)
 
 	return &Controllers{
 		UserController:           userController,
@@ -42,6 +44,7 @@ func SetupControllers(cfg *config.Config, usecases *Usecases) *Controllers {
 		OrderController:          orderController,
 		PaymentController:        paymentController,
 		ShipmentController:       shipmentController,
+		ProductReviewController:  productReviewController,
 	}
 }
 

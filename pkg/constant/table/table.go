@@ -17,4 +17,5 @@ const (
 	OrderItemOption      = "order_item_options"
 	Payment              = "payments"
 	Shipment             = "shipments"
+	ProductReview        = "product_reviews"
 )

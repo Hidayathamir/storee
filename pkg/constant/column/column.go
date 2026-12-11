@@ -97,4 +97,8 @@ const (
 	TrackingNumber    Column = "tracking_number"
 	ShippedAt         Column = "shipped_at"
 	DeliveredAt       Column = "delivered_at"
+	Rating            Column = "rating"
+	ReviewText        Column = "review_text"
+	AverageRating     Column = "average_rating"
+	ReviewCount       Column = "review_count"
 )

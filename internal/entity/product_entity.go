@@ -8,18 +8,19 @@ import (
 )
 
 type Product struct {
-	ID          int64            `gorm:"column:id;primaryKey"`
-	Name        string           `gorm:"column:name"`
-	Slug        string           `gorm:"column:slug"`
-	Description string           `gorm:"column:description"`
-	CategoryID  int64            `gorm:"column:category_id"`
-	Status      string           `gorm:"column:status"`
-	CreatedAt   time.Time        `gorm:"column:created_at;autoCreateTime"`
-	UpdatedAt   time.Time        `gorm:"column:updated_at;autoUpdateTime"`
-	DeletedAt   gorm.DeletedAt   `gorm:"column:deleted_at"`
-	Images      []ProductImage   `gorm:"foreignKey:ProductID;references:ID"`
-	Variants    []ProductVariant `gorm:"foreignKey:ProductID;references:ID"`
-	MinPrice    *int64           `gorm:"column:min_price;->"`
+	ID          int64               `gorm:"column:id;primaryKey"`
+	Name        string              `gorm:"column:name"`
+	Slug        string              `gorm:"column:slug"`
+	Description string              `gorm:"column:description"`
+	CategoryID  int64               `gorm:"column:category_id"`
+	Status      string              `gorm:"column:status"`
+	CreatedAt   time.Time           `gorm:"column:created_at;autoCreateTime"`
+	UpdatedAt   time.Time           `gorm:"column:updated_at;autoUpdateTime"`
+	DeletedAt   gorm.DeletedAt      `gorm:"column:deleted_at"`
+	Images      []ProductImage      `gorm:"foreignKey:ProductID;references:ID"`
+	Variants    []ProductVariant    `gorm:"foreignKey:ProductID;references:ID"`
+	MinPrice    *int64              `gorm:"column:min_price;->"`
+	ReviewStats *ProductReviewStats `gorm:"-"`
 }
 
 func (p *Product) TableName() string {

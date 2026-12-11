@@ -30,6 +30,7 @@ type ProductUsecaseImpl struct {
 	ProductRepository        repository.ProductRepository
 	CategoryRepository       repository.CategoryRepository
 	ProductVariantRepository repository.ProductVariantRepository
+	ProductReviewRepository  repository.ProductReviewRepository
 	S3Client                 storage.S3Client
 }
 
@@ -39,6 +40,7 @@ func NewProductUsecase(
 	ProductRepository repository.ProductRepository,
 	CategoryRepository repository.CategoryRepository,
 	ProductVariantRepository repository.ProductVariantRepository,
+	ProductReviewRepository repository.ProductReviewRepository,
 	S3Client storage.S3Client,
 ) *ProductUsecaseImpl {
 	return &ProductUsecaseImpl{
@@ -48,6 +50,7 @@ func NewProductUsecase(
 		ProductRepository:        ProductRepository,
 		CategoryRepository:       CategoryRepository,
 		ProductVariantRepository: ProductVariantRepository,
+		ProductReviewRepository:  ProductReviewRepository,
 		S3Client:                 S3Client,
 	}
 }

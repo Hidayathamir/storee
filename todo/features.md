@@ -12,9 +12,22 @@
 
 ## State
 
-- Last completed: **F8 — Shipping**
-- Next feature: **F9 — Review**
+- Last completed: **F9 — Review**
+- Next feature: **F10 — Voucher & flash sale**
 - MVP scope: F0–F7 complete. F8+ is backlog.
+- Assumptions made this session (F9):
+  - Reviews live in product_reviews, one per buyer per product (unique
+    product_id+user_id); second create is 409. Create requires a
+    completed order containing the product (else 403); unknown product
+    is 404. Rating is 1-5 (validated); text is optional, max 2000.
+  - Update/delete are owner-only (foreign review is 404); delete is a
+    hard delete returning "ok" like other deletes.
+  - Reads are public via optional auth so drafts stay hidden from
+    guests (404) but visible to the signed-in seller, matching
+    product reads. List is cursor-paginated newest first.
+  - Product detail/list carry average_rating + review_count from one
+    grouped AVG/COUNT query per request (rounded to 2dp; zero when no
+    reviews). GET /products/:id/reviews/summary exposes the same stats.
 - Assumptions made this session (F8):
   - Shipments are one row per order (unique order_id) with
     courier/service/tracking_number; creating one requires a paid
@@ -342,7 +355,7 @@
 - [x] **F8 — Shipping** — courier selection, shipment record,
   tracking number; `paid → shipped → completed` (buyer confirms
   receipt).
-- [ ] **F9 — Review** — rating (1–5) + text review per product,
+- [x] **F9 — Review** — rating (1–5) + text review per product,
   only by buyers with a `completed` order; product average rating.
 - [ ] **F10 — Voucher & flash sale** — voucher (amount/percent,
   min spend, expiry) applied at checkout; flash sale = time-boxed

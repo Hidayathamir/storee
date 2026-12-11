@@ -45,6 +45,10 @@ func EntityProductToDtoProductResponse(product entity.Product, res *dto.ProductR
 		}
 		res.Price = &min
 	}
+	if product.ReviewStats != nil {
+		res.AverageRating = product.ReviewStats.AverageRating
+		res.ReviewCount = product.ReviewStats.ReviewCount
+	}
 	res.Images = ProductImageURLs(product.Images)
 	res.CreatedAt = product.CreatedAt
 	res.UpdatedAt = product.UpdatedAt

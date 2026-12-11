@@ -1,0 +1,155 @@
+package route_test
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/Hidayathamir/storee/internal/dependency_injection"
+	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/inbound/http"
+	"github.com/Hidayathamir/storee/internal/inbound/http/response"
+	"github.com/Hidayathamir/storee/internal/inbound/http/route"
+	"github.com/Hidayathamir/storee/internal/mock"
+	"github.com/Hidayathamir/storee/pkg/ctx/ctxuserauth"
+	"github.com/Hidayathamir/storee/pkg/errkit"
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/recover"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func newProductReviewRouteApp(t *testing.T, usecase *mock.ProductReviewUsecaseMock) *fiber.App {
+	t.Helper()
+
+	authMiddleware := func(ctx *fiber.Ctx) error {
+		auth := &dto.UserAuth{ID: 1, Username: "alice"}
+		ctx.SetUserContext(ctxuserauth.Set(ctx.UserContext(), auth))
+		return ctx.Next()
+	}
+	optionalAuthMiddleware := func(ctx *fiber.Ctx) error { return ctx.Next() }
+	passThrough := func(ctx *fiber.Ctx) error { return ctx.Next() }
+
+	app := fiber.New(fiber.Config{
+		ErrorHandler: func(ctx *fiber.Ctx, err error) error {
+			return ctx.SendStatus(errkit.GetHTTPError(err).HTTPCode)
+		},
+	})
+
+	controllers := &dependency_injection.Controllers{
+		ProductReviewController: http.NewProductReviewController(nil, usecase),
+	}
+	middlewares := &dependency_injection.Middlewares{
+		AuthMiddleware:           authMiddleware,
+		OptionalAuthMiddleware:   optionalAuthMiddleware,
+		TraceIDMiddleware:        passThrough,
+		OtelFiberMiddleware:      passThrough,
+		RecoverMiddleware:        recover.New(),
+		RateLimitGuestMiddleware: passThrough,
+		LoginRateLimitMiddleware: passThrough,
+	}
+	route.Setup(app, controllers, middlewares)
+	return app
+}
+
+func TestProductReviewRoutes_CreateUpdateDeleteListSummary(t *testing.T) {
+	usecase := &mock.ProductReviewUsecaseMock{}
+
+	usecase.CreateFunc = func(ctx context.Context, req dto.CreateProductReviewRequest) (dto.ProductReviewResponse, error) {
+		require.Equal(t, int64(99), req.ProductID)
+		require.Equal(t, int64(1), req.UserID)
+		require.Equal(t, 5, req.Rating)
+		require.Equal(t, "great", req.ReviewText)
+		return dto.ProductReviewResponse{ID: 42, ProductID: req.ProductID, UserID: req.UserID, Rating: req.Rating, ReviewText: req.ReviewText}, nil
+	}
+	usecase.UpdateFunc = func(ctx context.Context, req dto.UpdateProductReviewRequest) (dto.ProductReviewResponse, error) {
+		require.Equal(t, int64(42), req.ID)
+		require.Equal(t, int64(99), req.ProductID)
+		require.Equal(t, int64(1), req.UserID)
+		require.Equal(t, 4, req.Rating)
+		return dto.ProductReviewResponse{ID: req.ID, ProductID: req.ProductID, UserID: req.UserID, Rating: req.Rating, ReviewText: req.ReviewText}, nil
+	}
+	usecase.DeleteFunc = func(ctx context.Context, req dto.DeleteProductReviewRequest) error {
+		require.Equal(t, int64(42), req.ID)
+		require.Equal(t, int64(99), req.ProductID)
+		require.Equal(t, int64(1), req.UserID)
+		return nil
+	}
+	usecase.ListByProductFunc = func(ctx context.Context, req dto.ListProductReviewsRequest) (dto.ListProductReviewsResponse, error) {
+		require.Equal(t, int64(99), req.ProductID)
+		return dto.ListProductReviewsResponse{Items: []dto.ProductReviewResponse{{ID: 42, ProductID: 99, Rating: 5}}}, nil
+	}
+	usecase.GetSummaryFunc = func(ctx context.Context, req dto.GetProductReviewSummaryRequest) (dto.ProductReviewSummaryResponse, error) {
+		require.Equal(t, int64(99), req.ProductID)
+		return dto.ProductReviewSummaryResponse{ProductID: 99, AverageRating: 4.5, ReviewCount: 2}, nil
+	}
+
+	app := newProductReviewRouteApp(t, usecase)
+
+	do := func(method, path, body string) (int, []byte) {
+		t.Helper()
+		var reader io.Reader
+		if body != "" {
+			reader = strings.NewReader(body)
+		}
+		req := httptest.NewRequest(method, path, reader)
+		if body != "" {
+			req.Header.Set("Content-Type", "application/json")
+		}
+		res, err := app.Test(req)
+		require.NoError(t, err)
+		defer func() { _ = res.Body.Close() }()
+		data, err := io.ReadAll(res.Body)
+		require.NoError(t, err)
+		return res.StatusCode, data
+	}
+
+	status, body := do(fiber.MethodPost, "/api/products/99/reviews", `{"rating":5,"review_text":"great"}`)
+	require.Equal(t, fiber.StatusOK, status)
+	created := &response.WebResponse[dto.ProductReviewResponse]{}
+	require.NoError(t, json.Unmarshal(body, created))
+	assert.Equal(t, int64(42), created.Data.ID)
+	assert.Equal(t, 5, created.Data.Rating)
+	assert.Equal(t, "great", created.Data.ReviewText)
+
+	status, body = do(fiber.MethodPut, "/api/products/99/reviews/42", `{"rating":4,"review_text":"good"}`)
+	require.Equal(t, fiber.StatusOK, status)
+	updated := &response.WebResponse[dto.ProductReviewResponse]{}
+	require.NoError(t, json.Unmarshal(body, updated))
+	assert.Equal(t, 4, updated.Data.Rating)
+
+	status, _ = do(fiber.MethodDelete, "/api/products/99/reviews/42", "")
+	require.Equal(t, fiber.StatusOK, status)
+
+	status, body = do(fiber.MethodGet, "/api/products/99/reviews", "")
+	require.Equal(t, fiber.StatusOK, status)
+	list := &response.WebResponse[dto.ListProductReviewsResponse]{}
+	require.NoError(t, json.Unmarshal(body, list))
+	assert.Len(t, list.Data.Items, 1)
+
+	status, body = do(fiber.MethodGet, "/api/products/99/reviews/summary", "")
+	require.Equal(t, fiber.StatusOK, status)
+	summary := &response.WebResponse[dto.ProductReviewSummaryResponse]{}
+	require.NoError(t, json.Unmarshal(body, summary))
+	assert.Equal(t, int64(99), summary.Data.ProductID)
+	assert.InDelta(t, 4.5, summary.Data.AverageRating, 0.001)
+	assert.Equal(t, int64(2), summary.Data.ReviewCount)
+
+	status, _ = do(fiber.MethodPost, "/api/products/abc/reviews", `{"rating":5}`)
+	require.Equal(t, fiber.StatusBadRequest, status)
+
+	status, _ = do(fiber.MethodPut, "/api/products/99/reviews/abc", `{"rating":4}`)
+	require.Equal(t, fiber.StatusBadRequest, status)
+
+	status, _ = do(fiber.MethodDelete, "/api/products/99/reviews/abc", "")
+	require.Equal(t, fiber.StatusBadRequest, status)
+
+	status, _ = do(fiber.MethodGet, "/api/products/abc/reviews", "")
+	require.Equal(t, fiber.StatusBadRequest, status)
+
+	status, _ = do(fiber.MethodGet, "/api/products/abc/reviews/summary", "")
+	require.Equal(t, fiber.StatusBadRequest, status)
+}
