@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/Hidayathamir/storee/internal/converter"
 	"github.com/Hidayathamir/storee/internal/dto"
@@ -38,6 +39,9 @@ func (u *ProductVariantUsecaseImpl) Create(ctx context.Context, req dto.CreatePr
 
 	created := entity.ProductVariant{}
 	if err := u.ProductVariantRepository.FindByID(ctx, u.DB, &created, variant.ID); err != nil {
+		return dto.ProductVariantResponse{}, errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).Create")
+	}
+	if err := u.attachFlash(ctx, &created); err != nil {
 		return dto.ProductVariantResponse{}, errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).Create")
 	}
 
@@ -85,6 +89,9 @@ func (u *ProductVariantUsecaseImpl) Update(ctx context.Context, req dto.UpdatePr
 	if err := u.ProductVariantRepository.FindByID(ctx, u.DB, &updated, req.ID); err != nil {
 		return dto.ProductVariantResponse{}, errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).Update")
 	}
+	if err := u.attachFlash(ctx, &updated); err != nil {
+		return dto.ProductVariantResponse{}, errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).Update")
+	}
 
 	res := dto.ProductVariantResponse{}
 	converter.EntityProductVariantToDtoProductVariantResponse(updated, &res)
@@ -125,6 +132,9 @@ func (u *ProductVariantUsecaseImpl) ListByProduct(ctx context.Context, req dto.L
 
 	variantList := entity.ProductVariantList{}
 	if err := u.ProductVariantRepository.FindByProductID(ctx, u.DB, &variantList, req.ProductID); err != nil {
+		return dto.ListProductVariantsResponse{}, errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).ListByProduct")
+	}
+	if err := u.FlashSaleRepository.AttachActiveForVariants(ctx, u.DB, &variantList, time.Now()); err != nil {
 		return dto.ListProductVariantsResponse{}, errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).ListByProduct")
 	}
 
@@ -169,5 +179,15 @@ func validateOptions(options []dto.VariantOption, caller string) error {
 		}
 		seen[option.Name] = struct{}{}
 	}
+	return nil
+}
+
+// The reason the promo fields are attached on every variant read is because the seller must see the active flash price and remaining pool beside the regular price.
+func (u *ProductVariantUsecaseImpl) attachFlash(ctx context.Context, variant *entity.ProductVariant) error {
+	list := entity.ProductVariantList{*variant}
+	if err := u.FlashSaleRepository.AttachActiveForVariants(ctx, u.DB, &list, time.Now()); err != nil {
+		return errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).attachFlash")
+	}
+	*variant = list[0]
 	return nil
 }

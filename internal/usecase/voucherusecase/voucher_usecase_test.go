@@ -1,0 +1,180 @@
+package voucherusecase_test
+
+import (
+	"context"
+	"net/http"
+	"testing"
+	"time"
+
+	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/entity"
+	"github.com/Hidayathamir/storee/pkg/errkit"
+	"github.com/Hidayathamir/storee/pkg/pagination"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
+)
+
+func validCreateVoucherRequest() dto.CreateVoucherRequest {
+	return dto.CreateVoucherRequest{
+		Code:          "SAVE10",
+		DiscountType:  "amount",
+		DiscountValue: 50000,
+		MinSpend:      100000,
+		UsageLimit:    100,
+		ExpiresAt:     time.Now().Add(30 * 24 * time.Hour),
+	}
+}
+
+func TestVoucherUsecaseImpl_Create_Success(t *testing.T) {
+	f := newVoucherUsecase(t)
+
+	f.Voucher.CreateFunc = func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher) error {
+		voucher.ID = 11
+		require.Equal(t, "SAVE10", voucher.Code)
+		require.Equal(t, "amount", voucher.DiscountType)
+		require.Equal(t, int64(50000), voucher.DiscountValue)
+		require.Equal(t, int64(100000), voucher.MinSpend)
+		require.Equal(t, int64(100), voucher.UsageLimit)
+		return nil
+	}
+
+	res, err := f.Usecase.Create(context.Background(), validCreateVoucherRequest())
+
+	require.NoError(t, err)
+	require.Equal(t, int64(11), res.ID)
+	require.Equal(t, "SAVE10", res.Code)
+	require.Equal(t, "amount", res.DiscountType)
+	require.Equal(t, int64(50000), res.DiscountValue)
+}
+
+func TestVoucherUsecaseImpl_Create_Fail_PercentOver100(t *testing.T) {
+	f := newVoucherUsecase(t)
+	req := validCreateVoucherRequest()
+	req.DiscountType = "percent"
+	req.DiscountValue = 150
+
+	_, err := f.Usecase.Create(context.Background(), req)
+
+	require.Error(t, err)
+	require.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
+}
+
+func TestVoucherUsecaseImpl_Create_Fail_ZeroDiscount(t *testing.T) {
+	f := newVoucherUsecase(t)
+	req := validCreateVoucherRequest()
+	req.DiscountValue = 0
+
+	_, err := f.Usecase.Create(context.Background(), req)
+
+	require.Error(t, err)
+	require.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
+}
+
+func TestVoucherUsecaseImpl_Create_Fail_DuplicateCode(t *testing.T) {
+	f := newVoucherUsecase(t)
+	f.Voucher.CreateFunc = func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher) error {
+		return errkit.SetCode(assert.AnError, http.StatusConflict)
+	}
+
+	_, err := f.Usecase.Create(context.Background(), validCreateVoucherRequest())
+
+	require.Error(t, err)
+	require.Equal(t, http.StatusConflict, errkit.GetHTTPError(err).HTTPCode)
+}
+
+func TestVoucherUsecaseImpl_Update_Success(t *testing.T) {
+	f := newVoucherUsecase(t)
+	f.DB.ExpectBegin()
+	f.DB.ExpectCommit()
+	f.Voucher.FindByIDForUpdateFunc = func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, id int64) error {
+		voucher.ID = id
+		voucher.Code = "SAVE10"
+		voucher.UsedCount = 0
+		return nil
+	}
+	f.Voucher.UpdateFunc = func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher) error {
+		require.Equal(t, int64(5), voucher.ID)
+		require.Equal(t, "SAVE20", voucher.Code)
+		require.Equal(t, int64(20000), voucher.DiscountValue)
+		return nil
+	}
+
+	res, err := f.Usecase.Update(context.Background(), dto.UpdateVoucherRequest{
+		ID: 5, Code: "SAVE20", DiscountType: "amount", DiscountValue: 20000,
+		MinSpend: 50000, UsageLimit: 50, ExpiresAt: time.Now().Add(24 * time.Hour),
+	})
+
+	require.NoError(t, err)
+	require.Equal(t, int64(5), res.ID)
+	require.Equal(t, "SAVE20", res.Code)
+}
+
+func TestVoucherUsecaseImpl_Update_Fail_AlreadyRedeemed(t *testing.T) {
+	f := newVoucherUsecase(t)
+	f.DB.ExpectBegin()
+	f.DB.ExpectRollback()
+	f.Voucher.FindByIDForUpdateFunc = func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, id int64) error {
+		voucher.ID = id
+		voucher.UsedCount = 3
+		return nil
+	}
+
+	_, err := f.Usecase.Update(context.Background(), dto.UpdateVoucherRequest{
+		ID: 5, Code: "SAVE20", DiscountType: "amount", DiscountValue: 20000,
+		ExpiresAt: time.Now().Add(24 * time.Hour),
+	})
+
+	require.Error(t, err)
+	require.Equal(t, http.StatusConflict, errkit.GetHTTPError(err).HTTPCode)
+}
+
+func TestVoucherUsecaseImpl_Delete_Success(t *testing.T) {
+	f := newVoucherUsecase(t)
+	f.Voucher.FindByIDFunc = func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, id int64) error {
+		voucher.ID = id
+		return nil
+	}
+	f.Voucher.DeleteFunc = func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher) error {
+		require.Equal(t, int64(7), voucher.ID)
+		return nil
+	}
+
+	err := f.Usecase.Delete(context.Background(), dto.DeleteVoucherRequest{ID: 7})
+
+	require.NoError(t, err)
+}
+
+func TestVoucherUsecaseImpl_GetByID_Success(t *testing.T) {
+	f := newVoucherUsecase(t)
+	f.Voucher.FindByIDFunc = func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, id int64) error {
+		*voucher = entity.Voucher{ID: id, Code: "SAVE10", DiscountType: "amount", DiscountValue: 50000, MinSpend: 100000, UsageLimit: 100, UsedCount: 2}
+		return nil
+	}
+
+	res, err := f.Usecase.GetByID(context.Background(), dto.GetVoucherRequest{ID: 11})
+
+	require.NoError(t, err)
+	require.Equal(t, int64(11), res.ID)
+	require.Equal(t, int64(2), res.UsedCount)
+}
+
+func TestVoucherUsecaseImpl_List_Success(t *testing.T) {
+	f := newVoucherUsecase(t)
+	f.Voucher.FindPageFunc = func(ctx context.Context, db *gorm.DB, voucherList *entity.VoucherList, cursor pagination.Cursor, hasCursor bool, limit int) error {
+		require.Equal(t, 21, limit)
+		*voucherList = entity.VoucherList{
+			{ID: 2, Code: "SAVE20", DiscountType: "percent", DiscountValue: 20},
+			{ID: 1, Code: "SAVE10", DiscountType: "amount", DiscountValue: 50000},
+		}
+		return nil
+	}
+
+	res, err := f.Usecase.List(context.Background(), dto.ListVouchersRequest{})
+
+	require.NoError(t, err)
+	require.Len(t, res.Items, 2)
+	require.Equal(t, "SAVE20", res.Items[0].Code)
+	require.False(t, res.HasMore)
+	require.Equal(t, "", res.NextCursor)
+}

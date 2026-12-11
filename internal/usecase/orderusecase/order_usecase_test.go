@@ -325,3 +325,236 @@ func TestOrderUsecaseImpl_List_InvalidCursor(t *testing.T) {
 	require.Error(t, err)
 	assert.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
 }
+
+func stubCheckoutSuccess(t *testing.T, f orderFakes) {
+	t.Helper()
+	stubAddressFound(t, f)
+	stubCheckoutCart(t, f)
+	stubVariantLocked(t, f, map[int64]int64{42: 12, 43: 3})
+	f.Order.CreateFunc = func(ctx context.Context, db *gorm.DB, order *entity.Order) error {
+		order.ID = 99
+		return nil
+	}
+	f.Order.CreateItemsFunc = func(ctx context.Context, db *gorm.DB, itemList *entity.OrderItemList) error {
+		for i := range *itemList {
+			(*itemList)[i].ID = int64(100 + i)
+		}
+		return nil
+	}
+	f.Order.CreateItemOptionsFunc = func(ctx context.Context, db *gorm.DB, optionList *entity.OrderItemOptionList) error {
+		return nil
+	}
+	f.Variant.DecrementStockFunc = func(ctx context.Context, db *gorm.DB, variantID int64, quantity int64) error {
+		return nil
+	}
+	f.Cart.ClearItemsByCartIDFunc = func(ctx context.Context, db *gorm.DB, itemList *entity.CartItemList) error {
+		return nil
+	}
+}
+
+func TestOrderUsecaseImpl_Create_WithVoucher_Success(t *testing.T) {
+	f := newOrderUsecase(t)
+	stubBeginCommit(f)
+	stubCheckoutSuccess(t, f)
+
+	f.Voucher.FindByCodeForUpdateFunc = func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, code string) error {
+		require.Equal(t, "SAVE10", code)
+		*voucher = entity.Voucher{ID: 11, Code: "SAVE10", DiscountType: "amount", DiscountValue: 50000, MinSpend: 100000, UsageLimit: 100, UsedCount: 0, ExpiresAt: time.Now().Add(24 * time.Hour)}
+		return nil
+	}
+	redeemed := false
+	f.Voucher.RedeemFunc = func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, now time.Time) error {
+		redeemed = true
+		require.Equal(t, int64(11), voucher.ID)
+		return nil
+	}
+
+	res, err := f.Usecase.Create(context.Background(), dto.CreateOrderRequest{UserID: 1, AddressID: 5, VoucherCode: "SAVE10"})
+
+	require.NoError(t, err)
+	require.True(t, redeemed)
+	require.Equal(t, int64(350000), res.Subtotal)
+	require.Equal(t, int64(50000), res.DiscountAmount)
+	require.Equal(t, int64(300000), res.Total)
+	require.NotNil(t, res.VoucherID)
+	require.Equal(t, int64(11), *res.VoucherID)
+	require.Equal(t, "SAVE10", res.VoucherCode)
+	require.NoError(t, f.DB.ExpectationsWereMet())
+}
+
+func TestOrderUsecaseImpl_Create_WithPercentVoucher_Success(t *testing.T) {
+	f := newOrderUsecase(t)
+	stubBeginCommit(f)
+	stubCheckoutSuccess(t, f)
+
+	f.Voucher.FindByCodeForUpdateFunc = func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, code string) error {
+		*voucher = entity.Voucher{ID: 12, Code: "PCT10", DiscountType: "percent", DiscountValue: 10, MinSpend: 0, UsageLimit: 0, ExpiresAt: time.Now().Add(24 * time.Hour)}
+		return nil
+	}
+	f.Voucher.RedeemFunc = func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, now time.Time) error {
+		return nil
+	}
+
+	res, err := f.Usecase.Create(context.Background(), dto.CreateOrderRequest{UserID: 1, AddressID: 5, VoucherCode: "PCT10"})
+
+	require.NoError(t, err)
+	require.Equal(t, int64(350000), res.Subtotal)
+	require.Equal(t, int64(35000), res.DiscountAmount)
+	require.Equal(t, int64(315000), res.Total)
+}
+
+func TestOrderUsecaseImpl_Create_Fail_VoucherExpired(t *testing.T) {
+	f := newOrderUsecase(t)
+	f.DB.ExpectBegin()
+	f.DB.ExpectRollback()
+	stubCheckoutSuccess(t, f)
+
+	f.Voucher.FindByCodeForUpdateFunc = func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, code string) error {
+		*voucher = entity.Voucher{ID: 11, Code: "OLD10", DiscountType: "amount", DiscountValue: 50000, MinSpend: 0, UsageLimit: 0, ExpiresAt: time.Now().Add(-time.Hour)}
+		return nil
+	}
+
+	_, err := f.Usecase.Create(context.Background(), dto.CreateOrderRequest{UserID: 1, AddressID: 5, VoucherCode: "OLD10"})
+
+	require.Error(t, err)
+	require.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
+	require.NoError(t, f.DB.ExpectationsWereMet())
+}
+
+func TestOrderUsecaseImpl_Create_Fail_VoucherNotFound(t *testing.T) {
+	f := newOrderUsecase(t)
+	f.DB.ExpectBegin()
+	f.DB.ExpectRollback()
+	stubCheckoutSuccess(t, f)
+
+	f.Voucher.FindByCodeForUpdateFunc = func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, code string) error {
+		return errkit.SetCode(errors.New("record not found"), http.StatusNotFound)
+	}
+
+	_, err := f.Usecase.Create(context.Background(), dto.CreateOrderRequest{UserID: 1, AddressID: 5, VoucherCode: "NOPE"})
+
+	require.Error(t, err)
+	require.Equal(t, http.StatusNotFound, errkit.GetHTTPError(err).HTTPCode)
+}
+
+func TestOrderUsecaseImpl_Create_Fail_VoucherBelowMinSpend(t *testing.T) {
+	f := newOrderUsecase(t)
+	f.DB.ExpectBegin()
+	f.DB.ExpectRollback()
+	stubCheckoutSuccess(t, f)
+
+	f.Voucher.FindByCodeForUpdateFunc = func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, code string) error {
+		*voucher = entity.Voucher{ID: 11, Code: "BIG10", DiscountType: "amount", DiscountValue: 50000, MinSpend: 1000000, UsageLimit: 0, ExpiresAt: time.Now().Add(24 * time.Hour)}
+		return nil
+	}
+
+	_, err := f.Usecase.Create(context.Background(), dto.CreateOrderRequest{UserID: 1, AddressID: 5, VoucherCode: "BIG10"})
+
+	require.Error(t, err)
+	require.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
+}
+
+func TestOrderUsecaseImpl_Create_Fail_VoucherExhausted(t *testing.T) {
+	f := newOrderUsecase(t)
+	f.DB.ExpectBegin()
+	f.DB.ExpectRollback()
+	stubCheckoutSuccess(t, f)
+
+	f.Voucher.FindByCodeForUpdateFunc = func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, code string) error {
+		*voucher = entity.Voucher{ID: 11, Code: "FULL10", DiscountType: "amount", DiscountValue: 50000, MinSpend: 0, UsageLimit: 5, UsedCount: 5, ExpiresAt: time.Now().Add(24 * time.Hour)}
+		return nil
+	}
+
+	_, err := f.Usecase.Create(context.Background(), dto.CreateOrderRequest{UserID: 1, AddressID: 5, VoucherCode: "FULL10"})
+
+	require.Error(t, err)
+	require.Equal(t, http.StatusConflict, errkit.GetHTTPError(err).HTTPCode)
+}
+
+func TestOrderUsecaseImpl_Create_WithFlashSale_Success(t *testing.T) {
+	f := newOrderUsecase(t)
+	stubBeginCommit(f)
+	stubCheckoutSuccess(t, f)
+
+	flashPrice := int64(100000)
+	flashAvailable := int64(1)
+	linkID := int64(9)
+	f.Flash.AttachActiveForVariantsForUpdateFunc = func(ctx context.Context, db *gorm.DB, variantList *entity.ProductVariantList, now time.Time) error {
+		if len(*variantList) > 0 && (*variantList)[0].ID == 42 {
+			(*variantList)[0].FlashSaleLinkID = &linkID
+			(*variantList)[0].FlashSalePriceVal = &flashPrice
+			(*variantList)[0].FlashSaleAvailable = &flashAvailable
+		}
+		return nil
+	}
+	redeemedQty := int64(0)
+	f.Flash.RedeemFlashFunc = func(ctx context.Context, db *gorm.DB, id int64, quantity int64) error {
+		require.Equal(t, int64(9), id)
+		redeemedQty = quantity
+		return nil
+	}
+
+	res, err := f.Usecase.Create(context.Background(), dto.CreateOrderRequest{UserID: 1, AddressID: 5})
+
+	require.NoError(t, err)
+	require.Equal(t, int64(1), redeemedQty)
+	require.Len(t, res.Items, 2)
+	item0 := res.Items[0]
+	require.NotNil(t, item0.FlashSalePrice)
+	require.Equal(t, int64(100000), *item0.FlashSalePrice)
+	require.Equal(t, int64(1), item0.RegularQuantity)
+	require.Equal(t, int64(1), item0.FlashQuantity)
+	require.Equal(t, int64(250000), item0.Subtotal)
+	// The reason the subtotal is 300000 is because the flash split prices variant 42 at 250000 and variant 43 adds 50000 with no voucher applied.
+	require.Equal(t, int64(300000), res.Subtotal)
+	require.Equal(t, int64(300000), res.Total)
+	require.Equal(t, int64(0), res.DiscountAmount)
+}
+
+func TestOrderUsecaseImpl_Create_AmountDiscountCappedAtSubtotal(t *testing.T) {
+	f := newOrderUsecase(t)
+	stubBeginCommit(f)
+	stubCheckoutSuccess(t, f)
+
+	f.Voucher.FindByCodeForUpdateFunc = func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, code string) error {
+		*voucher = entity.Voucher{ID: 13, Code: "BIGAMT", DiscountType: "amount", DiscountValue: 999999999, MinSpend: 0, UsageLimit: 0, ExpiresAt: time.Now().Add(24 * time.Hour)}
+		return nil
+	}
+	f.Voucher.RedeemFunc = func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, now time.Time) error {
+		return nil
+	}
+
+	res, err := f.Usecase.Create(context.Background(), dto.CreateOrderRequest{UserID: 1, AddressID: 5, VoucherCode: "BIGAMT"})
+
+	require.NoError(t, err)
+	require.Equal(t, int64(350000), res.Subtotal)
+	require.Equal(t, int64(350000), res.DiscountAmount)
+	require.Equal(t, int64(0), res.Total)
+}
+
+func TestOrderUsecaseImpl_Create_Fail_FlashRedeemConflict(t *testing.T) {
+	f := newOrderUsecase(t)
+	f.DB.ExpectBegin()
+	f.DB.ExpectRollback()
+	stubCheckoutSuccess(t, f)
+
+	flashPrice := int64(100000)
+	flashAvailable := int64(1)
+	linkID := int64(9)
+	f.Flash.AttachActiveForVariantsForUpdateFunc = func(ctx context.Context, db *gorm.DB, variantList *entity.ProductVariantList, now time.Time) error {
+		if len(*variantList) > 0 && (*variantList)[0].ID == 42 {
+			(*variantList)[0].FlashSaleLinkID = &linkID
+			(*variantList)[0].FlashSalePriceVal = &flashPrice
+			(*variantList)[0].FlashSaleAvailable = &flashAvailable
+		}
+		return nil
+	}
+	f.Flash.RedeemFlashFunc = func(ctx context.Context, db *gorm.DB, id int64, quantity int64) error {
+		return errkit.SetCode(errors.New("flash sale stock changed"), http.StatusConflict)
+	}
+
+	_, err := f.Usecase.Create(context.Background(), dto.CreateOrderRequest{UserID: 1, AddressID: 5})
+
+	require.Error(t, err)
+	require.Equal(t, http.StatusConflict, errkit.GetHTTPError(err).HTTPCode)
+}

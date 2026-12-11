@@ -34,6 +34,10 @@ func (c Column) Gt(value any) (string, any) {
 	return string(c) + " > ?", value
 }
 
+func (c Column) Lt(value any) (string, any) {
+	return string(c) + " < ?", value
+}
+
 // IsNull returns a "<column> IS NULL" predicate.
 func (c Column) IsNull() string {
 	return string(c) + " IS NULL"
@@ -101,4 +105,25 @@ const (
 	ReviewText        Column = "review_text"
 	AverageRating     Column = "average_rating"
 	ReviewCount       Column = "review_count"
+	Code              Column = "code"
+	DiscountType      Column = "discount_type"
+	DiscountValue     Column = "discount_value"
+	MinSpend          Column = "min_spend"
+	UsageLimit        Column = "usage_limit"
+	UsedCount         Column = "used_count"
+	ExpiresAt         Column = "expires_at"
+	StartsAt          Column = "starts_at"
+	EndsAt            Column = "ends_at"
+	FlashSaleID       Column = "flash_sale_id"
+	FlashPrice        Column = "flash_price"
+	FlashStock        Column = "flash_stock"
+	FlashUsed         Column = "flash_used"
+	VoucherID         Column = "voucher_id"
+	VoucherCode       Column = "voucher_code"
+	DiscountAmount    Column = "discount_amount"
+	Subtotal          Column = "subtotal"
+	FlashSalePrice    Column = "flash_sale_price"
+	RegularQuantity   Column = "regular_quantity"
+	FlashQuantity     Column = "flash_quantity"
+	UnitPrice         Column = "unit_price"
 )

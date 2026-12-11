@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/entity"
@@ -103,6 +104,11 @@ func (r *ProductRepositoryImpl) FindByID(ctx context.Context, db *gorm.DB, produ
 // must not interleave the row write and the image replacement.
 func lockForUpdate() clause.Locking {
 	return clause.Locking{Strength: "UPDATE"}
+}
+
+// The reason the strength carries an OF clause is because a joined checkout read must lock only the promo link rows, so cart writers on the sale header are not blocked.
+func lockForUpdateOf(tables ...string) clause.Locking {
+	return clause.Locking{Strength: "UPDATE", Table: clause.Table{Name: strings.Join(tables, ", ")}}
 }
 
 func (r *ProductRepositoryImpl) FindByIDForUpdate(ctx context.Context, db *gorm.DB, product *entity.Product, id int64) error {

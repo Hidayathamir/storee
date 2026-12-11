@@ -12,9 +12,32 @@
 
 ## State
 
-- Last completed: **F9 — Review**
-- Next feature: **F10 — Voucher & flash sale**
+- Last completed: **F10 — Voucher & flash sale**
+- Next feature: **F11 — Search**
 - MVP scope: F0–F7 complete. F8+ is backlog.
+- Assumptions made this session (F10):
+  - Vouchers: code unique among active rows (soft-deleted codes reusable),
+    types amount/percent (percent <= 100), min_spend, optional usage_limit
+    (0 = unlimited), expiry. Codes are case-sensitive. Update is blocked
+    once redeemed; delete is soft. Writes are authenticated (seller MVP).
+  - Checkout takes an optional voucher_code: subtotal is computed from
+    flash-split item prices, then the discount (amount capped at subtotal;
+    percent truncates) is redeemed in the same transaction as stock/cart
+    clearing. Order stores subtotal, voucher_id/code snapshot and
+    discount_amount; total = subtotal - discount. Invalid voucher (unknown
+    404, expired/below-min-spend 400, exhausted 409) fails the whole checkout.
+  - Flash sales are time-boxed windows with per-variant flash_price (<
+    regular price) and flash_stock (<= variant stock) pools. A buyer gets
+    promo units first up to remaining pool, remainder at regular price;
+    physical stock decrements by full quantity. Promo counters are consumed
+    transactionally with a row lock (a lost race fails checkout 409 rather
+    than silently repricing). Overlapping active sales: earliest ends_at
+    wins. Order items snapshot flash price + regular/flash quantities.
+  - Cart reads show live promo price/availability and split-priced
+    subtotals; POST /cart/preview computes subtotal/discount/total without
+    reserving stock (stock, expiry and min-spend still validated).
+  - Product detail carries preloaded variants with live flash fields;
+    variant list/create/update attach the active promo too.
 - Assumptions made this session (F9):
   - Reviews live in product_reviews, one per buyer per product (unique
     product_id+user_id); second create is 409. Create requires a
@@ -357,7 +380,7 @@
   receipt).
 - [x] **F9 — Review** — rating (1–5) + text review per product,
   only by buyers with a `completed` order; product average rating.
-- [ ] **F10 — Voucher & flash sale** — voucher (amount/percent,
+- [x] **F10 — Voucher & flash sale** — voucher (amount/percent,
   min spend, expiry) applied at checkout; flash sale = time-boxed
   variant price/stock.
 - [ ] **F11 — Search** — product search via Elasticsearch (the

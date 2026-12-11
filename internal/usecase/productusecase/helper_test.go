@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/Hidayathamir/storee/internal/config"
@@ -37,6 +38,7 @@ type productFakes struct {
 	Category *mock.CategoryRepositoryMock
 	Variant  *mock.ProductVariantRepositoryMock
 	Review   *mock.ProductReviewRepositoryMock
+	Flash    *mock.FlashSaleRepositoryMock
 	S3       *mock.S3ClientMock
 	DB       sqlmock.Sqlmock
 }
@@ -56,6 +58,10 @@ func newProductUsecase(t *testing.T) productFakes {
 	reviewRepo.AttachReviewStatsFunc = func(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error {
 		return nil
 	}
+	flashRepo := &mock.FlashSaleRepositoryMock{}
+	flashRepo.AttachActiveForVariantsFunc = func(ctx context.Context, db *gorm.DB, variantList *entity.ProductVariantList, now time.Time) error {
+		return nil
+	}
 	s3Client := &mock.S3ClientMock{}
 
 	u := &productusecase.ProductUsecaseImpl{
@@ -65,10 +71,11 @@ func newProductUsecase(t *testing.T) productFakes {
 		CategoryRepository:       categoryRepo,
 		ProductVariantRepository: variantRepo,
 		ProductReviewRepository:  reviewRepo,
+		FlashSaleRepository:      flashRepo,
 		S3Client:                 s3Client,
 	}
 
-	return productFakes{Usecase: u, Product: productRepo, Category: categoryRepo, Variant: variantRepo, Review: reviewRepo, S3: s3Client, DB: sqlMockDB}
+	return productFakes{Usecase: u, Product: productRepo, Category: categoryRepo, Variant: variantRepo, Review: reviewRepo, Flash: flashRepo, S3: s3Client, DB: sqlMockDB}
 }
 
 func stubCategoryFound(f productFakes) {

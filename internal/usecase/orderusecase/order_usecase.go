@@ -28,6 +28,8 @@ type OrderUsecaseImpl struct {
 	AddressRepository        repository.AddressRepository
 	ProductVariantRepository repository.ProductVariantRepository
 	ProductRepository        repository.ProductRepository
+	VoucherRepository        repository.VoucherRepository
+	FlashSaleRepository      repository.FlashSaleRepository
 }
 
 func NewOrderUsecase(
@@ -38,6 +40,8 @@ func NewOrderUsecase(
 	AddressRepository repository.AddressRepository,
 	ProductVariantRepository repository.ProductVariantRepository,
 	ProductRepository repository.ProductRepository,
+	VoucherRepository repository.VoucherRepository,
+	FlashSaleRepository repository.FlashSaleRepository,
 ) *OrderUsecaseImpl {
 	return &OrderUsecaseImpl{
 		Config: Cfg,
@@ -48,5 +52,7 @@ func NewOrderUsecase(
 		AddressRepository:        AddressRepository,
 		ProductVariantRepository: ProductVariantRepository,
 		ProductRepository:        ProductRepository,
+		VoucherRepository:        VoucherRepository,
+		FlashSaleRepository:      FlashSaleRepository,
 	}
 }

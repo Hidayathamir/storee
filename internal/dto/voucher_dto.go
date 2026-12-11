@@ -1,0 +1,54 @@
+package dto
+
+import "time"
+
+type VoucherResponse struct {
+	ID            int64     `json:"id"`
+	Code          string    `json:"code"`
+	DiscountType  string    `json:"discount_type"`
+	DiscountValue int64     `json:"discount_value"`
+	MinSpend      int64     `json:"min_spend"`
+	UsageLimit    int64     `json:"usage_limit"`
+	UsedCount     int64     `json:"used_count"`
+	ExpiresAt     time.Time `json:"expires_at"`
+	CreatedAt     time.Time `json:"created_at"`
+	UpdatedAt     time.Time `json:"updated_at"`
+}
+
+type CreateVoucherRequest struct {
+	Code          string    `json:"code"           validate:"required,max=100"`
+	DiscountType  string    `json:"discount_type"  validate:"required,oneof=amount percent"`
+	DiscountValue int64     `json:"discount_value" validate:"required,min=1,max=9223372036854775807"`
+	MinSpend      int64     `json:"min_spend"      validate:"min=0,max=9223372036854775807"`
+	UsageLimit    int64     `json:"usage_limit"    validate:"min=0,max=9223372036854775807"`
+	ExpiresAt     time.Time `json:"expires_at"     validate:"required"`
+}
+
+type UpdateVoucherRequest struct {
+	ID            int64     `json:"-"              validate:"required"`
+	Code          string    `json:"code"           validate:"required,max=100"`
+	DiscountType  string    `json:"discount_type"  validate:"required,oneof=amount percent"`
+	DiscountValue int64     `json:"discount_value" validate:"required,min=1,max=9223372036854775807"`
+	MinSpend      int64     `json:"min_spend"      validate:"min=0,max=9223372036854775807"`
+	UsageLimit    int64     `json:"usage_limit"    validate:"min=0,max=9223372036854775807"`
+	ExpiresAt     time.Time `json:"expires_at"     validate:"required"`
+}
+
+type DeleteVoucherRequest struct {
+	ID int64 `json:"-" validate:"required"`
+}
+
+type GetVoucherRequest struct {
+	ID int64 `json:"-" validate:"required"`
+}
+
+type ListVouchersRequest struct {
+	Cursor string `json:"cursor"`
+	Limit  int    `json:"limit"  validate:"min=0"`
+}
+
+type ListVouchersResponse struct {
+	Items      []VoucherResponse `json:"items"`
+	NextCursor string            `json:"next_cursor"`
+	HasMore    bool              `json:"has_more"`
+}

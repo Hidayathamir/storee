@@ -292,6 +292,39 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/cart/preview": {
+            "post": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Compute subtotal, voucher discount and total for the current cart without reserving stock",
+                "tags": [
+                    "cart"
+                ],
+                "summary": "Preview cart totals",
+                "parameters": [
+                    {
+                        "description": "Cart Preview Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.CartPreviewRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_CartPreviewResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/categories": {
             "get": {
                 "security": [
@@ -399,6 +432,171 @@ const docTemplate = `{
                     {
                         "type": "integer",
                         "description": "Category ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/flash-sales": {
+            "get": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "List flash sales with cursor pagination",
+                "tags": [
+                    "flash-sales"
+                ],
+                "summary": "List flash sales",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Cursor from previous page",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size (default 20, max 100)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListFlashSalesResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Create a time-boxed sale with per-variant flash price and stock",
+                "tags": [
+                    "flash-sales"
+                ],
+                "summary": "Create flash sale",
+                "parameters": [
+                    {
+                        "description": "Create Flash Sale Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.CreateFlashSaleRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_FlashSaleResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/flash-sales/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Get one flash sale with its variant links",
+                "tags": [
+                    "flash-sales"
+                ],
+                "summary": "Get flash sale",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Flash Sale ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_FlashSaleResponse"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Move the name or window of a flash sale; variant links stay unchanged",
+                "tags": [
+                    "flash-sales"
+                ],
+                "summary": "Update flash sale",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Flash Sale ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Update Flash Sale Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.UpdateFlashSaleRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_FlashSaleResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Soft-delete a flash sale and end its promo pricing at once",
+                "tags": [
+                    "flash-sales"
+                ],
+                "summary": "Delete flash sale",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Flash Sale ID",
                         "name": "id",
                         "in": "path",
                         "required": true
@@ -1350,6 +1548,171 @@ const docTemplate = `{
                     }
                 }
             }
+        },
+        "/api/vouchers": {
+            "get": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "List vouchers with cursor pagination",
+                "tags": [
+                    "vouchers"
+                ],
+                "summary": "List vouchers",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Cursor from previous page",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size (default 20, max 100)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListVouchersResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Create a voucher with amount or percent discount, minimum spend and expiry",
+                "tags": [
+                    "vouchers"
+                ],
+                "summary": "Create voucher",
+                "parameters": [
+                    {
+                        "description": "Create Voucher Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.CreateVoucherRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_VoucherResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/vouchers/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Get one voucher by ID",
+                "tags": [
+                    "vouchers"
+                ],
+                "summary": "Get voucher",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Voucher ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_VoucherResponse"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Update a voucher that has not been redeemed yet",
+                "tags": [
+                    "vouchers"
+                ],
+                "summary": "Update voucher",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Voucher ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Update Voucher Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.UpdateVoucherRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_VoucherResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Soft-delete a voucher so its code can be reused",
+                "tags": [
+                    "vouchers"
+                ],
+                "summary": "Delete voucher",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Voucher ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string"
+                        }
+                    }
+                }
+            }
         }
     },
     "definitions": {
@@ -1421,6 +1784,12 @@ const docTemplate = `{
                 "created_at": {
                     "type": "string"
                 },
+                "flash_available": {
+                    "type": "integer"
+                },
+                "flash_sale_price": {
+                    "type": "integer"
+                },
                 "id": {
                     "type": "integer"
                 },
@@ -1459,6 +1828,29 @@ const docTemplate = `{
                 },
                 "variant_sku": {
                     "type": "string"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_dto.CartPreviewRequest": {
+            "type": "object",
+            "properties": {
+                "voucher_code": {
+                    "type": "string",
+                    "maxLength": 100
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_dto.CartPreviewResponse": {
+            "type": "object",
+            "properties": {
+                "discount_amount": {
+                    "type": "integer"
+                },
+                "subtotal": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
                 }
             }
         },
@@ -1590,6 +1982,35 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.CreateFlashSaleRequest": {
+            "type": "object",
+            "required": [
+                "ends_at",
+                "name",
+                "starts_at",
+                "variants"
+            ],
+            "properties": {
+                "ends_at": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 255
+                },
+                "starts_at": {
+                    "type": "string"
+                },
+                "variants": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.FlashSaleVariantRequest"
+                    }
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.CreateOrderRequest": {
             "type": "object",
             "required": [
@@ -1598,6 +2019,10 @@ const docTemplate = `{
             "properties": {
                 "address_id": {
                     "type": "integer"
+                },
+                "voucher_code": {
+                    "type": "string",
+                    "maxLength": 100
                 }
             }
         },
@@ -1684,6 +2109,7 @@ const docTemplate = `{
                 },
                 "price": {
                     "type": "integer",
+                    "maximum": 9223372036854776000,
                     "minimum": 0
                 },
                 "sku": {
@@ -1692,6 +2118,7 @@ const docTemplate = `{
                 },
                 "stock": {
                     "type": "integer",
+                    "maximum": 1000000000,
                     "minimum": 0
                 }
             }
@@ -1714,6 +2141,142 @@ const docTemplate = `{
                 "tracking_number": {
                     "type": "string",
                     "maxLength": 255
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_dto.CreateVoucherRequest": {
+            "type": "object",
+            "required": [
+                "code",
+                "discount_type",
+                "discount_value",
+                "expires_at"
+            ],
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "maxLength": 100
+                },
+                "discount_type": {
+                    "type": "string",
+                    "enum": [
+                        "amount",
+                        "percent"
+                    ]
+                },
+                "discount_value": {
+                    "type": "integer",
+                    "maximum": 9223372036854776000,
+                    "minimum": 1
+                },
+                "expires_at": {
+                    "type": "string"
+                },
+                "min_spend": {
+                    "type": "integer",
+                    "maximum": 9223372036854776000,
+                    "minimum": 0
+                },
+                "usage_limit": {
+                    "type": "integer",
+                    "maximum": 9223372036854776000,
+                    "minimum": 0
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_dto.FlashSaleResponse": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "ends_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "starts_at": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "variants": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.FlashSaleVariantResponse"
+                    }
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_dto.FlashSaleVariantRequest": {
+            "type": "object",
+            "required": [
+                "variant_id"
+            ],
+            "properties": {
+                "flash_price": {
+                    "type": "integer",
+                    "maximum": 9223372036854776000,
+                    "minimum": 0
+                },
+                "flash_stock": {
+                    "type": "integer",
+                    "maximum": 1000000000,
+                    "minimum": 0
+                },
+                "variant_id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_dto.FlashSaleVariantResponse": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "flash_price": {
+                    "type": "integer"
+                },
+                "flash_sale_id": {
+                    "type": "integer"
+                },
+                "flash_stock": {
+                    "type": "integer"
+                },
+                "flash_used": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "variant_id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_dto.ListFlashSalesResponse": {
+            "type": "object",
+            "properties": {
+                "has_more": {
+                    "type": "boolean"
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.FlashSaleResponse"
+                    }
+                },
+                "next_cursor": {
+                    "type": "string"
                 }
             }
         },
@@ -1779,6 +2342,23 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.ListVouchersResponse": {
+            "type": "object",
+            "properties": {
+                "has_more": {
+                    "type": "boolean"
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.VoucherResponse"
+                    }
+                },
+                "next_cursor": {
+                    "type": "string"
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.LoginUserRequest": {
             "type": "object",
             "required": [
@@ -1802,6 +2382,12 @@ const docTemplate = `{
                 "created_at": {
                     "type": "string"
                 },
+                "flash_quantity": {
+                    "type": "integer"
+                },
+                "flash_sale_price": {
+                    "type": "integer"
+                },
                 "id": {
                     "type": "integer"
                 },
@@ -1821,6 +2407,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "quantity": {
+                    "type": "integer"
+                },
+                "regular_quantity": {
                     "type": "integer"
                 },
                 "subtotal": {
@@ -1849,6 +2438,9 @@ const docTemplate = `{
                 "created_at": {
                     "type": "string"
                 },
+                "discount_amount": {
+                    "type": "integer"
+                },
                 "id": {
                     "type": "integer"
                 },
@@ -1861,6 +2453,9 @@ const docTemplate = `{
                 "status": {
                     "type": "string"
                 },
+                "subtotal": {
+                    "type": "integer"
+                },
                 "total": {
                     "type": "integer"
                 },
@@ -1868,6 +2463,12 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "user_id": {
+                    "type": "integer"
+                },
+                "voucher_code": {
+                    "type": "string"
+                },
+                "voucher_id": {
                     "type": "integer"
                 }
             }
@@ -1951,6 +2552,12 @@ const docTemplate = `{
                 },
                 "updated_at": {
                     "type": "string"
+                },
+                "variants": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ProductVariantResponse"
+                    }
                 }
             }
         },
@@ -1999,6 +2606,12 @@ const docTemplate = `{
             "properties": {
                 "created_at": {
                     "type": "string"
+                },
+                "flash_available": {
+                    "type": "integer"
+                },
+                "flash_sale_price": {
+                    "type": "integer"
                 },
                 "id": {
                     "type": "integer"
@@ -2174,6 +2787,26 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.UpdateFlashSaleRequest": {
+            "type": "object",
+            "required": [
+                "ends_at",
+                "name",
+                "starts_at"
+            ],
+            "properties": {
+                "ends_at": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 255
+                },
+                "starts_at": {
+                    "type": "string"
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.UpdateProductRequest": {
             "type": "object",
             "required": [
@@ -2245,6 +2878,7 @@ const docTemplate = `{
                 },
                 "price": {
                     "type": "integer",
+                    "maximum": 9223372036854776000,
                     "minimum": 0
                 },
                 "sku": {
@@ -2253,6 +2887,7 @@ const docTemplate = `{
                 },
                 "stock": {
                     "type": "integer",
+                    "maximum": 1000000000,
                     "minimum": 0
                 }
             }
@@ -2283,6 +2918,46 @@ const docTemplate = `{
                     "type": "string",
                     "maxLength": 100,
                     "minLength": 12
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_dto.UpdateVoucherRequest": {
+            "type": "object",
+            "required": [
+                "code",
+                "discount_type",
+                "discount_value",
+                "expires_at"
+            ],
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "maxLength": 100
+                },
+                "discount_type": {
+                    "type": "string",
+                    "enum": [
+                        "amount",
+                        "percent"
+                    ]
+                },
+                "discount_value": {
+                    "type": "integer",
+                    "maximum": 9223372036854776000,
+                    "minimum": 1
+                },
+                "expires_at": {
+                    "type": "string"
+                },
+                "min_spend": {
+                    "type": "integer",
+                    "maximum": 9223372036854776000,
+                    "minimum": 0
+                },
+                "usage_limit": {
+                    "type": "integer",
+                    "maximum": 9223372036854776000,
+                    "minimum": 0
                 }
             }
         },
@@ -2358,6 +3033,41 @@ const docTemplate = `{
                 "value": {
                     "type": "string",
                     "maxLength": 100
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_dto.VoucherResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "discount_type": {
+                    "type": "string"
+                },
+                "discount_value": {
+                    "type": "integer"
+                },
+                "expires_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "min_spend": {
+                    "type": "integer"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "usage_limit": {
+                    "type": "integer"
+                },
+                "used_count": {
+                    "type": "integer"
                 }
             }
         },
@@ -2452,6 +3162,23 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_CartPreviewResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.CartPreviewResponse"
+                },
+                "error_detail": {
+                    "type": "string"
+                },
+                "error_message": {
+                    "type": "string"
+                },
+                "paging": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_CartResponse": {
             "type": "object",
             "properties": {
@@ -2474,6 +3201,40 @@ const docTemplate = `{
             "properties": {
                 "data": {
                     "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.CategoryResponse"
+                },
+                "error_detail": {
+                    "type": "string"
+                },
+                "error_message": {
+                    "type": "string"
+                },
+                "paging": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_FlashSaleResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.FlashSaleResponse"
+                },
+                "error_detail": {
+                    "type": "string"
+                },
+                "error_message": {
+                    "type": "string"
+                },
+                "paging": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListFlashSalesResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ListFlashSalesResponse"
                 },
                 "error_detail": {
                     "type": "string"
@@ -2542,6 +3303,23 @@ const docTemplate = `{
             "properties": {
                 "data": {
                     "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ListProductsResponse"
+                },
+                "error_detail": {
+                    "type": "string"
+                },
+                "error_message": {
+                    "type": "string"
+                },
+                "paging": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListVouchersResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ListVouchersResponse"
                 },
                 "error_detail": {
                     "type": "string"
@@ -2695,6 +3473,23 @@ const docTemplate = `{
             "properties": {
                 "data": {
                     "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.UserResponse"
+                },
+                "error_detail": {
+                    "type": "string"
+                },
+                "error_message": {
+                    "type": "string"
+                },
+                "paging": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_VoucherResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.VoucherResponse"
                 },
                 "error_detail": {
                     "type": "string"

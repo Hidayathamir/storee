@@ -1,8 +1,12 @@
 package orderusecase_test
 
 import (
+	"context"
 	"database/sql"
 	"testing"
+	"time"
+
+	"github.com/Hidayathamir/storee/internal/entity"
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/Hidayathamir/storee/internal/config"
@@ -35,6 +39,8 @@ type orderFakes struct {
 	Address *mock.AddressRepositoryMock
 	Variant *mock.ProductVariantRepositoryMock
 	Product *mock.ProductRepositoryMock
+	Voucher *mock.VoucherRepositoryMock
+	Flash   *mock.FlashSaleRepositoryMock
 	DB      sqlmock.Sqlmock
 }
 
@@ -47,6 +53,11 @@ func newOrderUsecase(t *testing.T) orderFakes {
 	addressRepo := &mock.AddressRepositoryMock{}
 	variantRepo := &mock.ProductVariantRepositoryMock{}
 	productRepo := &mock.ProductRepositoryMock{}
+	voucherRepo := &mock.VoucherRepositoryMock{}
+	flashRepo := &mock.FlashSaleRepositoryMock{}
+	flashRepo.AttachActiveForVariantsForUpdateFunc = func(ctx context.Context, db *gorm.DB, variantList *entity.ProductVariantList, now time.Time) error {
+		return nil
+	}
 
 	u := &orderusecase.OrderUsecaseImpl{
 		Config:                   config.NewConfig(),
@@ -56,9 +67,11 @@ func newOrderUsecase(t *testing.T) orderFakes {
 		AddressRepository:        addressRepo,
 		ProductVariantRepository: variantRepo,
 		ProductRepository:        productRepo,
+		VoucherRepository:        voucherRepo,
+		FlashSaleRepository:      flashRepo,
 	}
 
-	return orderFakes{Usecase: u, Order: orderRepo, Cart: cartRepo, Address: addressRepo, Variant: variantRepo, Product: productRepo, DB: sqlMockDB}
+	return orderFakes{Usecase: u, Order: orderRepo, Cart: cartRepo, Address: addressRepo, Variant: variantRepo, Product: productRepo, Voucher: voucherRepo, Flash: flashRepo, DB: sqlMockDB}
 }
 
 func stubBeginCommit(f orderFakes) {

@@ -1,8 +1,12 @@
 package cartusecase_test
 
 import (
+	"context"
 	"database/sql"
 	"testing"
+	"time"
+
+	"github.com/Hidayathamir/storee/internal/entity"
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/Hidayathamir/storee/internal/config"
@@ -32,6 +36,8 @@ type cartFakes struct {
 	Usecase *cartusecase.CartUsecaseImpl
 	Cart    *mock.CartRepositoryMock
 	Variant *mock.ProductVariantRepositoryMock
+	Flash   *mock.FlashSaleRepositoryMock
+	Voucher *mock.VoucherRepositoryMock
 	DB      sqlmock.Sqlmock
 }
 
@@ -41,15 +47,22 @@ func newCartUsecase(t *testing.T) cartFakes {
 	gormDB, sqlMockDB := newFakeDB(t)
 	cartRepo := &mock.CartRepositoryMock{}
 	variantRepo := &mock.ProductVariantRepositoryMock{}
+	flashRepo := &mock.FlashSaleRepositoryMock{}
+	voucherRepo := &mock.VoucherRepositoryMock{}
+	flashRepo.AttachActiveForVariantsFunc = func(ctx context.Context, db *gorm.DB, variantList *entity.ProductVariantList, now time.Time) error {
+		return nil
+	}
 
 	u := &cartusecase.CartUsecaseImpl{
 		Config:                   config.NewConfig(),
 		DB:                       gormDB,
 		CartRepository:           cartRepo,
 		ProductVariantRepository: variantRepo,
+		FlashSaleRepository:      flashRepo,
+		VoucherRepository:        voucherRepo,
 	}
 
-	return cartFakes{Usecase: u, Cart: cartRepo, Variant: variantRepo, DB: sqlMockDB}
+	return cartFakes{Usecase: u, Cart: cartRepo, Variant: variantRepo, Flash: flashRepo, Voucher: voucherRepo, DB: sqlMockDB}
 }
 
 func stubBeginCommit(f cartFakes) {

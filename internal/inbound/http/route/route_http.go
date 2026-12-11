@@ -111,8 +111,27 @@ func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Contr
 	{
 		cart.Post("/items", controllers.CartController.Add)
 		cart.Get("", controllers.CartController.Get)
+		cart.Post("/preview", controllers.CartController.Preview)
 		cart.Put("/items/:id", controllers.CartController.Update)
 		cart.Delete("/items/:id", controllers.CartController.Delete)
+	}
+
+	vouchers := router.Group("/vouchers")
+	{
+		vouchers.Post("", controllers.VoucherController.Create)
+		vouchers.Get("", controllers.VoucherController.List)
+		vouchers.Get("/:id", controllers.VoucherController.GetByID)
+		vouchers.Put("/:id", controllers.VoucherController.Update)
+		vouchers.Delete("/:id", controllers.VoucherController.Delete)
+	}
+
+	flashSales := router.Group("/flash-sales")
+	{
+		flashSales.Post("", controllers.FlashSaleController.Create)
+		flashSales.Get("", controllers.FlashSaleController.List)
+		flashSales.Get("/:id", controllers.FlashSaleController.GetByID)
+		flashSales.Put("/:id", controllers.FlashSaleController.Update)
+		flashSales.Delete("/:id", controllers.FlashSaleController.Delete)
 	}
 
 	orders := router.Group("/orders")

@@ -2,8 +2,10 @@ package cartusecase_test
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/entity"
@@ -334,4 +336,167 @@ func TestCartUsecaseImpl_GetCart_Fail_Repository(t *testing.T) {
 	_, err := f.Usecase.GetCart(context.Background(), dto.GetCartRequest{UserID: 1})
 	require.Error(t, err)
 	require.ErrorIs(t, err, assert.AnError)
+}
+
+func stubPreviewCart(t *testing.T, f cartFakes) {
+	t.Helper()
+	f.Cart.FindByUserIDFunc = func(ctx context.Context, db *gorm.DB, cart *entity.Cart, userID int64) error {
+		cart.ID = 10
+		cart.UserID = userID
+		return nil
+	}
+	f.Cart.FindItemsByCartIDFunc = func(ctx context.Context, db *gorm.DB, itemList *entity.CartItemList, cartID int64) error {
+		*itemList = entity.CartItemList{
+			{ID: 20, CartID: 10, VariantID: 42, Quantity: 2},
+			{ID: 21, CartID: 10, VariantID: 43, Quantity: 1},
+		}
+		return nil
+	}
+	f.Cart.AttachLiveDataFunc = func(ctx context.Context, db *gorm.DB, itemList *entity.CartItemList) error {
+		prices := map[int64]int64{42: 150000, 43: 50000}
+		for i := range *itemList {
+			(*itemList)[i].Variant = &entity.ProductVariant{ID: (*itemList)[i].VariantID, ProductID: 7, Price: prices[(*itemList)[i].VariantID], Stock: 12, Product: &entity.Product{ID: 7, Name: "Phone X"}}
+		}
+		return nil
+	}
+}
+
+func TestCartUsecaseImpl_Preview_NoVoucher(t *testing.T) {
+	f := newCartUsecase(t)
+	stubPreviewCart(t, f)
+
+	res, err := f.Usecase.Preview(context.Background(), dto.CartPreviewRequest{UserID: 1})
+
+	require.NoError(t, err)
+	require.Equal(t, int64(350000), res.Subtotal)
+	require.Equal(t, int64(0), res.DiscountAmount)
+	require.Equal(t, int64(350000), res.Total)
+}
+
+func TestCartUsecaseImpl_Preview_WithAmountVoucher(t *testing.T) {
+	f := newCartUsecase(t)
+	stubPreviewCart(t, f)
+	f.Voucher.FindByCodeFunc = func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, code string) error {
+		*voucher = entity.Voucher{ID: 11, Code: "SAVE10", DiscountType: "amount", DiscountValue: 50000, MinSpend: 100000, UsageLimit: 100, ExpiresAt: time.Now().Add(24 * time.Hour)}
+		return nil
+	}
+
+	res, err := f.Usecase.Preview(context.Background(), dto.CartPreviewRequest{UserID: 1, VoucherCode: "SAVE10"})
+
+	require.NoError(t, err)
+	require.Equal(t, int64(350000), res.Subtotal)
+	require.Equal(t, int64(50000), res.DiscountAmount)
+	require.Equal(t, int64(300000), res.Total)
+}
+
+func TestCartUsecaseImpl_Preview_Fail_VoucherBelowMinSpend(t *testing.T) {
+	f := newCartUsecase(t)
+	stubPreviewCart(t, f)
+	f.Voucher.FindByCodeFunc = func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, code string) error {
+		*voucher = entity.Voucher{ID: 11, Code: "BIG10", DiscountType: "amount", DiscountValue: 50000, MinSpend: 1000000, ExpiresAt: time.Now().Add(24 * time.Hour)}
+		return nil
+	}
+
+	_, err := f.Usecase.Preview(context.Background(), dto.CartPreviewRequest{UserID: 1, VoucherCode: "BIG10"})
+
+	require.Error(t, err)
+	require.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
+}
+
+func TestCartUsecaseImpl_Preview_FlashSale_Split(t *testing.T) {
+	f := newCartUsecase(t)
+	stubPreviewCart(t, f)
+	flashPrice := int64(100000)
+	flashAvailable := int64(1)
+	linkID := int64(9)
+	f.Flash.AttachActiveForVariantsFunc = func(ctx context.Context, db *gorm.DB, variantList *entity.ProductVariantList, now time.Time) error {
+		for i := range *variantList {
+			if (*variantList)[i].ID == 42 {
+				(*variantList)[i].FlashSaleLinkID = &linkID
+				(*variantList)[i].FlashSalePriceVal = &flashPrice
+				(*variantList)[i].FlashSaleAvailable = &flashAvailable
+			}
+		}
+		return nil
+	}
+
+	res, err := f.Usecase.Preview(context.Background(), dto.CartPreviewRequest{UserID: 1})
+
+	require.NoError(t, err)
+	// The reason the expectation is 300000 is because variant 42 splits into one promo unit at 100000 plus one regular unit at 150000, and variant 43 adds 50000.
+	require.Equal(t, int64(300000), res.Subtotal)
+	require.Equal(t, int64(300000), res.Total)
+}
+
+func TestCartUsecaseImpl_Preview_NoCart_Empty(t *testing.T) {
+	f := newCartUsecase(t)
+	f.Cart.FindByUserIDFunc = func(ctx context.Context, db *gorm.DB, cart *entity.Cart, userID int64) error {
+		return gorm.ErrRecordNotFound
+	}
+
+	res, err := f.Usecase.Preview(context.Background(), dto.CartPreviewRequest{UserID: 1})
+
+	require.NoError(t, err)
+	require.Equal(t, dto.CartPreviewResponse{}, res)
+}
+
+func TestCartUsecaseImpl_Preview_Fail_VoucherExpired(t *testing.T) {
+	f := newCartUsecase(t)
+	stubPreviewCart(t, f)
+	f.Voucher.FindByCodeFunc = func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, code string) error {
+		*voucher = entity.Voucher{ID: 11, Code: "OLD10", DiscountType: "amount", DiscountValue: 50000, ExpiresAt: time.Now().Add(-time.Hour)}
+		return nil
+	}
+
+	_, err := f.Usecase.Preview(context.Background(), dto.CartPreviewRequest{UserID: 1, VoucherCode: "OLD10"})
+
+	require.Error(t, err)
+	require.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
+}
+
+func TestCartUsecaseImpl_Preview_Fail_VoucherNotFound(t *testing.T) {
+	f := newCartUsecase(t)
+	stubPreviewCart(t, f)
+	f.Voucher.FindByCodeFunc = func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, code string) error {
+		return errkit.SetCode(errors.New("record not found"), http.StatusNotFound)
+	}
+
+	_, err := f.Usecase.Preview(context.Background(), dto.CartPreviewRequest{UserID: 1, VoucherCode: "NOPE"})
+
+	require.Error(t, err)
+	require.Equal(t, http.StatusNotFound, errkit.GetHTTPError(err).HTTPCode)
+}
+
+func TestCartUsecaseImpl_Preview_AmountDiscountCappedAtSubtotal(t *testing.T) {
+	f := newCartUsecase(t)
+	stubPreviewCart(t, f)
+	f.Voucher.FindByCodeFunc = func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, code string) error {
+		*voucher = entity.Voucher{ID: 11, Code: "BIGAMT", DiscountType: "amount", DiscountValue: 999999999, ExpiresAt: time.Now().Add(24 * time.Hour)}
+		return nil
+	}
+
+	res, err := f.Usecase.Preview(context.Background(), dto.CartPreviewRequest{UserID: 1, VoucherCode: "BIGAMT"})
+
+	require.NoError(t, err)
+	require.Equal(t, int64(350000), res.Subtotal)
+	require.Equal(t, int64(350000), res.DiscountAmount)
+	require.Equal(t, int64(0), res.Total)
+}
+
+func TestCartUsecaseImpl_Preview_FlashSubtotalOverflowGuard(t *testing.T) {
+	f := newCartUsecase(t)
+	stubPreviewCart(t, f)
+	// The reason an extreme live price is stubbed is because the test must prove a wrapped multiplication fails loudly instead of pricing the preview near zero.
+	f.Cart.AttachLiveDataFunc = func(ctx context.Context, db *gorm.DB, itemList *entity.CartItemList) error {
+		prices := map[int64]int64{42: 9223372036854775807, 43: 9223372036854775807}
+		for i := range *itemList {
+			(*itemList)[i].Variant = &entity.ProductVariant{ID: (*itemList)[i].VariantID, ProductID: 7, Price: prices[(*itemList)[i].VariantID], Stock: 999999999, Product: &entity.Product{ID: 7, Name: "Phone X"}}
+		}
+		return nil
+	}
+
+	_, err := f.Usecase.Preview(context.Background(), dto.CartPreviewRequest{UserID: 1})
+
+	require.Error(t, err)
+	require.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
 }
