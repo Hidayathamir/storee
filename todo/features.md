@@ -12,9 +12,23 @@
 
 ## State
 
-- Last completed: **F7 — Payment (mock gateway)**
-- Next feature: **F8 — Shipping** (backlog; MVP F0–F7 is complete)
+- Last completed: **F8 — Shipping**
+- Next feature: **F9 — Review**
 - MVP scope: F0–F7 complete. F8+ is backlog.
+- Assumptions made this session (F8):
+  - Shipments are one row per order (unique order_id) with
+    courier/service/tracking_number; creating one requires a paid
+    order, flips it to shipped, and stamps shipped_at in the same
+    transaction. Any authenticated user may ship (single-seller
+    MVP, same pattern as writes); replay on shipped/delivered is
+    409, unknown order is 404.
+  - Buyer confirms receipt via POST /orders/:id/complete: flips
+    shipment to delivered and order to completed in one
+    transaction; replay is a no-op 200, non-owner is 404. A lost
+    delivery race returns 409 instead of a false success, and a
+    delivered-on-shipped divergence heals the order on retry.
+  - Order status check now also allows shipped/completed
+    (migration); GET /orders/:id/shipment is owner-only.
 - Assumptions made this session (F7):
   - Payment is one row per order (unique order_id). Pay on a
     pending_payment order reuses the existing pending payment;
@@ -325,7 +339,7 @@
 
 ### Phase 6 — Backlog (after MVP)
 
-- [ ] **F8 — Shipping** — courier selection, shipment record,
+- [x] **F8 — Shipping** — courier selection, shipment record,
   tracking number; `paid → shipped → completed` (buyer confirms
   receipt).
 - [ ] **F9 — Review** — rating (1–5) + text review per product,
