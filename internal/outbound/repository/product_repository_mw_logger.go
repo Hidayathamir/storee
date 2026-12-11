@@ -166,3 +166,20 @@ func (r *ProductRepositoryMwLogger) ReplaceImages(ctx context.Context, db *gorm.
 
 	return err
 }
+
+func (r *ProductRepositoryMwLogger) FindByIDs(ctx context.Context, db *gorm.DB, productList *entity.ProductList, ids []int64) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.FindByIDs(ctx, db, productList, ids)
+	})
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"count": len(ids),
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return err
+}

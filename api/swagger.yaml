@@ -646,6 +646,24 @@ definitions:
     - password
     - username
     type: object
+  github_com_Hidayathamir_storee_internal_dto.ReindexProductsResponse:
+    properties:
+      indexed:
+        type: integer
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.SearchProductsResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ProductResponse'
+        type: array
+      limit:
+        type: integer
+      offset:
+        type: integer
+      total:
+        type: integer
+    type: object
   github_com_Hidayathamir_storee_internal_dto.ShipmentResponse:
     properties:
       courier:
@@ -1166,6 +1184,28 @@ definitions:
   : properties:
       data:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ProductVariantResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ReindexProductsResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ReindexProductsResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_SearchProductsResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.SearchProductsResponse'
       error_detail:
         type: string
       error_message:
@@ -1819,6 +1859,47 @@ paths:
       security:
       - SimpleApiKeyAuth: []
       summary: Create product
+      tags:
+      - products
+  /api/products/_reindex:
+    post:
+      description: Rebuilds the Elasticsearch product index from the database
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ReindexProductsResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Reindex products
+      tags:
+      - products
+  /api/products/_search:
+    get:
+      description: Full-text product search via Elasticsearch; guests see active only
+      parameters:
+      - description: Search text
+        in: query
+        name: q
+        type: string
+      - description: Category ID filter
+        in: query
+        name: category_id
+        type: integer
+      - description: Page size (default 20, max 100)
+        in: query
+        name: limit
+        type: integer
+      - description: Result offset
+        in: query
+        name: offset
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_SearchProductsResponse'
+      summary: Search products
       tags:
       - products
   /api/products/{id}:

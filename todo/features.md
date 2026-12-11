@@ -12,9 +12,21 @@
 
 ## State
 
-- Last completed: **F10 — Voucher & flash sale**
-- Next feature: **F11 — Search**
+- Last completed: **F11 — Search**
+- Next feature: **F12 — Wishlist & follow seller**
 - MVP scope: F0–F7 complete. F8+ is backlog.
+- Assumptions made this session (F11):
+  - Search is `GET /api/products/_search?q&category_id&limit&offset`
+    (public, optional auth like product reads); results hydrate from the
+    database by ID in relevance order (live price/images/rating), so the
+    index stores only id/name/slug/description/category/status/images.
+  - Guests see active only (ES status filter + DB re-check); signed-in
+    seller also sees drafts, matching product list/detail semantics.
+  - Total is ES count adjusted for hydration filtering. Indexing is
+    best-effort post-commit on create/update/delete/image upload
+    (refresh=true); a search outage never fails the product write.
+  - `POST /api/products/_reindex` (authenticated) backfills products
+    created before search shipped; index `products` is created lazily.
 - Assumptions made this session (F10):
   - Vouchers: code unique among active rows (soft-deleted codes reusable),
     types amount/percent (percent <= 100), min_spend, optional usage_limit
@@ -383,7 +395,7 @@
 - [x] **F10 — Voucher & flash sale** — voucher (amount/percent,
   min spend, expiry) applied at checkout; flash sale = time-boxed
   variant price/stock.
-- [ ] **F11 — Search** — product search via Elasticsearch (the
+- [x] **F11 — Search** — product search via Elasticsearch (the
   search outbound already exists in the template).
 - [ ] **F12 — Wishlist & follow seller** — like/wishlist and
   follow, re-introduced for e-commerce (product wishlist, seller

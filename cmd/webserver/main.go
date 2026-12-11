@@ -55,8 +55,10 @@ func main() {
 	caches := dependency_injection.SetupCaches(redisClient)
 	storages := dependency_injection.SetupStorages(cfg, awsS3Client)
 	emails := dependency_injection.SetupEmails(cfg)
+	elasticClient := provider.NewElasticsearchClient(cfg)
+	searches := dependency_injection.SetupSearches(cfg, elasticClient)
 
-	usecases := dependency_injection.SetupUsecases(cfg, db, caches, messagings, repositories, storages, emails)
+	usecases := dependency_injection.SetupUsecases(cfg, db, caches, messagings, repositories, storages, emails, searches)
 
 	controllers := dependency_injection.SetupControllers(cfg, usecases)
 	middlewares := dependency_injection.SetupMiddlewares(cfg, redisClient, usecases)

@@ -10,6 +10,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/usecase/orderusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/paymentusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/productreviewusecase"
+	"github.com/Hidayathamir/storee/internal/usecase/productsearchusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/productusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/productvariantusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/shipmentusecase"
@@ -29,6 +30,7 @@ type Usecases struct {
 	PaymentUsecase        paymentusecase.PaymentUsecase
 	ShipmentUsecase       shipmentusecase.ShipmentUsecase
 	ProductReviewUsecase  productreviewusecase.ProductReviewUsecase
+	ProductSearchUsecase  productsearchusecase.ProductSearchUsecase
 	VoucherUsecase        voucherusecase.VoucherUsecase
 	FlashSaleUsecase      flashsaleusecase.FlashSaleUsecase
 	IdempotencyUsecase    idempotencyusecase.IdempotencyUsecase
@@ -42,6 +44,7 @@ func SetupUsecases(
 	repositories *Repositories,
 	storages *Storages,
 	emails *Emails,
+	searches *Searches,
 ) *Usecases {
 	var idempotencyUsecase idempotencyusecase.IdempotencyUsecase
 	idempotencyUsecase = idempotencyusecase.NewIdempotencyUsecase(cfg, db, repositories.IdempotencyRepository)
@@ -60,7 +63,7 @@ func SetupUsecases(
 	categoryUsecase = categoryusecase.NewCategoryUsecaseMwLogger(categoryUsecase)
 
 	var productUsecase productusecase.ProductUsecase
-	productUsecase = productusecase.NewProductUsecase(cfg, db, repositories.ProductRepository, repositories.CategoryRepository, repositories.ProductVariantRepository, repositories.ProductReviewRepository, repositories.FlashSaleRepository, storages.S3Client)
+	productUsecase = productusecase.NewProductUsecase(cfg, db, repositories.ProductRepository, repositories.CategoryRepository, repositories.ProductVariantRepository, repositories.ProductReviewRepository, repositories.FlashSaleRepository, storages.S3Client, searches.ProductIndexer)
 	productUsecase = productusecase.NewProductUsecaseMwLogger(productUsecase)
 
 	var productVariantUsecase productvariantusecase.ProductVariantUsecase
@@ -95,6 +98,10 @@ func SetupUsecases(
 	productReviewUsecase = productreviewusecase.NewProductReviewUsecase(cfg, db, repositories.ProductReviewRepository, repositories.ProductRepository)
 	productReviewUsecase = productreviewusecase.NewProductReviewUsecaseMwLogger(productReviewUsecase)
 
+	var productSearchUsecase productsearchusecase.ProductSearchUsecase
+	productSearchUsecase = productsearchusecase.NewProductSearchUsecase(cfg, db, repositories.ProductRepository, repositories.ProductReviewRepository, searches.ProductIndexer)
+	productSearchUsecase = productsearchusecase.NewProductSearchUsecaseMwLogger(productSearchUsecase)
+
 	return &Usecases{
 		UserUsecase:           userUsecase,
 		AddressUsecase:        addressUsecase,
@@ -106,6 +113,7 @@ func SetupUsecases(
 		PaymentUsecase:        paymentUsecase,
 		ShipmentUsecase:       shipmentUsecase,
 		ProductReviewUsecase:  productReviewUsecase,
+		ProductSearchUsecase:  productSearchUsecase,
 		VoucherUsecase:        voucherUsecase,
 		FlashSaleUsecase:      flashSaleUsecase,
 		IdempotencyUsecase:    idempotencyUsecase,

@@ -1,0 +1,45 @@
+package productsearchusecase
+
+import (
+	"context"
+
+	"github.com/Hidayathamir/storee/internal/config"
+	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/outbound/repository"
+	"github.com/Hidayathamir/storee/internal/outbound/search"
+	"gorm.io/gorm"
+)
+
+//go:generate moq -out=../../mock/MockUsecaseProductSearch.go -pkg=mock . ProductSearchUsecase
+
+type ProductSearchUsecase interface {
+	Search(ctx context.Context, req dto.SearchProductsRequest) (dto.SearchProductsResponse, error)
+	Reindex(ctx context.Context) (dto.ReindexProductsResponse, error)
+}
+
+var _ ProductSearchUsecase = &ProductSearchUsecaseImpl{}
+
+type ProductSearchUsecaseImpl struct {
+	Config *config.Config
+	DB     *gorm.DB
+
+	ProductRepository       repository.ProductRepository
+	ProductReviewRepository repository.ProductReviewRepository
+	ProductIndexer          search.ProductIndexer
+}
+
+func NewProductSearchUsecase(
+	Cfg *config.Config,
+	DB *gorm.DB,
+	ProductRepository repository.ProductRepository,
+	ProductReviewRepository repository.ProductReviewRepository,
+	ProductIndexer search.ProductIndexer,
+) *ProductSearchUsecaseImpl {
+	return &ProductSearchUsecaseImpl{
+		Config:                  Cfg,
+		DB:                      DB,
+		ProductRepository:       ProductRepository,
+		ProductReviewRepository: ProductReviewRepository,
+		ProductIndexer:          ProductIndexer,
+	}
+}

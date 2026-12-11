@@ -13,6 +13,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/constant/s3key"
 	"github.com/Hidayathamir/storee/pkg/errkit"
+	"github.com/Hidayathamir/storee/pkg/logkit"
 	"github.com/Hidayathamir/storee/pkg/pagination"
 	"github.com/Hidayathamir/storee/pkg/validatorkit"
 	"gorm.io/gorm"
@@ -65,6 +66,8 @@ func (u *ProductUsecaseImpl) Create(ctx context.Context, req dto.CreateProductRe
 	if err := u.ProductRepository.FindByID(ctx, u.DB, &created, product.ID); err != nil {
 		return dto.ProductResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Create")
 	}
+
+	u.indexProduct(ctx, created)
 
 	res := dto.ProductResponse{}
 	converter.EntityProductToDtoProductResponse(created, &res)
@@ -122,6 +125,8 @@ func (u *ProductUsecaseImpl) Update(ctx context.Context, req dto.UpdateProductRe
 		return dto.ProductResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Update")
 	}
 
+	u.indexProduct(ctx, updated)
+
 	res := dto.ProductResponse{}
 	converter.EntityProductToDtoProductResponse(updated, &res)
 	return res, nil
@@ -152,6 +157,7 @@ func (u *ProductUsecaseImpl) Delete(ctx context.Context, req dto.DeleteProductRe
 	if err != nil {
 		return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Delete")
 	}
+	u.deleteProduct(ctx, req.ID)
 	return nil
 }
 
@@ -322,6 +328,8 @@ func (u *ProductUsecaseImpl) UploadImage(ctx context.Context, req dto.UploadProd
 		return dto.ProductResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).UploadImage")
 	}
 
+	u.indexProduct(ctx, updated)
+
 	res := dto.ProductResponse{}
 	converter.EntityProductToDtoProductResponse(updated, &res)
 	return res, nil
@@ -352,4 +360,33 @@ func toProductImages(productID int64, urls []string) []entity.ProductImage {
 		images = append(images, entity.ProductImage{ProductID: productID, ImageURL: url, Position: i})
 	}
 	return images
+}
+
+// The reason indexing runs after the write commits is because a rolled-back
+// transaction must never leave a document for a product that does not exist.
+func (u *ProductUsecaseImpl) indexProduct(ctx context.Context, product entity.Product) {
+	if u.ProductIndexer == nil {
+		return
+	}
+	doc := dto.ProductSearchDocument{
+		ID:          product.ID,
+		Name:        product.Name,
+		Slug:        product.Slug,
+		Description: product.Description,
+		CategoryID:  product.CategoryID,
+		Status:      product.Status,
+		Images:      converter.ProductImageURLs(product.Images),
+	}
+	if err := u.ProductIndexer.IndexProduct(ctx, doc); err != nil {
+		logkit.Logger.WithContext(ctx).WithError(err).Warn("product search index failed")
+	}
+}
+
+func (u *ProductUsecaseImpl) deleteProduct(ctx context.Context, id int64) {
+	if u.ProductIndexer == nil {
+		return
+	}
+	if err := u.ProductIndexer.DeleteProduct(ctx, id); err != nil {
+		logkit.Logger.WithContext(ctx).WithError(err).Warn("product search delete failed")
+	}
 }
