@@ -139,6 +139,8 @@ func requireNil(t *testing.T, f func() error) {
 
 func ClearAll() {
 	WaitForAsyncEventsToDrain()
+	ClearSellerFollows()
+	ClearWishlistItems()
 	ClearMessageIdempotency()
 	ClearShipments()
 	ClearPayments()
@@ -188,6 +190,20 @@ func ClearMessageIdempotency() {
 	err := db.Unscoped().Where("idempotency_key is not null").Delete(&entity.MessageIdempotency{}).Error
 	if err != nil {
 		logkit.Logger.Panicf("Failed clear message idempotency data : %+v", err)
+	}
+}
+
+func ClearSellerFollows() {
+	err := db.Unscoped().Where("id is not null").Delete(&entity.SellerFollow{}).Error
+	if err != nil {
+		logkit.Logger.Panicf("Failed clear seller follows data : %+v", err)
+	}
+}
+
+func ClearWishlistItems() {
+	err := db.Unscoped().Where("id is not null").Delete(&entity.WishlistItem{}).Error
+	if err != nil {
+		logkit.Logger.Panicf("Failed clear wishlist items data : %+v", err)
 	}
 }
 

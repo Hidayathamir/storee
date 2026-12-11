@@ -64,6 +64,11 @@ func setupProductPublicRoute(router fiber.Router, controllers *dependency_inject
 		products.Get("/:id/reviews", middlewares.OptionalAuthMiddleware, controllers.ProductReviewController.ListByProduct)
 		products.Get("/:id/reviews/summary", middlewares.OptionalAuthMiddleware, controllers.ProductReviewController.GetSummary)
 	}
+	users := router.Group("/users")
+	{
+		users.Get("/:id/followers", middlewares.OptionalAuthMiddleware, controllers.SellerFollowController.ListFollowers)
+		users.Get("/:id/following", middlewares.OptionalAuthMiddleware, controllers.SellerFollowController.ListFollowing)
+	}
 }
 
 func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Controllers, middlewares *dependency_injection.Middlewares) {
@@ -71,6 +76,14 @@ func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Contr
 	{
 		users.Patch("/_current", controllers.UserController.Update)
 		users.Get("/_current", controllers.UserController.Current)
+		users.Post("/:id/follow", controllers.SellerFollowController.Follow)
+		users.Delete("/:id/follow", controllers.SellerFollowController.Unfollow)
+		users.Get("/:id/follow/status", controllers.SellerFollowController.GetStatus)
+	}
+
+	wishlist := router.Group("/wishlist")
+	{
+		wishlist.Get("", controllers.WishlistController.List)
 	}
 
 	addresses := router.Group("/addresses")
@@ -97,6 +110,9 @@ func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Contr
 		products.Delete("/:id", controllers.ProductController.Delete)
 		products.Post("/:id/images", controllers.ProductController.UploadImage)
 		products.Post("/:id/reviews", controllers.ProductReviewController.Create)
+		products.Post("/:id/wishlist", controllers.WishlistController.Add)
+		products.Delete("/:id/wishlist", controllers.WishlistController.Remove)
+		products.Get("/:id/wishlist/status", controllers.WishlistController.GetStatus)
 		products.Post("/_reindex", controllers.ProductSearchController.Reindex)
 		products.Put("/:id/reviews/:review_id", controllers.ProductReviewController.Update)
 		products.Delete("/:id/reviews/:review_id", controllers.ProductReviewController.Delete)

@@ -23,6 +23,8 @@ type Controllers struct {
 	ProductSearchController  *http.ProductSearchController
 	VoucherController        *http.VoucherController
 	FlashSaleController      *http.FlashSaleController
+	WishlistController       *http.WishlistController
+	SellerFollowController   *http.SellerFollowController
 }
 
 func SetupControllers(cfg *config.Config, usecases *Usecases) *Controllers {
@@ -39,6 +41,8 @@ func SetupControllers(cfg *config.Config, usecases *Usecases) *Controllers {
 	productSearchController := http.NewProductSearchController(cfg, usecases.ProductSearchUsecase)
 	voucherController := http.NewVoucherController(cfg, usecases.VoucherUsecase)
 	flashSaleController := http.NewFlashSaleController(cfg, usecases.FlashSaleUsecase)
+	wishlistController := http.NewWishlistController(cfg, usecases.WishlistUsecase)
+	sellerFollowController := http.NewSellerFollowController(cfg, usecases.SellerFollowUsecase)
 
 	return &Controllers{
 		UserController:           userController,
@@ -54,6 +58,8 @@ func SetupControllers(cfg *config.Config, usecases *Usecases) *Controllers {
 		ProductSearchController:  productSearchController,
 		VoucherController:        voucherController,
 		FlashSaleController:      flashSaleController,
+		WishlistController:       wishlistController,
+		SellerFollowController:   sellerFollowController,
 	}
 }
 

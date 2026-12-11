@@ -429,6 +429,28 @@ definitions:
       next_cursor:
         type: string
     type: object
+  github_com_Hidayathamir_storee_internal_dto.ListSellerFollowersResponse:
+    properties:
+      has_more:
+        type: boolean
+      items:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.SellerPublicUserResponse'
+        type: array
+      next_cursor:
+        type: string
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.ListSellerFollowingResponse:
+    properties:
+      has_more:
+        type: boolean
+      items:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.SellerPublicUserResponse'
+        type: array
+      next_cursor:
+        type: string
+    type: object
   github_com_Hidayathamir_storee_internal_dto.ListVouchersResponse:
     properties:
       has_more:
@@ -436,6 +458,17 @@ definitions:
       items:
         items:
           $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.VoucherResponse'
+        type: array
+      next_cursor:
+        type: string
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.ListWishlistResponse:
+    properties:
+      has_more:
+        type: boolean
+      items:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.WishlistItemResponse'
         type: array
       next_cursor:
         type: string
@@ -663,6 +696,45 @@ definitions:
         type: integer
       total:
         type: integer
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.SellerFollowResponse:
+    properties:
+      created_at:
+        type: string
+      follower_id:
+        type: integer
+      following_id:
+        type: integer
+      id:
+        type: integer
+      updated_at:
+        type: string
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.SellerFollowStatusResponse:
+    properties:
+      follower_id:
+        type: integer
+      following:
+        type: boolean
+      following_id:
+        type: integer
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.SellerPublicUserResponse:
+    properties:
+      avatar_url:
+        type: string
+      bio:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      updated_at:
+        type: string
+      username:
+        type: string
     type: object
   github_com_Hidayathamir_storee_internal_dto.ShipmentResponse:
     properties:
@@ -956,6 +1028,28 @@ definitions:
       used_count:
         type: integer
     type: object
+  github_com_Hidayathamir_storee_internal_dto.WishlistItemResponse:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: integer
+      product:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ProductResponse'
+      product_id:
+        type: integer
+      updated_at:
+        type: string
+      user_id:
+        type: integer
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.WishlistStatusResponse:
+    properties:
+      product_id:
+        type: integer
+      wishlisted:
+        type: boolean
+    type: object
   github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata:
     properties:
       page:
@@ -1114,10 +1208,43 @@ definitions:
       paging:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListSellerFollowersResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ListSellerFollowersResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListSellerFollowingResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ListSellerFollowingResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
   ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListVouchersResponse
   : properties:
       data:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ListVouchersResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListWishlistResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ListWishlistResponse'
       error_detail:
         type: string
       error_message:
@@ -1213,6 +1340,28 @@ definitions:
       paging:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_SellerFollowResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.SellerFollowResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_SellerFollowStatusResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.SellerFollowStatusResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
   ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ShipmentResponse
   : properties:
       data:
@@ -1250,6 +1399,28 @@ definitions:
   : properties:
       data:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.VoucherResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_WishlistItemResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.WishlistItemResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_WishlistStatusResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.WishlistStatusResponse'
       error_detail:
         type: string
       error_message:
@@ -2149,6 +2320,64 @@ paths:
       summary: Create product variant
       tags:
       - product-variants
+  /api/products/{id}/wishlist:
+    delete:
+      description: Remove a product from the current user wishlist; repeating the
+        remove is a no-op
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Remove product from wishlist
+      tags:
+      - wishlist
+    post:
+      description: Add a product to the current user wishlist; repeating the add is
+        a no-op
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_WishlistItemResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Add product to wishlist
+      tags:
+      - wishlist
+  /api/products/{id}/wishlist/status:
+    get:
+      description: Report whether a product is in the current user wishlist
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_WishlistStatusResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Get wishlist status
+      tags:
+      - wishlist
   /api/users:
     post:
       description: Register a new user account
@@ -2235,6 +2464,112 @@ paths:
       summary: Verify email
       tags:
       - users
+  /api/users/{id}/follow:
+    delete:
+      description: Unfollow a seller user; repeating the unfollow is a no-op
+      parameters:
+      - description: Seller user ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Unfollow a seller
+      tags:
+      - seller-follows
+    post:
+      description: Follow a seller user; repeating the follow is a no-op
+      parameters:
+      - description: Seller user ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_SellerFollowResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Follow a seller
+      tags:
+      - seller-follows
+  /api/users/{id}/follow/status:
+    get:
+      description: Report whether the current user follows a seller
+      parameters:
+      - description: Seller user ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_SellerFollowStatusResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Get seller follow status
+      tags:
+      - seller-follows
+  /api/users/{id}/followers:
+    get:
+      description: List followers of a seller user, newest first, cursor paginated
+      parameters:
+      - description: Seller user ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Cursor
+        in: query
+        name: cursor
+        type: string
+      - description: Limit
+        in: query
+        name: limit
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListSellerFollowersResponse'
+      summary: List seller followers
+      tags:
+      - seller-follows
+  /api/users/{id}/following:
+    get:
+      description: List sellers a user follows, newest first, cursor paginated
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Cursor
+        in: query
+        name: cursor
+        type: string
+      - description: Limit
+        in: query
+        name: limit
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListSellerFollowingResponse'
+      summary: List followed sellers
+      tags:
+      - seller-follows
   /api/variants/{id}:
     delete:
       description: Soft-delete a variant
@@ -2381,6 +2716,28 @@ paths:
       summary: Update voucher
       tags:
       - vouchers
+  /api/wishlist:
+    get:
+      description: List the current user wishlist, newest first, cursor paginated
+      parameters:
+      - description: Cursor
+        in: query
+        name: cursor
+        type: string
+      - description: Limit
+        in: query
+        name: limit
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListWishlistResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: List wishlist
+      tags:
+      - wishlist
 securityDefinitions:
   SimpleApiKeyAuth:
     description: Simple token authorization
