@@ -10,6 +10,10 @@
 //   - Usecase implementation file: every {@name}_usecase.go interface must have
 //     a sibling {@name}_usecase_impl.go holding the implementation. The impl is
 //     one file per use case, never split per operation.
+//   - Usecase file split: {@name}_usecase.go declares the interface, the
+//     {@Name}Impl struct, its constructor, and the
+//     `var _ {@Name} = &{@Name}Impl{}` assertion. Method bodies live only in
+//     {@name}_usecase_impl.go; neither file may redeclare the other's symbols.
 //   - Decorator body: every error-returning method in a decorator must start a
 //     span, retry the real call, record the error on the span, and emit the log.
 //   - File naming: Go files use snake_case; decorators end in _mw_logger.go;
@@ -326,6 +330,9 @@ func checkFileNaming() []string {
 // internal/usecase has a sibling {@name}_usecase_impl.go, so an implementation
 // is never split across per-operation files. A lingering
 // {@name}_usecase_test.go is not an error — only the missing impl file fails.
+// It also enforces the file split: the interface file declares the interface,
+// the {@Name}Impl struct, its constructor, and the compile-time assertion;
+// the impl file holds only method bodies and helpers.
 func checkUsecaseImplFiles() []string {
 	var violations []string
 
@@ -337,15 +344,54 @@ func checkUsecaseImplFiles() []string {
 			return nil
 		}
 		implPath := strings.TrimSuffix(path, ".go") + "_impl.go"
-		if _, err := os.Stat(implPath); err != nil {
+		implSrc, err := os.ReadFile(implPath)
+		if err != nil {
 			violations = append(violations,
 				fmt.Sprintf("usecase impl missing: %s defines an interface but %s does not exist",
 					path, filepath.Base(implPath)))
+			return nil
 		}
+		src, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		violations = append(violations, checkUsecaseSplit(path, string(src), implPath, string(implSrc))...)
 		return nil
 	})
 	if err != nil {
 		violations = append(violations, fmt.Sprintf("walk internal/usecase: %v", err))
+	}
+	return violations
+}
+
+// The reason checkUsecaseSplit reads declarations instead of file text is
+// because the constructor name is derived from the interface, not the file.
+func checkUsecaseSplit(path, src, implPath, implSrc string) []string {
+	var violations []string
+
+	for _, name := range interfaceNames(src) {
+		implType := name + "Impl"
+		if !regexp.MustCompile(`type\s+` + regexp.QuoteMeta(implType) + `\s+struct`).MatchString(src) {
+			violations = append(violations,
+				fmt.Sprintf("usecase split: %s must declare type %s", path, implType))
+		}
+		if !regexp.MustCompile(`func\s+New` + regexp.QuoteMeta(name) + `\s*\(`).MatchString(src) {
+			violations = append(violations,
+				fmt.Sprintf("usecase split: %s must declare constructor New%s", path, name))
+		}
+		assertRe := regexp.MustCompile(`var\s+_\s+` + regexp.QuoteMeta(name) + `\s*=\s*&` + regexp.QuoteMeta(implType) + `\{\}`)
+		if !assertRe.MatchString(src) {
+			violations = append(violations,
+				fmt.Sprintf("usecase split: %s must declare var _ %s = &%s{}", path, name, implType))
+		}
+		if regexp.MustCompile(`type\s+` + regexp.QuoteMeta(name) + `\s+interface`).MatchString(implSrc) {
+			violations = append(violations,
+				fmt.Sprintf("usecase split: %s must not declare interface %s (it belongs in %s)", implPath, name, path))
+		}
+		if regexp.MustCompile(`type\s+` + regexp.QuoteMeta(implType) + `\s+struct`).MatchString(implSrc) {
+			violations = append(violations,
+				fmt.Sprintf("usecase split: %s must not declare type %s (it belongs in %s)", implPath, implType, path))
+		}
 	}
 	return violations
 }
