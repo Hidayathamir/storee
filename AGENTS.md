@@ -157,7 +157,7 @@ Errors carry their HTTP status, a client-facing message, and the call site that 
 Two comment jobs, two forms. Mixing them is what the check prevents.
 
 - **Doc comments** (on exported `func`/`type`/`var`/`const`, starting with the declaration name per godoc convention) describe the API contract. They are exempt from the reason form.
-- **Inline/body comments** carry why the code is there, in **`The reason <X> is because <Y>`** form. Any other inline group fails the check. No baseline.
+- **Inline/body comments** carry why the code is there, in **`The reason <X> is because <Y>`** form — both halves enforced. Any other inline group fails the check. No baseline.
 - **Tool directives are exempt** — a tool reads them, not a reader: `//go:generate`, `//go:build`, `//nolint`, and swag's `//	@tag` lines.
 - **Enforced** via `make check-rules` (`scripts/checkrules`): every comment group under `internal/`, `pkg/`, and `cmd/`. Generated mocks (`internal/mock/`) are exempt. A doc comment that only restates the signature adds nothing — delete it.
 - No section-header noise (`// === helpers ===`), no commented-out code. If the code needs no reason, it needs no comment.

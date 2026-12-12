@@ -41,8 +41,9 @@
 //     (cache/repository/messaging/search/storage) must be named after that
 //     interface, so `NotificationPublisher cache.NotificationPublisher` rather
 //     than `Publisher cache.NotificationPublisher`.
-//   - Comments: every comment carries the reason it exists, written as
-//     "The reason ... is because ...". Comments a tool reads instead of a
+//   - Comments: every inline comment is written as
+//     "The reason ... is because ...", both halves enforced. Comments a
+//     tool reads instead of a
 //     person (//go:generate, //go:build, //nolint, swag "@tag") are exempt.
 //     No baseline. Doc comments on declarations (starting with the
 //     declaration name, per godoc convention) are exempt; all other
@@ -97,8 +98,10 @@ type decoratorRule struct {
 	needsRetry bool                     // retry marker required in method bodies
 }
 
-// commentPrefix is the only shape a prose comment may take.
+// commentPrefix and commentMiddle are the only shape an inline comment
+// may take: reason, then cause.
 const commentPrefix = "The reason "
+const commentMiddle = " is because "
 
 // commentDirective matches a comment a tool reads instead of a reader:
 // //go:generate, //go:build, //nolint, and swag's "//\t@tag" lines.
@@ -1195,7 +1198,19 @@ func commentGroupIsApproved(group *ast.CommentGroup) bool {
 			return true
 		}
 	}
-	return strings.HasPrefix(commentText(group.List[0]), commentPrefix)
+	first := commentText(group.List[0])
+	if !strings.HasPrefix(first, commentPrefix) {
+		return false
+	}
+	// The reason the check joins the whole group is because gofmt wraps long
+	// comments, so the cause may sit on any line, not only the first.
+	var joined strings.Builder
+	for _, c := range group.List {
+		joined.WriteString(commentText(c))
+		joined.WriteString(" ")
+	}
+	rest := joined.String()[len(commentPrefix):]
+	return strings.Contains(rest, commentMiddle)
 }
 
 // The reason docDeclName exists is because go/parser attaches doc groups to
@@ -1276,7 +1291,7 @@ func checkComments() []string {
 					continue
 				}
 				violations = append(violations, fmt.Sprintf(
-					"%s:%d comment without %q prefix", path, fset.Position(group.Pos()).Line, commentPrefix))
+					"%s:%d comment without reason form %q...%q", path, fset.Position(group.Pos()).Line, commentPrefix, commentMiddle))
 			}
 			return nil
 		})

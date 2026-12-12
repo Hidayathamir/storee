@@ -28,7 +28,7 @@ func (u *UserUsecaseMwLogger) Create(ctx context.Context, req dto.RegisterUserRe
 	res, err := u.Next.Create(ctx, req)
 	telemetry.RecordError(span, err)
 
-	// The reason The password never leaves this process in cleartext, including via logs
+	// The reason the password is blanked before logging is because it must never leave this process in cleartext, including via logs
 	reqForLog := req
 	reqForLog.Password = ""
 
@@ -120,7 +120,7 @@ func (u *UserUsecaseMwLogger) Update(ctx context.Context, req dto.UpdateUserRequ
 	res, err := u.Next.Update(ctx, req)
 	telemetry.RecordError(span, err)
 
-	// The reason Both the new and the current password are credentials, never log fodder
+	// The reason both passwords are blanked before logging is because both are live credentials, never log fodder
 	reqForLog := req
 	reqForLog.Password = ""
 	reqForLog.CurrentPassword = ""

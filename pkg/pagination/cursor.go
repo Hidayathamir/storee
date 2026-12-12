@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-// The reason ErrInvalidCursor is returned when a cursor cannot be decoded
+// ErrInvalidCursor is returned when a cursor cannot be decoded
 var ErrInvalidCursor = errors.New("invalid cursor")
 
 // Cursor is the decoded sort position of the last row of a page.
