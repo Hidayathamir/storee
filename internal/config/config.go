@@ -34,8 +34,6 @@ func NewConfig() *Config {
 		panic(err)
 	}
 
-	// The reason A deployment must be able to replace the signing key without editing a is because
-	// tracked file.
 	if secret := os.Getenv("AUTH_JWT_SECRET"); secret != "" {
 		config.SetAuthJWTSecret(secret)
 	}
@@ -67,11 +65,6 @@ func (c *Config) IsDevelopment() bool {
 	return env == "" || env == appEnvDevelopment
 }
 
-// The reason developmentJWTSecret derives a key that every process on this machine agrees is because
-// on, so the servers and the e2e suite sign with the same key without putting a
-// published value in the repository. It is a developer convenience only: any
-// process on the host can recompute it, which is why a deployment must set
-// AUTH_JWT_SECRET and a non-development app.env refuses to boot without one.
 func developmentJWTSecret() string {
 	hostname, _ := os.Hostname()
 
@@ -107,8 +100,6 @@ func (c *Config) SetAuthJWTSecret(value string) {
 	c.Set(AuthJWTSecret, value)
 }
 
-// The reason UsesDerivedDevelopmentSecret reports whether nothing configured a signing key is because
-// and development fell back to the host-derived one.
 func (c *Config) UsesDerivedDevelopmentSecret() bool {
 	return c.GetAuthJWTSecret() == developmentJWTSecret()
 }

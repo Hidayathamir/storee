@@ -37,8 +37,6 @@ func TestUserUsecaseImpl_Create_Success(t *testing.T) {
 		UserCache:      newUserCacheMock(t),
 	}
 
-	// The reason ------------------------------------------------------- //
-
 	req := &dto.RegisterUserRequest{
 		Username: "user1",
 		Password: "password1234",
@@ -60,11 +58,7 @@ func TestUserUsecaseImpl_Create_Success(t *testing.T) {
 	sqlMockDB.ExpectBegin()
 	sqlMockDB.ExpectCommit()
 
-	// The reason ------------------------------------------------------- //
-
 	res, err := u.Create(context.Background(), *req)
-
-	// The reason ------------------------------------------------------- //
 
 	expected := dto.UserResponse{
 		ID:        7,
@@ -95,8 +89,6 @@ func TestUserUsecaseImpl_Create_Fail_ValidateStruct(t *testing.T) {
 		UserCache:      newUserCacheMock(t),
 	}
 
-	// The reason ------------------------------------------------------- //
-
 	req := &dto.RegisterUserRequest{
 		Username: "",
 		Password: "password1234",
@@ -104,11 +96,7 @@ func TestUserUsecaseImpl_Create_Fail_ValidateStruct(t *testing.T) {
 		Email:    "not-an-email",
 	}
 
-	// The reason ------------------------------------------------------- //
-
 	res, err := u.Create(context.Background(), *req)
-
-	// The reason ------------------------------------------------------- //
 
 	var expected dto.UserResponse
 
@@ -129,8 +117,6 @@ func TestUserUsecaseImpl_Create_Fail_Create(t *testing.T) {
 		UserCache:      newUserCacheMock(t),
 	}
 
-	// The reason ------------------------------------------------------- //
-
 	req := &dto.RegisterUserRequest{
 		Username: "user1",
 		Password: "password1234",
@@ -145,11 +131,7 @@ func TestUserUsecaseImpl_Create_Fail_Create(t *testing.T) {
 	sqlMockDB.ExpectBegin()
 	sqlMockDB.ExpectRollback()
 
-	// The reason ------------------------------------------------------- //
-
 	res, err := u.Create(context.Background(), *req)
-
-	// The reason ------------------------------------------------------- //
 
 	var expected dto.UserResponse
 
@@ -158,9 +140,6 @@ func TestUserUsecaseImpl_Create_Fail_Create(t *testing.T) {
 	require.ErrorIs(t, err, assert.AnError)
 }
 
-// The reason A taken username and a taken email must produce byte-identical responses: is because
-// any difference is a free account-existence oracle for unauthenticated
-// callers, and the raw driver text also leaks schema names.
 func TestUserUsecaseImpl_Create_Fail_DuplicateKeyIsGenericConflict(t *testing.T) {
 	driverMessages := map[string]string{
 		"username": `duplicated key not allowed: ERROR: duplicate key value violates unique constraint "idx_users_username_active" (SQLSTATE 23505)`,
@@ -187,7 +166,6 @@ func TestUserUsecaseImpl_Create_Fail_DuplicateKeyIsGenericConflict(t *testing.T)
 				Email:    "user1@example.com",
 			}
 
-			// The reason What the repository returns when a unique index rejects the row.
 			userRepository.CreateFunc = func(ctx context.Context, db *gorm.DB, entityMoqParam *entity.User) error {
 				err := errkit.Wrap(gorm.ErrDuplicatedKey, driverMessage)
 				err = errkit.SetCode(err, http.StatusConflict)
@@ -227,8 +205,6 @@ func TestUserUsecaseImpl_Create_Fail_SendVerificationEmail(t *testing.T) {
 		UserCache:      newUserCacheMock(t),
 	}
 
-	// The reason ------------------------------------------------------- //
-
 	req := &dto.RegisterUserRequest{
 		Username: "user1",
 		Password: "password1234",
@@ -247,11 +223,7 @@ func TestUserUsecaseImpl_Create_Fail_SendVerificationEmail(t *testing.T) {
 	sqlMockDB.ExpectBegin()
 	sqlMockDB.ExpectRollback()
 
-	// The reason ------------------------------------------------------- //
-
 	res, err := u.Create(context.Background(), *req)
-
-	// The reason ------------------------------------------------------- //
 
 	var expected dto.UserResponse
 
@@ -268,8 +240,6 @@ func TestUserUsecaseImpl_Current_Success(t *testing.T) {
 		UserRepository: UserRepository,
 		UserCache:      newUserCacheMock(t),
 	}
-
-	// The reason ------------------------------------------------------- //
 
 	req := &dto.GetUserRequest{
 		ID: 1,
@@ -288,11 +258,7 @@ func TestUserUsecaseImpl_Current_Success(t *testing.T) {
 		return nil
 	}
 
-	// The reason ------------------------------------------------------- //
-
 	res, err := u.Current(context.Background(), *req)
-
-	// The reason ------------------------------------------------------- //
 
 	expected := dto.UserResponse{}
 
@@ -309,8 +275,6 @@ func TestUserUsecaseImpl_Current_Fail_ValidateStruct(t *testing.T) {
 		UserCache:      newUserCacheMock(t),
 	}
 
-	// The reason ------------------------------------------------------- //
-
 	req := &dto.GetUserRequest{
 		ID: 0,
 	}
@@ -319,11 +283,7 @@ func TestUserUsecaseImpl_Current_Fail_ValidateStruct(t *testing.T) {
 		return nil
 	}
 
-	// The reason ------------------------------------------------------- //
-
 	res, err := u.Current(context.Background(), *req)
-
-	// The reason ------------------------------------------------------- //
 
 	var expected dto.UserResponse
 
@@ -342,8 +302,6 @@ func TestUserUsecaseImpl_Current_Fail_FindByID(t *testing.T) {
 		UserCache:      newUserCacheMock(t),
 	}
 
-	// The reason ------------------------------------------------------- //
-
 	req := &dto.GetUserRequest{
 		ID: 1,
 	}
@@ -352,11 +310,7 @@ func TestUserUsecaseImpl_Current_Fail_FindByID(t *testing.T) {
 		return assert.AnError
 	}
 
-	// The reason ------------------------------------------------------- //
-
 	res, err := u.Current(context.Background(), *req)
-
-	// The reason ------------------------------------------------------- //
 
 	var expected dto.UserResponse
 
@@ -406,8 +360,6 @@ func TestUserUsecaseImpl_Current_Success_AvatarFromCache(t *testing.T) {
 		},
 	}
 
-	// The reason ------------------------------------------------------- //
-
 	req := &dto.GetUserRequest{
 		ID: 1,
 	}
@@ -418,11 +370,7 @@ func TestUserUsecaseImpl_Current_Success_AvatarFromCache(t *testing.T) {
 		return nil
 	}
 
-	// The reason ------------------------------------------------------- //
-
 	res, err := u.Current(context.Background(), *req)
-
-	// The reason ------------------------------------------------------- //
 
 	require.NoError(t, err)
 	require.Equal(t, "https://cdn.example/avatar.png", res.AvatarURL)
@@ -664,15 +612,11 @@ func TestUserUsecaseImpl_SendEmailVerification_Success(t *testing.T) {
 		EmailSender: emailSender,
 	}
 
-	// The reason ------------------------------------------------------- //
-
 	var sent dto.SendVerificationEmailRequest
 	emailSender.SendVerificationEmailFunc = func(ctx context.Context, req dto.SendVerificationEmailRequest) error {
 		sent = req
 		return nil
 	}
-
-	// The reason ------------------------------------------------------- //
 
 	err := u.SendEmailVerification(context.Background(), dto.EmailVerificationEvent{
 		UserID: 7,
@@ -680,8 +624,6 @@ func TestUserUsecaseImpl_SendEmailVerification_Success(t *testing.T) {
 		Name:   "name1",
 		Token:  "token-123",
 	})
-
-	// The reason ------------------------------------------------------- //
 
 	require.Nil(t, err)
 	require.Equal(t, "user1@example.com", sent.To)
@@ -728,8 +670,6 @@ func TestUserUsecaseImpl_Update_Success(t *testing.T) {
 		UserCache:      newUserCacheMock(t),
 	}
 
-	// The reason ------------------------------------------------------- //
-
 	req := &dto.UpdateUserRequest{
 		ID:              1,
 		Password:        "password1234",
@@ -748,11 +688,7 @@ func TestUserUsecaseImpl_Update_Success(t *testing.T) {
 		return nil
 	}
 
-	// The reason ------------------------------------------------------- //
-
 	res, err := u.Update(context.Background(), *req)
-
-	// The reason ------------------------------------------------------- //
 
 	expected := dto.UserResponse{Name: "name1"}
 
@@ -770,8 +706,6 @@ func TestUserUsecaseImpl_Update_Fail_ValidateStruct(t *testing.T) {
 		UserCache:      newUserCacheMock(t),
 	}
 
-	// The reason ------------------------------------------------------- //
-
 	req := &dto.UpdateUserRequest{
 		ID: 0,
 	}
@@ -784,11 +718,7 @@ func TestUserUsecaseImpl_Update_Fail_ValidateStruct(t *testing.T) {
 		return nil
 	}
 
-	// The reason ------------------------------------------------------- //
-
 	res, err := u.Update(context.Background(), *req)
-
-	// The reason ------------------------------------------------------- //
 
 	var expected dto.UserResponse
 
@@ -808,8 +738,6 @@ func TestUserUsecaseImpl_Update_Fail_FindByID(t *testing.T) {
 		UserCache:      newUserCacheMock(t),
 	}
 
-	// The reason ------------------------------------------------------- //
-
 	req := &dto.UpdateUserRequest{
 		ID: 1,
 	}
@@ -822,11 +750,7 @@ func TestUserUsecaseImpl_Update_Fail_FindByID(t *testing.T) {
 		return nil
 	}
 
-	// The reason ------------------------------------------------------- //
-
 	res, err := u.Update(context.Background(), *req)
-
-	// The reason ------------------------------------------------------- //
 
 	var expected dto.UserResponse
 
@@ -845,8 +769,6 @@ func TestUserUsecaseImpl_Update_Fail_Update(t *testing.T) {
 		UserCache:      newUserCacheMock(t),
 	}
 
-	// The reason ------------------------------------------------------- //
-
 	req := &dto.UpdateUserRequest{
 		ID: 1,
 	}
@@ -859,11 +781,7 @@ func TestUserUsecaseImpl_Update_Fail_Update(t *testing.T) {
 		return assert.AnError
 	}
 
-	// The reason ------------------------------------------------------- //
-
 	res, err := u.Update(context.Background(), *req)
-
-	// The reason ------------------------------------------------------- //
 
 	var expected dto.UserResponse
 
@@ -1285,7 +1203,7 @@ func TestUserUsecaseImpl_Verify_RejectsStaleTokenVersion(t *testing.T) {
 
 	repo.FindByIDFunc = func(ctx context.Context, db *gorm.DB, user *entity.User, id int64) error {
 		user.ID = id
-		user.TokenVersion = 2 // The reason token was signed with version 1
+		user.TokenVersion = 2
 		return nil
 	}
 
@@ -1317,8 +1235,6 @@ func TestUserUsecaseImpl_VerifyEmail_Success(t *testing.T) {
 		UserCache:      newUserCacheMock(t),
 	}
 
-	// The reason ------------------------------------------------------- //
-
 	var updated *entity.User
 	userRepository.FindByVerificationTokenFunc = func(ctx context.Context, db *gorm.DB, user *entity.User, token string) error {
 		require.Equal(t, "token-123", token)
@@ -1333,11 +1249,7 @@ func TestUserUsecaseImpl_VerifyEmail_Success(t *testing.T) {
 		return nil
 	}
 
-	// The reason ------------------------------------------------------- //
-
 	err := u.VerifyEmail(context.Background(), dto.VerifyEmailRequest{Token: "token-123"})
-
-	// The reason ------------------------------------------------------- //
 
 	require.Nil(t, err)
 	require.NotNil(t, updated)
@@ -1353,8 +1265,6 @@ func TestUserUsecaseImpl_VerifyEmail_Success_AlreadyVerified(t *testing.T) {
 		UserCache:      newUserCacheMock(t),
 	}
 
-	// The reason ------------------------------------------------------- //
-
 	now := time.Now()
 	updateCalled := false
 	userRepository.FindByVerificationTokenFunc = func(ctx context.Context, db *gorm.DB, user *entity.User, token string) error {
@@ -1369,11 +1279,7 @@ func TestUserUsecaseImpl_VerifyEmail_Success_AlreadyVerified(t *testing.T) {
 		return nil
 	}
 
-	// The reason ------------------------------------------------------- //
-
 	err := u.VerifyEmail(context.Background(), dto.VerifyEmailRequest{Token: "token-123"})
-
-	// The reason ------------------------------------------------------- //
 
 	require.Nil(t, err)
 	require.False(t, updateCalled)

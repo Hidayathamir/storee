@@ -84,8 +84,6 @@ func (r *UserRepositoryImpl) FindByIDs(ctx context.Context, db *gorm.DB, userLis
 	return nil
 }
 
-// The reason FindByUsernames matches case-insensitively so an @Alice handle resolves to is because
-// the row stored as "alice".
 func (r *UserRepositoryImpl) FindByUsernames(ctx context.Context, db *gorm.DB, userList *entity.UserList, usernames []string) error {
 	if len(usernames) == 0 {
 		return nil

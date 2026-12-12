@@ -20,10 +20,8 @@ type S3UploadFileRequest struct {
 }
 
 type S3PresignUploadRequest struct {
-	Key         string
-	ContentType string
-	// The reason ContentLength is the exact byte length the presigned PUT is signed for is because
-	// Zero means "unconstrained" and is left out of the signature.
+	Key           string
+	ContentType   string
 	ContentLength int64
 	ExpiresIn     time.Duration
 }

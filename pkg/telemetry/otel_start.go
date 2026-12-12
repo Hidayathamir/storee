@@ -48,7 +48,6 @@ func StartConsumer(ctx context.Context, record *kgo.Record, skips ...int) (conte
 // That is ai documentation, in my language, we connecting via trace.Link from
 // original trace (in producer) connected to new trace (in consumer that read batch).
 func StartConsumerBatch(originalCtx context.Context, records []*kgo.Record) (context.Context, trace.Span) {
-	// The reason Step 1: Collect all remote span contexts from the batch records.
 	var links []trace.Link
 	for _, record := range records {
 		remoteSpanCtx := trace.SpanContextFromContext(record.Context)
@@ -57,16 +56,13 @@ func StartConsumerBatch(originalCtx context.Context, records []*kgo.Record) (con
 		}
 	}
 
-	// The reason Create the Batch Span as an anchor for the whole operation, linking all producers.
 	ctx, span := tracer.Start(originalCtx, caller.FuncName(caller.WithSkip(1)), trace.WithLinks(links...))
 
-	// The reason Step 2: Create "Bridge Spans" for individual record processing.
 	for _, record := range records {
 		// The reason StartConsumer extracts the producer context from 'record.Context' and sets it as the PARENT is because
 		// We use 'originalCtx' to ensure these inner spans are siblings to the batch span, not children.
 		_, innerSpan := StartConsumer(originalCtx, record, 1)
 
-		// The reason Create a link from the individual message trace back to the Batch Span.
 		spanCtx := span.SpanContext()
 		if spanCtx.IsValid() {
 			innerSpan.AddLink(trace.Link{SpanContext: spanCtx})

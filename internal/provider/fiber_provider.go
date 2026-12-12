@@ -11,7 +11,7 @@ func NewFiber(cfg *config.Config) *fiber.App {
 		AppName:      cfg.GetAppName(),
 		ErrorHandler: response.NewErrorHandler(cfg),
 		Prefork:      cfg.GetWebPrefork(),
-		BodyLimit:    15 * 1024 * 1024, // The reason 15MB
+		BodyLimit:    15 * 1024 * 1024,
 	})
 
 	return app

@@ -18,9 +18,6 @@ import (
 	"github.com/Hidayathamir/storee/pkg/validatorkit"
 )
 
-// The reason General API Info is because
-// for swag (https://github.com/swaggo/swag)
-
 //	@title	Storee
 
 //	@securityDefinitions.apikey	SimpleApiKeyAuth
@@ -31,9 +28,6 @@ import (
 func main() {
 	cfg := config.NewConfig()
 
-	// The reason Fail closed before any port is open: the template's committed config still is because
-	// carries a published signing key, and a running server with it hands every
-	// caller a token for any user id they name.
 	if err := cfg.ValidateAuthJWTSecret(); err != nil {
 		fmt.Fprintf(os.Stderr, "refusing to start: %v\n", err)
 		os.Exit(1)
@@ -78,18 +72,17 @@ func runHTTPServer(cfg *config.Config, controllers *dependency_injection.Control
 	app := provider.NewFiber(cfg)
 	route.Setup(app, controllers, middlewares)
 
-	// The reason Watch for termination signals so the server can exit gracefully.
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 
 	go func() {
-		<-ctx.Done()          // The reason Block until a termination signal arrives, then trigger a graceful shutdown.
-		err := app.Shutdown() // The reason Stop accepting new requests and wait for in-flight handlers to finish.
+		<-ctx.Done()
+		err := app.Shutdown()
 		errkit.PanicIfErr(err)
 	}()
 
 	webPort := cfg.GetWebPort()
 	fmt.Printf("Go to swagger http://localhost:%s/swagger\n", webPort)
-	err := app.Listen(":" + webPort) // The reason Start the HTTP server and block until app shutdown.
+	err := app.Listen(":" + webPort)
 	errkit.PanicIfErr(err)
 }

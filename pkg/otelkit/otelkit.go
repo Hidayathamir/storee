@@ -12,10 +12,7 @@ import (
 )
 
 const (
-	flushTimeout = 5 * time.Second
-	// The reason The collector can accept connections before its pipeline is ready, so the is because
-	// first export after a cold start may sit until the deadline. Retry instead of
-	// killing the process on a single lost race.
+	flushTimeout   = 5 * time.Second
 	validateBudget = 60 * time.Second
 	retryInterval  = 1 * time.Second
 )

@@ -16,9 +16,6 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-// The reason limiterRedisStorage adapts the shared redis client to limiter.Storage. Backend is because
-// errors are swallowed so a redis outage degrades to "no limit" instead of
-// rejecting every request.
 type limiterRedisStorage struct {
 	client *redis.Client
 }
@@ -45,8 +42,6 @@ func (s *limiterRedisStorage) Reset() error { return nil }
 
 func (s *limiterRedisStorage) Close() error { return nil }
 
-// The reason NewRateLimitGuest limits unauthenticated requests per client IP. The counter is because
-// lives in redis so the limit is shared by every webserver instance.
 func NewRateLimitGuest(cfg *config.Config, redisClient *redis.Client) fiber.Handler {
 	if !cfg.GetRateLimitEnabled() {
 		return func(ctx *fiber.Ctx) error { return ctx.Next() }
@@ -59,8 +54,6 @@ func NewRateLimitGuest(cfg *config.Config, redisClient *redis.Client) fiber.Hand
 	)
 }
 
-// The reason NewRateLimit builds a limiter over an explicit storage backend so the is because
-// behaviour can be exercised without redis.
 func NewRateLimit(max int, expiration time.Duration, keyGenerator func(*fiber.Ctx) string, storage fiber.Storage) fiber.Handler {
 	return limiter.New(limiter.Config{
 		Max:          max,
@@ -75,9 +68,6 @@ func NewRateLimit(max int, expiration time.Duration, keyGenerator func(*fiber.Ct
 	})
 }
 
-// The reason NewRateLimitLogin throttles login attempts per (client IP, username) so is because
-// password spraying from one host and brute force against one account are both
-// covered. The body is read, not consumed — Fiber caches it for the handler.
 func NewRateLimitLogin(cfg *config.Config, redisClient *redis.Client) fiber.Handler {
 	if !cfg.GetRateLimitEnabled() {
 		return func(ctx *fiber.Ctx) error { return ctx.Next() }

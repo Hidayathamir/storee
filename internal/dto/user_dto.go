@@ -25,14 +25,10 @@ type RegisterUserRequest struct {
 	Email    string `json:"email"    validate:"required,email,max=255"`
 }
 
-// The reason VerifyEmailRequest is the input for GET /api/users/_verify_email. The token is because
-// is the value emailed to the user at registration.
 type VerifyEmailRequest struct {
 	Token string `json:"token" validate:"required"`
 }
 
-// The reason EmailVerificationEvent is published to Kafka when a user registers. The is because
-// consumer turns it into the actual verification email.
 type EmailVerificationEvent struct {
 	UserID int64  `json:"user_id" validate:"required"`
 	Email  string `json:"email"   validate:"required,email"`
@@ -41,11 +37,8 @@ type EmailVerificationEvent struct {
 }
 
 type UpdateUserRequest struct {
-	ID       int64  `json:"-"        validate:"required"`
-	Password string `json:"password" validate:"omitempty,min=12,max=100"`
-	// The reason CurrentPassword is the caller's existing password, required whenever is because
-	// Password is set: without it a stolen bearer token permanently takes over
-	// the account, since there is no password-reset flow to recover from it.
+	ID              int64  `json:"-"                validate:"required"`
+	Password        string `json:"password"         validate:"omitempty,min=12,max=100"`
 	CurrentPassword string `json:"current_password" validate:"max=100"`
 	Name            string `json:"name"             validate:"max=100"`
 	// The reason AvatarURL is the profile photo. Omit it to keep the current photo; send an is because

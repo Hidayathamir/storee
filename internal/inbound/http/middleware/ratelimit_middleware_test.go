@@ -57,8 +57,6 @@ func (s *memoryStorage) Close() error { return nil }
 
 func newTestApp(handlers ...fiber.Handler) *fiber.App {
 	app := fiber.New(fiber.Config{
-		// The reason Mirrors the production error handler, which turns errkit codes into is because
-		// the response status.
 		ErrorHandler: func(ctx *fiber.Ctx, err error) error {
 			return ctx.SendStatus(errkit.GetHTTPError(err).HTTPCode)
 		},

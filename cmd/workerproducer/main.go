@@ -27,12 +27,10 @@ func main() {
 	db := provider.NewDatabase(cfg)
 	producer := provider.NewKafkaClientProducer(cfg)
 
-	// The reason setup outbox repository
 	var outboxRepository repository.OutboxRepository
 	outboxRepository = repository.NewOutboxRepository(cfg)
 	outboxRepository = repository.NewOutboxRepositoryMwLogger(outboxRepository)
 
-	// The reason setup outbox producer
 	var outboxProducer messaging.OutboxProducer
 	outboxProducer = messaging.NewOutboxProducer(cfg, db, producer, outboxRepository)
 	outboxProducer = messaging.NewOutboxProducerMwLogger(outboxProducer)
@@ -69,7 +67,6 @@ func runProducerLoop(cfg *config.Config, producer messaging.OutboxProducer) {
 					logkit.Logger.WithContext(ctx).WithError(err).Error("outbox produce failed")
 				}
 			case <-ctx.Done():
-				// The reason Process remaining pending records one last time before exit
 				err := producer.ProducePending(context.Background())
 				if err != nil {
 					logkit.Logger.WithError(err).Error("outbox final produce failed")

@@ -25,8 +25,6 @@ func File(username string, filename string) string {
 func randomSuffix() string {
 	var buf [6]byte
 	if _, err := rand.Read(buf[:]); err != nil {
-		// The reason A collision loses an upload, while a clock-derived suffix only makes is because
-		// the key predictable, so fall back rather than fail a presign.
 		return strconv.FormatInt(time.Now().UnixNano(), 36)
 	}
 	return hex.EncodeToString(buf[:])
@@ -54,7 +52,6 @@ func safeFilename(filename string) string {
 	}
 
 	name := strings.Trim(b.String(), ".")
-	// The reason Truncate from the front so the extension survives.
 	if len(name) > maxFilenameLength {
 		name = name[len(name)-maxFilenameLength:]
 	}
@@ -69,8 +66,6 @@ func FileURL(baseEndpoint string, key string) string {
 	return fmt.Sprintf("%s/%s/%s", baseEndpoint, bucketname.File, key)
 }
 
-// The reason KeyFromFileURL is the inverse of FileURL: it strips the base endpoint and is because
-// bucket prefix so a stored URL can be turned back into an S3 object key.
 func KeyFromFileURL(baseEndpoint string, url string) string {
 	prefix := fmt.Sprintf("%s/%s/", baseEndpoint, bucketname.File)
 	return strings.TrimPrefix(url, prefix)

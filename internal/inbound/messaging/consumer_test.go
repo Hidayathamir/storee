@@ -25,12 +25,11 @@ import (
 // context cancellation.
 func TestConsumeEventSingle_PollErrorDoesNotSpin(t *testing.T) {
 	cfg := config.NewConfig()
-	cfg.Set(config.KafkaBootstrapServers, "127.0.0.1:1") // The reason nothing listens here
+	cfg.Set(config.KafkaBootstrapServers, "127.0.0.1:1")
 
 	producer := provider.NewKafkaClientProducer(cfg)
 	defer producer.Close()
 
-	// The reason Count every "error client poll fetch" log line the loop emits.
 	var pollErrors int64
 	prevOut := logkit.Logger.Out
 	logkit.Logger.SetOutput(logWriter{onLine: func() {
@@ -48,7 +47,6 @@ func TestConsumeEventSingle_PollErrorDoesNotSpin(t *testing.T) {
 		})
 	}()
 
-	// The reason Let the consumer run against the dead broker for 2s.
 	time.Sleep(2 * time.Second)
 	cancel()
 
@@ -59,14 +57,9 @@ func TestConsumeEventSingle_PollErrorDoesNotSpin(t *testing.T) {
 	}
 
 	got := atomic.LoadInt64(&pollErrors)
-	// The reason With backoff each attempt is >=100ms and duplicate errors collapse, so a is because
-	// 2s outage yields a single-digit number of lines. Without the fix this is
-	// in the hundreds of thousands. A generous ceiling still proves the point.
 	assert.Less(t, got, int64(100), "poll-error loop is not paced (spun %d times in 2s)", got)
 }
 
-// The reason logWriter counts the consumer's poll-fetch error lines. Logrus emits one is because
-// Write call per log entry, so each call is a single line.
 type logWriter struct {
 	onLine func()
 }

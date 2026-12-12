@@ -11,9 +11,6 @@ import (
 	"github.com/avast/retry-go/v5"
 )
 
-// The reason Per-layer retry tuning. DB and cache are local and fast to retry; messaging is because
-// (Kafka) and search (Elasticsearch) sit behind a broker and need more backoff;
-// storage (S3) round-trips are slow, so retry less aggressively.
 var (
 	dbRetryOption = []retry.Option{
 		retry.Attempts(3),
@@ -115,7 +112,6 @@ func EmailRetryWithData[T any](ctx context.Context, operation func() (T, error))
 		Do(func() (T, error) { return operation() })
 }
 
-// The reason withContext appends the shared per-attempt options to a layer's base options.
 func withContext(ctx context.Context, base []retry.Option, name string) []retry.Option {
 	return append(
 		base,
@@ -125,8 +121,6 @@ func withContext(ctx context.Context, base []retry.Option, name string) []retry.
 		}),
 	)
 }
-
-// The reason -------------------------------------------------------------------------- //
 
 func retryIf(err error) bool {
 	if err == nil {

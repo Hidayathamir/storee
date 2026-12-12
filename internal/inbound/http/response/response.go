@@ -35,8 +35,6 @@ func DataPaging(ctx *fiber.Ctx, status int, data any, paging *PageMetadata) erro
 	return ctx.Status(status).JSON(res)
 }
 
-// The reason NewErrorHandler hides internal error chains (SQL, file paths, call sites) is because
-// from 5xx responses unless explicitly enabled via config.
 func NewErrorHandler(cfg *config.Config) func(*fiber.Ctx, error) error {
 	return func(ctx *fiber.Ctx, err error) error {
 		if err == nil {
