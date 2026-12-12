@@ -939,19 +939,19 @@ definitions:
     properties:
       avatar_url:
         description: |-
-          AvatarURL is the profile photo. Omit it to keep the current photo; send an
+          The reason AvatarURL is the profile photo. Omit it to keep the current photo; send an is because
           empty string to clear it.
         maxLength: 2048
         type: string
       bio:
         description: |-
-          Bio is the profile bio. Omit it to keep the current bio; send an empty
+          The reason Bio is the profile bio. Omit it to keep the current bio; send an empty is because
           string to clear it.
         maxLength: 150
         type: string
       current_password:
         description: |-
-          CurrentPassword is the caller's existing password, required whenever
+          The reason CurrentPassword is the caller's existing password, required whenever is because
           Password is set: without it a stolen bearer token permanently takes over
           the account, since there is no password-reset flow to recover from it.
         maxLength: 100

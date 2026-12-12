@@ -3555,17 +3555,17 @@
             "type": "object",
             "properties": {
                 "avatar_url": {
-                    "description": "AvatarURL is the profile photo. Omit it to keep the current photo; send an\nempty string to clear it.",
+                    "description": "The reason AvatarURL is the profile photo. Omit it to keep the current photo; send an is because\nempty string to clear it.",
                     "type": "string",
                     "maxLength": 2048
                 },
                 "bio": {
-                    "description": "Bio is the profile bio. Omit it to keep the current bio; send an empty\nstring to clear it.",
+                    "description": "The reason Bio is the profile bio. Omit it to keep the current bio; send an empty is because\nstring to clear it.",
                     "type": "string",
                     "maxLength": 150
                 },
                 "current_password": {
-                    "description": "CurrentPassword is the caller's existing password, required whenever\nPassword is set: without it a stolen bearer token permanently takes over\nthe account, since there is no password-reset flow to recover from it.",
+                    "description": "The reason CurrentPassword is the caller's existing password, required whenever is because\nPassword is set: without it a stolen bearer token permanently takes over\nthe account, since there is no password-reset flow to recover from it.",
                     "type": "string",
                     "maxLength": 100
                 },
