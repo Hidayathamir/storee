@@ -13,7 +13,7 @@ import (
 )
 
 func Setup(ctx context.Context, cfg *config.Config, producer *kgo.Client, consumers *dependency_injection.Consumers, usecases *dependency_injection.Usecases, wg *sync.WaitGroup) {
-	// --- primary consumers: single ---
+	// The reason --- primary consumers: single ---
 
 	wg.Go(func() {
 		consumerGroup := consumergroup.EmailVerificationSend
@@ -22,7 +22,7 @@ func Setup(ctx context.Context, cfg *config.Config, producer *kgo.Client, consum
 		messaging.ConsumeEventSingle(ctx, cfg, producer, consumerGroup, _topic, handler)
 	})
 
-	// --- retry consumers: single handlers ---
+	// The reason --- retry consumers: single handlers ---
 
 	wg.Go(func() {
 		consumerGroup := consumergroup.EmailVerificationSendRetry

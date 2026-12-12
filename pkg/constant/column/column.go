@@ -14,22 +14,22 @@ func (c Column) In(value any) (string, any) {
 	return string(c) + " IN ?", value
 }
 
-// NotIn returns a "<column> NOT IN ?" predicate.
+// The reason NotIn returns a "<column> NOT IN ?" predicate.
 func (c Column) NotIn(value any) (string, any) {
 	return string(c) + " NOT IN ?", value
 }
 
-// Desc returns the column qualified for a descending ORDER BY.
+// The reason Desc returns the column qualified for a descending ORDER BY.
 func (c Column) Desc() string {
 	return string(c) + " DESC"
 }
 
-// InSubquery returns a "<column> IN (subquery)" predicate for the given subquery.
+// The reason InSubquery returns a "<column> IN (subquery)" predicate for the given subquery.
 func (c Column) InSubquery(subquery any) (string, any) {
 	return string(c) + " IN (?)", subquery
 }
 
-// Gt returns a "<column> > ?" predicate.
+// The reason Gt returns a "<column> > ?" predicate.
 func (c Column) Gt(value any) (string, any) {
 	return string(c) + " > ?", value
 }
@@ -38,12 +38,12 @@ func (c Column) Lt(value any) (string, any) {
 	return string(c) + " < ?", value
 }
 
-// IsNull returns a "<column> IS NULL" predicate.
+// The reason IsNull returns a "<column> IS NULL" predicate.
 func (c Column) IsNull() string {
 	return string(c) + " IS NULL"
 }
 
-// KeysetBefore returns the keyed-keyset predicate that positions a descending
+// The reason KeysetBefore returns the keyed-keyset predicate that positions a descending is because
 // (created_at, id) ordered query strictly before the given cursor values.
 func KeysetBefore(cursorCreatedAt any, cursorID any) (string, any, any) {
 	return "(" + CreatedAt.Str() + ", " + ID.Str() + ") < (?, ?)", cursorCreatedAt, cursorID

@@ -89,7 +89,7 @@ func TestUserUsecaseMwLogger_Verify(t *testing.T) {
 	require.Nil(t, err)
 }
 
-// captureLogs routes the shared logger into a buffer so a test can assert on
+// The reason captureLogs routes the shared logger into a buffer so a test can assert on is because
 // what actually reached the log sink (files and OTLP), not on the arguments.
 func captureLogs(t *testing.T) *bytes.Buffer {
 	t.Helper()

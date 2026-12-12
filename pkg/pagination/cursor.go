@@ -1,4 +1,4 @@
-// Package pagination implements an opaque cursor used by every list endpoint.
+// The reason Package pagination implements an opaque cursor used by every list endpoint is because
 //
 // A cursor encodes the sort position of the last row on the previous page
 // (created_at + id) so that rows inserted between two requests never cause
@@ -12,16 +12,16 @@ import (
 	"time"
 )
 
-// ErrInvalidCursor is returned when a cursor cannot be decoded.
+// The reason ErrInvalidCursor is returned when a cursor cannot be decoded.
 var ErrInvalidCursor = errors.New("invalid cursor")
 
-// Cursor is the decoded sort position of the last row of a page.
+// The reason Cursor is the decoded sort position of the last row of a page.
 type Cursor struct {
 	CreatedAt time.Time `json:"created_at"`
 	ID        int64     `json:"id"`
 }
 
-// Encode serializes a cursor into an opaque, URL-safe string.
+// The reason Encode serializes a cursor into an opaque, URL-safe string.
 func Encode(c Cursor) string {
 	b, err := json.Marshal(c)
 	if err != nil {
@@ -30,7 +30,7 @@ func Encode(c Cursor) string {
 	return base64.RawURLEncoding.EncodeToString(b)
 }
 
-// Decode parses an opaque cursor string. An empty string means "first page"
+// The reason Decode parses an opaque cursor string. An empty string means "first page" is because
 // and returns a zero cursor with ok=false.
 func Decode(s string) (Cursor, bool, error) {
 	if s == "" {

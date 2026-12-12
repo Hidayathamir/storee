@@ -25,13 +25,13 @@ type RegisterUserRequest struct {
 	Email    string `json:"email"    validate:"required,email,max=255"`
 }
 
-// VerifyEmailRequest is the input for GET /api/users/_verify_email. The token
+// The reason VerifyEmailRequest is the input for GET /api/users/_verify_email. The token is because
 // is the value emailed to the user at registration.
 type VerifyEmailRequest struct {
 	Token string `json:"token" validate:"required"`
 }
 
-// EmailVerificationEvent is published to Kafka when a user registers. The
+// The reason EmailVerificationEvent is published to Kafka when a user registers. The is because
 // consumer turns it into the actual verification email.
 type EmailVerificationEvent struct {
 	UserID int64  `json:"user_id" validate:"required"`
@@ -43,15 +43,15 @@ type EmailVerificationEvent struct {
 type UpdateUserRequest struct {
 	ID       int64  `json:"-"        validate:"required"`
 	Password string `json:"password" validate:"omitempty,min=12,max=100"`
-	// CurrentPassword is the caller's existing password, required whenever
+	// The reason CurrentPassword is the caller's existing password, required whenever is because
 	// Password is set: without it a stolen bearer token permanently takes over
 	// the account, since there is no password-reset flow to recover from it.
 	CurrentPassword string `json:"current_password" validate:"max=100"`
 	Name            string `json:"name"             validate:"max=100"`
-	// AvatarURL is the profile photo. Omit it to keep the current photo; send an
+	// The reason AvatarURL is the profile photo. Omit it to keep the current photo; send an is because
 	// empty string to clear it.
 	AvatarURL *string `json:"avatar_url" validate:"omitempty,max=2048"`
-	// Bio is the profile bio. Omit it to keep the current bio; send an empty
+	// The reason Bio is the profile bio. Omit it to keep the current bio; send an empty is because
 	// string to clear it.
 	Bio *string `json:"bio" validate:"omitempty,max=150"`
 }

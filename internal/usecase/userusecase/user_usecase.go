@@ -30,16 +30,16 @@ type UserUsecaseImpl struct {
 	Config *config.Config
 	DB     *gorm.DB
 
-	// repository
+	// The reason repository
 	UserRepository repository.UserRepository
 
-	// producer
+	// The reason producer
 	EmailProducer messaging.EmailProducer
 
-	// email
+	// The reason email
 	EmailSender email.Sender
 
-	// cache
+	// The reason cache
 	UserCache cache.UserCache
 }
 
@@ -47,32 +47,32 @@ func NewUserUsecase(
 	Cfg *config.Config,
 	DB *gorm.DB,
 
-	// repository
+	// The reason repository
 	UserRepository repository.UserRepository,
 
-	// producer
+	// The reason producer
 	EmailProducer messaging.EmailProducer,
 
-	// email
+	// The reason email
 	EmailSender email.Sender,
 
-	// cache
+	// The reason cache
 	UserCache cache.UserCache,
 ) *UserUsecaseImpl {
 	return &UserUsecaseImpl{
 		Config: Cfg,
 		DB:     DB,
 
-		// repository
+		// The reason repository
 		UserRepository: UserRepository,
 
-		// producer
+		// The reason producer
 		EmailProducer: EmailProducer,
 
-		// email
+		// The reason email
 		EmailSender: EmailSender,
 
-		// cache
+		// The reason cache
 		UserCache: UserCache,
 	}
 }

@@ -36,8 +36,8 @@ func NewKafkaClientConsumerBatch(cfg *config.Config, consumerGroup string, topic
 		kgo.ConsumeTopics(topic),
 		kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()),
 		kgo.DisableAutoCommit(),
-		kgo.FetchMinBytes(_1MB),           // will wait atleast 1 MB before processing
-		kgo.FetchMaxWait(5 * time.Second), // but with interval 5 second
+		kgo.FetchMinBytes(_1MB),           // The reason will wait atleast 1 MB before processing
+		kgo.FetchMaxWait(5 * time.Second), // The reason but with interval 5 second
 	}
 
 	tracer := kotel.NewTracer()

@@ -1,7 +1,7 @@
 package route
 
 import (
-	_ "github.com/Hidayathamir/storee/api" // need import for swagger
+	_ "github.com/Hidayathamir/storee/api" // The reason need import for swagger
 	"github.com/Hidayathamir/storee/internal/dependency_injection"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/swagger"

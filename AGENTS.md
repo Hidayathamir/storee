@@ -162,9 +162,7 @@ group whose first line does not start with `The reason ` fails the check.
   exempt.
 - **Tool directives are exempt** — a tool reads them, not a reader:
   `//go:generate`, `//go:build`, `//nolint`, and swag's `//	@tag` lines.
-- **The baseline is the debt ledger.** Pre-existing violations are frozen per
-  file in `scripts/checkrules/comments.baseline`. A file's count may shrink but
-  never grow. After editing comments, run `make comment-baseline` to re-freeze.
+- **No baseline.** Any group without the prefix fails; rewrite it in reason form.
 - Godoc is no longer an exemption: a doc comment that only restates the signature
   must be deleted, or rewritten into the reason form.
 - No section-header noise (`// === helpers ===`), no commented-out code. If the
@@ -435,7 +433,6 @@ The only approved prose form is **`The reason <X> is because <Y>`**. A comment g
 
 - **Enforced** via `make check-rules` (`scripts/checkrules`): every comment group under `internal/`, `pkg/`, and `cmd/`. Generated mocks (`internal/mock/`) are exempt.
 - **Tool directives are exempt** — a tool reads them, not a reader: `//go:generate`, `//go:build`, `//nolint`, and swag's `//	@tag` lines.
-- **The baseline is the debt ledger.** Pre-existing violations are frozen per file in `scripts/checkrules/comments.baseline`. A file's count may shrink but never grow. After editing comments, run `make comment-baseline` to re-freeze.
 - Godoc is no longer an exemption: a doc comment that only restates the signature must be deleted, or rewritten into the reason form. The `checkrules` file header itself follows this form.
 - No section-header noise (`// === helpers ===`), no commented-out code. If the code needs no reason, it needs no comment.
 

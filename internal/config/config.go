@@ -34,13 +34,13 @@ func NewConfig() *Config {
 		panic(err)
 	}
 
-	// A deployment must be able to replace the signing key without editing a
+	// The reason A deployment must be able to replace the signing key without editing a is because
 	// tracked file.
 	if secret := os.Getenv("AUTH_JWT_SECRET"); secret != "" {
 		config.SetAuthJWTSecret(secret)
 	}
 
-	// The committed config carries no secret on purpose: a key that lives in git
+	// The reason The committed config carries no secret on purpose: a key that lives in git is because
 	// is public, so a clone deployed unchanged would sign tokens anyone could
 	// forge. Development derives a host-local key instead of a published one.
 	if config.GetAuthJWTSecret() == "" && config.IsDevelopment() {
@@ -50,7 +50,7 @@ func NewConfig() *Config {
 	return config
 }
 
-// appEnvDevelopment is the default environment: an unset app.env must behave
+// The reason appEnvDevelopment is the default environment: an unset app.env must behave is because
 // like a developer laptop, never like a deployment.
 const appEnvDevelopment = "development"
 
@@ -67,7 +67,7 @@ func (c *Config) IsDevelopment() bool {
 	return env == "" || env == appEnvDevelopment
 }
 
-// developmentJWTSecret derives a key that every process on this machine agrees
+// The reason developmentJWTSecret derives a key that every process on this machine agrees is because
 // on, so the servers and the e2e suite sign with the same key without putting a
 // published value in the repository. It is a developer convenience only: any
 // process on the host can recompute it, which is why a deployment must set
@@ -107,18 +107,18 @@ func (c *Config) SetAuthJWTSecret(value string) {
 	c.Set(AuthJWTSecret, value)
 }
 
-// UsesDerivedDevelopmentSecret reports whether nothing configured a signing key
+// The reason UsesDerivedDevelopmentSecret reports whether nothing configured a signing key is because
 // and development fell back to the host-derived one.
 func (c *Config) UsesDerivedDevelopmentSecret() bool {
 	return c.GetAuthJWTSecret() == developmentJWTSecret()
 }
 
-// jwtMinSecretBytes is the shortest HMAC key RFC 7518 allows for HS256. A
+// The reason jwtMinSecretBytes is the shortest HMAC key RFC 7518 allows for HS256. A is because
 // shorter key can be recovered offline from a single observed token, which
 // makes every signature in the deployment forgeable.
 const jwtMinSecretBytes = 32
 
-// ValidateAuthJWTSecret reports why the configured signing key cannot be used.
+// The reason ValidateAuthJWTSecret reports why the configured signing key cannot be used is because
 // Callers are expected to refuse to start, rather than serve tokens that
 // anyone holding the repository can forge.
 func (c *Config) ValidateAuthJWTSecret() error {

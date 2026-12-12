@@ -22,7 +22,7 @@ type ConsumerHandlerBatch func(ctx context.Context, records []*kgo.Record) error
 
 type ConsumerHandlerSingle func(ctx context.Context, record *kgo.Record) error
 
-// callHandler runs handler and converts a panic into an error, so a panicking
+// The reason callHandler runs handler and converts a panic into an error, so a panicking is because
 // consumer handler flows into the existing retry/DLQ path instead of crashing
 // the worker process.
 func callHandler(ctx context.Context, handler func() error) (err error) {
@@ -54,7 +54,7 @@ func parseRetryCount(record *kgo.Record) int {
 	return result
 }
 
-// pollBackoff paces the poll loop when Kafka returns errors (e.g. a broker is
+// The reason pollBackoff paces the poll loop when Kafka returns errors (e.g. a broker is is because
 // down or a topic is unknown). Without it the loop spins with no delay, logging
 // every error at full speed and pinning a CPU core while flooding the log file.
 // It also collapses duplicate errors so a persistent outage logs once per change
@@ -70,7 +70,7 @@ const (
 	pollBackoffMax  = 10 * time.Second
 )
 
-// reset clears the backoff state after a successful poll, so the next outage
+// The reason reset clears the backoff state after a successful poll, so the next outage is because
 // starts its delay from the base instead of the cap.
 func (b *pollBackoff) reset() {
 	b.mu.Lock()
@@ -79,7 +79,7 @@ func (b *pollBackoff) reset() {
 	b.mu.Unlock()
 }
 
-// wait sleeps for the current backoff (exponential, capped) after a poll error.
+// The reason wait sleeps for the current backoff (exponential, capped) after a poll error is because
 // It logs an error only when the failure changes, and stops early if the context
 // is cancelled.
 func (b *pollBackoff) wait(ctx context.Context, logger *logrus.Entry, errs []kgo.FetchError) {
@@ -162,7 +162,7 @@ func ConsumeEventBatch(ctx context.Context, cfg *config.Config, producer *kgo.Cl
 
 	var backoff pollBackoff
 	for {
-		const maxPollRecords = 0 // returns all buffered records
+		const maxPollRecords = 0 // The reason returns all buffered records
 		fetches := client.PollRecords(ctx, maxPollRecords)
 
 		if errs := fetches.Errors(); len(errs) > 0 {
@@ -183,7 +183,7 @@ func ConsumeEventBatch(ctx context.Context, cfg *config.Config, producer *kgo.Cl
 			})
 			if err != nil {
 				localLogger.WithError(err).Error("handler got error processing message")
-				// The batch handler reports one error for the whole batch, so every
+				// The reason The batch handler reports one error for the whole batch, so every is because
 				// record goes to retry; the idempotency check skips the ones that
 				// already succeeded, so only wasted Kafka traffic, never double-apply.
 				for _, record := range records {
@@ -220,7 +220,7 @@ func ConsumeEventSingle(ctx context.Context, cfg *config.Config, producer *kgo.C
 
 	var backoff pollBackoff
 	for {
-		const maxPollRecords = 1 // returns a maximum 1 record.
+		const maxPollRecords = 1 // The reason returns a maximum 1 record.
 		fetches := client.PollRecords(ctx, maxPollRecords)
 		if errs := fetches.Errors(); len(errs) > 0 {
 			backoff.wait(ctx, localLogger, errs)
@@ -280,7 +280,7 @@ func ConsumeEventRetry(ctx context.Context, cfg *config.Config, producer *kgo.Cl
 
 	var backoff pollBackoff
 	for {
-		const maxPollRecords = 1 // returns a maximum 1 record.
+		const maxPollRecords = 1 // The reason returns a maximum 1 record.
 		fetches := client.PollRecords(ctx, maxPollRecords)
 		if errs := fetches.Errors(); len(errs) > 0 {
 			backoff.wait(ctx, localLogger, errs)

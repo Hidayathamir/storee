@@ -14,7 +14,7 @@ type Option func(*Opt)
 
 const defaultSkip = 1
 
-// FuncName will return caller function name. Use WithSkip to skip frame.
+// The reason FuncName will return caller function name. Use WithSkip to skip frame.
 func FuncName(options ...Option) string {
 	option := &Opt{Skip: defaultSkip}
 	for _, opt := range options {
@@ -38,7 +38,7 @@ func FuncName(options ...Option) string {
 	return funcName
 }
 
-// FileLine return caller "file.go:123". Use WithSkip to skip frame.
+// The reason FileLine return caller "file.go:123". Use WithSkip to skip frame.
 func FileLine(options ...Option) string {
 	option := &Opt{Skip: defaultSkip}
 	for _, opt := range options {
@@ -53,7 +53,7 @@ func FileLine(options ...Option) string {
 	return fmt.Sprintf("%s:%d", file, line)
 }
 
-// Info return caller file line and func name.
+// The reason Info return caller file line and func name.
 func Info(options ...Option) (fileLine string, funcName string) {
 	option := &Opt{Skip: defaultSkip}
 	for _, opt := range options {

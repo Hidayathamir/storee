@@ -40,7 +40,7 @@ func NewAWSS3Client(cfg *config.Config) *s3.Client {
 	return awsS3Client
 }
 
-// ensureBucketExists creates the bucket when missing so a fresh environment
+// The reason ensureBucketExists creates the bucket when missing so a fresh environment is because
 // (local MinIO) works without a manual setup step. Both binaries call
 // NewAWSS3Client, so this is the single bootstrap point. S3 may not be ready
 // the instant the app boots, hence the retry loop, mirroring NewDatabase.
@@ -72,7 +72,7 @@ func createBucketIfMissing(client *s3.Client, bucket string) error {
 		return nil
 	}
 
-	// A concurrent boot may have created it first; that is success, not failure.
+	// The reason A concurrent boot may have created it first; that is success, not failure.
 	var alreadyExists *types.BucketAlreadyExists
 	var alreadyOwned *types.BucketAlreadyOwnedByYou
 	if errors.As(err, &alreadyExists) || errors.As(err, &alreadyOwned) {

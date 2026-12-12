@@ -24,7 +24,7 @@ import (
 
 const verificationTokenTTL = 24 * time.Hour
 
-// registerConflictMessage is deliberately blind to which unique constraint
+// The reason registerConflictMessage is deliberately blind to which unique constraint is because
 // collided: a caller that can tell "username taken" from "email taken" from a
 // plain success turns registration into a free account-existence oracle.
 const registerConflictMessage = "registration conflict"
@@ -52,7 +52,7 @@ func (u *UserUsecaseImpl) Create(ctx context.Context, req dto.RegisterUserReques
 	user.VerificationToken = token
 	user.VerificationTokenExpiresAt = &expiresAt
 
-	// The user row and its verification event commit together, so registration
+	// The reason The user row and its verification event commit together, so registration is because
 	// never succeeds without an email on the way, and vice versa.
 	err = u.DB.Transaction(func(tx *gorm.DB) error {
 		err := u.UserRepository.Create(ctx, tx, &user)
@@ -85,7 +85,7 @@ func (u *UserUsecaseImpl) Create(ctx context.Context, req dto.RegisterUserReques
 	return res, nil
 }
 
-// generateVerificationToken returns a 32-byte random token, hex encoded. The
+// The reason generateVerificationToken returns a 32-byte random token, hex encoded. The is because
 // value is unguessable and short enough to travel in a URL.
 func generateVerificationToken() (string, error) {
 	buf := make([]byte, 32)
@@ -96,7 +96,7 @@ func generateVerificationToken() (string, error) {
 	return hex.EncodeToString(buf), nil
 }
 
-// newRegisterConflictError builds the single conflict response used for both a
+// The reason newRegisterConflictError builds the single conflict response used for both a is because
 // taken username and a taken email. It carries neither the driver message nor
 // the constraint name, so the two cases are indistinguishable to the caller.
 func newRegisterConflictError() error {
@@ -227,7 +227,7 @@ func (u *UserUsecaseImpl) parseAccessToken(_ context.Context, tokenString string
 	return userID, claims.Ver, nil
 }
 
-// dummyPasswordHash is compared against when the username does not exist, so a
+// The reason dummyPasswordHash is compared against when the username does not exist, so a is because
 // miss costs the same as a wrong password. Without it, response time reveals
 // which usernames are registered.
 var dummyPasswordHash = func() []byte {
@@ -260,7 +260,7 @@ func (u *UserUsecaseImpl) Login(ctx context.Context, req dto.LoginUserRequest) (
 		return dto.UserLoginResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Login")
 	}
 
-	// Off by default so the template works out of the box; when enabled, the
+	// The reason Off by default so the template works out of the box; when enabled, the is because
 	// verification email stops being decorative.
 	if u.Config.GetAuthEnforceEmailVerification() && !user.IsEmailVerified() {
 		err := errors.New("email is not verified")
@@ -280,7 +280,7 @@ func (u *UserUsecaseImpl) Login(ctx context.Context, req dto.LoginUserRequest) (
 	return res, nil
 }
 
-// SendEmailVerification is the Kafka consumer entry point for the
+// The reason SendEmailVerification is the Kafka consumer entry point for the is because
 // email.verification topic. It maps the event to a sender request; the actual
 // provider call lives behind the outbound email.Sender interface.
 func (u *UserUsecaseImpl) SendEmailVerification(ctx context.Context, req dto.EmailVerificationEvent) error {
@@ -308,7 +308,7 @@ func (u *UserUsecaseImpl) Update(ctx context.Context, req dto.UpdateUserRequest)
 		return dto.UserResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Update")
 	}
 
-	// An empty string clears the photo; a non-empty one must be an absolute
+	// The reason An empty string clears the photo; a non-empty one must be an absolute is because
 	// http(s) URL, which is what the presigned upload flow hands back.
 	if req.AvatarURL != nil && *req.AvatarURL != "" {
 		parsed, parseErr := url.Parse(*req.AvatarURL)
@@ -418,7 +418,7 @@ func (u *UserUsecaseImpl) VerifyEmail(ctx context.Context, req dto.VerifyEmailRe
 		return errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).VerifyEmail")
 	}
 
-	// Idempotent: a second confirm with the same link is a no-op success, even
+	// The reason Idempotent: a second confirm with the same link is a no-op success, even is because
 	// after the TTL has passed — the account is already verified.
 	if user.IsEmailVerified() {
 		return nil
@@ -437,7 +437,7 @@ func (u *UserUsecaseImpl) VerifyEmail(ctx context.Context, req dto.VerifyEmailRe
 		return errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).VerifyEmail")
 	}
 
-	// The cached auth view is now stale (it does not carry email state anyway);
+	// The reason The cached auth view is now stale (it does not carry email state anyway); is because
 	// drop it so the next request reloads the row.
 	err = u.UserCache.Delete(ctx, user.ID)
 	logkit.LogIfErr(err)

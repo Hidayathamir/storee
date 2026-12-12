@@ -21,14 +21,14 @@
 // What syncs (rules only, never domain code):
 //   - scripts/checkrules/**, scripts/checkcommitmsg/**, scripts/addfuncname/**
 //   - .githooks/**, .github/workflows/ci.yml, .golangci.yml
-//   - Makefile: check-rules, comment-baseline, check-commit-msg, add-func-name,
+//   - Makefile: check-rules, check-commit-msg, add-func-name,
 //     check-codegen, sync-rules targets (appended if missing)
 //   - opencode.jsonc: deny-edit permissions merged in; MCP servers untouched
 //     unless -force
 //   - AGENTS.md: rule sections refreshed between markers; file created if absent
 //
-// After copying it activates hooks (core.hooksPath=.githooks), re-freezes the
-// comment baseline, and runs `make check-rules`.
+// After copying it activates hooks (core.hooksPath=.githooks) and runs
+// `make check-rules`.
 package main
 
 import (
@@ -150,9 +150,6 @@ func run(src, ref string, dryRun, force bool) error {
 
 	if err := activateHooks(cwd); err != nil {
 		fmt.Fprintf(os.Stderr, "⚠️  hooks: %v (run `make setup`)\n", err)
-	}
-	if err := execIn(cwd, "make", "comment-baseline"); err != nil {
-		fmt.Fprintf(os.Stderr, "⚠️  comment baseline: %v (run `make comment-baseline`)\n", err)
 	}
 	fmt.Println("🔍 verifying with make check-rules...")
 	if out, err := runIn(cwd, "make", "check-rules"); err != nil {
@@ -311,7 +308,6 @@ func (p *plan) addFile(src, dst string, mode os.FileMode) error {
 // must add missing rules without rewriting recipes the target already owns.
 var makeTargets = []string{
 	"check-rules",
-	"comment-baseline",
 	"check-commit-msg",
 	"add-func-name",
 	"check-codegen",
@@ -444,16 +440,6 @@ func activateHooks(dir string) error {
 	cmd := exec.Command("git", "-C", dir, "config", "core.hooksPath", ".githooks")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("%w: %s", err, out)
-	}
-	return nil
-}
-
-func execIn(dir, name string, args ...string) error {
-	cmd := exec.Command(name, args...)
-	cmd.Dir = dir
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		return fmt.Errorf("%s %s: %w\n%s", name, strings.Join(args, " "), err, out)
 	}
 	return nil
 }

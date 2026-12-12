@@ -13,7 +13,7 @@ import (
 
 const (
 	flushTimeout = 5 * time.Second
-	// The collector can accept connections before its pipeline is ready, so the
+	// The reason The collector can accept connections before its pipeline is ready, so the is because
 	// first export after a cold start may sit until the deadline. Retry instead of
 	// killing the process on a single lost race.
 	validateBudget = 60 * time.Second
