@@ -2,6 +2,7 @@ package messaging
 
 import (
 	"context"
+	"errors"
 	"strconv"
 	"time"
 
@@ -41,9 +42,28 @@ func (p *OutboxProducerImpl) ProducePending(ctx context.Context) error {
 		return nil
 	}
 
-	return p.DB.Transaction(func(tx *gorm.DB) error {
-		return p.produceBatch(ctx, tx)
-	})
+	// One call drains the whole due backlog instead of a single batch per
+	// poll tick: repeat cycles while the previous one fetched a full
+	// batch. Each cycle commits its own transaction, so a later cycle can
+	// never hold locks (or lose produced marks) for rows already sent.
+	// Fetched rows always leave the due set when their cycle commits
+	// (produced, backed off into the future, dead, or excluded as a
+	// blocked successor), so the loop makes progress every iteration.
+	batchSize := p.Cfg.GetOutboxBatchSize()
+	for {
+		var fetched int
+		err := p.DB.Transaction(func(tx *gorm.DB) error {
+			var txErr error
+			fetched, txErr = p.produceBatch(ctx, tx)
+			return txErr
+		})
+		if err != nil {
+			return err
+		}
+		if fetched < batchSize || ctx.Err() != nil {
+			return nil
+		}
+	}
 }
 
 // CleanupProduced hard-deletes produced rows older than the retention
@@ -81,74 +101,128 @@ func (p *OutboxProducerImpl) CleanupProduced(ctx context.Context) (int64, error)
 	return total, nil
 }
 
-// produceBatch runs one poll cycle inside tx: fetch due rows, produce each,
-// record failures so a poison row backs off (and eventually goes dead)
-// instead of being re-fetched first every cycle, and skip same-key
-// successors of a row that just failed so per-entity order is preserved
-// within the batch.
-func (p *OutboxProducerImpl) produceBatch(ctx context.Context, tx *gorm.DB) error {
+// produceBatch runs one poll cycle inside tx: fetch due rows, produce them
+// in dependency levels, record failures so a poison row backs off (and
+// eventually goes dead) instead of being re-fetched first every cycle, and
+// skip same-key successors of a row that just failed so per-entity order
+// is preserved within the batch.
+//
+// Rows are fetched in created_at,id order. A row's level is the number of
+// earlier fetched rows sharing its (topic,key); empty-key rows are level
+// 0. Levels run sequentially, one variadic ProduceSync call per level, so
+// a same-key successor is never sent before its predecessor's produce
+// resolves. Within a level no two rows share a key, so the broker append
+// order per partition matches the fetch order per key.
+func (p *OutboxProducerImpl) produceBatch(ctx context.Context, tx *gorm.DB) (int, error) {
 	outboxes := entity.OutboxList{}
 	err := p.OutboxRepository.FindPending(ctx, tx, &outboxes, p.Cfg.GetOutboxBatchSize())
 	if err != nil {
-		return errkit.AddFuncName(err, "messaging.(*OutboxProducerImpl).produceBatch")
+		return 0, errkit.AddFuncName(err, "messaging.(*OutboxProducerImpl).produceBatch")
 	}
 
 	if len(outboxes) == 0 {
-		return nil
+		return 0, nil
+	}
+
+	type batchItem struct {
+		outbox entity.Outbox
+		record *kgo.Record
+	}
+	counts := map[string]int{}
+	levels := map[int][]batchItem{}
+	maxLevel := 0
+	for _, outbox := range outboxes {
+		level := 0
+		if outbox.Key != "" {
+			key := outbox.Topic + "\x00" + outbox.Key
+			level = counts[key]
+			counts[key]++
+		}
+		if level > maxLevel {
+			maxLevel = level
+		}
+		record := BuildOutboxRecord(outbox)
+		// Per-record trace parent: franz-go keeps a non-nil record
+		// context and the kotel hook starts the publish span from it,
+		// so one variadic call still traces each row to its producer.
+		record.Context = telemetry.ExtractTraceContext(ctx, outbox.TraceContext)
+		levels[level] = append(levels[level], batchItem{outbox: outbox, record: record})
 	}
 
 	var producedIDs []int64
 	blockedKeys := map[string]bool{}
-	for _, outbox := range outboxes {
-		if outbox.Key != "" && blockedKeys[outbox.Topic+"\x00"+outbox.Key] {
+	for level := 0; level <= maxLevel; level++ {
+		var send []batchItem
+		for _, item := range levels[level] {
+			if item.outbox.Key != "" && blockedKeys[item.outbox.Topic+"\x00"+item.outbox.Key] {
+				continue
+			}
+			send = append(send, item)
+		}
+		if len(send) == 0 {
 			continue
 		}
 
-		recordCtx := telemetry.ExtractTraceContext(ctx, outbox.TraceContext)
-		record := BuildOutboxRecord(outbox)
-
-		result := p.Client.ProduceSync(recordCtx, record)
-		err = result.FirstErr()
-		if err != nil {
-			attempts := outbox.AttemptCount + 1
-			next, dead := RetryPlan(attempts, time.Now(), p.Cfg)
-			status := entity.OutboxStatusPending
-			var nextPtr *time.Time
-			if dead {
-				status = entity.OutboxStatusDead
-			} else {
-				nextPtr = &next
-			}
-
-			if ferr := p.OutboxRepository.RecordFailure(ctx, tx, outbox.ID, status, attempts, nextPtr, truncateLastError(err.Error())); ferr != nil {
-				return errkit.AddFuncName(ferr, "messaging.(*OutboxProducerImpl).produceBatch")
-			}
-
-			entry := logkit.Logger.WithContext(ctx).WithError(err).
-				WithField("outbox_id", outbox.ID).
-				WithField("topic", outbox.Topic).
-				WithField("key", outbox.Key).
-				WithField("attempts", attempts).
-				WithField("status", status)
-			if dead {
-				entry.Error("outbox record exhausted retries, marked dead")
-			} else {
-				entry.WithField("next_attempt_at", next).Warn("failed to produce outbox record to Kafka, will retry")
-			}
-
-			if outbox.Key != "" {
-				blockedKeys[outbox.Topic+"\x00"+outbox.Key] = true
-			}
-			continue
+		records := make([]*kgo.Record, len(send))
+		for i, item := range send {
+			records[i] = item.record
+		}
+		// One variadic call enqueues every record and waits once, not
+		// once per record. Results arrive in completion order, so map
+		// them back by record identity, never by position.
+		results := p.Client.ProduceSync(ctx, records...)
+		resultByRecord := make(map[*kgo.Record]error, len(results))
+		for _, result := range results {
+			resultByRecord[result.Record] = result.Err
 		}
 
-		producedIDs = append(producedIDs, outbox.ID)
+		for _, item := range send {
+			outbox := item.outbox
+			err, ok := resultByRecord[item.record]
+			if !ok {
+				err = errors.New("missing produce result")
+			}
+			if err != nil {
+				attempts := outbox.AttemptCount + 1
+				next, dead := RetryPlan(attempts, time.Now(), p.Cfg)
+				status := entity.OutboxStatusPending
+				var nextPtr *time.Time
+				if dead {
+					status = entity.OutboxStatusDead
+				} else {
+					nextPtr = &next
+				}
+
+				if ferr := p.OutboxRepository.RecordFailure(ctx, tx, outbox.ID, status, attempts, nextPtr, truncateLastError(err.Error())); ferr != nil {
+					return 0, errkit.AddFuncName(ferr, "messaging.(*OutboxProducerImpl).produceBatch")
+				}
+
+				entry := logkit.Logger.WithContext(ctx).WithError(err).
+					WithField("outbox_id", outbox.ID).
+					WithField("topic", outbox.Topic).
+					WithField("key", outbox.Key).
+					WithField("attempts", attempts).
+					WithField("status", status)
+				if dead {
+					entry.Error("outbox record exhausted retries, marked dead")
+				} else {
+					entry.WithField("next_attempt_at", next).Warn("failed to produce outbox record to Kafka, will retry")
+				}
+
+				if outbox.Key != "" {
+					blockedKeys[outbox.Topic+"\x00"+outbox.Key] = true
+				}
+				continue
+			}
+
+			producedIDs = append(producedIDs, outbox.ID)
+		}
 	}
 
 	if len(producedIDs) > 0 {
 		err = p.OutboxRepository.MarkProduced(ctx, tx, producedIDs)
 		if err != nil {
-			return errkit.AddFuncName(err, "messaging.(*OutboxProducerImpl).produceBatch")
+			return 0, errkit.AddFuncName(err, "messaging.(*OutboxProducerImpl).produceBatch")
 		}
 	}
 
@@ -157,5 +231,5 @@ func (p *OutboxProducerImpl) produceBatch(ctx context.Context, tx *gorm.DB) erro
 		WithField("total", len(outboxes)).
 		Debug("outbox produce cycle complete")
 
-	return nil
+	return len(outboxes), nil
 }
