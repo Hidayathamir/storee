@@ -304,3 +304,140 @@ Layers (`cmd`/`internal`/`pkg`), route conventions, config, and the step-by-step
 - **`idempotency`** — consumer de-duplication: `x-idempotency-key`, insert-if-absent usecase, inbound wrapper, `message_idempotency` table, cleaner binary.
 - **`seeding`** — dev data: `make seed`, `cmd/seed` → `pkg/seed`, `db/seeds/`, and the fresh-environment MinIO/Kafka gotchas.
 - **`git-commit-convention`** — Conventional Commits 1.0.0: format, types, scopes, breaking changes, footers.
+
+<!-- SYNC-RULES:START -->
+# Rules (enforced by hooks)
+
+These are checked automatically. Run `make setup` once after cloning to activate the hooks.
+
+## Code generation — run after interface changes
+
+```bash
+make generate         # Regenerate all mocks in internal/mock/ (deletes dir first, uses moq)
+make swag             # Regenerate swagger docs in api/ (deletes dir first)
+```
+
+**Never edit `internal/mock/` or `api/` by hand.** Both are fully generated. Editing them is denied via `permissions` in `opencode.jsonc` (as are `logs/`).
+
+**Enforced** by a shared pre-commit hook (`.githooks/pre-commit` → `make check-rules`). Stale generated code is caught by the **pre-push** hook (`.githooks/pre-push` → `make check-codegen`): regenerate + assert no diff, so a push is blocked until the regenerated `internal/mock`/`api` is committed.
+
+## Commit messages — Conventional Commits 1.0.0
+
+Every commit message must follow Conventional Commits — `<type>[(scope)][!]: <description>`, using types `feat`, `fix`, `build`, `chore`, `ci`, `docs`, `style`, `refactor`, `perf`, `test`, `revert`. Merge, revert and fixup/squash commits are exempt.
+
+**Enforced** by the shared commit-msg hook (`.githooks/commit-msg` → `make check-commit-msg`, `scripts/checkcommitmsg`). Also available manually: `make check-commit-msg MSG_FILE=<file>`. Full spec: the `git-commit-convention` skill.
+
+## Decorator pattern — mandatory for all outbound interfaces
+
+Every outbound interface (repository, cache, messaging, storage, search) **must** have a logger-middleware wrapper (`_mw_logger.go`) that wraps the real implementation in a `{Interface}MwLogger` struct with a `Next {Interface}` field and satisfies the interface (`var _ Interface = &InterfaceMwLogger{}`).
+
+Same pattern applies to usecases: `usecase → UserUsecaseMwLogger(UserUsecase)`.
+
+Wire the decorator chain in `dependency_injection/` — real impl first, then logger wrapper:
+```go
+var userRepo repository.UserRepository
+userRepo = repository.NewUserRepository(cfg)
+userRepo = repository.NewUserRepositoryMwLogger(userRepo)  // decorates
+```
+
+**Enforced** via `make check-rules` (`scripts/checkrules`): every interface in `internal/outbound/` must have a sibling `<name>_mw_logger.go` declaring `<Name>MwLogger`, and every interface in `internal/usecase/` must have a sibling `<name>_usecase_mw_logger.go` declaring `<Name>MwLogger`.
+
+Every decorated method follows the same four steps — start span, call the real method (wrapped in retry), record the error on the span, emit the log (see `internal/outbound/repository/follow_repository_mw_logger.go:26`):
+
+```go
+func (r *FollowRepositoryMwLogger) Create(ctx context.Context, db *gorm.DB, follow *entity.Follow) error {
+	ctx, span := telemetry.Start(ctx) // span named after the caller's func
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error { // no-value; DBRetryWithData for value-returning
+		return r.Next.Create(ctx, db, follow)
+	})
+	telemetry.RecordError(span, err) // span.RecordError + status=ERROR
+	fields := logrus.Fields{"follow": follow}
+	logkit.LogMw(ctx, fields, err) // Debug on success, Error on failure
+	return err
+}
+```
+
+- The retry helper matches the outbound layer: `DBRetry`/`DBRetryWithData` (repository), `CacheRetry`/`CacheRetryWithData` (cache), `MessagingRetry`/`MessagingRetryWithData` (messaging), `SearchRetry`/`SearchRetryWithData` (search), `StorageRetry`/`StorageRetryWithData` (storage), `EmailRetry`/`EmailRetryWithData` (email). Use the `*WithData` form for value-returning methods. Each layer has its own tuning in `pkg/retrykit`. Usecases call `Next` directly — no retry.
+- **Enforced** by `make check-rules`: every error-returning method in an outbound `_mw_logger.go` must contain `telemetry.Start(ctx)`, `defer span.End()`, a `retrykit.` call, `telemetry.RecordError(span, err)`, and `logkit.LogMw(ctx, ...)`; usecase decorators are exempt from the retry marker.
+- The telemetry mechanics (span naming, error recording, log correlation) live in the `otel-architecture` skill → "Decorator pattern".
+
+## File naming conventions
+
+Go files under `internal/`, `pkg/`, `cmd/` must be snake_case (with optional `_test`), except generated mocks. Decorators end in `_mw_logger.go`; tests end in `_test.go`; per-package fixtures are `helper_test.go`; moq mocks are `mock/Mock{Interface}.go`.
+
+**Enforced** via `make check-rules` (`scripts/checkrules`). Full table: the `architecture` skill.
+
+## Testing conventions
+
+Test files under `internal/` must declare `package {dir}_test` (external, black-box).
+
+**Enforced** via `make check-rules` (`scripts/checkrules`). DB mocking, fixtures, and how to run tests: the `architecture` skill.
+
+## Migration file naming
+
+Migration files under `db/migrations/` must be named `<14-digit-timestamp>_<snake_case>.sql` and carry both `-- +migrate Up` and `-- +migrate Down` sections, Up first.
+
+**Enforced** via `make check-rules` (`scripts/checkrules`). How to run migrations: see **Database migrations** under Workflow.
+
+## Repository table/column names — use the constants
+
+Repository implementations (`internal/outbound/repository/`) must never hardcode table or column names as string literals. Use `pkg/constant/table` (e.g. `Table(table.User)`) and `pkg/constant/column` (e.g. `column.CreatedAt.Eq(t)`). Entities' `TableName()` return the same `table.*` constant.
+
+**Enforced** via `make check-rules` (`scripts/checkrules`): any string literal equal to a known table/column name in a repository impl fails. Decorators (`_mw_logger.go`) and tests are exempt.
+
+## Struct field names — mirror the outbound interface
+
+A struct field whose type is an outbound interface (`cache.*`, `repository.*`, `messaging.*`, `search.*`, `storage.*`) must be named after that interface — `NotificationPublisher cache.NotificationPublisher`, not `Publisher cache.NotificationPublisher`. Controllers and consumers keep their single short `Usecase` field; that is intentional and out of scope.
+
+**Enforced** via `make check-rules` (`scripts/checkrules`): a mismatched field name in `internal/outbound`, `internal/usecase`, `internal/inbound`, or `internal/dependency_injection` fails. Decorators (`_mw_logger.go`) and tests are exempt.
+
+## Dependency injection containers — one layer per file
+
+`internal/dependency_injection/` has one file per layer — `inbound_dependency_injection.go`, `usecase_dependency_injection.go`, `outbound_dependency_injection.go`, `middleware_dependency_injection.go`. Each declares plural container structs (`Controllers`, `Hubs`, `Consumers`, `Usecases`, `Caches`, `Messagings`, `Repositories`, `Searches`, `Storages`, `Middlewares`) that hold **only** that layer's type, each with a matching `Setup<Container>` func.
+
+A container must not mix layers — e.g. no `Usecases` field in a `Consumers` struct, no raw client or repository in `Usecases`. Pass cross-layer dependencies as `SetupX` parameters instead.
+
+**Enforced** via `make check-rules` (`scripts/checkrules`): a container file declaring a struct field from a different layer fails.
+
+## Layer imports — inbound → usecase → outbound
+
+The flow runs one way. A layer may import the layer below it, never the layer above.
+
+| From | May import | Must not import |
+| :--- | :--- | :--- |
+| `internal/inbound/**` | `internal/usecase/**` | `internal/outbound/**` |
+| `internal/usecase/**` | `internal/outbound/**` | `internal/inbound/**` |
+| `internal/outbound/**` | — | `internal/inbound/**`, `internal/usecase/**` |
+
+`internal/dto`, `internal/entity`, `internal/config`, `internal/converter`, and `internal/provider` are shared and allowed everywhere. `internal/dependency_injection` wires all layers and is out of scope. `internal/searchusecase` is a usecase and follows the usecase row.
+
+A consumer that needs work done calls a usecase, not an outbound interface. `EmailConsumer` holds `userusecase.UserUsecase`; it does not hold `email.Sender`.
+
+**Enforced** via `make check-rules` (`scripts/checkrules`): an import that crosses one of those edges fails, with the file and line.
+
+## Error wrapping — `errkit.AddFuncName`
+
+A handled error must be wrapped with `errkit.AddFuncName(err, "<call site>")` before it is returned, in the impl files of every layer: `internal/outbound/*`, `internal/usecase`, `internal/inbound`.
+
+Bare propagation of an `err` identifier (e.g. the outer `return err` after a `DB.Transaction` closure whose body already wrapped) is exempt. Decorators (`_mw_logger.go`) and tests are exempt — decorators record the error instead of wrapping it.
+
+**Enforced** via `make check-rules` (`scripts/checkrules`): a return inside an `if err != nil` guard that returns an unwrapped error value fails.
+
+## Error handling — tagged via `pkg/errkit`
+
+Errors carry their HTTP status, a client-facing message, and the call site that produced them, all handled centrally by `pkg/errkit`. Non-retryable errors for Kafka are marked with `errkit.WrapNonRetryable` / read back with `errkit.IsNonRetryable` (see the `kafka-error-handling` skill → "Error Classification"). Details live in the `architecture` skill → "Error handling".
+
+## Comments — every comment carries its reason
+
+The only approved prose form is **`The reason <X> is because <Y>`**. A comment group whose first line does not start with `The reason ` fails the check.
+
+- **Enforced** via `make check-rules` (`scripts/checkrules`): every comment group under `internal/`, `pkg/`, and `cmd/`. Generated mocks (`internal/mock/`) are exempt.
+- **Tool directives are exempt** — a tool reads them, not a reader: `//go:generate`, `//go:build`, `//nolint`, and swag's `//	@tag` lines.
+- **The baseline is the debt ledger.** Pre-existing violations are frozen per file in `scripts/checkrules/comments.baseline`. A file's count may shrink but never grow. After editing comments, run `make comment-baseline` to re-freeze.
+- Godoc is no longer an exemption: a doc comment that only restates the signature must be deleted, or rewritten into the reason form. The `checkrules` file header itself follows this form.
+- No section-header noise (`// === helpers ===`), no commented-out code. If the code needs no reason, it needs no comment.
+
+---
+<!-- SYNC-RULES:END -->

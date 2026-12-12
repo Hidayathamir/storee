@@ -205,3 +205,7 @@ check-tools:
 # TEMPLATE_NOT_INITIALIZED marker is deleted on success.
 init-project:
 	@go run ./scripts/initproject -name "$(NAME)" -module "$(MODULE)" -db "$(DB)"
+
+# --- synced rules (make sync-rules) ---
+sync-rules:
+	@go run ./scripts/syncrules -src https://github.com/Hidayathamir/golang-clean-architecture -ref main

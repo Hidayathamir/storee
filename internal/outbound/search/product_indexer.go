@@ -200,13 +200,13 @@ type searchResponse struct {
 func parseSearchResponse(raw []byte) ([]int64, int64, error) {
 	var parsed searchResponse
 	if err := json.Unmarshal(raw, &parsed); err != nil {
-		return nil, 0, err
+		return nil, 0, errkit.AddFuncName(err, "search.parseSearchResponse")
 	}
 	ids := make([]int64, 0, len(parsed.Hits.Hits))
 	for _, hit := range parsed.Hits.Hits {
 		id, err := strconv.ParseInt(hit.ID, 10, 64)
 		if err != nil {
-			return nil, 0, fmt.Errorf("invalid hit id %q: %w", hit.ID, err)
+			return nil, 0, errkit.AddFuncName(fmt.Errorf("invalid hit id %q: %w", hit.ID, err), "search.parseSearchResponse")
 		}
 		ids = append(ids, id)
 	}

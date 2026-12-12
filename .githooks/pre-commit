@@ -97,10 +97,19 @@ if ! make check-rules; then
 fi
 
 # 7. Run manual smoke test. Required: commit is blocked when the smoke test fails.
-echo "🧪 Running manual smoke test..."
-if ! npx -y @vscode-restclient/cli test/manual/user_smoke.http; then
-	echo ""
-	echo "❌ Commit blocked: manual smoke test failed."
-	echo "   Start the app and infrastructure first, or bypass with: git commit --no-verify"
-	exit 1
+# The reason this discovers the file instead of naming one is because each
+# project owns its smoke file (the template demo file does not exist downstream).
+smoke_files=$(find test/manual -maxdepth 1 -name '*.http' 2>/dev/null | sort)
+if [ -z "$smoke_files" ]; then
+	echo "🧪 No manual smoke test (test/manual/*.http) — skipping."
+else
+	for smoke_file in $smoke_files; do
+		echo "🧪 Running manual smoke test: $smoke_file..."
+		if ! npx -y @vscode-restclient/cli "$smoke_file"; then
+			echo ""
+			echo "❌ Commit blocked: manual smoke test failed ($smoke_file)."
+			echo "   Start the app and infrastructure first, or bypass with: git commit --no-verify"
+			exit 1
+		fi
+	done
 fi

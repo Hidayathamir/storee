@@ -35,7 +35,7 @@
 //     identifier (e.g. the outer return of a DB.Transaction closure, whose inner
 //     body already wrapped) is exempt. Decorators and tests are exempt.
 //   - Struct field names: a field whose type is an outbound interface
-//     (cache/repository/messaging/storage) must be named after that
+//     (cache/repository/messaging/search/storage) must be named after that
 //     interface, so `NotificationPublisher cache.NotificationPublisher` rather
 //     than `Publisher cache.NotificationPublisher`.
 //   - Comments: every comment carries the reason it exists, written as
@@ -71,6 +71,19 @@ var validFileName = regexp.MustCompile(`^[a-z0-9]+(_[a-z0-9]+)*(_test)?\.go$`)
 
 // validMigrationName matches <14-digit timestamp>_<snake_case name>.sql.
 var validMigrationName = regexp.MustCompile(`^\d{14}_[a-z0-9]+(_[a-z0-9]+)*\.sql$`)
+
+// The reason walkDir skips a missing root is because a synced project may
+// legitimately lack an optional layer (search, storage); its absence is not
+// a violation, only a walk error on an existing root is.
+func walkDir(root string, fn func(path string, d os.DirEntry, err error) error) error {
+	if _, err := os.Stat(root); err != nil {
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return err
+	}
+	return filepath.WalkDir(root, fn)
+}
 
 // decoratorRule describes where decorators live and how the decorator file and
 // type name are derived from the interface file.
@@ -176,7 +189,7 @@ func checkDecorators() []string {
 func checkDecoratorsIn(rule decoratorRule) []string {
 	var violations []string
 
-	err := filepath.WalkDir(rule.root, func(path string, d os.DirEntry, err error) error {
+	err := walkDir(rule.root, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -276,40 +289,12 @@ func checkDecoratorBody(path, src string, needsRetry bool) []string {
 	return violations
 }
 
-// checkUsecaseImplFiles enforces that every {@name}_usecase.go interface in
-// internal/usecase has a sibling {@name}_usecase_impl.go, so an implementation
-// is never split across per-operation files. A lingering
-// {@name}_usecase_test.go is not an error — only the missing impl file fails.
-func checkUsecaseImplFiles() []string {
-	var violations []string
-
-	err := filepath.WalkDir("internal/usecase", func(path string, d os.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if d.IsDir() || !strings.HasSuffix(path, "_usecase.go") {
-			return nil
-		}
-		implPath := strings.TrimSuffix(path, ".go") + "_impl.go"
-		if _, err := os.Stat(implPath); err != nil {
-			violations = append(violations,
-				fmt.Sprintf("usecase impl missing: %s defines an interface but %s does not exist",
-					path, filepath.Base(implPath)))
-		}
-		return nil
-	})
-	if err != nil {
-		violations = append(violations, fmt.Sprintf("walk internal/usecase: %v", err))
-	}
-	return violations
-}
-
 // checkFileNaming enforces the naming conventions across internal/, pkg/, cmd/.
 func checkFileNaming() []string {
 	var violations []string
 
 	for _, root := range []string{"internal", "pkg", "cmd"} {
-		err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+		err := walkDir(root, func(path string, d os.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
@@ -337,6 +322,34 @@ func checkFileNaming() []string {
 	return violations
 }
 
+// checkUsecaseImplFiles enforces that every {@name}_usecase.go interface in
+// internal/usecase has a sibling {@name}_usecase_impl.go, so an implementation
+// is never split across per-operation files. A lingering
+// {@name}_usecase_test.go is not an error — only the missing impl file fails.
+func checkUsecaseImplFiles() []string {
+	var violations []string
+
+	err := walkDir("internal/usecase", func(path string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() || !strings.HasSuffix(path, "_usecase.go") {
+			return nil
+		}
+		implPath := strings.TrimSuffix(path, ".go") + "_impl.go"
+		if _, err := os.Stat(implPath); err != nil {
+			violations = append(violations,
+				fmt.Sprintf("usecase impl missing: %s defines an interface but %s does not exist",
+					path, filepath.Base(implPath)))
+		}
+		return nil
+	})
+	if err != nil {
+		violations = append(violations, fmt.Sprintf("walk internal/usecase: %v", err))
+	}
+	return violations
+}
+
 // pkgDecl matches a file's `package <name>` declaration.
 var pkgDecl = regexp.MustCompile(`(?m)^package\s+(\w+)`)
 
@@ -345,7 +358,7 @@ var pkgDecl = regexp.MustCompile(`(?m)^package\s+(\w+)`)
 func checkTestPackages() []string {
 	var violations []string
 
-	err := filepath.WalkDir("internal", func(path string, d os.DirEntry, err error) error {
+	err := walkDir("internal", func(path string, d os.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -387,7 +400,7 @@ func checkTestPackages() []string {
 func checkMigrations() []string {
 	var violations []string
 
-	err := filepath.WalkDir("db/migrations", func(path string, d os.DirEntry, err error) error {
+	err := walkDir("db/migrations", func(path string, d os.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -463,7 +476,7 @@ func checkInboundSpans() []string {
 func checkInboundSpansIn(rule inboundSpanRule) []string {
 	var violations []string
 
-	err := filepath.WalkDir(rule.root, func(path string, d os.DirEntry, err error) error {
+	err := walkDir(rule.root, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -518,7 +531,10 @@ var routeFile *ast.File
 // idempotent and therefore intentionally skip the de-dup wrapper (e.g. an
 // Elasticsearch upsert that converges under repeated writes). Any new unwrapped
 // consumer fails the check until it is either wrapped or added here.
-var idempotencyAllowlist = map[string]bool{}
+var idempotencyAllowlist = map[string]bool{
+	"ImageUploadedSyncSearch":      true,
+	"ImageUploadedSyncSearchRetry": true,
+}
 
 // consumeEventFns are the loop functions whose handler argument must be wrapped.
 var consumeEventFns = map[string]bool{
@@ -537,6 +553,11 @@ var consumeEventFns = map[string]bool{
 // is always a call to an IdempotencyHandler* function, so this is a direct AST
 // inspection rather than a fragile text match.
 func checkConsumerIdempotency() []string {
+	// The reason a missing route file is skipped rather than failed is
+	// because a synced project without Kafka consumers has nothing to wrap.
+	if _, err := os.Stat(routeMessagingPath); os.IsNotExist(err) {
+		return nil
+	}
 	fset := token.NewFileSet()
 	file, err := parser.ParseFile(fset, routeMessagingPath, nil, 0)
 	if err != nil {
@@ -706,7 +727,7 @@ func checkRepositoryTableColumnLiterals() []string {
 
 	var violations []string
 
-	err := filepath.WalkDir(repositoryImplDir, func(path string, d os.DirEntry, err error) error {
+	err := walkDir(repositoryImplDir, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -780,6 +801,7 @@ var errorWrappingRoots = []string{
 	"internal/outbound/repository",
 	"internal/outbound/cache",
 	"internal/outbound/messaging",
+	"internal/outbound/search",
 	"internal/outbound/storage",
 	"internal/usecase",
 	"internal/inbound",
@@ -788,18 +810,10 @@ var errorWrappingRoots = []string{
 // checkErrorWrapping fails when a handled error is returned without
 // errkit.AddFuncName. Decorators and tests are skipped; bare propagation of an
 // err identifier is allowed because the originating body already wrapped it.
-func dirExists(path string) bool {
-	info, err := os.Stat(path)
-	return err == nil && info.IsDir()
-}
-
 func checkErrorWrapping() []string {
 	var violations []string
 	for _, root := range errorWrappingRoots {
-		if !dirExists(root) {
-			continue
-		}
-		err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+		err := walkDir(root, func(path string, d os.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
@@ -947,6 +961,7 @@ var outboundFieldPackages = map[string]bool{
 	"cache":      true,
 	"repository": true,
 	"messaging":  true,
+	"search":     true,
 	"storage":    true,
 }
 
@@ -956,10 +971,7 @@ var outboundFieldPackages = map[string]bool{
 func checkStructFieldNames() []string {
 	var violations []string
 	for _, root := range structFieldNameRoots {
-		if !dirExists(root) {
-			continue
-		}
-		err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+		err := walkDir(root, func(path string, d os.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
@@ -1035,7 +1047,7 @@ func diLayerOfImportPath(path string) string {
 func checkDIContainers() []string {
 	const dir = "internal/dependency_injection"
 	var violations []string
-	err := filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
+	err := walkDir(dir, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -1129,7 +1141,7 @@ func commentCounts() (map[string]int, error) {
 	counts := map[string]int{}
 
 	for _, root := range []string{"internal", "pkg", "cmd"} {
-		err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+		err := walkDir(root, func(path string, d os.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
@@ -1293,7 +1305,7 @@ func checkMigrationPath() []string {
 
 	// sql-migrate stays behind pkg/migrate; no other file may import it.
 	for _, root := range []string{"cmd", "internal", "pkg", "scripts"} {
-		err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+		err := walkDir(root, func(path string, d os.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
@@ -1358,7 +1370,7 @@ func checkLayerImports() []string {
 	var violations []string
 
 	for _, rule := range layerImportRules {
-		err := filepath.WalkDir(rule.root, func(path string, d os.DirEntry, err error) error {
+		err := walkDir(rule.root, func(path string, d os.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
