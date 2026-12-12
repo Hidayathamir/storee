@@ -25,10 +25,14 @@ type RegisterUserRequest struct {
 	Email    string `json:"email"    validate:"required,email,max=255"`
 }
 
+// VerifyEmailRequest is the input for GET /api/users/_verify_email. The token
+// is the value emailed to the user at registration.
 type VerifyEmailRequest struct {
 	Token string `json:"token" validate:"required"`
 }
 
+// EmailVerificationEvent is published to Kafka when a user registers. The
+// consumer turns it into the actual verification email.
 type EmailVerificationEvent struct {
 	UserID int64  `json:"user_id" validate:"required"`
 	Email  string `json:"email"   validate:"required,email"`

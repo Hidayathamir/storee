@@ -60,6 +60,8 @@ func TestConsumeEventSingle_PollErrorDoesNotSpin(t *testing.T) {
 	assert.Less(t, got, int64(100), "poll-error loop is not paced (spun %d times in 2s)", got)
 }
 
+// logWriter counts the consumer's poll-fetch error lines. Logrus emits one
+// Write call per log entry, so each call is a single line.
 type logWriter struct {
 	onLine func()
 }

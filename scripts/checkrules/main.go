@@ -44,7 +44,9 @@
 //   - Comments: every comment carries the reason it exists, written as
 //     "The reason ... is because ...". Comments a tool reads instead of a
 //     person (//go:generate, //go:build, //nolint, swag "@tag") are exempt.
-//     No baseline: any non-conforming group fails.
+//     No baseline. Doc comments on declarations (starting with the
+//     declaration name, per godoc convention) are exempt; all other
+//     groups must use the reason form.
 //   - Migration path: cmd/migrate -> pkg/migrate -> sql-migrate, Up only. No
 //     dbconfig.yml, no sql-migrate import outside pkg/migrate, and no
 //     new-migration, migrate-down, or migrate-status Makefile target.
@@ -1185,8 +1187,8 @@ func commentText(c *ast.Comment) string {
 	return strings.TrimSpace(strings.TrimPrefix(c.Text, "//"))
 }
 
-// commentGroupIsApproved reports whether a comment group is a tool directive or
-// carries the approved reason prefix. A group counts once, not once per line.
+// commentGroupIsApproved reports whether a comment group is a tool directive,
+// a reason-form comment, or a doc comment. A group counts once, not per line.
 func commentGroupIsApproved(group *ast.CommentGroup) bool {
 	for _, c := range group.List {
 		if commentDirective.MatchString(commentText(c)) {
@@ -1194,6 +1196,54 @@ func commentGroupIsApproved(group *ast.CommentGroup) bool {
 		}
 	}
 	return strings.HasPrefix(commentText(group.List[0]), commentPrefix)
+}
+
+// The reason docDeclName exists is because go/parser attaches doc groups to
+// their declaration, and that name is how godoc identifies the comment.
+func docDeclName(file *ast.File, group *ast.CommentGroup) string {
+	for _, decl := range file.Decls {
+		switch d := decl.(type) {
+		case *ast.FuncDecl:
+			if d.Doc == group {
+				return d.Name.Name
+			}
+		case *ast.GenDecl:
+			if d.Doc == group && len(d.Specs) > 0 {
+				switch s := d.Specs[0].(type) {
+				case *ast.TypeSpec:
+					return s.Name.Name
+				case *ast.ValueSpec:
+					if len(s.Names) > 0 {
+						return s.Names[0].Name
+					}
+				}
+				return ""
+			}
+			for _, spec := range d.Specs {
+				switch s := spec.(type) {
+				case *ast.TypeSpec:
+					if s.Doc == group {
+						return s.Name.Name
+					}
+				case *ast.ValueSpec:
+					if s.Doc == group && len(s.Names) > 0 {
+						return s.Names[0].Name
+					}
+				}
+			}
+		}
+	}
+	return ""
+}
+
+// commentIsDoc reports whether the group is a godoc comment: it documents a
+// declaration and starts with that declaration's name.
+func commentIsDoc(file *ast.File, group *ast.CommentGroup) bool {
+	name := docDeclName(file, group)
+	if name == "" {
+		return false
+	}
+	return strings.HasPrefix(commentText(group.List[0]), name)
 }
 
 // The reason checkComments reports locations instead of counts is because a
@@ -1222,7 +1272,7 @@ func checkComments() []string {
 				return nil
 			}
 			for _, group := range file.Comments {
-				if commentGroupIsApproved(group) {
+				if commentGroupIsApproved(group) || commentIsDoc(file, group) {
 					continue
 				}
 				violations = append(violations, fmt.Sprintf(

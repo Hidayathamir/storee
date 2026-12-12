@@ -22,6 +22,9 @@ type ConsumerHandlerBatch func(ctx context.Context, records []*kgo.Record) error
 
 type ConsumerHandlerSingle func(ctx context.Context, record *kgo.Record) error
 
+// callHandler runs handler and converts a panic into an error, so a panicking
+// consumer handler flows into the existing retry/DLQ path instead of crashing
+// the worker process.
 func callHandler(ctx context.Context, handler func() error) (err error) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -51,6 +54,11 @@ func parseRetryCount(record *kgo.Record) int {
 	return result
 }
 
+// pollBackoff paces the poll loop when Kafka returns errors (e.g. a broker is
+// down or a topic is unknown). Without it the loop spins with no delay, logging
+// every error at full speed and pinning a CPU core while flooding the log file.
+// It also collapses duplicate errors so a persistent outage logs once per change
+// instead of once per iteration.
 type pollBackoff struct {
 	mu       sync.Mutex
 	lastKey  string
@@ -62,6 +70,8 @@ const (
 	pollBackoffMax  = 10 * time.Second
 )
 
+// reset clears the backoff state after a successful poll, so the next outage
+// starts its delay from the base instead of the cap.
 func (b *pollBackoff) reset() {
 	b.mu.Lock()
 	b.lastKey = ""
@@ -69,6 +79,9 @@ func (b *pollBackoff) reset() {
 	b.mu.Unlock()
 }
 
+// wait sleeps for the current backoff (exponential, capped) after a poll error.
+// It logs an error only when the failure changes, and stops early if the context
+// is cancelled.
 func (b *pollBackoff) wait(ctx context.Context, logger *logrus.Entry, errs []kgo.FetchError) {
 	b.mu.Lock()
 	key := ""

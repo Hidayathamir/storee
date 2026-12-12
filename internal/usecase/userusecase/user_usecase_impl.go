@@ -24,6 +24,9 @@ import (
 
 const verificationTokenTTL = 24 * time.Hour
 
+// registerConflictMessage is deliberately blind to which unique constraint
+// collided: a caller that can tell "username taken" from "email taken" from a
+// plain success turns registration into a free account-existence oracle.
 const registerConflictMessage = "registration conflict"
 
 func (u *UserUsecaseImpl) Create(ctx context.Context, req dto.RegisterUserRequest) (dto.UserResponse, error) {
@@ -82,6 +85,8 @@ func (u *UserUsecaseImpl) Create(ctx context.Context, req dto.RegisterUserReques
 	return res, nil
 }
 
+// generateVerificationToken returns a 32-byte random token, hex encoded. The
+// value is unguessable and short enough to travel in a URL.
 func generateVerificationToken() (string, error) {
 	buf := make([]byte, 32)
 	_, err := rand.Read(buf)
@@ -91,6 +96,9 @@ func generateVerificationToken() (string, error) {
 	return hex.EncodeToString(buf), nil
 }
 
+// newRegisterConflictError builds the single conflict response used for both a
+// taken username and a taken email. It carries neither the driver message nor
+// the constraint name, so the two cases are indistinguishable to the caller.
 func newRegisterConflictError() error {
 	return errkit.WrapE(
 		errors.New(registerConflictMessage),
@@ -219,6 +227,9 @@ func (u *UserUsecaseImpl) parseAccessToken(_ context.Context, tokenString string
 	return userID, claims.Ver, nil
 }
 
+// dummyPasswordHash is compared against when the username does not exist, so a
+// miss costs the same as a wrong password. Without it, response time reveals
+// which usernames are registered.
 var dummyPasswordHash = func() []byte {
 	hash, err := bcrypt.GenerateFromPassword([]byte("timing-equalizer-not-a-real-password"), bcrypt.DefaultCost)
 	if err != nil {
@@ -267,6 +278,9 @@ func (u *UserUsecaseImpl) Login(ctx context.Context, req dto.LoginUserRequest) (
 	return res, nil
 }
 
+// SendEmailVerification is the Kafka consumer entry point for the
+// email.verification topic. It maps the event to a sender request; the actual
+// provider call lives behind the outbound email.Sender interface.
 func (u *UserUsecaseImpl) SendEmailVerification(ctx context.Context, req dto.EmailVerificationEvent) error {
 	err := validatorkit.Validate.Struct(&req)
 	if err != nil {

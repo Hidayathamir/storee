@@ -66,6 +66,8 @@ func FileURL(baseEndpoint string, key string) string {
 	return fmt.Sprintf("%s/%s/%s", baseEndpoint, bucketname.File, key)
 }
 
+// KeyFromFileURL is the inverse of FileURL: it strips the base endpoint and
+// bucket prefix so a stored URL can be turned back into an S3 object key.
 func KeyFromFileURL(baseEndpoint string, url string) string {
 	prefix := fmt.Sprintf("%s/%s/", baseEndpoint, bucketname.File)
 	return strings.TrimPrefix(url, prefix)
