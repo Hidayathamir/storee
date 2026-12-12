@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/pagination"
 	"gorm.io/gorm"
@@ -21,4 +22,16 @@ type VoucherRepository interface {
 	FindByCode(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, code string) error
 	FindPage(ctx context.Context, db *gorm.DB, voucherList *entity.VoucherList, cursor pagination.Cursor, hasCursor bool, limit int) error
 	Redeem(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, now time.Time) error
+}
+
+var _ VoucherRepository = &VoucherRepositoryImpl{}
+
+type VoucherRepositoryImpl struct {
+	Cfg *config.Config
+}
+
+func NewVoucherRepository(cfg *config.Config) *VoucherRepositoryImpl {
+	return &VoucherRepositoryImpl{
+		Cfg: cfg,
+	}
 }

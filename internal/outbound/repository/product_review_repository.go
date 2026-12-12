@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 
+	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/pagination"
 	"gorm.io/gorm"
@@ -19,4 +20,16 @@ type ProductReviewRepository interface {
 	FindPageByProductID(ctx context.Context, db *gorm.DB, reviewList *entity.ProductReviewList, productID int64, cursor pagination.Cursor, hasCursor bool, limit int) error
 	AttachReviewStats(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error
 	FindStatsByProductID(ctx context.Context, db *gorm.DB, stats *entity.ProductReviewStats, productID int64) error
+}
+
+var _ ProductReviewRepository = &ProductReviewRepositoryImpl{}
+
+type ProductReviewRepositoryImpl struct {
+	Cfg *config.Config
+}
+
+func NewProductReviewRepository(cfg *config.Config) *ProductReviewRepositoryImpl {
+	return &ProductReviewRepositoryImpl{
+		Cfg: cfg,
+	}
 }

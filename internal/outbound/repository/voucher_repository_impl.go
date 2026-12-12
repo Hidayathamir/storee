@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/constant/column"
 	"github.com/Hidayathamir/storee/pkg/constant/table"
@@ -14,18 +13,6 @@ import (
 	"github.com/Hidayathamir/storee/pkg/pagination"
 	"gorm.io/gorm"
 )
-
-var _ VoucherRepository = &VoucherRepositoryImpl{}
-
-type VoucherRepositoryImpl struct {
-	Cfg *config.Config
-}
-
-func NewVoucherRepository(cfg *config.Config) *VoucherRepositoryImpl {
-	return &VoucherRepositoryImpl{
-		Cfg: cfg,
-	}
-}
 
 func (r *VoucherRepositoryImpl) Create(ctx context.Context, db *gorm.DB, voucher *entity.Voucher) error {
 	err := db.WithContext(ctx).Create(voucher).Error

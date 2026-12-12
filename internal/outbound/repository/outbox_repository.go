@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 
+	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"gorm.io/gorm"
 )
@@ -13,4 +14,16 @@ type OutboxRepository interface {
 	Insert(ctx context.Context, db *gorm.DB, outbox *entity.Outbox) error
 	FindPending(ctx context.Context, db *gorm.DB, outboxes *entity.OutboxList, limit int) error
 	MarkProduced(ctx context.Context, db *gorm.DB, ids []int64) error
+}
+
+var _ OutboxRepository = &OutboxRepositoryImpl{}
+
+type OutboxRepositoryImpl struct {
+	Cfg *config.Config
+}
+
+func NewOutboxRepository(cfg *config.Config) *OutboxRepositoryImpl {
+	return &OutboxRepositoryImpl{
+		Cfg: cfg,
+	}
 }

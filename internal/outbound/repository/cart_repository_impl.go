@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/constant/column"
 	"github.com/Hidayathamir/storee/pkg/constant/table"
@@ -13,18 +12,6 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
-
-var _ CartRepository = &CartRepositoryImpl{}
-
-type CartRepositoryImpl struct {
-	Cfg *config.Config
-}
-
-func NewCartRepository(cfg *config.Config) *CartRepositoryImpl {
-	return &CartRepositoryImpl{
-		Cfg: cfg,
-	}
-}
 
 // The reason FindOrCreateByUserID inserts with ON CONFLICT DO NOTHING and
 // then reloads is because two concurrent first-adds for a new user would

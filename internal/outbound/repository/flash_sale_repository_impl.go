@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/constant/column"
 	"github.com/Hidayathamir/storee/pkg/constant/table"
@@ -14,18 +13,6 @@ import (
 	"github.com/Hidayathamir/storee/pkg/pagination"
 	"gorm.io/gorm"
 )
-
-var _ FlashSaleRepository = &FlashSaleRepositoryImpl{}
-
-type FlashSaleRepositoryImpl struct {
-	Cfg *config.Config
-}
-
-func NewFlashSaleRepository(cfg *config.Config) *FlashSaleRepositoryImpl {
-	return &FlashSaleRepositoryImpl{
-		Cfg: cfg,
-	}
-}
 
 func (r *FlashSaleRepositoryImpl) Create(ctx context.Context, db *gorm.DB, sale *entity.FlashSale) error {
 	err := db.WithContext(ctx).Create(sale).Error

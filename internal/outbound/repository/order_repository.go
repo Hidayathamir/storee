@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 
+	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/pagination"
 	"gorm.io/gorm"
@@ -18,4 +19,16 @@ type OrderRepository interface {
 	FindByID(ctx context.Context, db *gorm.DB, order *entity.Order, id int64, userID int64) error
 	FindByIDForUpdate(ctx context.Context, db *gorm.DB, order *entity.Order, id int64) error
 	UpdateStatus(ctx context.Context, db *gorm.DB, order *entity.Order, status string) error
+}
+
+var _ OrderRepository = &OrderRepositoryImpl{}
+
+type OrderRepositoryImpl struct {
+	Cfg *config.Config
+}
+
+func NewOrderRepository(cfg *config.Config) *OrderRepositoryImpl {
+	return &OrderRepositoryImpl{
+		Cfg: cfg,
+	}
 }

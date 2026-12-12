@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/pagination"
 	"gorm.io/gorm"
@@ -22,4 +23,16 @@ type FlashSaleRepository interface {
 	AttachActiveForVariants(ctx context.Context, db *gorm.DB, variantList *entity.ProductVariantList, now time.Time) error
 	AttachActiveForVariantsForUpdate(ctx context.Context, db *gorm.DB, variantList *entity.ProductVariantList, now time.Time) error
 	FindActiveByVariantIDForUpdate(ctx context.Context, db *gorm.DB, variant *entity.ProductVariant, variantID int64, now time.Time) error
+}
+
+var _ FlashSaleRepository = &FlashSaleRepositoryImpl{}
+
+type FlashSaleRepositoryImpl struct {
+	Cfg *config.Config
+}
+
+func NewFlashSaleRepository(cfg *config.Config) *FlashSaleRepositoryImpl {
+	return &FlashSaleRepositoryImpl{
+		Cfg: cfg,
+	}
 }

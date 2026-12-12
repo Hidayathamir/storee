@@ -5,24 +5,11 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/constant/column"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"gorm.io/gorm"
 )
-
-var _ CategoryRepository = &CategoryRepositoryImpl{}
-
-type CategoryRepositoryImpl struct {
-	Cfg *config.Config
-}
-
-func NewCategoryRepository(cfg *config.Config) *CategoryRepositoryImpl {
-	return &CategoryRepositoryImpl{
-		Cfg: cfg,
-	}
-}
 
 func (r *CategoryRepositoryImpl) Create(ctx context.Context, db *gorm.DB, category *entity.Category) error {
 	err := db.WithContext(ctx).Create(category).Error

@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 
+	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/pagination"
 	"gorm.io/gorm"
@@ -20,4 +21,16 @@ type ProductRepository interface {
 	ReplaceImages(ctx context.Context, db *gorm.DB, productID int64, images []entity.ProductImage) error
 	AttachMinPrices(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error
 	FindByIDs(ctx context.Context, db *gorm.DB, productList *entity.ProductList, ids []int64) error
+}
+
+var _ ProductRepository = &ProductRepositoryImpl{}
+
+type ProductRepositoryImpl struct {
+	Cfg *config.Config
+}
+
+func NewProductRepository(cfg *config.Config) *ProductRepositoryImpl {
+	return &ProductRepositoryImpl{
+		Cfg: cfg,
+	}
 }

@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/constant/column"
 	"github.com/Hidayathamir/storee/pkg/errkit"
@@ -14,18 +13,6 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
-
-var _ NotificationRepository = &NotificationRepositoryImpl{}
-
-type NotificationRepositoryImpl struct {
-	Cfg *config.Config
-}
-
-func NewNotificationRepository(cfg *config.Config) *NotificationRepositoryImpl {
-	return &NotificationRepositoryImpl{
-		Cfg: cfg,
-	}
-}
 
 // The reason Create uses ON CONFLICT DO NOTHING is because a redelivered order status event must not insert a second row, so the unique triple absorbs the duplicate instead of surfacing a conflict.
 func (r *NotificationRepositoryImpl) Create(ctx context.Context, db *gorm.DB, notification *entity.Notification) error {

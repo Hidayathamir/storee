@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/constant/column"
 	"github.com/Hidayathamir/storee/pkg/constant/table"
@@ -13,18 +12,6 @@ import (
 	"github.com/Hidayathamir/storee/pkg/pagination"
 	"gorm.io/gorm"
 )
-
-var _ OrderRepository = &OrderRepositoryImpl{}
-
-type OrderRepositoryImpl struct {
-	Cfg *config.Config
-}
-
-func NewOrderRepository(cfg *config.Config) *OrderRepositoryImpl {
-	return &OrderRepositoryImpl{
-		Cfg: cfg,
-	}
-}
 
 func (r *OrderRepositoryImpl) Create(ctx context.Context, db *gorm.DB, order *entity.Order) error {
 	err := db.WithContext(ctx).Omit("Address", "Items").Create(order).Error

@@ -5,24 +5,11 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/constant/column"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"gorm.io/gorm"
 )
-
-var _ ProductVariantRepository = &ProductVariantRepositoryImpl{}
-
-type ProductVariantRepositoryImpl struct {
-	Cfg *config.Config
-}
-
-func NewProductVariantRepository(cfg *config.Config) *ProductVariantRepositoryImpl {
-	return &ProductVariantRepositoryImpl{
-		Cfg: cfg,
-	}
-}
 
 func (r *ProductVariantRepositoryImpl) Create(ctx context.Context, db *gorm.DB, variant *entity.ProductVariant) error {
 	err := db.WithContext(ctx).Omit("Product").Create(variant).Error

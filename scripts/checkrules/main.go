@@ -7,17 +7,12 @@
 //     {@Name}MwLogger type.
 //   - Decorator pattern (usecase): every {@name}_usecase.go interface must have
 //     a sibling {@name}_usecase_mw_logger.go defining a {@Name}MwLogger type.
-//   - Usecase implementation file: every {@name}_usecase.go interface must have
-//     a sibling {@name}_usecase_impl.go holding the implementation. The impl is
-//     one file per use case, never split per operation.
-//   - Usecase file split: {@name}_usecase.go declares the interface, the
-//     {@Name}Impl struct, its constructor, and the
-//     `var _ {@Name} = &{@Name}Impl{}` assertion. Method bodies live only in
-//     {@name}_usecase_impl.go; neither file may redeclare the other's symbols.
-//   - Outbound file split: same shape as usecase. {@name}.go (any outbound
-//     interface file except the decorator) declares the interface; its
-//     sibling {@name}_impl.go declares the {@Name}Impl struct, constructor,
-//     and assertion. Method bodies live only in the impl file.
+//   - File split (usecase and outbound, same shape): {@name}_usecase.go /
+//     {@name}.go declares the interface, the {@Name}Impl struct, its
+//     constructor, and the `var _ {@Name} = &{@Name}Impl{}`
+//     assertion, with a sibling {@name}_impl.go holding only method bodies.
+//     One impl file per usecase, never split per operation. neither file may
+//     redeclare the other's symbols.
 //   - Decorator body: every error-returning method in a decorator must start a
 //     span, retry the real call, record the error on the span, and emit the log.
 //   - File naming: Go files use snake_case; decorators end in _mw_logger.go;
@@ -128,8 +123,7 @@ func main() {
 
 	var violations []string
 	violations = append(violations, checkDecorators()...)
-	violations = append(violations, checkUsecaseImplFiles()...)
-	violations = append(violations, checkOutboundSplit()...)
+	violations = append(violations, checkSplits()...)
 	violations = append(violations, checkFileNaming()...)
 	violations = append(violations, checkTestPackages()...)
 	violations = append(violations, checkMigrations()...)
@@ -331,89 +325,52 @@ func checkFileNaming() []string {
 	return violations
 }
 
-// checkUsecaseImplFiles enforces that every {@name}_usecase.go interface in
-// internal/usecase has a sibling {@name}_usecase_impl.go, so an implementation
-// is never split across per-operation files. A lingering
-// {@name}_usecase_test.go is not an error — only the missing impl file fails.
-// It also enforces the file split: the interface file declares the interface,
-// the {@Name}Impl struct, its constructor, and the compile-time assertion;
-// the impl file holds only method bodies and helpers.
-func checkUsecaseImplFiles() []string {
-	var violations []string
+// splitRule is one layer's declaration-home convention. The reason both
+// layers share one walker is because the split is identical: interface file
+// declares interface, Impl struct, constructor and assertion; the _impl
+// sibling holds only method bodies.
+type splitRule struct {
+	root      string                 // directory to walk
+	label     string                 // prefix for violations, e.g. "usecase split"
+	qualifies func(path string) bool // is this the interface file?
+}
 
-	err := walkDir("internal/usecase", func(path string, d os.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if d.IsDir() || !strings.HasSuffix(path, "_usecase.go") {
-			return nil
-		}
-		implPath := strings.TrimSuffix(path, ".go") + "_impl.go"
-		implSrc, err := os.ReadFile(implPath)
-		if err != nil {
-			violations = append(violations,
-				fmt.Sprintf("usecase impl missing: %s defines an interface but %s does not exist",
-					path, filepath.Base(implPath)))
-			return nil
-		}
-		src, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		violations = append(violations, checkUsecaseSplit(path, string(src), implPath, string(implSrc))...)
-		return nil
-	})
-	if err != nil {
-		violations = append(violations, fmt.Sprintf("walk internal/usecase: %v", err))
+var splitRules = []splitRule{
+	{
+		root:  "internal/usecase",
+		label: "usecase split",
+		qualifies: func(path string) bool {
+			return strings.HasSuffix(path, "_usecase.go")
+		},
+	},
+	{
+		root:  "internal/outbound",
+		label: "outbound split",
+		qualifies: func(path string) bool {
+			return !strings.HasSuffix(path, "_test.go") &&
+				!strings.HasSuffix(path, "_mw_logger.go") &&
+				!strings.HasSuffix(path, "_impl.go")
+		},
+	},
+}
+
+// checkSplits enforces the declaration-home split in both layers.
+func checkSplits() []string {
+	var violations []string
+	for _, rule := range splitRules {
+		violations = append(violations, checkSplitIn(rule)...)
 	}
 	return violations
 }
 
-// The reason checkUsecaseSplit reads declarations instead of file text is
-// because the constructor name is derived from the interface, not the file.
-func checkUsecaseSplit(path, src, implPath, implSrc string) []string {
+func checkSplitIn(rule splitRule) []string {
 	var violations []string
 
-	for _, name := range interfaceNames(src) {
-		implType := name + "Impl"
-		if !regexp.MustCompile(`type\s+` + regexp.QuoteMeta(implType) + `\s+struct`).MatchString(src) {
-			violations = append(violations,
-				fmt.Sprintf("usecase split: %s must declare type %s", path, implType))
-		}
-		if !regexp.MustCompile(`func\s+New` + regexp.QuoteMeta(name) + `\s*\(`).MatchString(src) {
-			violations = append(violations,
-				fmt.Sprintf("usecase split: %s must declare constructor New%s", path, name))
-		}
-		assertRe := regexp.MustCompile(`var\s+_\s+` + regexp.QuoteMeta(name) + `\s*=\s*&` + regexp.QuoteMeta(implType) + `\{\}`)
-		if !assertRe.MatchString(src) {
-			violations = append(violations,
-				fmt.Sprintf("usecase split: %s must declare var _ %s = &%s{}", path, name, implType))
-		}
-		if regexp.MustCompile(`type\s+` + regexp.QuoteMeta(name) + `\s+interface`).MatchString(implSrc) {
-			violations = append(violations,
-				fmt.Sprintf("usecase split: %s must not declare interface %s (it belongs in %s)", implPath, name, path))
-		}
-		if regexp.MustCompile(`type\s+` + regexp.QuoteMeta(implType) + `\s+struct`).MatchString(implSrc) {
-			violations = append(violations,
-				fmt.Sprintf("usecase split: %s must not declare type %s (it belongs in %s)", implPath, implType, path))
-		}
-	}
-	return violations
-}
-
-// The reason checkOutboundSplit mirrors checkUsecaseSplit is because one
-// declaration-home rule for every layer keeps review mechanical: interface
-// in its file, struct and constructor in the _impl sibling.
-func checkOutboundSplit() []string {
-	var violations []string
-
-	err := walkDir("internal/outbound", func(path string, d os.DirEntry, err error) error {
+	err := walkDir(rule.root, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		if d.IsDir() || !strings.HasSuffix(path, ".go") ||
-			strings.HasSuffix(path, "_test.go") || strings.HasSuffix(path, "_mw_logger.go") ||
-			strings.HasSuffix(path, "_impl.go") {
+		if d.IsDir() || !strings.HasSuffix(path, ".go") || !rule.qualifies(path) {
 			return nil
 		}
 		src, err := os.ReadFile(path)
@@ -428,43 +385,45 @@ func checkOutboundSplit() []string {
 		implSrc, err := os.ReadFile(implPath)
 		if err != nil {
 			violations = append(violations,
-				fmt.Sprintf("outbound split: %s must have sibling %s", path, filepath.Base(implPath)))
+				fmt.Sprintf("%s: %s must have sibling %s", rule.label, path, filepath.Base(implPath)))
 			return nil
 		}
-		violations = append(violations, checkOutboundSplitIn(path, string(src), implPath, string(implSrc), names)...)
+		violations = append(violations, checkSplitDecls(rule, path, string(src), implPath, string(implSrc), names)...)
 		return nil
 	})
 	if err != nil {
-		violations = append(violations, fmt.Sprintf("walk internal/outbound: %v", err))
+		violations = append(violations, fmt.Sprintf("walk %s: %v", rule.root, err))
 	}
 	return violations
 }
 
-func checkOutboundSplitIn(path, src, implPath, implSrc string, names []string) []string {
+// The reason checkSplitDecls reads declarations instead of file text is
+// because the constructor name is derived from the interface, not the file.
+func checkSplitDecls(rule splitRule, path, src, implPath, implSrc string, names []string) []string {
 	var violations []string
 
 	for _, name := range names {
 		implType := name + "Impl"
-		if regexp.MustCompile(`type\s+` + regexp.QuoteMeta(implType) + `\s+struct`).MatchString(src) {
+		if !regexp.MustCompile(`type\s+` + regexp.QuoteMeta(implType) + `\s+struct`).MatchString(src) {
 			violations = append(violations,
-				fmt.Sprintf("outbound split: %s must not declare type %s (it belongs in %s)", path, implType, implPath))
+				fmt.Sprintf("%s: %s must declare type %s", rule.label, path, implType))
 		}
-		if !regexp.MustCompile(`type\s+` + regexp.QuoteMeta(implType) + `\s+struct`).MatchString(implSrc) {
+		if !regexp.MustCompile(`func\s+New` + regexp.QuoteMeta(name) + `\s*\(`).MatchString(src) {
 			violations = append(violations,
-				fmt.Sprintf("outbound split: %s must declare type %s", implPath, implType))
-		}
-		if !regexp.MustCompile(`func\s+New` + regexp.QuoteMeta(name) + `\s*\(`).MatchString(implSrc) {
-			violations = append(violations,
-				fmt.Sprintf("outbound split: %s must declare constructor New%s", implPath, name))
+				fmt.Sprintf("%s: %s must declare constructor New%s", rule.label, path, name))
 		}
 		assertRe := regexp.MustCompile(`var\s+_\s+` + regexp.QuoteMeta(name) + `\s*=\s*&` + regexp.QuoteMeta(implType) + `\{\}`)
-		if !assertRe.MatchString(implSrc) {
+		if !assertRe.MatchString(src) {
 			violations = append(violations,
-				fmt.Sprintf("outbound split: %s must declare var _ %s = &%s{}", implPath, name, implType))
+				fmt.Sprintf("%s: %s must declare var _ %s = &%s{}", rule.label, path, name, implType))
 		}
 		if regexp.MustCompile(`type\s+` + regexp.QuoteMeta(name) + `\s+interface`).MatchString(implSrc) {
 			violations = append(violations,
-				fmt.Sprintf("outbound split: %s must not declare interface %s (it belongs in %s)", implPath, name, path))
+				fmt.Sprintf("%s: %s must not declare interface %s (it belongs in %s)", rule.label, implPath, name, path))
+		}
+		if regexp.MustCompile(`type\s+` + regexp.QuoteMeta(implType) + `\s+struct`).MatchString(implSrc) {
+			violations = append(violations,
+				fmt.Sprintf("%s: %s must not declare type %s (it belongs in %s)", rule.label, implPath, implType, path))
 		}
 	}
 	return violations

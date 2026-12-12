@@ -4,30 +4,14 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/entity"
-	"github.com/Hidayathamir/storee/internal/outbound/repository"
 	"github.com/Hidayathamir/storee/pkg/constant/topic"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/Hidayathamir/storee/pkg/logkit"
 	"github.com/Hidayathamir/storee/pkg/telemetry"
 	"gorm.io/gorm"
 )
-
-var _ OrderStatusProducer = &OrderStatusProducerImpl{}
-
-type OrderStatusProducerImpl struct {
-	Cfg              *config.Config
-	OutboxRepository repository.OutboxRepository
-}
-
-func NewOrderStatusProducer(cfg *config.Config, outboxRepository repository.OutboxRepository) *OrderStatusProducerImpl {
-	return &OrderStatusProducerImpl{
-		Cfg:              cfg,
-		OutboxRepository: outboxRepository,
-	}
-}
 
 func (p *OrderStatusProducerImpl) SendOrderStatus(ctx context.Context, db *gorm.DB, event *dto.OrderStatusEvent) error {
 	err := p.send(ctx, db, topic.OrderStatus, event)

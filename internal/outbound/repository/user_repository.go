@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 
+	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"gorm.io/gorm"
 )
@@ -18,4 +19,16 @@ type UserRepository interface {
 	FindByVerificationToken(ctx context.Context, db *gorm.DB, user *entity.User, token string) error
 	FindByIDs(ctx context.Context, db *gorm.DB, userList *entity.UserList, ids []int64) error
 	FindByUsernames(ctx context.Context, db *gorm.DB, userList *entity.UserList, usernames []string) error
+}
+
+var _ UserRepository = &UserRepositoryImpl{}
+
+type UserRepositoryImpl struct {
+	Cfg *config.Config
+}
+
+func NewUserRepository(cfg *config.Config) *UserRepositoryImpl {
+	return &UserRepositoryImpl{
+		Cfg: cfg,
+	}
 }

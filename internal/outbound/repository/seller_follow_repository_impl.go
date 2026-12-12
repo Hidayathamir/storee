@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/constant/column"
 	"github.com/Hidayathamir/storee/pkg/errkit"
@@ -13,18 +12,6 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
-
-var _ SellerFollowRepository = &SellerFollowRepositoryImpl{}
-
-type SellerFollowRepositoryImpl struct {
-	Cfg *config.Config
-}
-
-func NewSellerFollowRepository(cfg *config.Config) *SellerFollowRepositoryImpl {
-	return &SellerFollowRepositoryImpl{
-		Cfg: cfg,
-	}
-}
 
 // The reason Create uses ON CONFLICT DO NOTHING is because a repeated follow is a no-op for the same follower and seller, so the unique index absorbs the race instead of surfacing a conflict.
 func (r *SellerFollowRepositoryImpl) Create(ctx context.Context, db *gorm.DB, follow *entity.SellerFollow) error {

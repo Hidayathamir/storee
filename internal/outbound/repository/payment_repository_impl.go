@@ -6,24 +6,11 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/constant/column"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"gorm.io/gorm"
 )
-
-var _ PaymentRepository = &PaymentRepositoryImpl{}
-
-type PaymentRepositoryImpl struct {
-	Cfg *config.Config
-}
-
-func NewPaymentRepository(cfg *config.Config) *PaymentRepositoryImpl {
-	return &PaymentRepositoryImpl{
-		Cfg: cfg,
-	}
-}
 
 func (r *PaymentRepositoryImpl) Create(ctx context.Context, db *gorm.DB, payment *entity.Payment) error {
 	err := db.WithContext(ctx).Create(payment).Error

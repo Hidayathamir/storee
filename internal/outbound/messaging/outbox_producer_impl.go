@@ -4,38 +4,13 @@ import (
 	"context"
 	"strconv"
 
-	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/entity"
-	"github.com/Hidayathamir/storee/internal/outbound/repository"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/Hidayathamir/storee/pkg/logkit"
 	"github.com/Hidayathamir/storee/pkg/telemetry"
 	"github.com/twmb/franz-go/pkg/kgo"
 	"gorm.io/gorm"
 )
-
-var _ OutboxProducer = &OutboxProducerImpl{}
-
-type OutboxProducerImpl struct {
-	Cfg              *config.Config
-	DB               *gorm.DB
-	Client           *kgo.Client
-	OutboxRepository repository.OutboxRepository
-}
-
-func NewOutboxProducer(
-	cfg *config.Config,
-	db *gorm.DB,
-	client *kgo.Client,
-	outboxRepository repository.OutboxRepository,
-) *OutboxProducerImpl {
-	return &OutboxProducerImpl{
-		Cfg:              cfg,
-		DB:               db,
-		Client:           client,
-		OutboxRepository: outboxRepository,
-	}
-}
 
 func (p *OutboxProducerImpl) ProducePending(ctx context.Context) error {
 	if p.Client == nil {

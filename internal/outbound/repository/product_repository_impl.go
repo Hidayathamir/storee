@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/constant/column"
 	"github.com/Hidayathamir/storee/pkg/constant/table"
@@ -16,18 +15,6 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
-
-var _ ProductRepository = &ProductRepositoryImpl{}
-
-type ProductRepositoryImpl struct {
-	Cfg *config.Config
-}
-
-func NewProductRepository(cfg *config.Config) *ProductRepositoryImpl {
-	return &ProductRepositoryImpl{
-		Cfg: cfg,
-	}
-}
 
 // The reason a raced category delete maps to 404 is because Postgres
 // SQLSTATE 23503 means the referenced row no longer exists, which is the

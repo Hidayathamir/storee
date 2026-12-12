@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 
+	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"gorm.io/gorm"
 )
@@ -20,4 +21,16 @@ type ProductVariantRepository interface {
 	FindMinPriceByProductID(ctx context.Context, db *gorm.DB, productID int64) (int64, bool, error)
 	DecrementStock(ctx context.Context, db *gorm.DB, variantID int64, quantity int64) error
 	DeleteByProductID(ctx context.Context, db *gorm.DB, productID int64) error
+}
+
+var _ ProductVariantRepository = &ProductVariantRepositoryImpl{}
+
+type ProductVariantRepositoryImpl struct {
+	Cfg *config.Config
+}
+
+func NewProductVariantRepository(cfg *config.Config) *ProductVariantRepositoryImpl {
+	return &ProductVariantRepositoryImpl{
+		Cfg: cfg,
+	}
 }

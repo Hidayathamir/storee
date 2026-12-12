@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 
+	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"gorm.io/gorm"
 )
@@ -21,4 +22,16 @@ type CartRepository interface {
 	AttachLiveData(ctx context.Context, db *gorm.DB, itemList *entity.CartItemList) error
 	FindByUserIDForUpdate(ctx context.Context, db *gorm.DB, cart *entity.Cart, userID int64) error
 	ClearItemsByCartID(ctx context.Context, db *gorm.DB, itemList *entity.CartItemList) error
+}
+
+var _ CartRepository = &CartRepositoryImpl{}
+
+type CartRepositoryImpl struct {
+	Cfg *config.Config
+}
+
+func NewCartRepository(cfg *config.Config) *CartRepositoryImpl {
+	return &CartRepositoryImpl{
+		Cfg: cfg,
+	}
 }

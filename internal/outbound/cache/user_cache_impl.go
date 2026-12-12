@@ -11,18 +11,6 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-var _ UserCache = &UserCacheImpl{}
-
-type UserCacheImpl struct {
-	client *redis.Client
-}
-
-func NewUserCache(client *redis.Client) UserCache {
-	return &UserCacheImpl{
-		client: client,
-	}
-}
-
 func (c *UserCacheImpl) Get(ctx context.Context, id int64) (*dto.UserAuth, error) {
 	val, err := c.client.Get(ctx, cachekey.UserID(id)).Result()
 	if err == redis.Nil {

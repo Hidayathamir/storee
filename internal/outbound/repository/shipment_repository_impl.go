@@ -6,24 +6,11 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/constant/column"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"gorm.io/gorm"
 )
-
-var _ ShipmentRepository = &ShipmentRepositoryImpl{}
-
-type ShipmentRepositoryImpl struct {
-	Cfg *config.Config
-}
-
-func NewShipmentRepository(cfg *config.Config) *ShipmentRepositoryImpl {
-	return &ShipmentRepositoryImpl{
-		Cfg: cfg,
-	}
-}
 
 func (r *ShipmentRepositoryImpl) Create(ctx context.Context, db *gorm.DB, shipment *entity.Shipment) error {
 	err := db.WithContext(ctx).Create(shipment).Error

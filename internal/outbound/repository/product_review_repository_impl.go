@@ -6,7 +6,6 @@ import (
 	"math"
 	"net/http"
 
-	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/constant/column"
 	"github.com/Hidayathamir/storee/pkg/constant/table"
@@ -14,18 +13,6 @@ import (
 	"github.com/Hidayathamir/storee/pkg/pagination"
 	"gorm.io/gorm"
 )
-
-var _ ProductReviewRepository = &ProductReviewRepositoryImpl{}
-
-type ProductReviewRepositoryImpl struct {
-	Cfg *config.Config
-}
-
-func NewProductReviewRepository(cfg *config.Config) *ProductReviewRepositoryImpl {
-	return &ProductReviewRepositoryImpl{
-		Cfg: cfg,
-	}
-}
 
 func (r *ProductReviewRepositoryImpl) Create(ctx context.Context, db *gorm.DB, review *entity.ProductReview) error {
 	err := db.WithContext(ctx).Create(review).Error

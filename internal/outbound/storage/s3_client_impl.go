@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 
-	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/pkg/constant/bucketname"
 	"github.com/Hidayathamir/storee/pkg/constant/s3key"
@@ -12,20 +11,6 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/smithy-go"
 )
-
-var _ S3Client = &S3ClientImpl{}
-
-type S3ClientImpl struct {
-	Cfg         *config.Config
-	AWSS3Client *s3.Client
-}
-
-func NewS3Client(cfg *config.Config, awsS3Client *s3.Client) *S3ClientImpl {
-	return &S3ClientImpl{
-		Cfg:         cfg,
-		AWSS3Client: awsS3Client,
-	}
-}
 
 func (c *S3ClientImpl) UploadFile(ctx context.Context, req dto.S3UploadFileRequest) (url string, err error) {
 	_, err = c.AWSS3Client.PutObject(ctx, &s3.PutObjectInput{

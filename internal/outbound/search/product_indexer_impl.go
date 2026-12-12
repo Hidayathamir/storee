@@ -10,26 +10,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/pkg/errkit"
-	"github.com/elastic/go-elasticsearch/v8"
-	"github.com/elastic/go-elasticsearch/v8/esapi"
 )
-
-var _ ProductIndexer = &ProductIndexerImpl{}
-
-type ProductIndexerImpl struct {
-	Cfg *config.Config
-	ES  *esapi.API
-}
-
-func NewProductIndexer(cfg *config.Config, client *elasticsearch.Client) *ProductIndexerImpl {
-	return &ProductIndexerImpl{
-		Cfg: cfg,
-		ES:  client.API,
-	}
-}
 
 const productIndexName = "products"
 

@@ -4,24 +4,11 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/constant/column"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"gorm.io/gorm"
 )
-
-var _ AddressRepository = &AddressRepositoryImpl{}
-
-type AddressRepositoryImpl struct {
-	Cfg *config.Config
-}
-
-func NewAddressRepository(cfg *config.Config) *AddressRepositoryImpl {
-	return &AddressRepositoryImpl{
-		Cfg: cfg,
-	}
-}
 
 func (r *AddressRepositoryImpl) Create(ctx context.Context, db *gorm.DB, address *entity.Address) error {
 	err := db.WithContext(ctx).Create(address).Error

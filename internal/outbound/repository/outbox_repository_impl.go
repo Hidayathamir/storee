@@ -3,25 +3,12 @@ package repository
 import (
 	"context"
 
-	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/constant/column"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
-
-var _ OutboxRepository = &OutboxRepositoryImpl{}
-
-type OutboxRepositoryImpl struct {
-	Cfg *config.Config
-}
-
-func NewOutboxRepository(cfg *config.Config) *OutboxRepositoryImpl {
-	return &OutboxRepositoryImpl{
-		Cfg: cfg,
-	}
-}
 
 func (r *OutboxRepositoryImpl) Insert(ctx context.Context, db *gorm.DB, outbox *entity.Outbox) error {
 	err := db.WithContext(ctx).Create(outbox).Error
