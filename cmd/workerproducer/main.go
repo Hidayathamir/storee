@@ -52,6 +52,10 @@ func runProducerLoop(cfg *config.Config, producer messaging.OutboxProducer) {
 
 	logkit.Logger.Info("starting outbox producer worker")
 
+	// Polling delays each event by up to one interval (default 5s) but needs
+	// no extra infra. Switch to log-based relay (Debezium on Postgres WAL)
+	// only when that latency hurts users; it needs a replication slot and
+	// Kafka Connect to operate.
 	interval := time.Duration(cfg.GetOutboxPollIntervalSeconds()) * time.Second
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
