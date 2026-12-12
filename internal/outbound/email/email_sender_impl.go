@@ -2,6 +2,8 @@ package email
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"net/smtp"
 	"strings"
@@ -23,6 +25,7 @@ func (s *SenderImpl) SendVerificationEmail(ctx context.Context, req dto.SendVeri
 	headers := []string{
 		fmt.Sprintf("From: %s", from),
 		fmt.Sprintf("To: %s", req.To),
+		fmt.Sprintf("Message-ID: <%s>", messageID(req)),
 		"Subject: Verify your email address",
 		"MIME-Version: 1.0",
 		"Content-Type: text/plain; charset=\"utf-8\"",
@@ -42,4 +45,12 @@ func (s *SenderImpl) SendVerificationEmail(ctx context.Context, req dto.SendVeri
 	}
 
 	return nil
+}
+
+// messageID derives a stable Message-ID from the recipient and token, so a
+// redelivered verification event resends with the same ID and providers that
+// dedupe on Message-ID drop the copy instead of delivering twice.
+func messageID(req dto.SendVerificationEmailRequest) string {
+	sum := sha256.Sum256([]byte(req.To + "\x00" + req.Token))
+	return hex.EncodeToString(sum[:]) + "@verify"
 }
