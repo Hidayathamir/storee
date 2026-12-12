@@ -5,6 +5,7 @@ import (
 
 	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/outbound/repository"
+	"github.com/Hidayathamir/storee/internal/provider"
 	"github.com/twmb/franz-go/pkg/kgo"
 	"gorm.io/gorm"
 )
@@ -13,6 +14,7 @@ import (
 
 type OutboxProducer interface {
 	ProducePending(ctx context.Context) error
+	CleanupProduced(ctx context.Context) (int64, error)
 }
 
 var _ OutboxProducer = &OutboxProducerImpl{}
@@ -20,7 +22,7 @@ var _ OutboxProducer = &OutboxProducerImpl{}
 type OutboxProducerImpl struct {
 	Cfg              *config.Config
 	DB               *gorm.DB
-	Client           *kgo.Client
+	Client           provider.SyncProducer
 	OutboxRepository repository.OutboxRepository
 }
 

@@ -3,6 +3,7 @@ package messaging
 import (
 	"context"
 	"encoding/json"
+	"strconv"
 
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/entity"
@@ -14,14 +15,16 @@ import (
 )
 
 func (p *EmailProducerImpl) SendVerificationEmail(ctx context.Context, db *gorm.DB, event *dto.EmailVerificationEvent) error {
-	err := p.send(ctx, db, topic.EmailVerification, event)
+	// Key by recipient user: all verification events for one user land on
+	// one partition, in order.
+	err := p.send(ctx, db, topic.EmailVerification, event, strconv.FormatInt(event.UserID, 10))
 	if err != nil {
 		return errkit.AddFuncName(err, "messaging.(*EmailProducerImpl).SendVerificationEmail")
 	}
 	return nil
 }
 
-func (p *EmailProducerImpl) send(ctx context.Context, db *gorm.DB, topicName topic.Topic, event any) error {
+func (p *EmailProducerImpl) send(ctx context.Context, db *gorm.DB, topicName topic.Topic, event any, key string) error {
 	if !p.Cfg.GetKafkaProducerEnabled() {
 		logkit.Logger.WithContext(ctx).Warn("Kafka producer is disabled")
 		return nil
@@ -34,6 +37,7 @@ func (p *EmailProducerImpl) send(ctx context.Context, db *gorm.DB, topicName top
 
 	outbox := entity.Outbox{
 		Topic:        topicName.Primary,
+		Key:          key,
 		Payload:      value,
 		TraceContext: telemetry.InjectTraceContext(ctx),
 		Status:       entity.OutboxStatusPending,

@@ -56,7 +56,24 @@ func runProducerLoop(cfg *config.Config, producer messaging.OutboxProducer) {
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 
-	wg.Add(1)
+	cleanupInterval := time.Duration(cfg.GetOutboxCleanupIntervalSeconds()) * time.Second
+	cleanupTicker := time.NewTicker(cleanupInterval)
+	defer cleanupTicker.Stop()
+
+	// Cleanup keeps produced rows from growing the table forever. It runs
+	// outside the produce transaction: that cycle holds SKIP LOCKED rows
+	// across Kafka sync, so a delete there would extend lock holds.
+	runCleanup := func(ctx context.Context) {
+		deleted, err := producer.CleanupProduced(ctx)
+		if err != nil {
+			logkit.Logger.WithContext(ctx).WithError(err).Error("outbox cleanup failed")
+		} else if deleted > 0 {
+			logkit.Logger.WithContext(ctx).WithField("deleted", deleted).Info("produced outbox records cleaned")
+		}
+	}
+	runCleanup(ctx)
+
+	wg.Add(2)
 	go func() {
 		defer wg.Done()
 		for {
@@ -71,6 +88,18 @@ func runProducerLoop(cfg *config.Config, producer messaging.OutboxProducer) {
 				if err != nil {
 					logkit.Logger.WithError(err).Error("outbox final produce failed")
 				}
+				return
+			}
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		for {
+			select {
+			case <-cleanupTicker.C:
+				runCleanup(ctx)
+			case <-ctx.Done():
+				runCleanup(context.Background())
 				return
 			}
 		}

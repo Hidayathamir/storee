@@ -36,8 +36,15 @@ const (
 	KafkaConsumerMaxRetries = "kafka.consumer.max_retries"
 	KafkaProducerEnabled    = "kafka.producer.enabled"
 
-	OutboxPollIntervalSeconds = "outbox.poll_interval_seconds"
-	OutboxBatchSize           = "outbox.batch_size"
+	OutboxPollIntervalSeconds      = "outbox.poll_interval_seconds"
+	OutboxBatchSize                = "outbox.batch_size"
+	OutboxMaxAttempts              = "outbox.max_attempts"
+	OutboxRetryBaseSeconds         = "outbox.retry_base_seconds"
+	OutboxRetryMaxSeconds          = "outbox.retry_max_seconds"
+	OutboxProducedRetentionSeconds = "outbox.produced_retention_seconds"
+	OutboxCleanupIntervalSeconds   = "outbox.cleanup_interval_seconds"
+	OutboxCleanupBatchSize         = "outbox.cleanup_batch_size"
+	OutboxCleanupMaxBatches        = "outbox.cleanup_max_batches"
 
 	LogLevel = "log.level"
 

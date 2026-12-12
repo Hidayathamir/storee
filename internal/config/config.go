@@ -241,7 +241,89 @@ func (c *Config) GetOutboxPollIntervalSeconds() int {
 }
 
 func (c *Config) GetOutboxBatchSize() int {
-	return c.GetInt(OutboxBatchSize)
+	v := c.GetInt(OutboxBatchSize)
+	if v > 0 {
+		return v
+	}
+	return 100
+}
+
+func (c *Config) GetOutboxMaxAttempts() int {
+	v := c.GetInt(OutboxMaxAttempts)
+	if v > 0 {
+		return v
+	}
+	return 10
+}
+
+func (c *Config) GetOutboxRetryBaseSeconds() int {
+	v := c.GetInt(OutboxRetryBaseSeconds)
+	if v > 0 {
+		return v
+	}
+	return 10
+}
+
+func (c *Config) GetOutboxRetryMaxSeconds() int {
+	v := c.GetInt(OutboxRetryMaxSeconds)
+	if v > 0 {
+		return v
+	}
+	return 300
+}
+
+// GetOutboxProducedRetentionSeconds returns how long produced rows stay
+// before cleanup. Zero falls back to the safe default; negative disables
+// cleanup entirely (audit hold).
+func (c *Config) GetOutboxProducedRetentionSeconds() int {
+	v := c.GetInt(OutboxProducedRetentionSeconds)
+	if v < 0 {
+		return -1
+	}
+	if v == 0 {
+		return 604800
+	}
+	// Cap at ~31 years: beyond this, seconds * time.Second overflows
+	// time.Duration and the cutoff would jump into the future.
+	if v > 1000000000 {
+		return 1000000000
+	}
+	return v
+}
+
+func (c *Config) GetOutboxCleanupIntervalSeconds() int {
+	v := c.GetInt(OutboxCleanupIntervalSeconds)
+	if v <= 0 {
+		return 3600
+	}
+	// Cap far below the time.Duration overflow point: a negative ticker
+	// interval panics at startup.
+	if v > 86400 {
+		return 86400
+	}
+	return v
+}
+
+func (c *Config) GetOutboxCleanupBatchSize() int {
+	v := c.GetInt(OutboxCleanupBatchSize)
+	if v <= 0 {
+		return 500
+	}
+	if v > 5000 {
+		return 5000
+	}
+	return v
+}
+
+func (c *Config) GetOutboxCleanupMaxBatches() int {
+	v := c.GetInt(OutboxCleanupMaxBatches)
+	if v <= 0 {
+		return 20
+	}
+	if v > 200 {
+		return 200
+	}
+	return v
 }
 
 func (c *Config) GetIdempotencyCleanupIntervalSeconds() int {

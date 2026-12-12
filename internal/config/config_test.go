@@ -100,3 +100,38 @@ func TestConfig_IsDevelopment(t *testing.T) {
 	cfg.SetAppEnv("Production")
 	assert.False(t, cfg.IsDevelopment())
 }
+
+func TestConfig_OutboxCleanupDefaults(t *testing.T) {
+	cfg := config.NewConfig()
+	cfg.Set(config.OutboxProducedRetentionSeconds, 0)
+	cfg.Set(config.OutboxCleanupIntervalSeconds, 0)
+	cfg.Set(config.OutboxCleanupBatchSize, 0)
+	cfg.Set(config.OutboxCleanupMaxBatches, 0)
+
+	assert.Equal(t, 604800, cfg.GetOutboxProducedRetentionSeconds(), "7 days of produced rows for debug/replay")
+	assert.Equal(t, 3600, cfg.GetOutboxCleanupIntervalSeconds())
+	assert.Equal(t, 500, cfg.GetOutboxCleanupBatchSize())
+	assert.Equal(t, 20, cfg.GetOutboxCleanupMaxBatches())
+}
+
+func TestConfig_OutboxCleanupIsClampedAndDisableable(t *testing.T) {
+	cfg := config.NewConfig()
+
+	cfg.Set(config.OutboxCleanupBatchSize, 999999)
+	assert.Equal(t, 5000, cfg.GetOutboxCleanupBatchSize())
+
+	cfg.Set(config.OutboxCleanupMaxBatches, 9999)
+	assert.Equal(t, 200, cfg.GetOutboxCleanupMaxBatches())
+
+	cfg.Set(config.OutboxProducedRetentionSeconds, -1)
+	assert.Equal(t, -1, cfg.GetOutboxProducedRetentionSeconds(), "negative retention disables cleanup")
+
+	cfg.Set(config.OutboxCleanupIntervalSeconds, -5)
+	assert.Equal(t, 3600, cfg.GetOutboxCleanupIntervalSeconds())
+
+	cfg.Set(config.OutboxProducedRetentionSeconds, 9999999999)
+	assert.Equal(t, 1000000000, cfg.GetOutboxProducedRetentionSeconds(), "absurd retention must not overflow time.Duration")
+
+	cfg.Set(config.OutboxCleanupIntervalSeconds, 9999999999)
+	assert.Equal(t, 86400, cfg.GetOutboxCleanupIntervalSeconds(), "absurd interval must not overflow into ticker panic")
+}

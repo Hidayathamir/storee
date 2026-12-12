@@ -48,6 +48,24 @@ func (r *IdempotencyRepositoryMwLogger) InsertIfNotExists(ctx context.Context, d
 	return isNew, err
 }
 
+func (r *IdempotencyRepositoryMwLogger) Delete(ctx context.Context, db *gorm.DB, key, consumerGroup string) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.Delete(ctx, db, key, consumerGroup)
+	})
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"idempotency_key": key,
+		"consumer_group":  consumerGroup,
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return err
+}
+
 func (r *IdempotencyRepositoryMwLogger) DeleteOlderThan(ctx context.Context, db *gorm.DB, age time.Duration) (int64, error) {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()
