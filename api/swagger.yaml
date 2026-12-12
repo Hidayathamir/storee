@@ -938,15 +938,9 @@ definitions:
   github_com_Hidayathamir_storee_internal_dto.UpdateUserRequest:
     properties:
       avatar_url:
-        description: |-
-          The reason AvatarURL is the profile photo. Omit it to keep the current photo; send an is because
-          empty string to clear it.
         maxLength: 2048
         type: string
       bio:
-        description: |-
-          The reason Bio is the profile bio. Omit it to keep the current bio; send an empty is because
-          string to clear it.
         maxLength: 150
         type: string
       current_password:

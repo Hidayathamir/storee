@@ -3565,12 +3565,10 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "avatar_url": {
-                    "description": "The reason AvatarURL is the profile photo. Omit it to keep the current photo; send an is because\nempty string to clear it.",
                     "type": "string",
                     "maxLength": 2048
                 },
                 "bio": {
-                    "description": "The reason Bio is the profile bio. Omit it to keep the current bio; send an empty is because\nstring to clear it.",
                     "type": "string",
                     "maxLength": 150
                 },
