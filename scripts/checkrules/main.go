@@ -14,6 +14,10 @@
 //     {@Name}Impl struct, its constructor, and the
 //     `var _ {@Name} = &{@Name}Impl{}` assertion. Method bodies live only in
 //     {@name}_usecase_impl.go; neither file may redeclare the other's symbols.
+//   - Outbound file split: same shape as usecase. {@name}.go (any outbound
+//     interface file except the decorator) declares the interface; its
+//     sibling {@name}_impl.go declares the {@Name}Impl struct, constructor,
+//     and assertion. Method bodies live only in the impl file.
 //   - Decorator body: every error-returning method in a decorator must start a
 //     span, retry the real call, record the error on the span, and emit the log.
 //   - File naming: Go files use snake_case; decorators end in _mw_logger.go;
@@ -125,6 +129,7 @@ func main() {
 	var violations []string
 	violations = append(violations, checkDecorators()...)
 	violations = append(violations, checkUsecaseImplFiles()...)
+	violations = append(violations, checkOutboundSplit()...)
 	violations = append(violations, checkFileNaming()...)
 	violations = append(violations, checkTestPackages()...)
 	violations = append(violations, checkMigrations()...)
@@ -391,6 +396,75 @@ func checkUsecaseSplit(path, src, implPath, implSrc string) []string {
 		if regexp.MustCompile(`type\s+` + regexp.QuoteMeta(implType) + `\s+struct`).MatchString(implSrc) {
 			violations = append(violations,
 				fmt.Sprintf("usecase split: %s must not declare type %s (it belongs in %s)", implPath, implType, path))
+		}
+	}
+	return violations
+}
+
+// The reason checkOutboundSplit mirrors checkUsecaseSplit is because one
+// declaration-home rule for every layer keeps review mechanical: interface
+// in its file, struct and constructor in the _impl sibling.
+func checkOutboundSplit() []string {
+	var violations []string
+
+	err := walkDir("internal/outbound", func(path string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() || !strings.HasSuffix(path, ".go") ||
+			strings.HasSuffix(path, "_test.go") || strings.HasSuffix(path, "_mw_logger.go") ||
+			strings.HasSuffix(path, "_impl.go") {
+			return nil
+		}
+		src, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		names := interfaceNames(string(src))
+		if len(names) == 0 {
+			return nil
+		}
+		implPath := strings.TrimSuffix(path, ".go") + "_impl.go"
+		implSrc, err := os.ReadFile(implPath)
+		if err != nil {
+			violations = append(violations,
+				fmt.Sprintf("outbound split: %s must have sibling %s", path, filepath.Base(implPath)))
+			return nil
+		}
+		violations = append(violations, checkOutboundSplitIn(path, string(src), implPath, string(implSrc), names)...)
+		return nil
+	})
+	if err != nil {
+		violations = append(violations, fmt.Sprintf("walk internal/outbound: %v", err))
+	}
+	return violations
+}
+
+func checkOutboundSplitIn(path, src, implPath, implSrc string, names []string) []string {
+	var violations []string
+
+	for _, name := range names {
+		implType := name + "Impl"
+		if regexp.MustCompile(`type\s+` + regexp.QuoteMeta(implType) + `\s+struct`).MatchString(src) {
+			violations = append(violations,
+				fmt.Sprintf("outbound split: %s must not declare type %s (it belongs in %s)", path, implType, implPath))
+		}
+		if !regexp.MustCompile(`type\s+` + regexp.QuoteMeta(implType) + `\s+struct`).MatchString(implSrc) {
+			violations = append(violations,
+				fmt.Sprintf("outbound split: %s must declare type %s", implPath, implType))
+		}
+		if !regexp.MustCompile(`func\s+New` + regexp.QuoteMeta(name) + `\s*\(`).MatchString(implSrc) {
+			violations = append(violations,
+				fmt.Sprintf("outbound split: %s must declare constructor New%s", implPath, name))
+		}
+		assertRe := regexp.MustCompile(`var\s+_\s+` + regexp.QuoteMeta(name) + `\s*=\s*&` + regexp.QuoteMeta(implType) + `\{\}`)
+		if !assertRe.MatchString(implSrc) {
+			violations = append(violations,
+				fmt.Sprintf("outbound split: %s must declare var _ %s = &%s{}", implPath, name, implType))
+		}
+		if regexp.MustCompile(`type\s+` + regexp.QuoteMeta(name) + `\s+interface`).MatchString(implSrc) {
+			violations = append(violations,
+				fmt.Sprintf("outbound split: %s must not declare interface %s (it belongs in %s)", implPath, name, path))
 		}
 	}
 	return violations

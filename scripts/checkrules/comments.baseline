@@ -17,10 +17,10 @@ internal/inbound/messaging/idempotency.go 1
 internal/inbound/messaging/route/route_messaging.go 2
 internal/outbound/email/email_sender.go 1
 internal/outbound/email/email_sender_impl.go 1
-internal/outbound/messaging/outbox_producer.go 1
-internal/outbound/repository/user_repository.go 1
+internal/outbound/messaging/outbox_producer_impl.go 1
+internal/outbound/repository/user_repository_impl.go 1
 internal/outbound/repository/user_repository_mw_logger.go 1
-internal/outbound/storage/s3_client.go 2
+internal/outbound/storage/s3_client_impl.go 2
 internal/provider/aws_provider.go 2
 internal/provider/fiber_provider.go 1
 internal/provider/kafka_provider.go 2
