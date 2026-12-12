@@ -21,6 +21,21 @@ func NewOutboxProducerMwLogger(next OutboxProducer) *OutboxProducerMwLogger {
 	}
 }
 
+func (p *OutboxProducerMwLogger) CleanupProduced(ctx context.Context) (int64, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	deleted, err := retrykit.MessagingRetryWithData(ctx, func() (int64, error) {
+		return p.Next.CleanupProduced(ctx)
+	})
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{"deleted": deleted}
+	logkit.LogMw(ctx, fields, err)
+
+	return deleted, err
+}
+
 func (p *OutboxProducerMwLogger) ProducePending(ctx context.Context) error {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()

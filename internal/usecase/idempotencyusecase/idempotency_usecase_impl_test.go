@@ -82,3 +82,28 @@ func TestIdempotencyUsecaseImpl_DeleteOlderThan_Fail(t *testing.T) {
 	assert.ErrorIs(t, err, repoErr)
 	assert.Contains(t, err.Error(), "idempotencyusecase.(*IdempotencyUsecaseImpl).DeleteOlderThan")
 }
+
+func TestIdempotencyUsecaseImpl_Delete_Success(t *testing.T) {
+	f := newIdempotencyUsecase(t)
+
+	f.Repo.DeleteFunc = func(ctx context.Context, db *gorm.DB, key string, consumerGroup string) error {
+		require.Equal(t, "key-1", key)
+		require.Equal(t, "group-a", consumerGroup)
+		return nil
+	}
+
+	require.NoError(t, f.Usecase.Delete(context.Background(), "key-1", "group-a"))
+}
+
+func TestIdempotencyUsecaseImpl_Delete_Fail(t *testing.T) {
+	f := newIdempotencyUsecase(t)
+
+	repoErr := errors.New("delete row failed")
+	f.Repo.DeleteFunc = func(ctx context.Context, db *gorm.DB, key string, consumerGroup string) error {
+		return repoErr
+	}
+
+	err := f.Usecase.Delete(context.Background(), "key-1", "group-a")
+	require.ErrorIs(t, err, repoErr)
+	assert.Contains(t, err.Error(), "idempotencyusecase.(*IdempotencyUsecaseImpl).Delete")
+}

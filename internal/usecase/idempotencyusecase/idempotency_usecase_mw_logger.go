@@ -41,6 +41,24 @@ func (u *IdempotencyUsecaseMwLogger) InsertIfNotExists(ctx context.Context, key,
 	return isNew, err
 }
 
+// Delete removes the de-dup row for one key so a redelivered record whose
+// handler failed can run again instead of being skipped as a duplicate.
+func (u *IdempotencyUsecaseMwLogger) Delete(ctx context.Context, key, consumerGroup string) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := u.Next.Delete(ctx, key, consumerGroup)
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"idempotency_key": key,
+		"consumer_group":  consumerGroup,
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return err
+}
+
 func (u *IdempotencyUsecaseMwLogger) DeleteOlderThan(ctx context.Context, age time.Duration) (int64, error) {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()

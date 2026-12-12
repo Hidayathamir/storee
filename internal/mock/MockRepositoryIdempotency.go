@@ -21,6 +21,9 @@ var _ repository.IdempotencyRepository = &IdempotencyRepositoryMock{}
 //
 //		// make and configure a mocked repository.IdempotencyRepository
 //		mockedIdempotencyRepository := &IdempotencyRepositoryMock{
+//			DeleteFunc: func(ctx context.Context, db *gorm.DB, key string, consumerGroup string) error {
+//				panic("mock out the Delete method")
+//			},
 //			DeleteOlderThanFunc: func(ctx context.Context, db *gorm.DB, age time.Duration) (int64, error) {
 //				panic("mock out the DeleteOlderThan method")
 //			},
@@ -34,6 +37,9 @@ var _ repository.IdempotencyRepository = &IdempotencyRepositoryMock{}
 //
 //	}
 type IdempotencyRepositoryMock struct {
+	// DeleteFunc mocks the Delete method.
+	DeleteFunc func(ctx context.Context, db *gorm.DB, key string, consumerGroup string) error
+
 	// DeleteOlderThanFunc mocks the DeleteOlderThan method.
 	DeleteOlderThanFunc func(ctx context.Context, db *gorm.DB, age time.Duration) (int64, error)
 
@@ -42,6 +48,17 @@ type IdempotencyRepositoryMock struct {
 
 	// calls tracks calls to the methods.
 	calls struct {
+		// Delete holds details about calls to the Delete method.
+		Delete []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// Key is the key argument value.
+			Key string
+			// ConsumerGroup is the consumerGroup argument value.
+			ConsumerGroup string
+		}
 		// DeleteOlderThan holds details about calls to the DeleteOlderThan method.
 		DeleteOlderThan []struct {
 			// Ctx is the ctx argument value.
@@ -69,8 +86,53 @@ type IdempotencyRepositoryMock struct {
 			Offset int64
 		}
 	}
+	lockDelete            sync.RWMutex
 	lockDeleteOlderThan   sync.RWMutex
 	lockInsertIfNotExists sync.RWMutex
+}
+
+// Delete calls DeleteFunc.
+func (mock *IdempotencyRepositoryMock) Delete(ctx context.Context, db *gorm.DB, key string, consumerGroup string) error {
+	if mock.DeleteFunc == nil {
+		panic("IdempotencyRepositoryMock.DeleteFunc: method is nil but IdempotencyRepository.Delete was just called")
+	}
+	callInfo := struct {
+		Ctx           context.Context
+		Db            *gorm.DB
+		Key           string
+		ConsumerGroup string
+	}{
+		Ctx:           ctx,
+		Db:            db,
+		Key:           key,
+		ConsumerGroup: consumerGroup,
+	}
+	mock.lockDelete.Lock()
+	mock.calls.Delete = append(mock.calls.Delete, callInfo)
+	mock.lockDelete.Unlock()
+	return mock.DeleteFunc(ctx, db, key, consumerGroup)
+}
+
+// DeleteCalls gets all the calls that were made to Delete.
+// Check the length with:
+//
+//	len(mockedIdempotencyRepository.DeleteCalls())
+func (mock *IdempotencyRepositoryMock) DeleteCalls() []struct {
+	Ctx           context.Context
+	Db            *gorm.DB
+	Key           string
+	ConsumerGroup string
+} {
+	var calls []struct {
+		Ctx           context.Context
+		Db            *gorm.DB
+		Key           string
+		ConsumerGroup string
+	}
+	mock.lockDelete.RLock()
+	calls = mock.calls.Delete
+	mock.lockDelete.RUnlock()
+	return calls
 }
 
 // DeleteOlderThan calls DeleteOlderThanFunc.

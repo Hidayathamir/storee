@@ -130,4 +130,10 @@ const (
 	FollowingID       Column = "following_id"
 	Type              Column = "type"
 	ReadAt            Column = "read_at"
+	IdempotencyKey    Column = "idempotency_key"
+	ConsumerGroup     Column = "consumer_group"
+	Key               Column = "key"
+	AttemptCount      Column = "attempt_count"
+	NextAttemptAt     Column = "next_attempt_at"
+	LastError         Column = "last_error"
 )

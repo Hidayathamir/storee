@@ -60,7 +60,14 @@
   },
   "outbox": {
     "poll_interval_seconds": 5,
-    "batch_size": 100
+    "batch_size": 100,
+    "max_attempts": 10,
+    "retry_base_seconds": 10,
+    "retry_max_seconds": 300,
+    "produced_retention_seconds": 604800,
+    "cleanup_interval_seconds": 3600,
+    "cleanup_batch_size": 500,
+    "cleanup_max_batches": 20
   },
   "log": {
     "level": "trace"

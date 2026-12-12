@@ -19,6 +19,9 @@ var _ messaging.OutboxProducer = &OutboxProducerMock{}
 //
 //		// make and configure a mocked messaging.OutboxProducer
 //		mockedOutboxProducer := &OutboxProducerMock{
+//			CleanupProducedFunc: func(ctx context.Context) (int64, error) {
+//				panic("mock out the CleanupProduced method")
+//			},
 //			ProducePendingFunc: func(ctx context.Context) error {
 //				panic("mock out the ProducePending method")
 //			},
@@ -29,18 +32,59 @@ var _ messaging.OutboxProducer = &OutboxProducerMock{}
 //
 //	}
 type OutboxProducerMock struct {
+	// CleanupProducedFunc mocks the CleanupProduced method.
+	CleanupProducedFunc func(ctx context.Context) (int64, error)
+
 	// ProducePendingFunc mocks the ProducePending method.
 	ProducePendingFunc func(ctx context.Context) error
 
 	// calls tracks calls to the methods.
 	calls struct {
+		// CleanupProduced holds details about calls to the CleanupProduced method.
+		CleanupProduced []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+		}
 		// ProducePending holds details about calls to the ProducePending method.
 		ProducePending []struct {
 			// Ctx is the ctx argument value.
 			Ctx context.Context
 		}
 	}
-	lockProducePending sync.RWMutex
+	lockCleanupProduced sync.RWMutex
+	lockProducePending  sync.RWMutex
+}
+
+// CleanupProduced calls CleanupProducedFunc.
+func (mock *OutboxProducerMock) CleanupProduced(ctx context.Context) (int64, error) {
+	if mock.CleanupProducedFunc == nil {
+		panic("OutboxProducerMock.CleanupProducedFunc: method is nil but OutboxProducer.CleanupProduced was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+	}{
+		Ctx: ctx,
+	}
+	mock.lockCleanupProduced.Lock()
+	mock.calls.CleanupProduced = append(mock.calls.CleanupProduced, callInfo)
+	mock.lockCleanupProduced.Unlock()
+	return mock.CleanupProducedFunc(ctx)
+}
+
+// CleanupProducedCalls gets all the calls that were made to CleanupProduced.
+// Check the length with:
+//
+//	len(mockedOutboxProducer.CleanupProducedCalls())
+func (mock *OutboxProducerMock) CleanupProducedCalls() []struct {
+	Ctx context.Context
+} {
+	var calls []struct {
+		Ctx context.Context
+	}
+	mock.lockCleanupProduced.RLock()
+	calls = mock.calls.CleanupProduced
+	mock.lockCleanupProduced.RUnlock()
+	return calls
 }
 
 // ProducePending calls ProducePendingFunc.

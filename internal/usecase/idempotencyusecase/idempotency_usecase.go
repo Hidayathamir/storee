@@ -13,6 +13,7 @@ import (
 
 type IdempotencyUsecase interface {
 	InsertIfNotExists(ctx context.Context, key, consumerGroup, topic string, partition int32, offset int64) (bool, error)
+	Delete(ctx context.Context, key, consumerGroup string) error
 	DeleteOlderThan(ctx context.Context, age time.Duration) (int64, error)
 }
 

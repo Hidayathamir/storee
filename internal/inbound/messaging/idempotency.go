@@ -42,7 +42,27 @@ func IdempotencyHandlerSingle(usecase idempotencyusecase.IdempotencyUsecase, con
 			return nil
 		}
 
-		return handler(ctx, record)
+		// Delete on handler failure: the offset is rewound for redelivery, and
+		// the row inserted above would otherwise make that redelivery look
+		// like an already-processed duplicate that commits away.
+		if err := handler(ctx, record); err != nil {
+			clearIdempotencyKey(ctx, usecase, key, consumerGroup)
+			return err
+		}
+		return nil
+	}
+}
+
+// clearIdempotencyKey removes the de-dup row inserted before a failed handler
+// run, so the redelivered record executes again. A delete failure is logged
+// and swallowed: the record already failed, and a spurious second error would
+// not change the retry/DLQ routing.
+func clearIdempotencyKey(ctx context.Context, usecase idempotencyusecase.IdempotencyUsecase, key, consumerGroup string) {
+	if err := usecase.Delete(ctx, key, consumerGroup); err != nil {
+		logkit.Logger.WithContext(ctx).WithError(err).WithFields(logrus.Fields{
+			"idempotency_key": key,
+			"consumer_group":  consumerGroup,
+		}).Error("idempotency delete on handler error failed")
 	}
 }
 
@@ -81,6 +101,16 @@ func IdempotencyHandlerBatch(usecase idempotencyusecase.IdempotencyUsecase, cons
 			return nil
 		}
 
-		return handler(ctx, filtered)
+		// Delete every attempted key on failure: the batch is rewound for
+		// redelivery, and leftover rows would make it duplicate-skip.
+		if err := handler(ctx, filtered); err != nil {
+			for _, record := range filtered {
+				if key := idempotencyKey(record); key != "" {
+					clearIdempotencyKey(ctx, usecase, key, consumerGroup)
+				}
+			}
+			return err
+		}
+		return nil
 	}
 }
