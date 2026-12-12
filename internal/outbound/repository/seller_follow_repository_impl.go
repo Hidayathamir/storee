@@ -13,7 +13,6 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-// The reason Create uses ON CONFLICT DO NOTHING is because a repeated follow is a no-op for the same follower and seller, so the unique index absorbs the race instead of surfacing a conflict.
 func (r *SellerFollowRepositoryImpl) Create(ctx context.Context, db *gorm.DB, follow *entity.SellerFollow) error {
 	result := db.WithContext(ctx).Clauses(clause.OnConflict{DoNothing: true}).Create(follow)
 	if result.Error != nil {

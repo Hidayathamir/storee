@@ -252,9 +252,6 @@ func (c *ProductController) UploadImage(ctx *fiber.Ctx) error {
 	}
 	defer func() { _ = file.Close() }()
 
-	// The reason the upload is buffered and sniffed is because the declared
-	// part type is client-controlled, so only the body bytes can prove the
-	// upload is actually an image.
 	data, readErr := io.ReadAll(file)
 	if readErr != nil {
 		readErr = errkit.SetCode(readErr, http.StatusBadRequest)

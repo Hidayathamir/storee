@@ -1,8 +1,3 @@
-// The reason Package pagination implements an opaque cursor used by every list endpoint is because
-//
-// A cursor encodes the sort position of the last row on the previous page
-// (created_at + id) so that rows inserted between two requests never cause
-// duplicates or skips. Ordering must always tie-break by id.
 package pagination
 
 import (
@@ -12,7 +7,6 @@ import (
 	"time"
 )
 
-// ErrInvalidCursor is returned when a cursor cannot be decoded
 var ErrInvalidCursor = errors.New("invalid cursor")
 
 // Cursor is the decoded sort position of the last row of a page.

@@ -17,9 +17,6 @@ func DtoUpdateProductVariantRequestToEntityProductVariant(req dto.UpdateProductV
 	variant.SKU = req.SKU
 	variant.Price = req.Price
 	variant.Stock = req.Stock
-	// The reason options are replaced on update is because an omitted
-	// options field must clear the old combinations instead of keeping
-	// stale values beside new ones.
 	variant.Options = toVariantOptions(req.Options)
 }
 
@@ -28,9 +25,6 @@ func EntityProductVariantToDtoProductVariantResponse(variant entity.ProductVaria
 	res.ProductID = variant.ProductID
 	res.SKU = variant.SKU
 	res.Price = variant.Price
-	// The reason the flash fields copy through even when no sale is
-	// active is because the client must tell "no promo" from "promo
-	// sold out" without a second request.
 	res.FlashSalePrice = variant.FlashSalePriceVal
 	if variant.FlashSaleAvailable != nil {
 		res.FlashAvailable = *variant.FlashSaleAvailable

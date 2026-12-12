@@ -423,7 +423,6 @@ func TestCartUsecaseImpl_Preview_FlashSale_Split(t *testing.T) {
 	res, err := f.Usecase.Preview(context.Background(), dto.CartPreviewRequest{UserID: 1})
 
 	require.NoError(t, err)
-	// The reason the expectation is 300000 is because variant 42 splits into one promo unit at 100000 plus one regular unit at 150000, and variant 43 adds 50000.
 	require.Equal(t, int64(300000), res.Subtotal)
 	require.Equal(t, int64(300000), res.Total)
 }
@@ -486,7 +485,6 @@ func TestCartUsecaseImpl_Preview_AmountDiscountCappedAtSubtotal(t *testing.T) {
 func TestCartUsecaseImpl_Preview_FlashSubtotalOverflowGuard(t *testing.T) {
 	f := newCartUsecase(t)
 	stubPreviewCart(t, f)
-	// The reason an extreme live price is stubbed is because the test must prove a wrapped multiplication fails loudly instead of pricing the preview near zero.
 	f.Cart.AttachLiveDataFunc = func(ctx context.Context, db *gorm.DB, itemList *entity.CartItemList) error {
 		prices := map[int64]int64{42: 9223372036854775807, 43: 9223372036854775807}
 		for i := range *itemList {

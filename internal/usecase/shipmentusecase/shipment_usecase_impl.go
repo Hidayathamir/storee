@@ -14,7 +14,6 @@ import (
 	"gorm.io/gorm"
 )
 
-// The reason Create locks the order before inserting the shipment is because a paid order must gain exactly one shipment and flip to shipped, so lock, check, insert, and status flip commit or roll back together.
 func (u *ShipmentUsecaseImpl) Create(ctx context.Context, req dto.CreateShipmentRequest) (dto.ShipmentResponse, error) {
 	err := validatorkit.Validate.Struct(&req)
 	if err != nil {
@@ -65,7 +64,6 @@ func (u *ShipmentUsecaseImpl) Create(ctx context.Context, req dto.CreateShipment
 		if err := u.OrderRepository.UpdateStatus(ctx, tx, &order, entity.OrderStatusShipped); err != nil {
 			return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).Create")
 		}
-		// The reason the shipped event joins this transaction is because the buyer must learn the tracking number with the shipment itself, so the outbox row and the shipment row share one fate.
 		event := dto.OrderStatusEvent{UserID: order.UserID, OrderID: order.ID, Status: entity.OrderStatusShipped, TrackingNumber: shipment.TrackingNumber}
 		if err := u.OrderStatusProducer.SendOrderStatus(ctx, tx, &event); err != nil {
 			return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).Create")
@@ -81,7 +79,6 @@ func (u *ShipmentUsecaseImpl) Create(ctx context.Context, req dto.CreateShipment
 	return res, nil
 }
 
-// The reason Complete locks the order and then the shipment is because the buyer receipt and the shipment delivery flip must move together, so a crash between them cannot leave one side advanced.
 func (u *ShipmentUsecaseImpl) Complete(ctx context.Context, req dto.CompleteShipmentRequest) (dto.ShipmentResponse, error) {
 	err := validatorkit.Validate.Struct(&req)
 	if err != nil {
@@ -107,12 +104,10 @@ func (u *ShipmentUsecaseImpl) Complete(ctx context.Context, req dto.CompleteShip
 		if shipment.Status == entity.ShipmentStatusDelivered && order.Status == entity.OrderStatusCompleted {
 			return nil
 		}
-		// The reason a delivered shipment on a still-shipped order only flips the order is because a lost race already delivered the shipment, so completing the order heals the divergence instead of stranding it.
 		if shipment.Status == entity.ShipmentStatusDelivered && order.Status == entity.OrderStatusShipped {
 			if err := u.OrderRepository.UpdateStatus(ctx, tx, &order, entity.OrderStatusCompleted); err != nil {
 				return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).Complete")
 			}
-			// The reason the heal path also emits the completed event is because the winning race may have rolled back before its event committed, so re-emitting here closes the gap and the consumer dedup makes a double emit harmless.
 			event := dto.OrderStatusEvent{UserID: order.UserID, OrderID: order.ID, Status: entity.OrderStatusCompleted}
 			if err := u.OrderStatusProducer.SendOrderStatus(ctx, tx, &event); err != nil {
 				return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).Complete")
@@ -125,13 +120,11 @@ func (u *ShipmentUsecaseImpl) Complete(ctx context.Context, req dto.CompleteShip
 		}
 
 		if err := u.ShipmentRepository.MarkDelivered(ctx, tx, &shipment); err != nil {
-			// The reason a lost delivery race returns the conflict instead of swallowing it is because the winner may have completed the order, so the caller must retry and read the healed state instead of trusting a false success.
 			return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).Complete")
 		}
 		if err := u.OrderRepository.UpdateStatus(ctx, tx, &order, entity.OrderStatusCompleted); err != nil {
 			return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).Complete")
 		}
-		// The reason the completed event joins this transaction is because the delivery notice must not be lost when the order completes, so the outbox row and the completion share one fate.
 		event := dto.OrderStatusEvent{UserID: order.UserID, OrderID: order.ID, Status: entity.OrderStatusCompleted}
 		if err := u.OrderStatusProducer.SendOrderStatus(ctx, tx, &event); err != nil {
 			return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).Complete")

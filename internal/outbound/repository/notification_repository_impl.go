@@ -14,7 +14,6 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-// The reason Create uses ON CONFLICT DO NOTHING is because a redelivered order status event must not insert a second row, so the unique triple absorbs the duplicate instead of surfacing a conflict.
 func (r *NotificationRepositoryImpl) Create(ctx context.Context, db *gorm.DB, notification *entity.Notification) error {
 	result := db.WithContext(ctx).Clauses(clause.OnConflict{DoNothing: true}).Create(notification)
 	if result.Error != nil {
@@ -78,7 +77,6 @@ func (r *NotificationRepositoryImpl) CountUnreadByUserID(ctx context.Context, db
 	return count, nil
 }
 
-// The reason MarkRead scopes the update to the owner and the unread state is because another user's row must read as missing and a repeated mark must stay a no-op, so the guard serves both rules in one statement.
 func (r *NotificationRepositoryImpl) MarkRead(ctx context.Context, db *gorm.DB, notification *entity.Notification, userID int64) error {
 	now := time.Now()
 	res := db.WithContext(ctx).Model(&entity.Notification{}).

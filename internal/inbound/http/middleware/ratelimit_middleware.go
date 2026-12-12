@@ -82,8 +82,6 @@ func NewRateLimitLogin(cfg *config.Config, redisClient *redis.Client) fiber.Hand
 	if !cfg.GetRateLimitEnabled() {
 		return func(ctx *fiber.Ctx) error { return ctx.Next() }
 	}
-	// The reason A nil client would panic inside limiterRedisStorage; let limiter use its is because
-	// in-memory store instead.
 	var storage fiber.Storage
 	if redisClient != nil {
 		storage = &limiterRedisStorage{client: redisClient}

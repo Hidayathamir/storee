@@ -18,9 +18,6 @@ func idempotencyKey(record *kgo.Record) string {
 	return ""
 }
 
-// The reason IdempotencyHandlerSingle de-duplicates per consumer group: the same event is is because
-// legitimately processed by several groups on one topic, so a group-shared key
-// would make every later group skip it.
 func IdempotencyHandlerSingle(usecase idempotencyusecase.IdempotencyUsecase, consumerGroup string, handler ConsumerHandlerSingle) ConsumerHandlerSingle {
 	return func(ctx context.Context, record *kgo.Record) error {
 		key := idempotencyKey(record)

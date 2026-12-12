@@ -48,7 +48,6 @@ func (r *ShipmentRepositoryImpl) FindByOrderIDForUpdate(ctx context.Context, db 
 	return nil
 }
 
-// The reason MarkDelivered guards on the shipped status is because only a shipment already handed to the courier may be received, so a direct flip from preparing would skip the physical handover.
 func (r *ShipmentRepositoryImpl) MarkDelivered(ctx context.Context, db *gorm.DB, shipment *entity.Shipment) error {
 	updates := map[string]any{
 		column.Status.Str():      entity.ShipmentStatusDelivered,

@@ -18,7 +18,6 @@ const (
 	maxListLimit     = 100
 )
 
-// The reason Follow loads the target user before inserting is because an unknown seller must return 404 instead of a foreign-key 500.
 func (u *SellerFollowUsecaseImpl) Follow(ctx context.Context, req dto.FollowSellerRequest) (dto.SellerFollowResponse, error) {
 	err := validatorkit.Validate.Struct(&req)
 	if err != nil {
@@ -45,7 +44,6 @@ func (u *SellerFollowUsecaseImpl) Follow(ctx context.Context, req dto.FollowSell
 	return res, nil
 }
 
-// The reason Unfollow treats a missing row as success is because the desired end state is already reached, so a repeated unfollow must not fail.
 func (u *SellerFollowUsecaseImpl) Unfollow(ctx context.Context, req dto.UnfollowSellerRequest) error {
 	err := validatorkit.Validate.Struct(&req)
 	if err != nil {
@@ -107,7 +105,6 @@ func (u *SellerFollowUsecaseImpl) ListFollowing(ctx context.Context, req dto.Lis
 	return dto.ListSellerFollowingResponse{Items: items, NextCursor: nextCursor, HasMore: hasMore}, nil
 }
 
-// The reason GetStatus treats a missing user as 404 is because the probe names a seller, so an unknown seller cannot report following=false.
 func (u *SellerFollowUsecaseImpl) GetStatus(ctx context.Context, req dto.GetSellerFollowStatusRequest) (dto.SellerFollowStatusResponse, error) {
 	err := validatorkit.Validate.Struct(&req)
 	if err != nil {
@@ -119,7 +116,6 @@ func (u *SellerFollowUsecaseImpl) GetStatus(ctx context.Context, req dto.GetSell
 		return dto.SellerFollowStatusResponse{}, err
 	}
 
-	// The reason a missing follow row reads as following=false instead of 404 is because the probe answers membership, so absence is a valid answer.
 	follow := entity.SellerFollow{}
 	err = u.SellerFollowRepository.FindByFollowerIDAndFollowingID(ctx, u.DB, &follow, req.FollowerID, req.FollowingID)
 	if err != nil {
@@ -178,7 +174,6 @@ func (u *SellerFollowUsecaseImpl) pageFollows(ctx context.Context, req dto.ListS
 	return followList, hasMore, nextCursor, nil
 }
 
-// The reason this hydrates users by id after paging the follow rows is because cursor order must follow follow time, while the user display is live.
 func (u *SellerFollowUsecaseImpl) hydrateUsers(ctx context.Context, followList entity.SellerFollowList, followers bool, caller string) ([]dto.SellerPublicUserResponse, error) {
 	ids := make([]int64, 0, len(followList))
 	for _, follow := range followList {

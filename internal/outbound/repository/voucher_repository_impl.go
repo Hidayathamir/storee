@@ -96,9 +96,6 @@ func (r *VoucherRepositoryImpl) FindPage(ctx context.Context, db *gorm.DB, vouch
 	return nil
 }
 
-// The reason Redeem is one guarded UPDATE is because a read-then-write on the
-// usage counter lets two checkouts spend the last slot twice, so the
-// usage_limit predicate makes the check atomic on the locked row.
 func (r *VoucherRepositoryImpl) Redeem(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, now time.Time) error {
 	idQuery, idArg := column.ID.Eq(voucher.ID)
 	expQuery, expArg := column.ExpiresAt.Gt(now)

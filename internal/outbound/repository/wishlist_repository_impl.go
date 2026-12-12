@@ -13,7 +13,6 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-// The reason Create uses ON CONFLICT DO NOTHING is because a repeated wishlist add is a no-op for the same user and product, so the unique index absorbs the race instead of surfacing a conflict.
 func (r *WishlistRepositoryImpl) Create(ctx context.Context, db *gorm.DB, item *entity.WishlistItem) error {
 	result := db.WithContext(ctx).Clauses(clause.OnConflict{DoNothing: true}).Create(item)
 	if result.Error != nil {

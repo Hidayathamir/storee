@@ -91,9 +91,6 @@ func (r *FlashSaleRepositoryImpl) FindPage(ctx context.Context, db *gorm.DB, sal
 	return nil
 }
 
-// The reason RedeemFlash is a guarded UPDATE on the link row is because the
-// promo pool is shared stock, so two checkouts must not both spend the last
-// promo unit; the remaining-stock predicate keeps the increment atomic.
 func (r *FlashSaleRepositoryImpl) RedeemFlash(ctx context.Context, db *gorm.DB, linkID int64, quantity int64) error {
 	if quantity <= 0 {
 		err := errkit.SetMessage(errkit.SetCode(errors.New("quantity must be positive"), http.StatusBadRequest), "quantity must be positive")
@@ -136,9 +133,6 @@ func (r *FlashSaleRepositoryImpl) AttachActiveForVariants(ctx context.Context, d
 		EndsAt     time.Time `gorm:"column:ends_at"`
 	}
 	rows := []promoRow{}
-	// The reason the join selects explicit table-qualified columns is because
-	// the promo display must ride one grouped query for the whole batch, and
-	// unqualified names would collide between the two joined tables.
 	err := db.WithContext(ctx).Model(&entity.FlashSaleVariant{}).
 		Select(table.FlashSaleVariant+"."+column.ID.Str()+" AS "+column.ID.Str()+", "+
 			table.FlashSaleVariant+"."+column.VariantID.Str()+" AS "+column.VariantID.Str()+", "+
@@ -176,7 +170,6 @@ func (r *FlashSaleRepositoryImpl) AttachActiveForVariants(ctx context.Context, d
 	return nil
 }
 
-// The reason the single-variant read joins both tables under FOR UPDATE is because checkout must lock the promo counters beside the variant row, so the split it prices cannot drift before the guarded redeem.
 func (r *FlashSaleRepositoryImpl) FindActiveByVariantIDForUpdate(ctx context.Context, db *gorm.DB, variant *entity.ProductVariant, variantID int64, now time.Time) error {
 	vq, varg := column.VariantID.Eq(variantID)
 	sq1, sarg1 := column.StartsAt.Lt(now)

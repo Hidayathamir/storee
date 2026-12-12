@@ -39,9 +39,6 @@ func (r *ProductVariantRepositoryImpl) Update(ctx context.Context, db *gorm.DB, 
 	return nil
 }
 
-// The reason ReplaceOptions is separate from Update is because GORM Save
-// with Omit would silently drop the option rows, so the usecase replaces
-// them explicitly inside the same transaction.
 func (r *ProductVariantRepositoryImpl) ReplaceOptions(ctx context.Context, db *gorm.DB, variantID int64, options []entity.ProductVariantOption) error {
 	q, arg := column.VariantID.Eq(variantID)
 	if err := db.WithContext(ctx).Where(q, arg).Delete(&entity.ProductVariantOption{}).Error; err != nil {
@@ -119,10 +116,6 @@ func (r *ProductVariantRepositoryImpl) FindMinPriceByProductID(ctx context.Conte
 	return *price, true, nil
 }
 
-// The reason DecrementStock is a guarded update is because a plain
-// read-then-save lets two concurrent orders consume the same last unit
-// and drive stock negative; the stock >= quantity predicate makes the
-// Postgres row check atomic.
 func (r *ProductVariantRepositoryImpl) DecrementStock(ctx context.Context, db *gorm.DB, variantID int64, quantity int64) error {
 	if quantity <= 0 {
 		err := errkit.SetMessage(errkit.SetCode(errors.New("quantity must be positive"), http.StatusBadRequest), "quantity must be positive")

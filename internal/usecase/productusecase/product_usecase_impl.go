@@ -107,8 +107,6 @@ func (u *ProductUsecaseImpl) Update(ctx context.Context, req dto.UpdateProductRe
 			return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Update")
 		}
 
-		// The reason images are replaced only when the field is present is because
-		// an omitted images field must not wipe the uploaded gallery.
 		if req.Images != nil {
 			if err := u.ProductRepository.ReplaceImages(ctx, tx, product.ID, toProductImages(product.ID, req.Images)); err != nil {
 				return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Update")
@@ -139,8 +137,6 @@ func (u *ProductUsecaseImpl) Delete(ctx context.Context, req dto.DeleteProductRe
 		return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Delete")
 	}
 
-	// The reason product and variant deletes share one transaction is because
-	// a soft-deleted product must never leave live variants behind.
 	err = u.DB.Transaction(func(tx *gorm.DB) error {
 		product := entity.Product{}
 		if err := u.ProductRepository.FindByID(ctx, tx, &product, req.ID); err != nil {
@@ -179,14 +175,12 @@ func (u *ProductUsecaseImpl) GetByID(ctx context.Context, req dto.GetProductRequ
 		return dto.ProductResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).GetByID")
 	}
 
-	// The reason GetByID attaches flash fields to the preloaded variants is because the detail response must show the active promo price beside each variant.
 	variantList := entity.ProductVariantList(product.Variants)
 	if err := u.FlashSaleRepository.AttachActiveForVariants(ctx, u.DB, &variantList, time.Now()); err != nil {
 		return dto.ProductResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).GetByID")
 	}
 	product.Variants = []entity.ProductVariant(variantList)
 
-	// The reason GetByID attaches review stats through the review repository is because the average rating lives on product_reviews, not on the products row.
 	stats := entity.ProductReviewStats{}
 	if err := u.ProductReviewRepository.FindStatsByProductID(ctx, u.DB, &stats, product.ID); err != nil {
 		return dto.ProductResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).GetByID")
@@ -235,7 +229,6 @@ func (u *ProductUsecaseImpl) List(ctx context.Context, req dto.ListProductsReque
 		productList = productList[:limit]
 	}
 
-	// The reason List attaches review stats after trimming the page is because the extra-row probe must not skew the averages.
 	if err := u.ProductReviewRepository.AttachReviewStats(ctx, u.DB, &productList); err != nil {
 		return dto.ListProductsResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).List")
 	}
@@ -278,8 +271,6 @@ func (u *ProductUsecaseImpl) UploadImage(ctx context.Context, req dto.UploadProd
 		filename = "product-image"
 	}
 
-	// The reason the product is checked before storing the object is because a
-	// missing or full product would otherwise leave an orphan in the bucket.
 	existing := entity.Product{}
 	if err := u.ProductRepository.FindByID(ctx, u.DB, &existing, req.ProductID); err != nil {
 		return dto.ProductResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).UploadImage")
@@ -289,8 +280,6 @@ func (u *ProductUsecaseImpl) UploadImage(ctx context.Context, req dto.UploadProd
 		return dto.ProductResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).UploadImage")
 	}
 
-	// The reason the key carries a unique suffix is because two uploads with
-	// the same filename must not overwrite one object behind two rows.
 	key := s3key.File("products/"+strconv.FormatInt(req.ProductID, 10), filename)
 
 	url, err := u.S3Client.UploadFile(ctx, dto.S3UploadFileRequest{Key: key, Body: req.Body})
@@ -362,8 +351,6 @@ func toProductImages(productID int64, urls []string) []entity.ProductImage {
 	return images
 }
 
-// The reason indexing runs after the write commits is because a rolled-back
-// transaction must never leave a document for a product that does not exist.
 func (u *ProductUsecaseImpl) indexProduct(ctx context.Context, product entity.Product) {
 	if u.ProductIndexer == nil {
 		return

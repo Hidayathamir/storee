@@ -13,10 +13,6 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-// The reason FindOrCreateByUserID inserts with ON CONFLICT DO NOTHING and
-// then reloads is because two concurrent first-adds for a new user would
-// otherwise both miss the pre-check and one would fail on the unique
-// user index instead of reusing the cart the winner created.
 func (r *CartRepositoryImpl) FindOrCreateByUserID(ctx context.Context, db *gorm.DB, cart *entity.Cart, userID int64) error {
 	cart.UserID = userID
 	err := db.WithContext(ctx).Clauses(clause.OnConflict{
@@ -68,10 +64,6 @@ func (r *CartRepositoryImpl) FindItemByCartAndVariant(ctx context.Context, db *g
 	return nil
 }
 
-// The reason UpsertItem increments in the database is because two
-// concurrent first-adds of one variant can both miss the existing-row
-// check, so the unique cart+variant index must merge them atomically
-// instead of failing the loser with a duplicate-key error.
 func (r *CartRepositoryImpl) UpsertItem(ctx context.Context, db *gorm.DB, item *entity.CartItem) error {
 	err := db.WithContext(ctx).Omit("Variant").Clauses(clause.OnConflict{
 		Columns: []clause.Column{{Name: column.CartID.Str()}, {Name: column.VariantID.Str()}},
@@ -91,9 +83,6 @@ func (r *CartRepositoryImpl) UpsertItem(ctx context.Context, db *gorm.DB, item *
 	return nil
 }
 
-// The reason UpdateItem is a guarded column update instead of Save is
-// because Save can write a soft-deleted row back to life when a remove
-// lands between the ownership read and this write.
 func (r *CartRepositoryImpl) UpdateItem(ctx context.Context, db *gorm.DB, item *entity.CartItem) error {
 	idQuery, idArg := column.ID.Eq(item.ID)
 	res := db.WithContext(ctx).Model(&entity.CartItem{}).
@@ -131,9 +120,6 @@ func (r *CartRepositoryImpl) FindItemsByCartID(ctx context.Context, db *gorm.DB,
 	return nil
 }
 
-// The reason AttachLiveData preloads variants and products in a second
-// step is because a cart read must stay ordered by cart row while still
-// showing live name, price, stock, and image instead of snapshot values.
 func (r *CartRepositoryImpl) AttachLiveData(ctx context.Context, db *gorm.DB, itemList *entity.CartItemList) error {
 	if len(*itemList) == 0 {
 		return nil
@@ -172,10 +158,6 @@ func (r *CartRepositoryImpl) FindByUserIDForUpdate(ctx context.Context, db *gorm
 	return nil
 }
 
-// The reason ClearItemsByCartID re-checks each row's quantity while
-// deleting is because the row lock on the cart alone cannot stop a
-// quantity update, so a racing edit must abort checkout instead of
-// being silently cleared with the snapshotted rows.
 func (r *CartRepositoryImpl) ClearItemsByCartID(ctx context.Context, db *gorm.DB, itemList *entity.CartItemList) error {
 	for _, item := range *itemList {
 		idQuery, idArg := column.ID.Eq(item.ID)

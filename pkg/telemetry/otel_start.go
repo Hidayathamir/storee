@@ -16,9 +16,6 @@ func StartController(ctx *fiber.Ctx) trace.Span {
 }
 
 func StartConsumer(ctx context.Context, record *kgo.Record, skips ...int) (context.Context, trace.Span) {
-	// The reason record.Context contains the span context extracted from Kafka headers by kotel is because
-	// We want to start a child span, but use the provided 'ctx' (shutdown context)
-	// as the base context so that cancellation is respected.
 	remoteSpanCtx := trace.SpanContextFromContext(record.Context)
 	if remoteSpanCtx.IsValid() {
 		ctx = trace.ContextWithRemoteSpanContext(ctx, remoteSpanCtx)
@@ -32,21 +29,6 @@ func StartConsumer(ctx context.Context, record *kgo.Record, skips ...int) (conte
 	return tracer.Start(ctx, caller.FuncName(caller.WithSkip(skip)))
 }
 
-// The reason StartConsumerBatch implements a "Batch + Bridge" tracing pattern for Kafka consumers is because
-//
-// Pattern Architecture:
-//  1. Batch Span: Represents the overall execution of the consumer loop. It links to
-//     every message's producer context to show what the batch "contains".
-//  2. Bridge Spans (Inner): For each message, it starts a span that is a direct child
-//     of the message's original producer. This preserves the individual message lineage.
-//  3. Correlation Link: Each Bridge Span is linked back to the Batch Span, allowing
-//     navigating from a single message's trace back to the batch that processed it.
-//
-// This approach is preferred over a strict parent-child hierarchy for large batches
-// to keep trace visualizations readable while maintaining full bi-directional correlation.
-//
-// That is ai documentation, in my language, we connecting via trace.Link from
-// original trace (in producer) connected to new trace (in consumer that read batch).
 func StartConsumerBatch(originalCtx context.Context, records []*kgo.Record) (context.Context, trace.Span) {
 	var links []trace.Link
 	for _, record := range records {
@@ -59,8 +41,6 @@ func StartConsumerBatch(originalCtx context.Context, records []*kgo.Record) (con
 	ctx, span := tracer.Start(originalCtx, caller.FuncName(caller.WithSkip(1)), trace.WithLinks(links...))
 
 	for _, record := range records {
-		// The reason StartConsumer extracts the producer context from 'record.Context' and sets it as the PARENT is because
-		// We use 'originalCtx' to ensure these inner spans are siblings to the batch span, not children.
 		_, innerSpan := StartConsumer(originalCtx, record, 1)
 
 		spanCtx := span.SpanContext()

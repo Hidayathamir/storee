@@ -17,12 +17,6 @@ import (
 	"github.com/twmb/franz-go/pkg/kgo"
 )
 
-// The reason TestConsumeEventSingle_PollErrorDoesNotSpin reproduces a broker outage: with is because
-// an unreachable broker every PollRecords returns an error. Before the backoff
-// fix the loop `continue`d with no delay, so it iterated (and logged) hundreds
-// of thousands of times per second. This asserts the loop is paced: within the
-// window it can only iterate a bounded number of times, and it stops promptly on
-// context cancellation.
 func TestConsumeEventSingle_PollErrorDoesNotSpin(t *testing.T) {
 	cfg := config.NewConfig()
 	cfg.Set(config.KafkaBootstrapServers, "127.0.0.1:1")

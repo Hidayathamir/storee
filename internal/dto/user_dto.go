@@ -41,16 +41,12 @@ type EmailVerificationEvent struct {
 }
 
 type UpdateUserRequest struct {
-	ID              int64  `json:"-"                validate:"required"`
-	Password        string `json:"password"         validate:"omitempty,min=12,max=100"`
-	CurrentPassword string `json:"current_password" validate:"max=100"`
-	Name            string `json:"name"             validate:"max=100"`
-	// The reason AvatarURL is the profile photo. Omit it to keep the current photo; send an is because
-	// empty string to clear it.
-	AvatarURL *string `json:"avatar_url" validate:"omitempty,max=2048"`
-	// The reason Bio is the profile bio. Omit it to keep the current bio; send an empty is because
-	// string to clear it.
-	Bio *string `json:"bio" validate:"omitempty,max=150"`
+	ID              int64   `json:"-"                validate:"required"`
+	Password        string  `json:"password"         validate:"omitempty,min=12,max=100"`
+	CurrentPassword string  `json:"current_password" validate:"max=100"`
+	Name            string  `json:"name"             validate:"max=100"`
+	AvatarURL       *string `json:"avatar_url"       validate:"omitempty,max=2048"`
+	Bio             *string `json:"bio"              validate:"omitempty,max=150"`
 }
 
 type LoginUserRequest struct {

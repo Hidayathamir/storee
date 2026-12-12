@@ -19,7 +19,6 @@ const (
 	maxListLimit     = 100
 )
 
-// The reason Create checks the completed purchase before inserting is because only a buyer who received the product may review it, and the unique index backstops the race between check and insert.
 func (u *ProductReviewUsecaseImpl) Create(ctx context.Context, req dto.CreateProductReviewRequest) (dto.ProductReviewResponse, error) {
 	err := validatorkit.Validate.Struct(&req)
 	if err != nil {
@@ -185,7 +184,6 @@ func (u *ProductReviewUsecaseImpl) GetSummary(ctx context.Context, req dto.GetPr
 	}, nil
 }
 
-// The reason ListByProduct and GetSummary hide draft products behind the same 404 as a missing product is because a draft must not leak its review activity to guests.
 func (u *ProductReviewUsecaseImpl) ensureProductVisible(ctx context.Context, productID int64, isOwner bool, caller string) error {
 	product := entity.Product{}
 	err := u.ProductRepository.FindByID(ctx, u.DB, &product, productID)

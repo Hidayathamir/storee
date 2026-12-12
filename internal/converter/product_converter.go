@@ -32,8 +32,6 @@ func EntityProductToDtoProductResponse(product entity.Product, res *dto.ProductR
 	res.Description = product.Description
 	res.CategoryID = product.CategoryID
 	res.Status = product.Status
-	// The reason price comes from the loaded variants is because the
-	// display price is derived as the minimum variant price, never stored.
 	if product.MinPrice != nil {
 		res.Price = product.MinPrice
 	} else if len(product.Variants) > 0 {
@@ -49,7 +47,6 @@ func EntityProductToDtoProductResponse(product entity.Product, res *dto.ProductR
 		res.AverageRating = product.ReviewStats.AverageRating
 		res.ReviewCount = product.ReviewStats.ReviewCount
 	}
-	// The reason preloaded variants ride the product response is because flash fields live on the variant rows loaded with the product.
 	res.Variants = make([]dto.ProductVariantResponse, 0, len(product.Variants))
 	for _, variant := range product.Variants {
 		variantRes := dto.ProductVariantResponse{}

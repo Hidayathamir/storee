@@ -46,7 +46,6 @@ func (r *ProductReviewRepositoryImpl) Update(ctx context.Context, db *gorm.DB, r
 		err = errkit.SetMessage(err, "product review not found")
 		return errkit.AddFuncName(err, "repository.(*ProductReviewRepositoryImpl).Update")
 	}
-	// The reason Update reloads the row is because the map update bumps updated_at in the database, so the returned struct must carry the fresh timestamp.
 	reloaded := entity.ProductReview{}
 	if err := r.FindByIDAndUserID(ctx, db, &reloaded, review.ID, review.UserID); err != nil {
 		return errkit.AddFuncName(err, "repository.(*ProductReviewRepositoryImpl).Update")
@@ -83,7 +82,6 @@ func (r *ProductReviewRepositoryImpl) FindByIDAndUserID(ctx context.Context, db 
 	return nil
 }
 
-// The reason the purchase check counts completed order items instead of trusting a client flag is because only a real completed order proves the buyer received the product.
 func (r *ProductReviewRepositoryImpl) CountCompletedPurchase(ctx context.Context, db *gorm.DB, productID int64, userID int64) (int64, error) {
 	var count int64
 	orderSubquery := db.Model(&entity.Order{}).
@@ -119,8 +117,6 @@ func (r *ProductReviewRepositoryImpl) FindPageByProductID(ctx context.Context, d
 	return nil
 }
 
-// The reason AttachReviewStats runs one grouped query for the whole page is because the list endpoint must stay one extra round-trip however long the page is.
-// The reason the average is rounded to two decimals at the repository edge is because the raw AVG double would otherwise leak float noise into every product response.
 func roundAverageRating(v float64) float64 {
 	return math.Round(v*100) / 100
 }

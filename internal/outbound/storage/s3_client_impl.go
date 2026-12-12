@@ -37,8 +37,6 @@ func (c *S3ClientImpl) PresignUploadFile(ctx context.Context, req dto.S3PresignU
 		ContentType: &req.ContentType,
 	}
 	if req.ContentLength > 0 {
-		// The reason Signing the length makes the PUT of any other size fail the signature is because
-		// check, so the declared size cannot be exceeded client-side.
 		input.ContentLength = &req.ContentLength
 	}
 
@@ -63,8 +61,6 @@ func (c *S3ClientImpl) ObjectExists(ctx context.Context, req dto.S3ObjectExistsR
 		return dto.S3ObjectExistsResponse{Exists: true, Size: size}, nil
 	}
 
-	// The reason A missing object is a normal, expected outcome — not an error. The caller is because
-	// uses this to reject a confirm for an upload that never landed.
 	var apiErr smithy.APIError
 	if errors.As(err, &apiErr) && apiErr.ErrorCode() == "NotFound" {
 		return dto.S3ObjectExistsResponse{Exists: false}, nil

@@ -41,13 +41,11 @@
 //     (cache/repository/messaging/search/storage) must be named after that
 //     interface, so `NotificationPublisher cache.NotificationPublisher` rather
 //     than `Publisher cache.NotificationPublisher`.
-//   - Comments: every inline comment is written as
-//     "The reason ... is because ...", both halves enforced. Comments a
-//     tool reads instead of a
-//     person (//go:generate, //go:build, //nolint, swag "@tag") are exempt.
-//     No baseline. Doc comments on declarations (starting with the
-//     declaration name, per godoc convention) are exempt; all other
-//     groups must use the reason form.
+//   - Comments: doc comments follow godoc (start with the declaration
+//     name). Inline comments state a why in plain words. The forced
+//     "The reason ... is because ..." form is banned: it replaced the
+//     reason instead of stating it. Tool directives are exempt.
+//     No baseline.
 //   - Migration path: cmd/migrate -> pkg/migrate -> sql-migrate, Up only. No
 //     dbconfig.yml, no sql-migrate import outside pkg/migrate, and no
 //     new-migration, migrate-down, or migrate-status Makefile target.
@@ -75,7 +73,7 @@ var validFileName = regexp.MustCompile(`^[a-z0-9]+(_[a-z0-9]+)*(_test)?\.go$`)
 // validMigrationName matches <14-digit timestamp>_<snake_case name>.sql.
 var validMigrationName = regexp.MustCompile(`^\d{14}_[a-z0-9]+(_[a-z0-9]+)*\.sql$`)
 
-// The reason walkDir skips a missing root is because a synced project may
+// walkDir skips a missing root because a synced project may
 // legitimately lack an optional layer (search, storage); its absence is not
 // a violation, only a walk error on an existing root is.
 func walkDir(root string, fn func(path string, d os.DirEntry, err error) error) error {
@@ -98,10 +96,10 @@ type decoratorRule struct {
 	needsRetry bool                     // retry marker required in method bodies
 }
 
-// commentPrefix and commentMiddle are the only shape an inline comment
-// may take: reason, then cause.
-const commentPrefix = "The reason "
-const commentMiddle = " is because "
+// commentBannedPrefix is the forced-prefix form earlier rounds produced;
+// the reason an inline comment must not start with it is because the prefix
+// replaced the reason instead of stating it.
+const commentBannedPrefix = "The reason "
 
 // commentDirective matches a comment a tool reads instead of a reader:
 // //go:generate, //go:build, //nolint, and swag's "//\t@tag" lines.
@@ -384,7 +382,7 @@ func checkSplitIn(rule splitRule) []string {
 	return violations
 }
 
-// The reason checkSplitDecls reads declarations instead of file text is
+// checkSplitDecls reads declarations instead of file text because
 // because the constructor name is derived from the interface, not the file.
 func checkSplitDecls(rule splitRule, path, src, implPath, implSrc string, names []string) []string {
 	var violations []string
@@ -619,7 +617,7 @@ var consumeEventFns = map[string]bool{
 // is always a call to an IdempotencyHandler* function, so this is a direct AST
 // inspection rather than a fragile text match.
 func checkConsumerIdempotency() []string {
-	// The reason a missing route file is skipped rather than failed is
+	// A missing route file is skipped rather than failed because
 	// because a synced project without Kafka consumers has nothing to wrap.
 	if _, err := os.Stat(routeMessagingPath); os.IsNotExist(err) {
 		return nil
@@ -1192,28 +1190,30 @@ func commentText(c *ast.Comment) string {
 
 // commentGroupIsApproved reports whether a comment group is a tool directive,
 // a reason-form comment, or a doc comment. A group counts once, not per line.
+// commentGroupIsApproved reports whether a comment group may stay: tool
+// directives only. Doc comments are approved separately by commentIsDoc.
 func commentGroupIsApproved(group *ast.CommentGroup) bool {
 	for _, c := range group.List {
 		if commentDirective.MatchString(commentText(c)) {
 			return true
 		}
 	}
-	first := commentText(group.List[0])
-	if !strings.HasPrefix(first, commentPrefix) {
-		return false
-	}
-	// The reason the check joins the whole group is because gofmt wraps long
-	// comments, so the cause may sit on any line, not only the first.
-	var joined strings.Builder
-	for _, c := range group.List {
-		joined.WriteString(commentText(c))
-		joined.WriteString(" ")
-	}
-	rest := joined.String()[len(commentPrefix):]
-	return strings.Contains(rest, commentMiddle)
+	// The banned prefix fails even mid-group because a group
+	// starting cleanly but turning into boilerplate is the same noise.
+	return !strings.HasPrefix(commentText(group.List[0]), commentBannedPrefix) &&
+		!containsBannedPrefix(group)
 }
 
-// The reason docDeclName exists is because go/parser attaches doc groups to
+func containsBannedPrefix(group *ast.CommentGroup) bool {
+	for _, c := range group.List {
+		if strings.HasPrefix(commentText(c), commentBannedPrefix) {
+			return true
+		}
+	}
+	return false
+}
+
+// docDeclName exists because go/parser attaches doc groups to
 // their declaration, and that name is how godoc identifies the comment.
 func docDeclName(file *ast.File, group *ast.CommentGroup) string {
 	for _, decl := range file.Decls {
@@ -1261,7 +1261,7 @@ func commentIsDoc(file *ast.File, group *ast.CommentGroup) bool {
 	return strings.HasPrefix(commentText(group.List[0]), name)
 }
 
-// The reason checkComments reports locations instead of counts is because a
+// checkComments reports locations instead of counts because a
 // strict rule needs a fixable pointer per group, not a ledger to negotiate.
 func checkComments() []string {
 	var violations []string
@@ -1287,11 +1287,11 @@ func checkComments() []string {
 				return nil
 			}
 			for _, group := range file.Comments {
-				if commentGroupIsApproved(group) || commentIsDoc(file, group) {
+				if commentIsDoc(file, group) || commentGroupIsApproved(group) {
 					continue
 				}
 				violations = append(violations, fmt.Sprintf(
-					"%s:%d comment without reason form %q...%q", path, fset.Position(group.Pos()).Line, commentPrefix, commentMiddle))
+					"%s:%d inline comment uses banned forced-prefix form; state the why in plain words or delete it", path, fset.Position(group.Pos()).Line))
 			}
 			return nil
 		})

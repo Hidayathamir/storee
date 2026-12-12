@@ -8,20 +8,19 @@ import (
 )
 
 type ProductVariant struct {
-	ID        int64                  `gorm:"column:id;primaryKey"`
-	ProductID int64                  `gorm:"column:product_id"`
-	SKU       string                 `gorm:"column:sku"`
-	Price     int64                  `gorm:"column:price"`
-	Stock     int64                  `gorm:"column:stock"`
-	CreatedAt time.Time              `gorm:"column:created_at;autoCreateTime"`
-	UpdatedAt time.Time              `gorm:"column:updated_at;autoUpdateTime"`
-	DeletedAt gorm.DeletedAt         `gorm:"column:deleted_at"`
-	Options   []ProductVariantOption `gorm:"foreignKey:VariantID;references:ID"`
-	Product   *Product               `gorm:"foreignKey:ProductID;references:ID"`
-	// The reason the flash sale link is scalar-only is because checkout reads only its counters, so an association on this struct would make GORM insert promo rows with every variant write.
-	FlashSaleLinkID    *int64 `gorm:"column:flash_sale_link_id;->"`
-	FlashSalePriceVal  *int64 `gorm:"column:flash_sale_price_val;->"`
-	FlashSaleAvailable *int64 `gorm:"column:flash_sale_available;->"`
+	ID                 int64                  `gorm:"column:id;primaryKey"`
+	ProductID          int64                  `gorm:"column:product_id"`
+	SKU                string                 `gorm:"column:sku"`
+	Price              int64                  `gorm:"column:price"`
+	Stock              int64                  `gorm:"column:stock"`
+	CreatedAt          time.Time              `gorm:"column:created_at;autoCreateTime"`
+	UpdatedAt          time.Time              `gorm:"column:updated_at;autoUpdateTime"`
+	DeletedAt          gorm.DeletedAt         `gorm:"column:deleted_at"`
+	Options            []ProductVariantOption `gorm:"foreignKey:VariantID;references:ID"`
+	Product            *Product               `gorm:"foreignKey:ProductID;references:ID"`
+	FlashSaleLinkID    *int64                 `gorm:"column:flash_sale_link_id;->"`
+	FlashSalePriceVal  *int64                 `gorm:"column:flash_sale_price_val;->"`
+	FlashSaleAvailable *int64                 `gorm:"column:flash_sale_available;->"`
 }
 
 func (pv *ProductVariant) TableName() string {

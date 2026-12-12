@@ -65,7 +65,6 @@ func (u *VoucherUsecaseImpl) Update(ctx context.Context, req dto.UpdateVoucherRe
 	}
 
 	voucher := entity.Voucher{}
-	// The reason the lock and the save share one transaction is because a checkout increment landing between the read and the save must not be overwritten by a stale used count.
 	err = u.DB.Transaction(func(tx *gorm.DB) error {
 		if err := u.VoucherRepository.FindByIDForUpdate(ctx, tx, &voucher, req.ID); err != nil {
 			return errkit.AddFuncName(err, "voucherusecase.(*VoucherUsecaseImpl).Update")
@@ -74,7 +73,6 @@ func (u *VoucherUsecaseImpl) Update(ctx context.Context, req dto.UpdateVoucherRe
 			err := errkit.SetMessage(errkit.SetCode(errors.New("voucher already redeemed"), http.StatusConflict), "voucher already redeemed")
 			return errkit.AddFuncName(err, "voucherusecase.(*VoucherUsecaseImpl).Update")
 		}
-		// The reason every field is re-saved on update is because a partial merge would keep stale discount rules beside new ones.
 		converter.DtoUpdateVoucherRequestToEntityVoucher(req, &voucher)
 		if err := u.VoucherRepository.Update(ctx, tx, &voucher); err != nil {
 			return errkit.AddFuncName(err, "voucherusecase.(*VoucherUsecaseImpl).Update")
@@ -172,9 +170,6 @@ func (u *VoucherUsecaseImpl) List(ctx context.Context, req dto.ListVouchersReque
 	return dto.ListVouchersResponse{Items: items, NextCursor: nextCursor, HasMore: hasMore}, nil
 }
 
-// The reason voucher rules are checked in the usecase and not only by the
-// database is because a percent above one hundred or a zero value must fail
-// with a client error before any row is written.
 func validateVoucherRules(discountType string, discountValue int64, caller string) error {
 	if discountValue < 1 {
 		err := errkit.SetMessage(errkit.SetCode(errors.New("discount value must be positive"), http.StatusBadRequest), "discount value must be positive")

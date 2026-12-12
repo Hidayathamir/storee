@@ -16,9 +16,6 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-// The reason a raced category delete maps to 404 is because Postgres
-// SQLSTATE 23503 means the referenced row no longer exists, which is the
-// same outcome as the pre-check in the usecase.
 func isForeignKeyViolation(err error) bool {
 	var pgErr *pgconn.PgError
 	return errors.As(err, &pgErr) && pgErr.Code == "23503"
@@ -73,14 +70,10 @@ func (r *ProductRepositoryImpl) FindByID(ctx context.Context, db *gorm.DB, produ
 	return nil
 }
 
-// The reason this uses FOR UPDATE is because the update path reads the row
-// inside the transaction that replaces its images, so two concurrent updates
-// must not interleave the row write and the image replacement.
 func lockForUpdate() clause.Locking {
 	return clause.Locking{Strength: "UPDATE"}
 }
 
-// The reason the strength carries an OF clause is because a joined checkout read must lock only the promo link rows, so cart writers on the sale header are not blocked.
 func lockForUpdateOf(tables ...string) clause.Locking {
 	return clause.Locking{Strength: "UPDATE", Table: clause.Table{Name: strings.Join(tables, ", ")}}
 }
@@ -162,9 +155,6 @@ func (r *ProductRepositoryImpl) ReplaceImages(ctx context.Context, db *gorm.DB, 
 	return nil
 }
 
-// The reason AttachMinPrices runs a second grouped query is because the page
-// query must stay on the products table for cursor ordering, while the
-// display price is one MIN aggregate per product.
 func (r *ProductRepositoryImpl) AttachMinPrices(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error {
 	if len(*productList) == 0 {
 		return nil
@@ -198,9 +188,6 @@ func (r *ProductRepositoryImpl) AttachMinPrices(ctx context.Context, db *gorm.DB
 	return nil
 }
 
-// The reason FindByIDs preloads images and variants is because search
-// hydration must return the same display shape as the product list and
-// detail endpoints.
 func (r *ProductRepositoryImpl) FindByIDs(ctx context.Context, db *gorm.DB, productList *entity.ProductList, ids []int64) error {
 	if len(ids) == 0 {
 		return nil

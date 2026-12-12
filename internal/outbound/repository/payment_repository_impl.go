@@ -46,7 +46,6 @@ func (r *PaymentRepositoryImpl) FindPendingByOrderID(ctx context.Context, db *go
 	return nil
 }
 
-// The reason MarkPaid and MarkFailed guard on the pending status is because a replayed confirm must never flip a terminal payment, so the guard turns a double flip into a conflict the caller can read and return.
 func (r *PaymentRepositoryImpl) MarkPaid(ctx context.Context, db *gorm.DB, payment *entity.Payment) error {
 	updates := map[string]any{
 		column.Status.Str(): entity.PaymentStatusPaid,

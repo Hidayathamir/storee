@@ -21,10 +21,6 @@ const (
 	maxListLimit     = 100
 )
 
-// The reason Create locks the cart and every variant row before writing
-// anything is because a checkout must either place one order with all
-// stock checks passing or write nothing, so a shortage on any item
-// rolls the cart, stock, and order writes back together.
 func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderRequest) (dto.OrderResponse, error) {
 	err := validatorkit.Validate.Struct(&req)
 	if err != nil {
@@ -81,9 +77,6 @@ func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderReques
 				}
 				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
 			}
-			// The reason the promo link is attached inside the checkout transaction is because the
-			// regular and flash split must be priced from the locked variant row, never from a
-			// stale unlocked read taken before the locks.
 			locked := entity.ProductVariantList{variant}
 			if err := u.FlashSaleRepository.AttachActiveForVariantsForUpdate(ctx, tx, &locked, time.Now()); err != nil {
 				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
@@ -255,10 +248,6 @@ func (u *OrderUsecaseImpl) List(ctx context.Context, req dto.ListOrdersRequest) 
 	return dto.ListOrdersResponse{Items: items, NextCursor: nextCursor, HasMore: hasMore}, nil
 }
 
-// The reason snapshotOrderItem copies only the locked variant and
-// product rows is because a past order must keep the name, options,
-// and price the buyer saw at checkout, so an unlocked read could mix
-// a new price with stale options when an edit lands mid-checkout.
 func snapshotOrderItem(item entity.CartItem, variant entity.ProductVariant, product entity.Product) entity.OrderItem {
 	options := make([]entity.OrderItemOption, 0, len(variant.Options))
 	for _, option := range variant.Options {
@@ -275,10 +264,6 @@ func snapshotOrderItem(item entity.CartItem, variant entity.ProductVariant, prod
 	}
 }
 
-// The reason splitOrderItem prices flash units first and spills the rest to
-// regular price is because the promo pool is shared capped stock, so a buyer
-// gets at most the remaining promo units at promo price and the remainder at
-// the regular variant price.
 func splitOrderItem(item entity.CartItem, variant entity.ProductVariant, product entity.Product, caller string) (entity.OrderItem, int64, flashRedeem, error) {
 	flashQty := int64(0)
 	if variant.FlashSaleLinkID != nil && variant.FlashSaleAvailable != nil && variant.FlashSalePriceVal != nil {
@@ -325,8 +310,6 @@ type flashRedeem struct {
 	quantity int64
 }
 
-// The reason the percent discount truncates toward zero is because money is stored in integer minor
-// units, so a fractional remainder must never round the discount up past the subtotal.
 func voucherDiscount(discountType string, discountValue int64, subtotal int64) int64 {
 	var discount int64
 	if discountType == entity.VoucherDiscountPercent {
@@ -343,7 +326,6 @@ func voucherDiscount(discountType string, discountValue int64, subtotal int64) i
 	return discount
 }
 
-// The reason overflow is checked by division after the fact is because Go has no checked multiply, and a wrapped product must fail loudly instead of pricing an order near zero.
 func multipliedOverflows(a int64, b int64) bool {
 	if a == 0 || b == 0 {
 		return false

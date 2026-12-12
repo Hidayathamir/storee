@@ -505,7 +505,6 @@ func TestOrderUsecaseImpl_Create_WithFlashSale_Success(t *testing.T) {
 	require.Equal(t, int64(1), item0.RegularQuantity)
 	require.Equal(t, int64(1), item0.FlashQuantity)
 	require.Equal(t, int64(250000), item0.Subtotal)
-	// The reason the subtotal is 300000 is because the flash split prices variant 42 at 250000 and variant 43 adds 50000 with no voucher applied.
 	require.Equal(t, int64(300000), res.Subtotal)
 	require.Equal(t, int64(300000), res.Total)
 	require.Equal(t, int64(0), res.DiscountAmount)

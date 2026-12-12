@@ -17,9 +17,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// The reason these tests run against a fake Elasticsearch server is because
-// they must prove the wire query filters drafts for guests and keeps user
-// text as data, without a live cluster.
 func newFakeES(t *testing.T, captured *string) *httptest.Server {
 	t.Helper()
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -88,8 +85,6 @@ func TestProductIndexer_SearchProducts_InjectionStaysData(t *testing.T) {
 	require.NoError(t, err)
 	var decoded map[string]any
 	require.NoError(t, json.Unmarshal([]byte(captured), &decoded))
-	// The reason the payload must remain a string value is because structured
-	// query building is the injection defense.
 	boolQuery := decoded["query"].(map[string]any)["bool"].(map[string]any)
 	must := boolQuery["must"].([]any)
 	multi := must[0].(map[string]any)["multi_match"].(map[string]any)

@@ -18,11 +18,9 @@ const (
 	maxListLimit     = 100
 )
 
-// The reason Record builds the text from the status instead of trusting the event payload is because the event carries only ids, so the wording must stay defined next to the status it describes.
 func (u *NotificationUsecaseImpl) Record(ctx context.Context, req dto.OrderStatusEvent) error {
 	err := validatorkit.Validate.Struct(&req)
 	if err != nil {
-		// The reason a validation failure is non-retryable is because the event payload will never become valid on redelivery, so it must go straight to the DLQ instead of looping through retries.
 		err = errkit.SetCode(errkit.WrapNonRetryable(err), http.StatusBadRequest)
 		return errkit.AddFuncName(err, "notificationusecase.(*NotificationUsecaseImpl).Record")
 	}

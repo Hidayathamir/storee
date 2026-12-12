@@ -148,9 +148,6 @@ func (u *ProductVariantUsecaseImpl) ListByProduct(ctx context.Context, req dto.L
 	return dto.ListProductVariantsResponse{Items: items}, nil
 }
 
-// The reason DecrementStock delegates to the repository guard instead of a
-// read-then-write here is because only the conditional UPDATE can keep two
-// concurrent orders from consuming the same last unit.
 func (u *ProductVariantUsecaseImpl) DecrementStock(ctx context.Context, req dto.DecrementVariantStockRequest) error {
 	err := validatorkit.Validate.Struct(&req)
 	if err != nil {
@@ -182,7 +179,6 @@ func validateOptions(options []dto.VariantOption, caller string) error {
 	return nil
 }
 
-// The reason the promo fields are attached on every variant read is because the seller must see the active flash price and remaining pool beside the regular price.
 func (u *ProductVariantUsecaseImpl) attachFlash(ctx context.Context, variant *entity.ProductVariant) error {
 	list := entity.ProductVariantList{*variant}
 	if err := u.FlashSaleRepository.AttachActiveForVariants(ctx, u.DB, &list, time.Now()); err != nil {

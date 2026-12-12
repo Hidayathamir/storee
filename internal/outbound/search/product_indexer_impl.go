@@ -16,9 +16,6 @@ import (
 
 const productIndexName = "products"
 
-// The reason IndexProduct ensures the index exists before writing is because
-// a fresh cluster has no products index yet, and a 404 write would silently
-// lose the document.
 func (s *ProductIndexerImpl) IndexProduct(ctx context.Context, doc dto.ProductSearchDocument) error {
 	if err := s.ensureIndex(ctx); err != nil {
 		return errkit.AddFuncName(err, "search.(*ProductIndexerImpl).IndexProduct")
@@ -119,8 +116,6 @@ func (s *ProductIndexerImpl) ensureIndex(ctx context.Context) error {
 
 func buildSearchQuery(req dto.SearchProductsRequest) map[string]any {
 	must := []any{}
-	// The reason blank queries match all products is because browse-by-category
-	// through search must work without a text term.
 	if strings.TrimSpace(req.Query) != "" {
 		must = append(must, map[string]any{
 			"multi_match": map[string]any{
@@ -131,7 +126,6 @@ func buildSearchQuery(req dto.SearchProductsRequest) map[string]any {
 		})
 	}
 	filter := []any{}
-	// The reason guests are filtered to active products only is because drafts must stay seller-visible until activation.
 	if !req.IsOwner {
 		filter = append(filter, map[string]any{"term": map[string]any{"status": "active"}})
 	}

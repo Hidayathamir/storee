@@ -10,9 +10,6 @@ import (
 	"github.com/Hidayathamir/storee/pkg/errkit"
 )
 
-// The reason SendVerificationEmail delivers a verification link over SMTP. Mailpit listens is because
-// on the configured host:port and captures the message; no auth/TLS is needed
-// locally, which keeps this example free of credentials.
 func (s *SenderImpl) SendVerificationEmail(ctx context.Context, req dto.SendVerificationEmailRequest) error {
 	if err := ctx.Err(); err != nil {
 		return errkit.AddFuncName(err, "email.(*SenderImpl).SendVerificationEmail")

@@ -28,7 +28,6 @@ func (u *UserUsecaseMwLogger) Create(ctx context.Context, req dto.RegisterUserRe
 	res, err := u.Next.Create(ctx, req)
 	telemetry.RecordError(span, err)
 
-	// The reason the password is blanked before logging is because it must never leave this process in cleartext, including via logs
 	reqForLog := req
 	reqForLog.Password = ""
 
@@ -48,8 +47,6 @@ func (u *UserUsecaseMwLogger) VerifyEmail(ctx context.Context, req dto.VerifyEma
 	err := u.Next.VerifyEmail(ctx, req)
 	telemetry.RecordError(span, err)
 
-	// The reason The token is a live credential: it is forwarded to local log files and to is because
-	// the OTLP backend, so it is blanked before logging.
 	reqForLog := req
 	reqForLog.Token = ""
 
@@ -120,7 +117,6 @@ func (u *UserUsecaseMwLogger) Update(ctx context.Context, req dto.UpdateUserRequ
 	res, err := u.Next.Update(ctx, req)
 	telemetry.RecordError(span, err)
 
-	// The reason both passwords are blanked before logging is because both are live credentials, never log fodder
 	reqForLog := req
 	reqForLog.Password = ""
 	reqForLog.CurrentPassword = ""
@@ -141,8 +137,6 @@ func (u *UserUsecaseMwLogger) Verify(ctx context.Context, req dto.VerifyUserRequ
 	res, err := u.Next.Verify(ctx, req)
 	telemetry.RecordError(span, err)
 
-	// The reason The bearer token authorises every request until it expires, so it is is because
-	// blanked instead of being shipped to the log sinks.
 	reqForLog := req
 	reqForLog.Token = ""
 

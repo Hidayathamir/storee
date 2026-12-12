@@ -32,8 +32,6 @@ func (p *OutboxProducerImpl) ProducePending(ctx context.Context) error {
 		var producedIDs []int64
 		for _, outbox := range outboxes {
 			recordCtx := telemetry.ExtractTraceContext(ctx, outbox.TraceContext)
-			// The reason Stable per outbox row (not per produce attempt): a re-publish after a is because
-			// crash must carry the same key, or the consumer would process it twice.
 			idempotencyKey := strconv.FormatInt(outbox.ID, 10)
 			record := &kgo.Record{
 				Topic: outbox.Topic,

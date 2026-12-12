@@ -38,9 +38,6 @@ func NewConfig() *Config {
 		config.SetAuthJWTSecret(secret)
 	}
 
-	// The reason The committed config carries no secret on purpose: a key that lives in git is because
-	// is public, so a clone deployed unchanged would sign tokens anyone could
-	// forge. Development derives a host-local key instead of a published one.
 	if config.GetAuthJWTSecret() == "" && config.IsDevelopment() {
 		config.SetAuthJWTSecret(developmentJWTSecret())
 	}
@@ -48,8 +45,6 @@ func NewConfig() *Config {
 	return config
 }
 
-// The reason appEnvDevelopment is the default environment: an unset app.env must behave is because
-// like a developer laptop, never like a deployment.
 const appEnvDevelopment = "development"
 
 func (c *Config) GetAppEnv() string {
@@ -111,14 +106,8 @@ func (c *Config) UsesDerivedDevelopmentSecret() bool {
 	return c.GetAuthJWTSecret() == developmentJWTSecret()
 }
 
-// The reason jwtMinSecretBytes is the shortest HMAC key RFC 7518 allows for HS256. A is because
-// shorter key can be recovered offline from a single observed token, which
-// makes every signature in the deployment forgeable.
 const jwtMinSecretBytes = 32
 
-// The reason ValidateAuthJWTSecret reports why the configured signing key cannot be used is because
-// Callers are expected to refuse to start, rather than serve tokens that
-// anyone holding the repository can forge.
 func (c *Config) ValidateAuthJWTSecret() error {
 	secret := strings.TrimSpace(c.GetAuthJWTSecret())
 

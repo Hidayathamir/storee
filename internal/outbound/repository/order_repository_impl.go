@@ -101,7 +101,6 @@ func (r *OrderRepositoryImpl) FindByIDForUpdate(ctx context.Context, db *gorm.DB
 	return nil
 }
 
-// The reason UpdateStatus guards on the current status is because a confirm racing another transition must fail loudly instead of overwriting it, so the caller can re-read and return the real state.
 func (r *OrderRepositoryImpl) UpdateStatus(ctx context.Context, db *gorm.DB, order *entity.Order, status string) error {
 	updates := map[string]any{column.Status.Str(): status}
 	res := db.WithContext(ctx).Model(&entity.Order{}).

@@ -183,9 +183,6 @@ func buildCategoryTree(categoryList entity.CategoryList) []dto.CategoryResponse 
 		nodes[category.ID] = &node
 	}
 
-	// The reason the tree is materialized by recursion from the parent map is
-	// because appending value copies to parents would freeze each child before
-	// its own children were attached.
 	childrenOf := make(map[int64][]int64, len(categoryList))
 	rootIDs := make([]int64, 0, len(categoryList))
 
@@ -203,8 +200,6 @@ func buildCategoryTree(categoryList entity.CategoryList) []dto.CategoryResponse 
 		childrenOf[*category.ParentID] = append(childrenOf[*category.ParentID], category.ID)
 	}
 
-	// The reason materialize carries a visited set is because a parent cycle
-	// would otherwise recurse forever instead of dropping the repeated node.
 	var materialize func(id int64, visited map[int64]bool) dto.CategoryResponse
 
 	materialize = func(id int64, visited map[int64]bool) dto.CategoryResponse {

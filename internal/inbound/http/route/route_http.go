@@ -44,7 +44,6 @@ func setupGuestRoute(router fiber.Router, controllers *dependency_injection.Cont
 	}
 }
 
-// The reason the payment callback sits outside the auth group is because the gateway holds no user session, so the per-payment token is its only credential and the guest rate limit bounds guessing.
 func setupPaymentCallbackRoute(router fiber.Router, controllers *dependency_injection.Controllers, middlewares *dependency_injection.Middlewares) {
 	payments := router.Group("/payments")
 	{
@@ -55,9 +54,6 @@ func setupPaymentCallbackRoute(router fiber.Router, controllers *dependency_inje
 func setupProductPublicRoute(router fiber.Router, controllers *dependency_injection.Controllers, middlewares *dependency_injection.Middlewares) {
 	products := router.Group("/products")
 	{
-		// The reason public reads pass through optional auth is because guests
-		// must see only active products while the signed-in seller must also
-		// see drafts.
 		products.Get("", middlewares.OptionalAuthMiddleware, controllers.ProductController.List)
 		products.Get("/_search", middlewares.OptionalAuthMiddleware, controllers.ProductSearchController.Search)
 		products.Get("/:id", middlewares.OptionalAuthMiddleware, controllers.ProductController.GetByID)

@@ -38,10 +38,6 @@ func (u *CartUsecaseImpl) AddItem(ctx context.Context, req dto.AddCartItemReques
 		if err := u.ProductVariantRepository.FindByIDForUpdate(ctx, tx, &variant, req.VariantID); err != nil {
 			return errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).AddItem")
 		}
-		// The reason the stock check reads the locked live variant row is
-		// because a cart must never hold more units than the seller can
-		// fulfil, so an out-of-stock variant is rejected instead of
-		// queued silently on both the create and merge paths.
 		if quantity > variant.Stock {
 			err := errkit.SetMessage(errkit.SetCode(errors.New("insufficient stock"), http.StatusConflict), "insufficient stock")
 			return errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).AddItem")
@@ -220,8 +216,6 @@ func (u *CartUsecaseImpl) attachFlash(ctx context.Context, itemList *entity.Cart
 	return nil
 }
 
-// The reason the preview splits promo and regular units at read time is because the cart must show the
-// price the buyer will pay now without reserving shared promo stock, so checkout rechecks and reserves later.
 func (u *CartUsecaseImpl) Preview(ctx context.Context, req dto.CartPreviewRequest) (dto.CartPreviewResponse, error) {
 	err := validatorkit.Validate.Struct(&req)
 	if err != nil {
@@ -255,7 +249,6 @@ func (u *CartUsecaseImpl) Preview(ctx context.Context, req dto.CartPreviewReques
 			err := errkit.SetMessage(errkit.SetCode(errors.New("cart item unavailable"), http.StatusConflict), "cart item unavailable")
 			return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
 		}
-		// The reason preview checks stock against the live variant is because a checkout that would fail must not be promised by the preview.
 		if item.Quantity > item.Variant.Stock {
 			err := errkit.SetMessage(errkit.SetCode(errors.New("insufficient stock"), http.StatusConflict), "insufficient stock")
 			return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
@@ -327,8 +320,6 @@ func flashSubtotal(regularPrice int64, flashPrice *int64, flashAvailable *int64,
 	return row, nil
 }
 
-// The reason the percent discount truncates toward zero is because money is stored in integer minor
-// units, so a fractional remainder must never round the discount up past the subtotal.
 func voucherDiscount(discountType string, discountValue int64, subtotal int64) int64 {
 	var discount int64
 	if discountType == entity.VoucherDiscountPercent {
@@ -345,7 +336,6 @@ func voucherDiscount(discountType string, discountValue int64, subtotal int64) i
 	return discount
 }
 
-// The reason overflow is checked by division after the fact is because Go has no checked multiply, and a wrapped product must fail loudly instead of pricing an order near zero.
 func multipliedOverflows(a int64, b int64) bool {
 	if a == 0 || b == 0 {
 		return false

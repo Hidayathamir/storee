@@ -49,7 +49,6 @@ func (u *FlashSaleUsecaseImpl) Create(ctx context.Context, req dto.CreateFlashSa
 			if err := u.ProductVariantRepository.FindByID(ctx, tx, &variant, v.VariantID); err != nil {
 				return errkit.AddFuncName(err, "flashsaleusecase.(*FlashSaleUsecaseImpl).Create")
 			}
-			// The reason the promo price and pool are capped against the live variant is because a sale must never price above regular or promise more promo units than the variant holds.
 			if v.FlashPrice >= variant.Price {
 				err := errkit.SetMessage(errkit.SetCode(errors.New("flash price must be below regular price"), http.StatusBadRequest), "flash price must be below regular price")
 				return errkit.AddFuncName(err, "flashsaleusecase.(*FlashSaleUsecaseImpl).Create")
@@ -96,7 +95,6 @@ func (u *FlashSaleUsecaseImpl) Update(ctx context.Context, req dto.UpdateFlashSa
 	}
 
 	sale := entity.FlashSale{}
-	// The reason the lock and the save share one transaction is because a concurrent window edit must not interleave with the row write.
 	txErr := u.DB.Transaction(func(tx *gorm.DB) error {
 		if err := u.FlashSaleRepository.FindByIDForUpdate(ctx, tx, &sale, req.ID); err != nil {
 			return errkit.AddFuncName(err, "flashsaleusecase.(*FlashSaleUsecaseImpl).Update")
@@ -203,9 +201,6 @@ func (u *FlashSaleUsecaseImpl) List(ctx context.Context, req dto.ListFlashSalesR
 	return dto.ListFlashSalesResponse{Items: items, NextCursor: nextCursor, HasMore: hasMore}, nil
 }
 
-// The reason duplicate variant links are rejected before any write is because
-// one promo row per variant per sale must hold, so a repeated variant in the
-// request would otherwise fail deep inside the insert.
 func validateFlashVariants(variants []dto.FlashSaleVariantRequest, caller string) error {
 	seen := make(map[int64]struct{}, len(variants))
 	for _, v := range variants {

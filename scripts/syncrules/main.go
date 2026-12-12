@@ -1,6 +1,6 @@
 // Command syncrules copies the template's rule layer into another project.
 //
-// The reason this program exists is because a project started from the
+// This program exists because a project started from the
 // template must be able to re-sync every rule with one command, without
 // hand-copying files or pulling demo domain code from the template.
 //
@@ -70,7 +70,7 @@ func main() {
 	}
 }
 
-// The reason srcDir resolves a local path or clones a remote into a temp dir
+// srcDir resolves a local path or clones a remote into a temp dir
 // is because the same command must work offline from a clone and online from
 // GitHub.
 func srcDir(src, ref string) (string, func(), error) {
@@ -167,7 +167,7 @@ func samePath(a, b string) bool {
 	return err1 == nil && err2 == nil && aa == bb
 }
 
-// The reason plan separates discovery from writing is because a dry-run must
+// plan separates discovery from writing because a dry-run must
 // show every change before anything is touched.
 type write struct {
 	dst     string
@@ -304,7 +304,7 @@ func (p *plan) addFile(src, dst string, mode os.FileMode) error {
 	return nil
 }
 
-// The reason Makefile merging extracts whole target blocks is because a sync
+// Makefile merging extracts whole target blocks because a sync
 // must add missing rules without rewriting recipes the target already owns.
 var makeTargets = []string{
 	"check-rules",
@@ -373,7 +373,7 @@ func extractTarget(makefile, name string) string {
 	return block + "\n"
 }
 
-// The reason opencode merging copies only deny permissions is because the
+// opencode merging copies only deny permissions because the
 // target's MCP servers and credentials must never be overwritten by a sync.
 func mergeOpencode(target, template string) (string, string) {
 	need := []string{"internal/mock/*", "api/*", "logs/*"}
@@ -405,7 +405,7 @@ func mergeOpencode(target, template string) (string, string) {
 	return out, strings.Join(notes, "; ")
 }
 
-// The reason AGENTS.md merging works on markers is because the target keeps
+// AGENTS.md merging works on markers because the target keeps
 // its own project prose; only the marked rule block is replaced.
 const (
 	agentsStart = "<!-- SYNC-RULES:START -->"

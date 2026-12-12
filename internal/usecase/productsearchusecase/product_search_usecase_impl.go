@@ -51,7 +51,6 @@ func (u *ProductSearchUsecaseImpl) Search(ctx context.Context, req dto.SearchPro
 			return dto.SearchProductsResponse{}, errkit.AddFuncName(err, "productsearchusecase.(*ProductSearchUsecaseImpl).Search")
 		}
 
-		// The reason hydration filters drafts for guests after the search is because the index may lag a status flip, so the database remains the visibility authority.
 		byID := make(map[int64]entity.Product, len(productList))
 		for _, product := range productList {
 			if !req.IsOwner && product.Status != entity.ProductStatusActive {
@@ -67,7 +66,6 @@ func (u *ProductSearchUsecaseImpl) Search(ctx context.Context, req dto.SearchPro
 			}
 		}
 
-		// The reason review stats attach before conversion is because search results must carry the same rating fields as product list and detail.
 		if len(ordered) > 0 {
 			if err := u.ProductReviewRepository.AttachReviewStats(ctx, u.DB, &ordered); err != nil {
 				return dto.SearchProductsResponse{}, errkit.AddFuncName(err, "productsearchusecase.(*ProductSearchUsecaseImpl).Search")
@@ -81,7 +79,6 @@ func (u *ProductSearchUsecaseImpl) Search(ctx context.Context, req dto.SearchPro
 		}
 	}
 
-	// The reason total is reduced by hydration filtering is because the Elasticsearch count still includes drafts and deleted rows the database rejected.
 	adjustedTotal := total - int64(len(ids)-len(items))
 	if adjustedTotal < int64(len(items)) {
 		adjustedTotal = int64(len(items))
@@ -89,8 +86,6 @@ func (u *ProductSearchUsecaseImpl) Search(ctx context.Context, req dto.SearchPro
 	return dto.SearchProductsResponse{Items: items, Total: adjustedTotal, Limit: limit, Offset: offset}, nil
 }
 
-// The reason Reindex pages through every product is because products that
-// existed before search shipped would otherwise never enter the index.
 func (u *ProductSearchUsecaseImpl) Reindex(ctx context.Context) (dto.ReindexProductsResponse, error) {
 	if u.ProductIndexer == nil {
 		return dto.ReindexProductsResponse{}, nil

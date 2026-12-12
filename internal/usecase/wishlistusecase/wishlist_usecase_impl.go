@@ -17,7 +17,6 @@ const (
 	maxListLimit     = 100
 )
 
-// The reason Add loads the product before inserting is because a wishlisted product must exist, so an unknown id returns 404 instead of a foreign-key 500.
 func (u *WishlistUsecaseImpl) Add(ctx context.Context, req dto.AddWishlistItemRequest) (dto.WishlistItemResponse, error) {
 	err := validatorkit.Validate.Struct(&req)
 	if err != nil {
@@ -40,7 +39,6 @@ func (u *WishlistUsecaseImpl) Add(ctx context.Context, req dto.AddWishlistItemRe
 	return res, nil
 }
 
-// The reason Remove treats a missing row as success is because the desired end state is already reached, so a repeated remove must not fail.
 func (u *WishlistUsecaseImpl) Remove(ctx context.Context, req dto.RemoveWishlistItemRequest) error {
 	err := validatorkit.Validate.Struct(&req)
 	if err != nil {
@@ -85,7 +83,6 @@ func (u *WishlistUsecaseImpl) List(ctx context.Context, req dto.ListWishlistRequ
 		itemList = itemList[:limit]
 	}
 
-	// The reason List hydrates products by id after paging the wishlist rows is because cursor order must follow wishlist time, while product display data is live.
 	products := entity.ProductList{}
 	if len(itemList) > 0 {
 		ids := make([]int64, 0, len(itemList))
@@ -122,7 +119,6 @@ func (u *WishlistUsecaseImpl) List(ctx context.Context, req dto.ListWishlistRequ
 	return dto.ListWishlistResponse{Items: items, NextCursor: nextCursor, HasMore: hasMore}, nil
 }
 
-// The reason GetStatus validates the product exists is because a status probe for a deleted product must not report wishlisted for a row that can no longer be shown.
 func (u *WishlistUsecaseImpl) GetStatus(ctx context.Context, req dto.GetWishlistStatusRequest) (dto.WishlistStatusResponse, error) {
 	err := validatorkit.Validate.Struct(&req)
 	if err != nil {
@@ -135,7 +131,6 @@ func (u *WishlistUsecaseImpl) GetStatus(ctx context.Context, req dto.GetWishlist
 		return dto.WishlistStatusResponse{}, errkit.AddFuncName(err, "wishlistusecase.(*WishlistUsecaseImpl).GetStatus")
 	}
 
-	// The reason a missing wishlist row reads as wishlisted=false instead of 404 is because the probe answers membership, so absence is a valid answer.
 	item := entity.WishlistItem{}
 	err = u.WishlistRepository.FindByUserIDAndProductID(ctx, u.DB, &item, req.UserID, req.ProductID)
 	if err != nil {

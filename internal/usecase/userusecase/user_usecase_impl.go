@@ -52,8 +52,6 @@ func (u *UserUsecaseImpl) Create(ctx context.Context, req dto.RegisterUserReques
 	user.VerificationToken = token
 	user.VerificationTokenExpiresAt = &expiresAt
 
-	// The reason The user row and its verification event commit together, so registration is because
-	// never succeeds without an email on the way, and vice versa.
 	err = u.DB.Transaction(func(tx *gorm.DB) error {
 		err := u.UserRepository.Create(ctx, tx, &user)
 		if err != nil {
