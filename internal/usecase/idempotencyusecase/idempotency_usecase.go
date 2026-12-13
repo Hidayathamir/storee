@@ -11,10 +11,19 @@ import (
 
 //go:generate moq -out=../../mock/MockUsecaseIdempotency.go -pkg=mock . IdempotencyUsecase
 
+// Meta carries one record's de-dup identity into RunDedupeTx.
+type Meta struct {
+	Key           string
+	ConsumerGroup string
+	Topic         string
+	Partition     int32
+	Offset        int64
+}
+
 type IdempotencyUsecase interface {
 	InsertIfNotExists(ctx context.Context, key, consumerGroup, topic string, partition int32, offset int64) (bool, error)
-	Delete(ctx context.Context, key, consumerGroup string) error
 	DeleteOlderThan(ctx context.Context, age time.Duration) (int64, error)
+	RunDedupeTx(ctx context.Context, m Meta, fn func(ctx context.Context) error) (duplicate bool, err error)
 }
 
 var _ IdempotencyUsecase = &IdempotencyUsecaseImpl{}
