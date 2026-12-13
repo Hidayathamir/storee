@@ -20,14 +20,14 @@ var _ idempotencyusecase.IdempotencyUsecase = &IdempotencyUsecaseMock{}
 //
 //		// make and configure a mocked idempotencyusecase.IdempotencyUsecase
 //		mockedIdempotencyUsecase := &IdempotencyUsecaseMock{
-//			DeleteFunc: func(ctx context.Context, key string, consumerGroup string) error {
-//				panic("mock out the Delete method")
-//			},
 //			DeleteOlderThanFunc: func(ctx context.Context, age time.Duration) (int64, error) {
 //				panic("mock out the DeleteOlderThan method")
 //			},
 //			InsertIfNotExistsFunc: func(ctx context.Context, key string, consumerGroup string, topic string, partition int32, offset int64) (bool, error) {
 //				panic("mock out the InsertIfNotExists method")
+//			},
+//			RunDedupeTxFunc: func(ctx context.Context, m idempotencyusecase.Meta, fn func(ctx context.Context) error) (bool, error) {
+//				panic("mock out the RunDedupeTx method")
 //			},
 //		}
 //
@@ -36,26 +36,17 @@ var _ idempotencyusecase.IdempotencyUsecase = &IdempotencyUsecaseMock{}
 //
 //	}
 type IdempotencyUsecaseMock struct {
-	// DeleteFunc mocks the Delete method.
-	DeleteFunc func(ctx context.Context, key string, consumerGroup string) error
-
 	// DeleteOlderThanFunc mocks the DeleteOlderThan method.
 	DeleteOlderThanFunc func(ctx context.Context, age time.Duration) (int64, error)
 
 	// InsertIfNotExistsFunc mocks the InsertIfNotExists method.
 	InsertIfNotExistsFunc func(ctx context.Context, key string, consumerGroup string, topic string, partition int32, offset int64) (bool, error)
 
+	// RunDedupeTxFunc mocks the RunDedupeTx method.
+	RunDedupeTxFunc func(ctx context.Context, m idempotencyusecase.Meta, fn func(ctx context.Context) error) (bool, error)
+
 	// calls tracks calls to the methods.
 	calls struct {
-		// Delete holds details about calls to the Delete method.
-		Delete []struct {
-			// Ctx is the ctx argument value.
-			Ctx context.Context
-			// Key is the key argument value.
-			Key string
-			// ConsumerGroup is the consumerGroup argument value.
-			ConsumerGroup string
-		}
 		// DeleteOlderThan holds details about calls to the DeleteOlderThan method.
 		DeleteOlderThan []struct {
 			// Ctx is the ctx argument value.
@@ -78,50 +69,19 @@ type IdempotencyUsecaseMock struct {
 			// Offset is the offset argument value.
 			Offset int64
 		}
+		// RunDedupeTx holds details about calls to the RunDedupeTx method.
+		RunDedupeTx []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// M is the m argument value.
+			M idempotencyusecase.Meta
+			// Fn is the fn argument value.
+			Fn func(ctx context.Context) error
+		}
 	}
-	lockDelete            sync.RWMutex
 	lockDeleteOlderThan   sync.RWMutex
 	lockInsertIfNotExists sync.RWMutex
-}
-
-// Delete calls DeleteFunc.
-func (mock *IdempotencyUsecaseMock) Delete(ctx context.Context, key string, consumerGroup string) error {
-	if mock.DeleteFunc == nil {
-		panic("IdempotencyUsecaseMock.DeleteFunc: method is nil but IdempotencyUsecase.Delete was just called")
-	}
-	callInfo := struct {
-		Ctx           context.Context
-		Key           string
-		ConsumerGroup string
-	}{
-		Ctx:           ctx,
-		Key:           key,
-		ConsumerGroup: consumerGroup,
-	}
-	mock.lockDelete.Lock()
-	mock.calls.Delete = append(mock.calls.Delete, callInfo)
-	mock.lockDelete.Unlock()
-	return mock.DeleteFunc(ctx, key, consumerGroup)
-}
-
-// DeleteCalls gets all the calls that were made to Delete.
-// Check the length with:
-//
-//	len(mockedIdempotencyUsecase.DeleteCalls())
-func (mock *IdempotencyUsecaseMock) DeleteCalls() []struct {
-	Ctx           context.Context
-	Key           string
-	ConsumerGroup string
-} {
-	var calls []struct {
-		Ctx           context.Context
-		Key           string
-		ConsumerGroup string
-	}
-	mock.lockDelete.RLock()
-	calls = mock.calls.Delete
-	mock.lockDelete.RUnlock()
-	return calls
+	lockRunDedupeTx       sync.RWMutex
 }
 
 // DeleteOlderThan calls DeleteOlderThanFunc.
@@ -209,5 +169,45 @@ func (mock *IdempotencyUsecaseMock) InsertIfNotExistsCalls() []struct {
 	mock.lockInsertIfNotExists.RLock()
 	calls = mock.calls.InsertIfNotExists
 	mock.lockInsertIfNotExists.RUnlock()
+	return calls
+}
+
+// RunDedupeTx calls RunDedupeTxFunc.
+func (mock *IdempotencyUsecaseMock) RunDedupeTx(ctx context.Context, m idempotencyusecase.Meta, fn func(ctx context.Context) error) (bool, error) {
+	if mock.RunDedupeTxFunc == nil {
+		panic("IdempotencyUsecaseMock.RunDedupeTxFunc: method is nil but IdempotencyUsecase.RunDedupeTx was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		M   idempotencyusecase.Meta
+		Fn  func(ctx context.Context) error
+	}{
+		Ctx: ctx,
+		M:   m,
+		Fn:  fn,
+	}
+	mock.lockRunDedupeTx.Lock()
+	mock.calls.RunDedupeTx = append(mock.calls.RunDedupeTx, callInfo)
+	mock.lockRunDedupeTx.Unlock()
+	return mock.RunDedupeTxFunc(ctx, m, fn)
+}
+
+// RunDedupeTxCalls gets all the calls that were made to RunDedupeTx.
+// Check the length with:
+//
+//	len(mockedIdempotencyUsecase.RunDedupeTxCalls())
+func (mock *IdempotencyUsecaseMock) RunDedupeTxCalls() []struct {
+	Ctx context.Context
+	M   idempotencyusecase.Meta
+	Fn  func(ctx context.Context) error
+} {
+	var calls []struct {
+		Ctx context.Context
+		M   idempotencyusecase.Meta
+		Fn  func(ctx context.Context) error
+	}
+	mock.lockRunDedupeTx.RLock()
+	calls = mock.calls.RunDedupeTx
+	mock.lockRunDedupeTx.RUnlock()
 	return calls
 }

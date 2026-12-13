@@ -41,24 +41,6 @@ func (u *IdempotencyUsecaseMwLogger) InsertIfNotExists(ctx context.Context, key,
 	return isNew, err
 }
 
-// Delete removes the de-dup row for one key so a redelivered record whose
-// handler failed can run again instead of being skipped as a duplicate.
-func (u *IdempotencyUsecaseMwLogger) Delete(ctx context.Context, key, consumerGroup string) error {
-	ctx, span := telemetry.Start(ctx)
-	defer span.End()
-
-	err := u.Next.Delete(ctx, key, consumerGroup)
-	telemetry.RecordError(span, err)
-
-	fields := logrus.Fields{
-		"idempotency_key": key,
-		"consumer_group":  consumerGroup,
-	}
-	logkit.LogMw(ctx, fields, err)
-
-	return err
-}
-
 func (u *IdempotencyUsecaseMwLogger) DeleteOlderThan(ctx context.Context, age time.Duration) (int64, error) {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()
@@ -73,4 +55,24 @@ func (u *IdempotencyUsecaseMwLogger) DeleteOlderThan(ctx context.Context, age ti
 	logkit.LogMw(ctx, fields, err)
 
 	return deleted, err
+}
+
+func (u *IdempotencyUsecaseMwLogger) RunDedupeTx(ctx context.Context, m Meta, fn func(ctx context.Context) error) (bool, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	duplicate, err := u.Next.RunDedupeTx(ctx, m, fn)
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"idempotency_key": m.Key,
+		"consumer_group":  m.ConsumerGroup,
+		"topic":           m.Topic,
+		"partition":       m.Partition,
+		"record_offset":   m.Offset,
+		"duplicate":       duplicate,
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return duplicate, err
 }

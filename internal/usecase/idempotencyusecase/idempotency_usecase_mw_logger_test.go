@@ -79,27 +79,53 @@ func TestIdempotencyUsecaseMwLogger_DeleteOlderThan_Fail(t *testing.T) {
 	assert.Equal(t, int64(0), deleted)
 }
 
-func TestIdempotencyUsecaseMwLogger_Delete(t *testing.T) {
+func TestIdempotencyUsecaseMwLogger_RunDedupeTx(t *testing.T) {
 	logkit.SetLogger(logrus.New())
 	next := &mock.IdempotencyUsecaseMock{}
 	u := &idempotencyusecase.IdempotencyUsecaseMwLogger{Next: next}
-	next.DeleteFunc = func(ctx context.Context, key string, consumerGroup string) error {
-		require.Equal(t, "key-1", key)
-		require.Equal(t, "group-a", consumerGroup)
-		return nil
+
+	fnRan := false
+	fn := func(ctx context.Context) error { fnRan = true; return nil }
+	meta := idempotencyusecase.Meta{Key: "key-1", ConsumerGroup: "group-a", Topic: "topic-a", Partition: 2, Offset: 42}
+	next.RunDedupeTxFunc = func(ctx context.Context, m idempotencyusecase.Meta, f func(ctx context.Context) error) (bool, error) {
+		require.Equal(t, meta, m)
+		require.NotNil(t, f)
+		return false, f(ctx)
 	}
 
-	require.NoError(t, u.Delete(context.Background(), "key-1", "group-a"))
+	dup, err := u.RunDedupeTx(context.Background(), meta, fn)
+	require.NoError(t, err)
+	assert.False(t, dup)
+	assert.True(t, fnRan)
 }
 
-func TestIdempotencyUsecaseMwLogger_Delete_Fail(t *testing.T) {
+func TestIdempotencyUsecaseMwLogger_RunDedupeTx_Duplicate(t *testing.T) {
 	logkit.SetLogger(logrus.New())
 	next := &mock.IdempotencyUsecaseMock{}
 	u := &idempotencyusecase.IdempotencyUsecaseMwLogger{Next: next}
-	nextErr := errors.New("delete failed")
-	next.DeleteFunc = func(ctx context.Context, key string, consumerGroup string) error {
-		return nextErr
+	meta := idempotencyusecase.Meta{Key: "key-1", ConsumerGroup: "group-a"}
+	next.RunDedupeTxFunc = func(ctx context.Context, m idempotencyusecase.Meta, f func(ctx context.Context) error) (bool, error) {
+		return true, nil
 	}
 
-	require.ErrorIs(t, u.Delete(context.Background(), "key-1", "group-a"), nextErr)
+	fnRan := false
+	dup, err := u.RunDedupeTx(context.Background(), meta, func(ctx context.Context) error { fnRan = true; return nil })
+	require.NoError(t, err)
+	assert.True(t, dup)
+	assert.False(t, fnRan)
+}
+
+func TestIdempotencyUsecaseMwLogger_RunDedupeTx_Fail(t *testing.T) {
+	logkit.SetLogger(logrus.New())
+	next := &mock.IdempotencyUsecaseMock{}
+	u := &idempotencyusecase.IdempotencyUsecaseMwLogger{Next: next}
+	meta := idempotencyusecase.Meta{Key: "key-1", ConsumerGroup: "group-a"}
+	nextErr := errors.New("dedupe failed")
+	next.RunDedupeTxFunc = func(ctx context.Context, m idempotencyusecase.Meta, f func(ctx context.Context) error) (bool, error) {
+		return false, nextErr
+	}
+
+	dup, err := u.RunDedupeTx(context.Background(), meta, func(ctx context.Context) error { return nil })
+	require.ErrorIs(t, err, nextErr)
+	assert.False(t, dup)
 }

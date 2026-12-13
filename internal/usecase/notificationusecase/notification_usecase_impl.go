@@ -8,6 +8,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/converter"
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/entity"
+	"github.com/Hidayathamir/storee/pkg/ctx/ctxtx"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/Hidayathamir/storee/pkg/pagination"
 	"github.com/Hidayathamir/storee/pkg/validatorkit"
@@ -33,7 +34,7 @@ func (u *NotificationUsecaseImpl) Record(ctx context.Context, req dto.OrderStatu
 		Title:   title,
 		Message: message,
 	}
-	if err := u.NotificationRepository.Create(ctx, u.DB, &item); err != nil {
+	if err := u.NotificationRepository.Create(ctx, ctxtx.DB(ctx, u.DB), &item); err != nil {
 		return errkit.AddFuncName(err, "notificationusecase.(*NotificationUsecaseImpl).Record")
 	}
 	return nil
