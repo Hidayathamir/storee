@@ -334,6 +334,53 @@ func (c *Config) GetIdempotencyCleanupIntervalSeconds() int {
 	return 3600
 }
 
+// GetOrderPaymentTTLSeconds returns how long a pending_payment order holds
+// its stock before the expiry sweep may cancel it. Zero/negative falls back
+// to 1800 (30m); absurd values clamp to 24h so now+TTL cannot overflow.
+func (c *Config) GetOrderPaymentTTLSeconds() int {
+	v := c.GetInt(OrderPaymentTTLSeconds)
+	if v <= 0 {
+		return 1800
+	}
+	if v > 86400 {
+		return 86400
+	}
+	return v
+}
+
+func (c *Config) GetOrderExpiryPollIntervalSeconds() int {
+	v := c.GetInt(OrderExpiryPollIntervalSeconds)
+	if v <= 0 {
+		return 10
+	}
+	if v > 86400 {
+		return 86400
+	}
+	return v
+}
+
+func (c *Config) GetOrderExpiryBatchSize() int {
+	v := c.GetInt(OrderExpiryBatchSize)
+	if v <= 0 {
+		return 100
+	}
+	if v > 5000 {
+		return 5000
+	}
+	return v
+}
+
+func (c *Config) GetOrderExpiryMaxBatches() int {
+	v := c.GetInt(OrderExpiryMaxBatches)
+	if v <= 0 {
+		return 10
+	}
+	if v > 200 {
+		return 200
+	}
+	return v
+}
+
 func (c *Config) GetLogLevel() string {
 	return c.GetString(LogLevel)
 }

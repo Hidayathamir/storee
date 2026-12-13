@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"time"
 
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/logkit"
@@ -141,5 +142,38 @@ func (r *OrderRepositoryMwLogger) FindByID(ctx context.Context, db *gorm.DB, ord
 	}
 	logkit.LogMw(ctx, fields, err)
 
+	return err
+}
+
+func (r *OrderRepositoryMwLogger) FindItemsByOrderID(ctx context.Context, db *gorm.DB, itemList *entity.OrderItemList, orderID int64) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.FindItemsByOrderID(ctx, db, itemList, orderID)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"order_id": orderID,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}
+
+func (r *OrderRepositoryMwLogger) FindExpiredPendingIDs(ctx context.Context, db *gorm.DB, ids *[]int64, due time.Time, limit int, excludeIDs []int64) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.FindExpiredPendingIDs(ctx, db, ids, due, limit, excludeIDs)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"due":        due,
+		"limit":      limit,
+		"excludeIDs": excludeIDs,
+		"ids":        ids,
+	}
+	logkit.LogMw(ctx, fields, err)
 	return err
 }

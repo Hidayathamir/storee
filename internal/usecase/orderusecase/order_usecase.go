@@ -2,9 +2,11 @@ package orderusecase
 
 import (
 	"context"
+	"time"
 
 	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/outbound/messaging"
 	"github.com/Hidayathamir/storee/internal/outbound/repository"
 	"gorm.io/gorm"
 )
@@ -15,6 +17,8 @@ type OrderUsecase interface {
 	Create(ctx context.Context, req dto.CreateOrderRequest) (dto.OrderResponse, error)
 	GetByID(ctx context.Context, req dto.GetOrderRequest) (dto.OrderResponse, error)
 	List(ctx context.Context, req dto.ListOrdersRequest) (dto.ListOrdersResponse, error)
+	Cancel(ctx context.Context, req dto.CancelOrderRequest) (dto.OrderResponse, error)
+	ExpirePending(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error)
 }
 
 var _ OrderUsecase = &OrderUsecaseImpl{}
@@ -30,6 +34,8 @@ type OrderUsecaseImpl struct {
 	ProductRepository        repository.ProductRepository
 	VoucherRepository        repository.VoucherRepository
 	FlashSaleRepository      repository.FlashSaleRepository
+	PaymentRepository        repository.PaymentRepository
+	OrderStatusProducer      messaging.OrderStatusProducer
 }
 
 func NewOrderUsecase(
@@ -42,6 +48,8 @@ func NewOrderUsecase(
 	ProductRepository repository.ProductRepository,
 	VoucherRepository repository.VoucherRepository,
 	FlashSaleRepository repository.FlashSaleRepository,
+	PaymentRepository repository.PaymentRepository,
+	OrderStatusProducer messaging.OrderStatusProducer,
 ) *OrderUsecaseImpl {
 	return &OrderUsecaseImpl{
 		Config: Cfg,
@@ -54,5 +62,7 @@ func NewOrderUsecase(
 		ProductRepository:        ProductRepository,
 		VoucherRepository:        VoucherRepository,
 		FlashSaleRepository:      FlashSaleRepository,
+		PaymentRepository:        PaymentRepository,
+		OrderStatusProducer:      OrderStatusProducer,
 	}
 }

@@ -130,3 +130,34 @@ func (c *OrderController) List(ctx *fiber.Ctx) error {
 
 	return response.Data(ctx, http.StatusOK, res)
 }
+
+// Cancel godoc
+//
+//	@Summary		Cancel order
+//	@Description	Cancel a pending_payment order of the current user, returning its stock, flash pool and voucher redemption exactly once. Repeating the call on a cancelled order is a no-op success.
+//	@Tags			orders
+//	@Security		SimpleApiKeyAuth
+//	@Param			id	path		int	true	"Order ID"
+//	@Success		200	{object}	response.WebResponse[dto.OrderResponse]
+//	@Router			/api/orders/{id}/cancel [post]
+func (c *OrderController) Cancel(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	userAuth := ctxuserauth.Get(ctx.UserContext())
+
+	id, err := strconv.ParseInt(ctx.Params("id"), 10, 64)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*OrderController).Cancel")
+	}
+
+	res, err := c.Usecase.Cancel(ctx.UserContext(), dto.CancelOrderRequest{ID: id, UserID: userAuth.ID})
+	if err != nil {
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*OrderController).Cancel")
+	}
+
+	return response.Data(ctx, http.StatusOK, res)
+}

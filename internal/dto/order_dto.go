@@ -30,6 +30,7 @@ type OrderResponse struct {
 	VoucherID      *int64              `json:"voucher_id"`
 	VoucherCode    string              `json:"voucher_code"`
 	DiscountAmount int64               `json:"discount_amount"`
+	ExpiresAt      time.Time           `json:"expires_at"`
 	Items          []OrderItemResponse `json:"items"`
 	CreatedAt      time.Time           `json:"created_at"`
 	UpdatedAt      time.Time           `json:"updated_at"`
@@ -42,6 +43,11 @@ type CreateOrderRequest struct {
 }
 
 type GetOrderRequest struct {
+	ID     int64 `json:"-" validate:"required"`
+	UserID int64 `json:"-" validate:"required"`
+}
+
+type CancelOrderRequest struct {
 	ID     int64 `json:"-" validate:"required"`
 	UserID int64 `json:"-" validate:"required"`
 }

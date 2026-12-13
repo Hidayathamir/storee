@@ -20,6 +20,7 @@ type FlashSaleRepository interface {
 	FindByIDForUpdate(ctx context.Context, db *gorm.DB, sale *entity.FlashSale, id int64) error
 	FindPage(ctx context.Context, db *gorm.DB, saleList *entity.FlashSaleList, cursor pagination.Cursor, hasCursor bool, limit int) error
 	RedeemFlash(ctx context.Context, db *gorm.DB, linkID int64, quantity int64) error
+	ReleaseFlash(ctx context.Context, db *gorm.DB, linkID int64, quantity int64) error
 	AttachActiveForVariants(ctx context.Context, db *gorm.DB, variantList *entity.ProductVariantList, now time.Time) error
 	AttachActiveForVariantsForUpdate(ctx context.Context, db *gorm.DB, variantList *entity.ProductVariantList, now time.Time) error
 	FindActiveByVariantIDForUpdate(ctx context.Context, db *gorm.DB, variant *entity.ProductVariant, variantID int64, now time.Time) error

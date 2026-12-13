@@ -116,3 +116,23 @@ func TestOrderRoutes_CreateListGetByID(t *testing.T) {
 	status, _ = do(fiber.MethodGet, "/api/orders/abc", "")
 	require.Equal(t, fiber.StatusBadRequest, status)
 }
+
+func TestOrderRoutes_Cancel(t *testing.T) {
+	usecase := &mock.OrderUsecaseMock{}
+	usecase.CancelFunc = func(ctx context.Context, req dto.CancelOrderRequest) (dto.OrderResponse, error) {
+		require.Equal(t, int64(99), req.ID)
+		require.Equal(t, int64(1), req.UserID)
+		return dto.OrderResponse{ID: req.ID, UserID: req.UserID, Status: "cancelled"}, nil
+	}
+	app := newOrderRouteApp(t, usecase)
+	req := httptest.NewRequest(fiber.MethodPost, "/api/orders/99/cancel", nil)
+	res, err := app.Test(req)
+	require.NoError(t, err)
+	defer func() { _ = res.Body.Close() }()
+	require.Equal(t, fiber.StatusOK, res.StatusCode)
+	data, err := io.ReadAll(res.Body)
+	require.NoError(t, err)
+	body := &response.WebResponse[dto.OrderResponse]{}
+	require.NoError(t, json.Unmarshal(data, body))
+	assert.Equal(t, "cancelled", body.Data.Status)
+}

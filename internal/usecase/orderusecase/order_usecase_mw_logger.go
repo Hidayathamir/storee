@@ -2,6 +2,7 @@ package orderusecase
 
 import (
 	"context"
+	"time"
 
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/pkg/logkit"
@@ -67,4 +68,34 @@ func (u *OrderUsecaseMwLogger) List(ctx context.Context, req dto.ListOrdersReque
 	logkit.LogMw(ctx, fields, err)
 
 	return res, err
+}
+
+func (u *OrderUsecaseMwLogger) Cancel(ctx context.Context, req dto.CancelOrderRequest) (dto.OrderResponse, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+	res, err := u.Next.Cancel(ctx, req)
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"req": req,
+		"res": res,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return res, err
+}
+
+func (u *OrderUsecaseMwLogger) ExpirePending(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+	scanned, res, failedIDs, err := u.Next.ExpirePending(ctx, now, limit, excludeIDs)
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"now":        now,
+		"limit":      limit,
+		"excludeIDs": excludeIDs,
+		"scanned":    scanned,
+		"res":        res,
+		"failedIDs":  failedIDs,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return scanned, res, failedIDs, err
 }

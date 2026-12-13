@@ -10,6 +10,7 @@ import (
 	"github.com/Hidayathamir/storee/pkg/pagination"
 	"gorm.io/gorm"
 	"sync"
+	"time"
 )
 
 // Ensure, that OrderRepositoryMock does implement repository.OrderRepository.
@@ -36,6 +37,12 @@ var _ repository.OrderRepository = &OrderRepositoryMock{}
 //			},
 //			FindByIDForUpdateFunc: func(ctx context.Context, db *gorm.DB, order *entity.Order, id int64) error {
 //				panic("mock out the FindByIDForUpdate method")
+//			},
+//			FindExpiredPendingIDsFunc: func(ctx context.Context, db *gorm.DB, ids *[]int64, due time.Time, limit int, excludeIDs []int64) error {
+//				panic("mock out the FindExpiredPendingIDs method")
+//			},
+//			FindItemsByOrderIDFunc: func(ctx context.Context, db *gorm.DB, itemList *entity.OrderItemList, orderID int64) error {
+//				panic("mock out the FindItemsByOrderID method")
 //			},
 //			FindPageByUserIDFunc: func(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, userID int64, cursor pagination.Cursor, hasCursor bool, limit int) error {
 //				panic("mock out the FindPageByUserID method")
@@ -64,6 +71,12 @@ type OrderRepositoryMock struct {
 
 	// FindByIDForUpdateFunc mocks the FindByIDForUpdate method.
 	FindByIDForUpdateFunc func(ctx context.Context, db *gorm.DB, order *entity.Order, id int64) error
+
+	// FindExpiredPendingIDsFunc mocks the FindExpiredPendingIDs method.
+	FindExpiredPendingIDsFunc func(ctx context.Context, db *gorm.DB, ids *[]int64, due time.Time, limit int, excludeIDs []int64) error
+
+	// FindItemsByOrderIDFunc mocks the FindItemsByOrderID method.
+	FindItemsByOrderIDFunc func(ctx context.Context, db *gorm.DB, itemList *entity.OrderItemList, orderID int64) error
 
 	// FindPageByUserIDFunc mocks the FindPageByUserID method.
 	FindPageByUserIDFunc func(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, userID int64, cursor pagination.Cursor, hasCursor bool, limit int) error
@@ -124,6 +137,32 @@ type OrderRepositoryMock struct {
 			// ID is the id argument value.
 			ID int64
 		}
+		// FindExpiredPendingIDs holds details about calls to the FindExpiredPendingIDs method.
+		FindExpiredPendingIDs []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// Ids is the ids argument value.
+			Ids *[]int64
+			// Due is the due argument value.
+			Due time.Time
+			// Limit is the limit argument value.
+			Limit int
+			// ExcludeIDs is the excludeIDs argument value.
+			ExcludeIDs []int64
+		}
+		// FindItemsByOrderID holds details about calls to the FindItemsByOrderID method.
+		FindItemsByOrderID []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// ItemList is the itemList argument value.
+			ItemList *entity.OrderItemList
+			// OrderID is the orderID argument value.
+			OrderID int64
+		}
 		// FindPageByUserID holds details about calls to the FindPageByUserID method.
 		FindPageByUserID []struct {
 			// Ctx is the ctx argument value.
@@ -153,13 +192,15 @@ type OrderRepositoryMock struct {
 			Status string
 		}
 	}
-	lockCreate            sync.RWMutex
-	lockCreateItemOptions sync.RWMutex
-	lockCreateItems       sync.RWMutex
-	lockFindByID          sync.RWMutex
-	lockFindByIDForUpdate sync.RWMutex
-	lockFindPageByUserID  sync.RWMutex
-	lockUpdateStatus      sync.RWMutex
+	lockCreate                sync.RWMutex
+	lockCreateItemOptions     sync.RWMutex
+	lockCreateItems           sync.RWMutex
+	lockFindByID              sync.RWMutex
+	lockFindByIDForUpdate     sync.RWMutex
+	lockFindExpiredPendingIDs sync.RWMutex
+	lockFindItemsByOrderID    sync.RWMutex
+	lockFindPageByUserID      sync.RWMutex
+	lockUpdateStatus          sync.RWMutex
 }
 
 // Create calls CreateFunc.
@@ -371,6 +412,102 @@ func (mock *OrderRepositoryMock) FindByIDForUpdateCalls() []struct {
 	mock.lockFindByIDForUpdate.RLock()
 	calls = mock.calls.FindByIDForUpdate
 	mock.lockFindByIDForUpdate.RUnlock()
+	return calls
+}
+
+// FindExpiredPendingIDs calls FindExpiredPendingIDsFunc.
+func (mock *OrderRepositoryMock) FindExpiredPendingIDs(ctx context.Context, db *gorm.DB, ids *[]int64, due time.Time, limit int, excludeIDs []int64) error {
+	if mock.FindExpiredPendingIDsFunc == nil {
+		panic("OrderRepositoryMock.FindExpiredPendingIDsFunc: method is nil but OrderRepository.FindExpiredPendingIDs was just called")
+	}
+	callInfo := struct {
+		Ctx        context.Context
+		Db         *gorm.DB
+		Ids        *[]int64
+		Due        time.Time
+		Limit      int
+		ExcludeIDs []int64
+	}{
+		Ctx:        ctx,
+		Db:         db,
+		Ids:        ids,
+		Due:        due,
+		Limit:      limit,
+		ExcludeIDs: excludeIDs,
+	}
+	mock.lockFindExpiredPendingIDs.Lock()
+	mock.calls.FindExpiredPendingIDs = append(mock.calls.FindExpiredPendingIDs, callInfo)
+	mock.lockFindExpiredPendingIDs.Unlock()
+	return mock.FindExpiredPendingIDsFunc(ctx, db, ids, due, limit, excludeIDs)
+}
+
+// FindExpiredPendingIDsCalls gets all the calls that were made to FindExpiredPendingIDs.
+// Check the length with:
+//
+//	len(mockedOrderRepository.FindExpiredPendingIDsCalls())
+func (mock *OrderRepositoryMock) FindExpiredPendingIDsCalls() []struct {
+	Ctx        context.Context
+	Db         *gorm.DB
+	Ids        *[]int64
+	Due        time.Time
+	Limit      int
+	ExcludeIDs []int64
+} {
+	var calls []struct {
+		Ctx        context.Context
+		Db         *gorm.DB
+		Ids        *[]int64
+		Due        time.Time
+		Limit      int
+		ExcludeIDs []int64
+	}
+	mock.lockFindExpiredPendingIDs.RLock()
+	calls = mock.calls.FindExpiredPendingIDs
+	mock.lockFindExpiredPendingIDs.RUnlock()
+	return calls
+}
+
+// FindItemsByOrderID calls FindItemsByOrderIDFunc.
+func (mock *OrderRepositoryMock) FindItemsByOrderID(ctx context.Context, db *gorm.DB, itemList *entity.OrderItemList, orderID int64) error {
+	if mock.FindItemsByOrderIDFunc == nil {
+		panic("OrderRepositoryMock.FindItemsByOrderIDFunc: method is nil but OrderRepository.FindItemsByOrderID was just called")
+	}
+	callInfo := struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		ItemList *entity.OrderItemList
+		OrderID  int64
+	}{
+		Ctx:      ctx,
+		Db:       db,
+		ItemList: itemList,
+		OrderID:  orderID,
+	}
+	mock.lockFindItemsByOrderID.Lock()
+	mock.calls.FindItemsByOrderID = append(mock.calls.FindItemsByOrderID, callInfo)
+	mock.lockFindItemsByOrderID.Unlock()
+	return mock.FindItemsByOrderIDFunc(ctx, db, itemList, orderID)
+}
+
+// FindItemsByOrderIDCalls gets all the calls that were made to FindItemsByOrderID.
+// Check the length with:
+//
+//	len(mockedOrderRepository.FindItemsByOrderIDCalls())
+func (mock *OrderRepositoryMock) FindItemsByOrderIDCalls() []struct {
+	Ctx      context.Context
+	Db       *gorm.DB
+	ItemList *entity.OrderItemList
+	OrderID  int64
+} {
+	var calls []struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		ItemList *entity.OrderItemList
+		OrderID  int64
+	}
+	mock.lockFindItemsByOrderID.RLock()
+	calls = mock.calls.FindItemsByOrderID
+	mock.lockFindItemsByOrderID.RUnlock()
 	return calls
 }
 

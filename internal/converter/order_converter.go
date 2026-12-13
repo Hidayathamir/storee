@@ -39,6 +39,7 @@ func EntityOrderToDtoOrderResponse(order entity.Order, res *dto.OrderResponse) {
 	res.VoucherID = order.VoucherID
 	res.VoucherCode = order.VoucherCode
 	res.DiscountAmount = order.DiscountAmount
+	res.ExpiresAt = order.ExpiresAt
 	res.Items = make([]dto.OrderItemResponse, 0, len(order.Items))
 	for _, item := range order.Items {
 		itemRes := dto.OrderItemResponse{}

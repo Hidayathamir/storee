@@ -201,3 +201,19 @@ func (r *FlashSaleRepositoryMwLogger) FindActiveByVariantIDForUpdate(ctx context
 
 	return err
 }
+
+func (r *FlashSaleRepositoryMwLogger) ReleaseFlash(ctx context.Context, db *gorm.DB, linkID int64, quantity int64) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.ReleaseFlash(ctx, db, linkID, quantity)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"flash_sale_variant_id": linkID,
+		"quantity":              quantity,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}

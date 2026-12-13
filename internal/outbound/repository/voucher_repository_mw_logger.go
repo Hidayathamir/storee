@@ -182,3 +182,18 @@ func (r *VoucherRepositoryMwLogger) FindByCode(ctx context.Context, db *gorm.DB,
 
 	return err
 }
+
+func (r *VoucherRepositoryMwLogger) Release(ctx context.Context, db *gorm.DB, voucherID int64) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.Release(ctx, db, voucherID)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"voucher_id": voucherID,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}

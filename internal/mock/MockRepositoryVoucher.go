@@ -47,6 +47,9 @@ var _ repository.VoucherRepository = &VoucherRepositoryMock{}
 //			RedeemFunc: func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, now time.Time) error {
 //				panic("mock out the Redeem method")
 //			},
+//			ReleaseFunc: func(ctx context.Context, db *gorm.DB, voucherID int64) error {
+//				panic("mock out the Release method")
+//			},
 //			UpdateFunc: func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher) error {
 //				panic("mock out the Update method")
 //			},
@@ -80,6 +83,9 @@ type VoucherRepositoryMock struct {
 
 	// RedeemFunc mocks the Redeem method.
 	RedeemFunc func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, now time.Time) error
+
+	// ReleaseFunc mocks the Release method.
+	ReleaseFunc func(ctx context.Context, db *gorm.DB, voucherID int64) error
 
 	// UpdateFunc mocks the Update method.
 	UpdateFunc func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher) error
@@ -174,6 +180,15 @@ type VoucherRepositoryMock struct {
 			// Now is the now argument value.
 			Now time.Time
 		}
+		// Release holds details about calls to the Release method.
+		Release []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// VoucherID is the voucherID argument value.
+			VoucherID int64
+		}
 		// Update holds details about calls to the Update method.
 		Update []struct {
 			// Ctx is the ctx argument value.
@@ -192,6 +207,7 @@ type VoucherRepositoryMock struct {
 	lockFindByIDForUpdate   sync.RWMutex
 	lockFindPage            sync.RWMutex
 	lockRedeem              sync.RWMutex
+	lockRelease             sync.RWMutex
 	lockUpdate              sync.RWMutex
 }
 
@@ -544,6 +560,46 @@ func (mock *VoucherRepositoryMock) RedeemCalls() []struct {
 	mock.lockRedeem.RLock()
 	calls = mock.calls.Redeem
 	mock.lockRedeem.RUnlock()
+	return calls
+}
+
+// Release calls ReleaseFunc.
+func (mock *VoucherRepositoryMock) Release(ctx context.Context, db *gorm.DB, voucherID int64) error {
+	if mock.ReleaseFunc == nil {
+		panic("VoucherRepositoryMock.ReleaseFunc: method is nil but VoucherRepository.Release was just called")
+	}
+	callInfo := struct {
+		Ctx       context.Context
+		Db        *gorm.DB
+		VoucherID int64
+	}{
+		Ctx:       ctx,
+		Db:        db,
+		VoucherID: voucherID,
+	}
+	mock.lockRelease.Lock()
+	mock.calls.Release = append(mock.calls.Release, callInfo)
+	mock.lockRelease.Unlock()
+	return mock.ReleaseFunc(ctx, db, voucherID)
+}
+
+// ReleaseCalls gets all the calls that were made to Release.
+// Check the length with:
+//
+//	len(mockedVoucherRepository.ReleaseCalls())
+func (mock *VoucherRepositoryMock) ReleaseCalls() []struct {
+	Ctx       context.Context
+	Db        *gorm.DB
+	VoucherID int64
+} {
+	var calls []struct {
+		Ctx       context.Context
+		Db        *gorm.DB
+		VoucherID int64
+	}
+	mock.lockRelease.RLock()
+	calls = mock.calls.Release
+	mock.lockRelease.RUnlock()
 	return calls
 }
 
