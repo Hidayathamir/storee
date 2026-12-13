@@ -45,6 +45,9 @@ var _ repository.ProductVariantRepository = &ProductVariantRepositoryMock{}
 //			FindMinPriceByProductIDFunc: func(ctx context.Context, db *gorm.DB, productID int64) (int64, bool, error) {
 //				panic("mock out the FindMinPriceByProductID method")
 //			},
+//			IncrementStockFunc: func(ctx context.Context, db *gorm.DB, variantID int64, quantity int64) error {
+//				panic("mock out the IncrementStock method")
+//			},
 //			ReplaceOptionsFunc: func(ctx context.Context, db *gorm.DB, variantID int64, options []entity.ProductVariantOption) error {
 //				panic("mock out the ReplaceOptions method")
 //			},
@@ -81,6 +84,9 @@ type ProductVariantRepositoryMock struct {
 
 	// FindMinPriceByProductIDFunc mocks the FindMinPriceByProductID method.
 	FindMinPriceByProductIDFunc func(ctx context.Context, db *gorm.DB, productID int64) (int64, bool, error)
+
+	// IncrementStockFunc mocks the IncrementStock method.
+	IncrementStockFunc func(ctx context.Context, db *gorm.DB, variantID int64, quantity int64) error
 
 	// ReplaceOptionsFunc mocks the ReplaceOptions method.
 	ReplaceOptionsFunc func(ctx context.Context, db *gorm.DB, variantID int64, options []entity.ProductVariantOption) error
@@ -170,6 +176,17 @@ type ProductVariantRepositoryMock struct {
 			// ProductID is the productID argument value.
 			ProductID int64
 		}
+		// IncrementStock holds details about calls to the IncrementStock method.
+		IncrementStock []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// VariantID is the variantID argument value.
+			VariantID int64
+			// Quantity is the quantity argument value.
+			Quantity int64
+		}
 		// ReplaceOptions holds details about calls to the ReplaceOptions method.
 		ReplaceOptions []struct {
 			// Ctx is the ctx argument value.
@@ -199,6 +216,7 @@ type ProductVariantRepositoryMock struct {
 	lockFindByIDForUpdate       sync.RWMutex
 	lockFindByProductID         sync.RWMutex
 	lockFindMinPriceByProductID sync.RWMutex
+	lockIncrementStock          sync.RWMutex
 	lockReplaceOptions          sync.RWMutex
 	lockUpdate                  sync.RWMutex
 }
@@ -536,6 +554,50 @@ func (mock *ProductVariantRepositoryMock) FindMinPriceByProductIDCalls() []struc
 	mock.lockFindMinPriceByProductID.RLock()
 	calls = mock.calls.FindMinPriceByProductID
 	mock.lockFindMinPriceByProductID.RUnlock()
+	return calls
+}
+
+// IncrementStock calls IncrementStockFunc.
+func (mock *ProductVariantRepositoryMock) IncrementStock(ctx context.Context, db *gorm.DB, variantID int64, quantity int64) error {
+	if mock.IncrementStockFunc == nil {
+		panic("ProductVariantRepositoryMock.IncrementStockFunc: method is nil but ProductVariantRepository.IncrementStock was just called")
+	}
+	callInfo := struct {
+		Ctx       context.Context
+		Db        *gorm.DB
+		VariantID int64
+		Quantity  int64
+	}{
+		Ctx:       ctx,
+		Db:        db,
+		VariantID: variantID,
+		Quantity:  quantity,
+	}
+	mock.lockIncrementStock.Lock()
+	mock.calls.IncrementStock = append(mock.calls.IncrementStock, callInfo)
+	mock.lockIncrementStock.Unlock()
+	return mock.IncrementStockFunc(ctx, db, variantID, quantity)
+}
+
+// IncrementStockCalls gets all the calls that were made to IncrementStock.
+// Check the length with:
+//
+//	len(mockedProductVariantRepository.IncrementStockCalls())
+func (mock *ProductVariantRepositoryMock) IncrementStockCalls() []struct {
+	Ctx       context.Context
+	Db        *gorm.DB
+	VariantID int64
+	Quantity  int64
+} {
+	var calls []struct {
+		Ctx       context.Context
+		Db        *gorm.DB
+		VariantID int64
+		Quantity  int64
+	}
+	mock.lockIncrementStock.RLock()
+	calls = mock.calls.IncrementStock
+	mock.lockIncrementStock.RUnlock()
 	return calls
 }
 

@@ -207,3 +207,19 @@ func (r *ProductVariantRepositoryMwLogger) DeleteByProductID(ctx context.Context
 
 	return err
 }
+
+func (r *ProductVariantRepositoryMwLogger) IncrementStock(ctx context.Context, db *gorm.DB, variantID int64, quantity int64) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.IncrementStock(ctx, db, variantID, quantity)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"variant_id": variantID,
+		"quantity":   quantity,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}

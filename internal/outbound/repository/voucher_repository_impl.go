@@ -113,3 +113,21 @@ func (r *VoucherRepositoryImpl) Redeem(ctx context.Context, db *gorm.DB, voucher
 	}
 	return nil
 }
+
+// Release returns one voucher redemption. The used_count>0 guard floors at
+// zero, and a 0-row result (floor hit or soft-deleted row) is a no-op
+// success: the order status flip under row lock is the exactly-once guard,
+// so cancel must never strand on voucher state. Unscoped keeps the soft-
+// deleted row reachable for decrement bookkeeping consistency.
+func (r *VoucherRepositoryImpl) Release(ctx context.Context, db *gorm.DB, voucherID int64) error {
+	idQuery, idArg := column.ID.Eq(voucherID)
+	usedQuery, usedArg := column.UsedCount.Gt(0)
+	res := db.WithContext(ctx).Unscoped().Model(&entity.Voucher{}).
+		Where(idQuery, idArg).
+		Where(usedQuery, usedArg).
+		Update(column.UsedCount.Str(), gorm.Expr(column.UsedCount.Str()+" - 1"))
+	if res.Error != nil {
+		return errkit.AddFuncName(res.Error, "repository.(*VoucherRepositoryImpl).Release")
+	}
+	return nil
+}

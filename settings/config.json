@@ -69,6 +69,12 @@
     "cleanup_batch_size": 500,
     "cleanup_max_batches": 20
   },
+  "order": {
+    "payment_ttl_seconds": 1800,
+    "expiry_poll_interval_seconds": 10,
+    "expiry_batch_size": 100,
+    "expiry_max_batches": 10
+  },
   "log": {
     "level": "trace"
   },

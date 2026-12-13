@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"time"
 
 	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/entity"
@@ -19,6 +20,8 @@ type OrderRepository interface {
 	FindByID(ctx context.Context, db *gorm.DB, order *entity.Order, id int64, userID int64) error
 	FindByIDForUpdate(ctx context.Context, db *gorm.DB, order *entity.Order, id int64) error
 	UpdateStatus(ctx context.Context, db *gorm.DB, order *entity.Order, status string) error
+	FindItemsByOrderID(ctx context.Context, db *gorm.DB, itemList *entity.OrderItemList, orderID int64) error
+	FindExpiredPendingIDs(ctx context.Context, db *gorm.DB, ids *[]int64, due time.Time, limit int, excludeIDs []int64) error
 }
 
 var _ OrderRepository = &OrderRepositoryImpl{}

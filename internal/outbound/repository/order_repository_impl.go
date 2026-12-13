@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/constant/column"
@@ -115,5 +116,41 @@ func (r *OrderRepositoryImpl) UpdateStatus(ctx context.Context, db *gorm.DB, ord
 		return errkit.AddFuncName(err, "repository.(*OrderRepositoryImpl).UpdateStatus")
 	}
 	order.Status = status
+	return nil
+}
+
+func (r *OrderRepositoryImpl) FindItemsByOrderID(ctx context.Context, db *gorm.DB, itemList *entity.OrderItemList, orderID int64) error {
+	query, arg := column.OrderID.Eq(orderID)
+	err := db.WithContext(ctx).
+		Where(query, arg).
+		Order(column.ID.Str()).
+		Find(itemList).Error
+	if err != nil {
+		return errkit.AddFuncName(err, "repository.(*OrderRepositoryImpl).FindItemsByOrderID")
+	}
+	return nil
+}
+
+// FindExpiredPendingIDs lists due pending_payment order ids in deadline
+// order. It only peeks: the cancel transaction re-locks and re-checks each
+// row, so racing ticks/payments stay safe.
+func (r *OrderRepositoryImpl) FindExpiredPendingIDs(ctx context.Context, db *gorm.DB, ids *[]int64, due time.Time, limit int, excludeIDs []int64) error {
+	statusQuery, statusArg := column.Status.Eq(entity.OrderStatusPendingPayment)
+	expQuery, expArg := column.ExpiresAt.Lte(due)
+	query := db.WithContext(ctx).Table(table.Order).
+		Where(statusQuery, statusArg).
+		Where(expQuery, expArg)
+	if len(excludeIDs) > 0 {
+		idQuery, idArg := column.ID.NotIn(excludeIDs)
+		query = query.Where(idQuery, idArg)
+	}
+	err := query.
+		Order(column.ExpiresAt.Str()).
+		Order(column.ID.Str()).
+		Limit(limit).
+		Pluck(column.ID.Str(), ids).Error
+	if err != nil {
+		return errkit.AddFuncName(err, "repository.(*OrderRepositoryImpl).FindExpiredPendingIDs")
+	}
 	return nil
 }

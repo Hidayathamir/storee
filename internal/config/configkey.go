@@ -50,6 +50,11 @@ const (
 
 	IdempotencyCleanupIntervalSeconds = "idempotency.cleanup_interval_seconds"
 
+	OrderPaymentTTLSeconds         = "order.payment_ttl_seconds"
+	OrderExpiryPollIntervalSeconds = "order.expiry_poll_interval_seconds"
+	OrderExpiryBatchSize           = "order.expiry_batch_size"
+	OrderExpiryMaxBatches          = "order.expiry_max_batches"
+
 	RateLimitEnabled            = "ratelimit.enabled"
 	RateLimitGuestMax           = "ratelimit.guest_max"
 	RateLimitGuestWindowSeconds = "ratelimit.guest_window_seconds"

@@ -17,7 +17,7 @@ type NotificationResponse struct {
 type OrderStatusEvent struct {
 	UserID         int64  `json:"user_id"                   validate:"required"`
 	OrderID        int64  `json:"order_id"                  validate:"required"`
-	Status         string `json:"status"                    validate:"required,oneof=paid shipped completed"`
+	Status         string `json:"status"                    validate:"required,oneof=paid shipped completed cancelled"`
 	TrackingNumber string `json:"tracking_number,omitempty"`
 }
 

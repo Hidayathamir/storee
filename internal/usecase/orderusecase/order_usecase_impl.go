@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"sort"
 	"strings"
 	"time"
 
@@ -11,6 +12,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/errkit"
+	"github.com/Hidayathamir/storee/pkg/logkit"
 	"github.com/Hidayathamir/storee/pkg/pagination"
 	"github.com/Hidayathamir/storee/pkg/validatorkit"
 	"gorm.io/gorm"
@@ -53,6 +55,9 @@ func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderReques
 			return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
 		}
 
+		// Lock variants in ascending id order so Create and Cancel take the
+		// same lock sequence; opposite orders deadlock on multi-item orders.
+		sort.Slice(itemList, func(i, j int) bool { return itemList[i].VariantID < itemList[j].VariantID })
 		orderItems := make(entity.OrderItemList, 0, len(itemList))
 		var subtotal int64
 		flashRedeems := make([]flashRedeem, 0, len(itemList))
@@ -131,6 +136,7 @@ func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderReques
 		order.UserID = req.UserID
 		order.AddressID = req.AddressID
 		order.Status = entity.OrderStatusPendingPayment
+		order.ExpiresAt = time.Now().Add(time.Duration(u.Config.GetOrderPaymentTTLSeconds()) * time.Second)
 		order.Subtotal = subtotal
 		order.Total = total
 		if err := u.OrderRepository.Create(ctx, tx, &order); err != nil {
@@ -161,6 +167,7 @@ func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderReques
 			}
 		}
 
+		sort.Slice(flashRedeems, func(i, j int) bool { return flashRedeems[i].linkID < flashRedeems[j].linkID })
 		for _, redeem := range flashRedeems {
 			if err := u.FlashSaleRepository.RedeemFlash(ctx, tx, redeem.linkID, redeem.quantity); err != nil {
 				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
@@ -301,6 +308,8 @@ func splitOrderItem(item entity.CartItem, variant entity.ProductVariant, product
 	redeem := flashRedeem{}
 	if flashQty > 0 && variant.FlashSaleLinkID != nil {
 		redeem = flashRedeem{linkID: *variant.FlashSaleLinkID, quantity: flashQty}
+		linkID := *variant.FlashSaleLinkID
+		oi.FlashSaleVariantID = &linkID
 	}
 	return oi, rowSubtotal, redeem, nil
 }
@@ -331,4 +340,176 @@ func multipliedOverflows(a int64, b int64) bool {
 		return false
 	}
 	return a*b/a != b
+}
+
+// Cancel cancels a pending_payment order owned by req.UserID and returns
+// its stock, flash pool and voucher redemption exactly once. Repeating the
+// call on an already-cancelled order is a no-op success (no second
+// release, no second event) so client retries after a timeout stay safe.
+// Paid/shipped/completed orders refuse with 409: restocking a paid order
+// needs a refund flow, which is deliberately out of scope.
+func (u *OrderUsecaseImpl) Cancel(ctx context.Context, req dto.CancelOrderRequest) (dto.OrderResponse, error) {
+	err := validatorkit.Validate.Struct(&req)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		return dto.OrderResponse{}, errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Cancel")
+	}
+
+	order := entity.Order{}
+	err = u.DB.Transaction(func(tx *gorm.DB) error {
+		return u.cancelOrderTx(ctx, tx, &order, req.ID, &req.UserID, time.Time{})
+	})
+	if err != nil {
+		return dto.OrderResponse{}, errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Cancel")
+	}
+
+	res := dto.OrderResponse{}
+	converter.EntityOrderToDtoOrderResponse(order, &res)
+	return res, nil
+}
+
+// ExpirePending cancels every pending_payment order whose deadline has
+// passed, each in its own transaction. One poison order (e.g. a release
+// guard abort) logs and counts as a failure but never blocks the rest of
+// the batch; the row-lock + status flip inside cancelOrderTx keeps racing
+// ticks, manual cancels and payments exactly-once. limit caps one scan;
+// the worker loops ticks for the remainder.
+func (u *OrderUsecaseImpl) ExpirePending(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error) {
+	if limit <= 0 {
+		limit = u.Config.GetOrderExpiryBatchSize()
+	}
+	var ids []int64
+	if err := u.OrderRepository.FindExpiredPendingIDs(ctx, u.DB, &ids, now, limit, excludeIDs); err != nil {
+		return 0, 0, nil, errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).ExpirePending")
+	}
+
+	cancelled := 0
+	failedIDs := []int64{}
+	for _, id := range ids {
+		order := entity.Order{}
+		err := u.DB.Transaction(func(tx *gorm.DB) error {
+			return u.cancelOrderTx(ctx, tx, &order, id, nil, now)
+		})
+		if err != nil {
+			// Poison order (e.g. release-guard abort): log loudly and
+			// hand the id back so the worker excludes it from the next
+			// batch of THIS tick. Without exclusion the next scan returns
+			// the same poison head forever and starves later due orders;
+			// exclusion resets each tick, so poisons retry next tick.
+			logkit.Logger.WithContext(ctx).WithError(err).WithField("order_id", id).
+				Error("order expiry cancel failed, will retry on next sweep")
+			failedIDs = append(failedIDs, id)
+			continue
+		}
+		if order.Status == entity.OrderStatusCancelled {
+			cancelled++
+		}
+	}
+	return len(ids), cancelled, failedIDs, nil
+}
+
+// cancelOrderTx is the single cancel core shared by the user endpoint
+// (userID set: ownership enforced) and the expiry sweep (userID nil: the
+// caller already selected a due pending order, and this tx re-checks the
+// deadline under lock). The order row lock serializes racers; the guarded
+// UpdateStatus flip from pending_payment is the exactly-once claim — only
+// the winning transaction runs the releases below, in variant/link
+// ascending order to match Create's lock sequence. An already-cancelled
+// order returns success with zero releases/events (idempotent retry).
+func (u *OrderUsecaseImpl) cancelOrderTx(ctx context.Context, tx *gorm.DB, order *entity.Order, orderID int64, userID *int64, sweepNow time.Time) error {
+	caller := "orderusecase.(*OrderUsecaseImpl).cancelOrderTx"
+	if err := u.OrderRepository.FindByIDForUpdate(ctx, tx, order, orderID); err != nil {
+		return errkit.AddFuncName(err, caller)
+	}
+	if userID != nil && order.UserID != *userID {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("order not found"), http.StatusNotFound), "order not found")
+		return errkit.AddFuncName(err, caller)
+	}
+	if order.Status == entity.OrderStatusCancelled {
+		itemList := entity.OrderItemList{}
+		if err := u.OrderRepository.FindItemsByOrderID(ctx, tx, &itemList, order.ID); err != nil {
+			return errkit.AddFuncName(err, caller)
+		}
+		order.Items = itemList
+		return nil
+	}
+	if order.Status != entity.OrderStatusPendingPayment {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("order cannot be cancelled"), http.StatusConflict), "order cannot be cancelled")
+		return errkit.AddFuncName(err, caller)
+	}
+	if userID == nil && !sweepNow.IsZero() && sweepNow.Before(order.ExpiresAt) {
+		// Sweep peeked a stale due set (deadline moved after the scan);
+		// leave the order pending for its real deadline.
+		err := errkit.SetMessage(errkit.SetCode(errors.New("order not expired"), http.StatusConflict), "order not expired")
+		return errkit.AddFuncName(err, caller)
+	}
+
+	itemList := entity.OrderItemList{}
+	if err := u.OrderRepository.FindItemsByOrderID(ctx, tx, &itemList, order.ID); err != nil {
+		return errkit.AddFuncName(err, caller)
+	}
+	order.Items = itemList
+
+	// Claim the transition first: the CAS flip succeeds for exactly one
+	// transaction; losers block on the row lock, then see cancelled above.
+	if err := u.OrderRepository.UpdateStatus(ctx, tx, order, entity.OrderStatusCancelled); err != nil {
+		return errkit.AddFuncName(err, caller)
+	}
+
+	stockReturns := map[int64]int64{}
+	flashReturns := map[int64]int64{}
+	for _, item := range itemList {
+		stockReturns[item.VariantID] += item.Quantity
+		if item.FlashSaleVariantID != nil && item.FlashQuantity > 0 {
+			flashReturns[*item.FlashSaleVariantID] += item.FlashQuantity
+		}
+	}
+	for _, variantID := range sortedKeys(stockReturns) {
+		if err := u.ProductVariantRepository.IncrementStock(ctx, tx, variantID, stockReturns[variantID]); err != nil {
+			return errkit.AddFuncName(err, caller)
+		}
+	}
+	for _, linkID := range sortedKeys(flashReturns) {
+		if err := u.FlashSaleRepository.ReleaseFlash(ctx, tx, linkID, flashReturns[linkID]); err != nil {
+			return errkit.AddFuncName(err, caller)
+		}
+	}
+	// Legacy items carry flash_quantity but no link id (the link was never
+	// persisted before this feature); their flash units cannot be returned
+	// and are skipped above. Stock and voucher still return.
+	for _, item := range itemList {
+		if item.FlashSaleVariantID == nil && item.FlashQuantity > 0 {
+			logkit.Logger.WithContext(ctx).WithField("order_id", order.ID).
+				WithField("variant_id", item.VariantID).
+				WithField("flash_quantity", item.FlashQuantity).
+				Warn("legacy order item has no flash link id, flash units not returned")
+		}
+	}
+
+	if order.VoucherID != nil {
+		if err := u.VoucherRepository.Release(ctx, tx, *order.VoucherID); err != nil {
+			return errkit.AddFuncName(err, caller)
+		}
+	}
+
+	// The pending payment is deliberately NOT failed here: Confirm locks
+	// payment->order while cancel locks order->variants, so updating the
+	// payment row inside this tx deadlocks against a racing Confirm.
+	// Confirm's cancelled branch fails the payment lazily, and Pay refuses
+	// cancelled orders, so no new payable row can appear meanwhile.
+
+	event := dto.OrderStatusEvent{UserID: order.UserID, OrderID: order.ID, Status: entity.OrderStatusCancelled}
+	if err := u.OrderStatusProducer.SendOrderStatus(ctx, tx, &event); err != nil {
+		return errkit.AddFuncName(err, caller)
+	}
+	return nil
+}
+
+func sortedKeys(m map[int64]int64) []int64 {
+	keys := make([]int64, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Slice(keys, func(i, j int) bool { return keys[i] < keys[j] })
+	return keys
 }

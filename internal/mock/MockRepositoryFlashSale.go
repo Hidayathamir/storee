@@ -50,6 +50,9 @@ var _ repository.FlashSaleRepository = &FlashSaleRepositoryMock{}
 //			RedeemFlashFunc: func(ctx context.Context, db *gorm.DB, linkID int64, quantity int64) error {
 //				panic("mock out the RedeemFlash method")
 //			},
+//			ReleaseFlashFunc: func(ctx context.Context, db *gorm.DB, linkID int64, quantity int64) error {
+//				panic("mock out the ReleaseFlash method")
+//			},
 //			UpdateFunc: func(ctx context.Context, db *gorm.DB, sale *entity.FlashSale) error {
 //				panic("mock out the Update method")
 //			},
@@ -86,6 +89,9 @@ type FlashSaleRepositoryMock struct {
 
 	// RedeemFlashFunc mocks the RedeemFlash method.
 	RedeemFlashFunc func(ctx context.Context, db *gorm.DB, linkID int64, quantity int64) error
+
+	// ReleaseFlashFunc mocks the ReleaseFlash method.
+	ReleaseFlashFunc func(ctx context.Context, db *gorm.DB, linkID int64, quantity int64) error
 
 	// UpdateFunc mocks the Update method.
 	UpdateFunc func(ctx context.Context, db *gorm.DB, sale *entity.FlashSale) error
@@ -193,6 +199,17 @@ type FlashSaleRepositoryMock struct {
 			// Quantity is the quantity argument value.
 			Quantity int64
 		}
+		// ReleaseFlash holds details about calls to the ReleaseFlash method.
+		ReleaseFlash []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// LinkID is the linkID argument value.
+			LinkID int64
+			// Quantity is the quantity argument value.
+			Quantity int64
+		}
 		// Update holds details about calls to the Update method.
 		Update []struct {
 			// Ctx is the ctx argument value.
@@ -212,6 +229,7 @@ type FlashSaleRepositoryMock struct {
 	lockFindByIDForUpdate                sync.RWMutex
 	lockFindPage                         sync.RWMutex
 	lockRedeemFlash                      sync.RWMutex
+	lockReleaseFlash                     sync.RWMutex
 	lockUpdate                           sync.RWMutex
 }
 
@@ -612,6 +630,50 @@ func (mock *FlashSaleRepositoryMock) RedeemFlashCalls() []struct {
 	mock.lockRedeemFlash.RLock()
 	calls = mock.calls.RedeemFlash
 	mock.lockRedeemFlash.RUnlock()
+	return calls
+}
+
+// ReleaseFlash calls ReleaseFlashFunc.
+func (mock *FlashSaleRepositoryMock) ReleaseFlash(ctx context.Context, db *gorm.DB, linkID int64, quantity int64) error {
+	if mock.ReleaseFlashFunc == nil {
+		panic("FlashSaleRepositoryMock.ReleaseFlashFunc: method is nil but FlashSaleRepository.ReleaseFlash was just called")
+	}
+	callInfo := struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		LinkID   int64
+		Quantity int64
+	}{
+		Ctx:      ctx,
+		Db:       db,
+		LinkID:   linkID,
+		Quantity: quantity,
+	}
+	mock.lockReleaseFlash.Lock()
+	mock.calls.ReleaseFlash = append(mock.calls.ReleaseFlash, callInfo)
+	mock.lockReleaseFlash.Unlock()
+	return mock.ReleaseFlashFunc(ctx, db, linkID, quantity)
+}
+
+// ReleaseFlashCalls gets all the calls that were made to ReleaseFlash.
+// Check the length with:
+//
+//	len(mockedFlashSaleRepository.ReleaseFlashCalls())
+func (mock *FlashSaleRepositoryMock) ReleaseFlashCalls() []struct {
+	Ctx      context.Context
+	Db       *gorm.DB
+	LinkID   int64
+	Quantity int64
+} {
+	var calls []struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		LinkID   int64
+		Quantity int64
+	}
+	mock.lockReleaseFlash.RLock()
+	calls = mock.calls.ReleaseFlash
+	mock.lockReleaseFlash.RUnlock()
 	return calls
 }
 

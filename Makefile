@@ -14,6 +14,7 @@ WEB_SESSION           := storee-webserver
 WORKERCONSUMER_SESSION := storee-workerconsumer
 WORKERPRODUCER_SESSION := storee-workerproducer
 CLEANER_SESSION       := storee-workeridempotencycleaner
+ORDEREXPIRY_SESSION := storee-workerorderexpiry
 
 define require_tuistory
 @$(if $(HAS_TUISTORY),, $(error ❌ tuistory not found. Install: npm install -g tuistory (see 'make check-tools'). The run-* targets need it for idempotent restarts.))
@@ -39,12 +40,17 @@ run-workeridempotencycleaner:
 	mkdir -p logs
 	tuistory launch -s $(CLEANER_SESSION) --background --no-wait -- scripts/dev/runsvc.sh cmd/workeridempotencycleaner/main.go logs/workeridempotencycleaner_log.jsonl
 
+run-workerorderexpiry:
+	$(require_tuistory)
+	mkdir -p logs
+	tuistory launch -s $(ORDEREXPIRY_SESSION) --background --no-wait -- scripts/dev/runsvc.sh cmd/workerorderexpiry/main.go logs/workerorderexpiry_log.jsonl
+
 # Start every server in the background, one command. Idempotent: sessions already
 # running are left alone. Inspect with `tuistory sessions`, attach with
 # `tuistory attach -s <name>`, stop everything with `make stop-all`.
 run-all:
 	@echo "🚀 Starting all app servers in the background..."
-	@$(MAKE) --no-print-directory run-webserver run-workerconsumer run-workerproducer run-workeridempotencycleaner
+	@$(MAKE) --no-print-directory run-webserver run-workerconsumer run-workerproducer run-workeridempotencycleaner run-workerorderexpiry
 	@echo ""
 	@echo "✅ App servers started. Inspect sessions with: tuistory sessions"
 	@echo "   Live logs: tail -f logs/*.jsonl"
@@ -57,6 +63,7 @@ stop-all:
 	@-tuistory close -s $(WORKERCONSUMER_SESSION) >/dev/null 2>&1 && echo "✔ stopped workerconsumer" || echo "· workerconsumer not running"
 	@-tuistory close -s $(WORKERPRODUCER_SESSION) >/dev/null 2>&1 && echo "✔ stopped workerproducer" || echo "· workerproducer not running"
 	@-tuistory close -s $(CLEANER_SESSION) >/dev/null 2>&1 && echo "✔ stopped workeridempotencycleaner" || echo "· workeridempotencycleaner not running"
+	@-tuistory close -s $(ORDEREXPIRY_SESSION) >/dev/null 2>&1 && echo "✔ stopped workerorderexpiry" || echo "· workerorderexpiry not running"
 	@echo "✅ Done stopping app servers."
 
 go-test:

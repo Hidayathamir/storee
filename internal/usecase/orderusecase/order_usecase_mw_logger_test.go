@@ -3,6 +3,7 @@ package orderusecase_test
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/mock"
@@ -50,5 +51,25 @@ func TestOrderUsecaseMwLogger_List(t *testing.T) {
 	}
 	res, err := u.List(context.Background(), dto.ListOrdersRequest{})
 	require.NotEmpty(t, res)
+	require.Nil(t, err)
+}
+
+func TestOrderUsecaseMwLogger_CancelExpirePending(t *testing.T) {
+	logkit.SetLogger(logrus.New())
+	next := &mock.OrderUsecaseMock{}
+	u := &orderusecase.OrderUsecaseMwLogger{Next: next}
+	next.CancelFunc = func(ctx context.Context, req dto.CancelOrderRequest) (dto.OrderResponse, error) {
+		return dto.OrderResponse{ID: 1, Status: "cancelled"}, nil
+	}
+	next.ExpirePendingFunc = func(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error) {
+		return 3, 2, []int64{7}, nil
+	}
+	res, err := u.Cancel(context.Background(), dto.CancelOrderRequest{})
+	require.NotEmpty(t, res)
+	require.Nil(t, err)
+	scanned, cancelled, failedIDs, err := u.ExpirePending(context.Background(), time.Now(), 100, nil)
+	require.Equal(t, 3, scanned)
+	require.Equal(t, 2, cancelled)
+	require.Equal(t, []int64{7}, failedIDs)
 	require.Nil(t, err)
 }

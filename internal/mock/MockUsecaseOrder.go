@@ -8,6 +8,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/usecase/orderusecase"
 	"sync"
+	"time"
 )
 
 // Ensure, that OrderUsecaseMock does implement orderusecase.OrderUsecase.
@@ -20,8 +21,14 @@ var _ orderusecase.OrderUsecase = &OrderUsecaseMock{}
 //
 //		// make and configure a mocked orderusecase.OrderUsecase
 //		mockedOrderUsecase := &OrderUsecaseMock{
+//			CancelFunc: func(ctx context.Context, req dto.CancelOrderRequest) (dto.OrderResponse, error) {
+//				panic("mock out the Cancel method")
+//			},
 //			CreateFunc: func(ctx context.Context, req dto.CreateOrderRequest) (dto.OrderResponse, error) {
 //				panic("mock out the Create method")
+//			},
+//			ExpirePendingFunc: func(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error) {
+//				panic("mock out the ExpirePending method")
 //			},
 //			GetByIDFunc: func(ctx context.Context, req dto.GetOrderRequest) (dto.OrderResponse, error) {
 //				panic("mock out the GetByID method")
@@ -36,8 +43,14 @@ var _ orderusecase.OrderUsecase = &OrderUsecaseMock{}
 //
 //	}
 type OrderUsecaseMock struct {
+	// CancelFunc mocks the Cancel method.
+	CancelFunc func(ctx context.Context, req dto.CancelOrderRequest) (dto.OrderResponse, error)
+
 	// CreateFunc mocks the Create method.
 	CreateFunc func(ctx context.Context, req dto.CreateOrderRequest) (dto.OrderResponse, error)
+
+	// ExpirePendingFunc mocks the ExpirePending method.
+	ExpirePendingFunc func(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error)
 
 	// GetByIDFunc mocks the GetByID method.
 	GetByIDFunc func(ctx context.Context, req dto.GetOrderRequest) (dto.OrderResponse, error)
@@ -47,12 +60,30 @@ type OrderUsecaseMock struct {
 
 	// calls tracks calls to the methods.
 	calls struct {
+		// Cancel holds details about calls to the Cancel method.
+		Cancel []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.CancelOrderRequest
+		}
 		// Create holds details about calls to the Create method.
 		Create []struct {
 			// Ctx is the ctx argument value.
 			Ctx context.Context
 			// Req is the req argument value.
 			Req dto.CreateOrderRequest
+		}
+		// ExpirePending holds details about calls to the ExpirePending method.
+		ExpirePending []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Now is the now argument value.
+			Now time.Time
+			// Limit is the limit argument value.
+			Limit int
+			// ExcludeIDs is the excludeIDs argument value.
+			ExcludeIDs []int64
 		}
 		// GetByID holds details about calls to the GetByID method.
 		GetByID []struct {
@@ -69,9 +100,47 @@ type OrderUsecaseMock struct {
 			Req dto.ListOrdersRequest
 		}
 	}
-	lockCreate  sync.RWMutex
-	lockGetByID sync.RWMutex
-	lockList    sync.RWMutex
+	lockCancel        sync.RWMutex
+	lockCreate        sync.RWMutex
+	lockExpirePending sync.RWMutex
+	lockGetByID       sync.RWMutex
+	lockList          sync.RWMutex
+}
+
+// Cancel calls CancelFunc.
+func (mock *OrderUsecaseMock) Cancel(ctx context.Context, req dto.CancelOrderRequest) (dto.OrderResponse, error) {
+	if mock.CancelFunc == nil {
+		panic("OrderUsecaseMock.CancelFunc: method is nil but OrderUsecase.Cancel was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.CancelOrderRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockCancel.Lock()
+	mock.calls.Cancel = append(mock.calls.Cancel, callInfo)
+	mock.lockCancel.Unlock()
+	return mock.CancelFunc(ctx, req)
+}
+
+// CancelCalls gets all the calls that were made to Cancel.
+// Check the length with:
+//
+//	len(mockedOrderUsecase.CancelCalls())
+func (mock *OrderUsecaseMock) CancelCalls() []struct {
+	Ctx context.Context
+	Req dto.CancelOrderRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.CancelOrderRequest
+	}
+	mock.lockCancel.RLock()
+	calls = mock.calls.Cancel
+	mock.lockCancel.RUnlock()
+	return calls
 }
 
 // Create calls CreateFunc.
@@ -107,6 +176,50 @@ func (mock *OrderUsecaseMock) CreateCalls() []struct {
 	mock.lockCreate.RLock()
 	calls = mock.calls.Create
 	mock.lockCreate.RUnlock()
+	return calls
+}
+
+// ExpirePending calls ExpirePendingFunc.
+func (mock *OrderUsecaseMock) ExpirePending(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error) {
+	if mock.ExpirePendingFunc == nil {
+		panic("OrderUsecaseMock.ExpirePendingFunc: method is nil but OrderUsecase.ExpirePending was just called")
+	}
+	callInfo := struct {
+		Ctx        context.Context
+		Now        time.Time
+		Limit      int
+		ExcludeIDs []int64
+	}{
+		Ctx:        ctx,
+		Now:        now,
+		Limit:      limit,
+		ExcludeIDs: excludeIDs,
+	}
+	mock.lockExpirePending.Lock()
+	mock.calls.ExpirePending = append(mock.calls.ExpirePending, callInfo)
+	mock.lockExpirePending.Unlock()
+	return mock.ExpirePendingFunc(ctx, now, limit, excludeIDs)
+}
+
+// ExpirePendingCalls gets all the calls that were made to ExpirePending.
+// Check the length with:
+//
+//	len(mockedOrderUsecase.ExpirePendingCalls())
+func (mock *OrderUsecaseMock) ExpirePendingCalls() []struct {
+	Ctx        context.Context
+	Now        time.Time
+	Limit      int
+	ExcludeIDs []int64
+} {
+	var calls []struct {
+		Ctx        context.Context
+		Now        time.Time
+		Limit      int
+		ExcludeIDs []int64
+	}
+	mock.lockExpirePending.RLock()
+	calls = mock.calls.ExpirePending
+	mock.lockExpirePending.RUnlock()
 	return calls
 }
 

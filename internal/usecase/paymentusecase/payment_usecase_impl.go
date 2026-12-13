@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/Hidayathamir/storee/internal/converter"
 	"github.com/Hidayathamir/storee/internal/dto"
@@ -38,6 +39,12 @@ func (u *PaymentUsecaseImpl) Pay(ctx context.Context, req dto.CreatePaymentReque
 		}
 		if order.Status != entity.OrderStatusPendingPayment {
 			err := errkit.SetMessage(errkit.SetCode(errors.New("order cannot be paid"), http.StatusConflict), "order cannot be paid")
+			return errkit.AddFuncName(err, "paymentusecase.(*PaymentUsecaseImpl).Pay")
+		}
+		if !order.ExpiresAt.IsZero() && !time.Now().Before(order.ExpiresAt) {
+			// Lazy expiry guard: the sweep may lag, but an expired order
+			// must never take a new payment. Stock returns at sweep time.
+			err := errkit.SetMessage(errkit.SetCode(errors.New("order expired"), http.StatusConflict), "order expired")
 			return errkit.AddFuncName(err, "paymentusecase.(*PaymentUsecaseImpl).Pay")
 		}
 
@@ -116,6 +123,18 @@ func (u *PaymentUsecaseImpl) Confirm(ctx context.Context, req dto.ConfirmPayment
 		}
 
 		if order.Status == entity.OrderStatusCancelled {
+			if err := u.PaymentRepository.MarkFailed(ctx, tx, &payment); err != nil {
+				if isPaymentConflict(err) {
+					return nil
+				}
+				return errkit.AddFuncName(err, "paymentusecase.(*PaymentUsecaseImpl).Confirm")
+			}
+			return nil
+		}
+		if order.Status == entity.OrderStatusPendingPayment && !order.ExpiresAt.IsZero() && !time.Now().Before(order.ExpiresAt) {
+			// Deadline passed before confirm: never mark paid. Failing the
+			// payment mirrors the cancelled branch; stock returns when the
+			// expiry sweep cancels the order (at most one poll interval).
 			if err := u.PaymentRepository.MarkFailed(ctx, tx, &payment); err != nil {
 				if isPaymentConflict(err) {
 					return nil

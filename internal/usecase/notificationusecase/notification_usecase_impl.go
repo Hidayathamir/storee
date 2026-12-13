@@ -47,6 +47,8 @@ func notificationText(req dto.OrderStatusEvent) (string, string, string) {
 			message = fmt.Sprintf("Your order #%d has shipped. Tracking number: %s.", req.OrderID, req.TrackingNumber)
 		}
 		return entity.NotificationTypeOrderShipped, "Order shipped", message
+	case entity.OrderStatusCancelled:
+		return entity.NotificationTypeOrderCancelled, "Order cancelled", fmt.Sprintf("Your order #%d was cancelled and any reserved stock has been released.", req.OrderID)
 	case entity.OrderStatusCompleted:
 		return entity.NotificationTypeOrderCompleted, "Order completed", fmt.Sprintf("Your order #%d has been delivered. Thank you for shopping with us.", req.OrderID)
 	default:

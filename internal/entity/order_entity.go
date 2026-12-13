@@ -14,6 +14,7 @@ type Order struct {
 	Total          int64       `gorm:"column:total"`
 	Subtotal       int64       `gorm:"column:subtotal"`
 	VoucherID      *int64      `gorm:"column:voucher_id"`
+	ExpiresAt      time.Time   `gorm:"column:expires_at"`
 	VoucherCode    string      `gorm:"column:voucher_code"`
 	DiscountAmount int64       `gorm:"column:discount_amount"`
 	CreatedAt      time.Time   `gorm:"column:created_at;autoCreateTime"`
@@ -37,20 +38,21 @@ const (
 )
 
 type OrderItem struct {
-	ID              int64             `gorm:"column:id;primaryKey"`
-	OrderID         int64             `gorm:"column:order_id"`
-	VariantID       int64             `gorm:"column:variant_id"`
-	ProductID       int64             `gorm:"column:product_id"`
-	ProductName     string            `gorm:"column:product_name"`
-	VariantSKU      string            `gorm:"column:variant_sku"`
-	UnitPrice       int64             `gorm:"column:unit_price"`
-	Quantity        int64             `gorm:"column:quantity"`
-	FlashSalePrice  *int64            `gorm:"column:flash_sale_price"`
-	RegularQuantity int64             `gorm:"column:regular_quantity"`
-	FlashQuantity   int64             `gorm:"column:flash_quantity"`
-	CreatedAt       time.Time         `gorm:"column:created_at;autoCreateTime"`
-	UpdatedAt       time.Time         `gorm:"column:updated_at;autoUpdateTime"`
-	Options         []OrderItemOption `gorm:"foreignKey:OrderItemID;references:ID"`
+	ID                 int64             `gorm:"column:id;primaryKey"`
+	OrderID            int64             `gorm:"column:order_id"`
+	VariantID          int64             `gorm:"column:variant_id"`
+	ProductID          int64             `gorm:"column:product_id"`
+	ProductName        string            `gorm:"column:product_name"`
+	VariantSKU         string            `gorm:"column:variant_sku"`
+	UnitPrice          int64             `gorm:"column:unit_price"`
+	Quantity           int64             `gorm:"column:quantity"`
+	FlashSalePrice     *int64            `gorm:"column:flash_sale_price"`
+	RegularQuantity    int64             `gorm:"column:regular_quantity"`
+	FlashQuantity      int64             `gorm:"column:flash_quantity"`
+	FlashSaleVariantID *int64            `gorm:"column:flash_sale_variant_id"`
+	CreatedAt          time.Time         `gorm:"column:created_at;autoCreateTime"`
+	UpdatedAt          time.Time         `gorm:"column:updated_at;autoUpdateTime"`
+	Options            []OrderItemOption `gorm:"foreignKey:OrderItemID;references:ID"`
 }
 
 func (oi *OrderItem) TableName() string {

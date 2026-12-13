@@ -56,7 +56,7 @@ func TestNotificationUsecaseImpl_Record_Completed(t *testing.T) {
 func TestNotificationUsecaseImpl_Record_InvalidStatus(t *testing.T) {
 	f := newNotificationUsecase(t)
 
-	err := f.Usecase.Record(context.Background(), dto.OrderStatusEvent{UserID: 7, OrderID: 99, Status: "cancelled"})
+	err := f.Usecase.Record(context.Background(), dto.OrderStatusEvent{UserID: 7, OrderID: 99, Status: "nonsense_status"})
 	require.Error(t, err)
 	assert.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
 }
@@ -107,7 +107,7 @@ func TestNotificationUsecaseImpl_MarkAllRead(t *testing.T) {
 func TestNotificationUsecaseImpl_Record_InvalidStatusIsNonRetryable(t *testing.T) {
 	f := newNotificationUsecase(t)
 
-	err := f.Usecase.Record(context.Background(), dto.OrderStatusEvent{UserID: 7, OrderID: 99, Status: "cancelled"})
+	err := f.Usecase.Record(context.Background(), dto.OrderStatusEvent{UserID: 7, OrderID: 99, Status: "nonsense_status"})
 	require.Error(t, err)
 	assert.True(t, errkit.IsNonRetryable(err))
 }
@@ -122,4 +122,16 @@ func TestNotificationUsecaseImpl_Record_RepositoryErrorStaysRetryable(t *testing
 	err := f.Usecase.Record(context.Background(), dto.OrderStatusEvent{UserID: 7, OrderID: 99, Status: entity.OrderStatusPaid})
 	require.Error(t, err)
 	assert.False(t, errkit.IsNonRetryable(err))
+}
+
+func TestNotificationUsecaseImpl_Record_Cancelled(t *testing.T) {
+	f := newNotificationUsecase(t)
+	var got entity.Notification
+	f.Notification.CreateFunc = func(ctx context.Context, db *gorm.DB, notification *entity.Notification) error {
+		got = *notification
+		return nil
+	}
+	err := f.Usecase.Record(context.Background(), dto.OrderStatusEvent{UserID: 7, OrderID: 99, Status: entity.OrderStatusCancelled})
+	require.NoError(t, err)
+	require.Equal(t, entity.NotificationTypeOrderCancelled, got.Type)
 }

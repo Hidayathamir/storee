@@ -135,3 +135,29 @@ func TestConfig_OutboxCleanupIsClampedAndDisableable(t *testing.T) {
 	cfg.Set(config.OutboxCleanupIntervalSeconds, 9999999999)
 	assert.Equal(t, 86400, cfg.GetOutboxCleanupIntervalSeconds(), "absurd interval must not overflow into ticker panic")
 }
+
+func TestConfig_OrderPaymentDefaults(t *testing.T) {
+	cfg := config.NewConfig()
+	cfg.Set(config.OrderPaymentTTLSeconds, 0)
+	cfg.Set(config.OrderExpiryPollIntervalSeconds, 0)
+	cfg.Set(config.OrderExpiryBatchSize, 0)
+	cfg.Set(config.OrderExpiryMaxBatches, 0)
+	assert.Equal(t, 1800, cfg.GetOrderPaymentTTLSeconds())
+	assert.Equal(t, 10, cfg.GetOrderExpiryPollIntervalSeconds())
+	assert.Equal(t, 100, cfg.GetOrderExpiryBatchSize())
+	assert.Equal(t, 10, cfg.GetOrderExpiryMaxBatches())
+}
+
+func TestConfig_OrderPaymentClamps(t *testing.T) {
+	cfg := config.NewConfig()
+	cfg.Set(config.OrderPaymentTTLSeconds, -5)
+	assert.Equal(t, 1800, cfg.GetOrderPaymentTTLSeconds())
+	cfg.Set(config.OrderPaymentTTLSeconds, 9999999999)
+	assert.Equal(t, 86400, cfg.GetOrderPaymentTTLSeconds())
+	cfg.Set(config.OrderExpiryPollIntervalSeconds, 9999999999)
+	assert.Equal(t, 86400, cfg.GetOrderExpiryPollIntervalSeconds())
+	cfg.Set(config.OrderExpiryBatchSize, 999999)
+	assert.Equal(t, 5000, cfg.GetOrderExpiryBatchSize())
+	cfg.Set(config.OrderExpiryMaxBatches, 9999)
+	assert.Equal(t, 200, cfg.GetOrderExpiryMaxBatches())
+}

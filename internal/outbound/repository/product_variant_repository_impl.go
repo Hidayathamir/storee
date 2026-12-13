@@ -146,3 +146,26 @@ func (r *ProductVariantRepositoryImpl) DeleteByProductID(ctx context.Context, db
 	}
 	return nil
 }
+
+// IncrementStock returns units to a variant. It mirrors DecrementStock:
+// qty<=0 is a 400, and an unscoped update lets soft-deleted variants still
+// accept the return so a cancel never strands on catalogue cleanup.
+func (r *ProductVariantRepositoryImpl) IncrementStock(ctx context.Context, db *gorm.DB, variantID int64, quantity int64) error {
+	if quantity <= 0 {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("quantity must be positive"), http.StatusBadRequest), "quantity must be positive")
+		return errkit.AddFuncName(err, "repository.(*ProductVariantRepositoryImpl).IncrementStock")
+	}
+
+	idQuery, idArg := column.ID.Eq(variantID)
+	res := db.WithContext(ctx).Unscoped().Model(&entity.ProductVariant{}).
+		Where(idQuery, idArg).
+		Update(column.Stock.Str(), gorm.Expr(column.Stock.Str()+" + ?", quantity))
+	if res.Error != nil {
+		return errkit.AddFuncName(res.Error, "repository.(*ProductVariantRepositoryImpl).IncrementStock")
+	}
+	if res.RowsAffected == 0 {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("variant not found"), http.StatusConflict), "variant not found")
+		return errkit.AddFuncName(err, "repository.(*ProductVariantRepositoryImpl).IncrementStock")
+	}
+	return nil
+}

@@ -235,6 +235,7 @@ func ClearPayments() {
 		logkit.Logger.Panicf("Failed clear payments data : %+v", err)
 	}
 }
+
 func ClearOrderItemOptions() {
 	err := db.Unscoped().Where("id is not null").Delete(&entity.OrderItemOption{}).Error
 	if err != nil {

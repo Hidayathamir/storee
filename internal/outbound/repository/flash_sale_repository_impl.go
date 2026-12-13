@@ -224,3 +224,28 @@ func (r *FlashSaleRepositoryImpl) AttachActiveForVariantsForUpdate(ctx context.C
 	}
 	return nil
 }
+
+// ReleaseFlash returns flash units to a sale pool. The flash_used>=qty
+// guard mirrors RedeemFlash: 0 rows means the pool state contradicts the
+// order snapshot (inconsistency), so the cancel transaction aborts with
+// 409 instead of silently leaking or double-returning.
+func (r *FlashSaleRepositoryImpl) ReleaseFlash(ctx context.Context, db *gorm.DB, linkID int64, quantity int64) error {
+	if quantity <= 0 {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("quantity must be positive"), http.StatusBadRequest), "quantity must be positive")
+		return errkit.AddFuncName(err, "repository.(*FlashSaleRepositoryImpl).ReleaseFlash")
+	}
+
+	idQuery, idArg := column.ID.Eq(linkID)
+	res := db.WithContext(ctx).Model(&entity.FlashSaleVariant{}).
+		Where(idQuery, idArg).
+		Where(column.FlashUsed.Str()+" >= ?", quantity).
+		Update(column.FlashUsed.Str(), gorm.Expr(column.FlashUsed.Str()+" - ?", quantity))
+	if res.Error != nil {
+		return errkit.AddFuncName(res.Error, "repository.(*FlashSaleRepositoryImpl).ReleaseFlash")
+	}
+	if res.RowsAffected == 0 {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("flash sale stock changed"), http.StatusConflict), "flash sale stock changed")
+		return errkit.AddFuncName(err, "repository.(*FlashSaleRepositoryImpl).ReleaseFlash")
+	}
+	return nil
+}
