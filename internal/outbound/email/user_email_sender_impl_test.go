@@ -100,8 +100,8 @@ func TestSenderImpl_SendVerificationEmail_SetsStableMessageID(t *testing.T) {
 	first := message()
 	assert.Contains(t, first, "Message-ID: <")
 
-	// A redelivery of the same verification event must carry the same ID so
-	// the provider can drop the duplicate.
+	// The reason a redelivery must carry the same ID is because the
+	// provider can then drop the duplicate.
 	require.NoError(t, sender.SendVerificationEmail(context.Background(), req))
 	second := message()
 

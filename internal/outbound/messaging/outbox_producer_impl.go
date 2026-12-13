@@ -42,13 +42,14 @@ func (p *OutboxProducerImpl) ProducePending(ctx context.Context) error {
 		return nil
 	}
 
-	// One call drains the whole due backlog instead of a single batch per
-	// poll tick: repeat cycles while the previous one fetched a full
-	// batch. Each cycle commits its own transaction, so a later cycle can
-	// never hold locks (or lose produced marks) for rows already sent.
-	// Fetched rows always leave the due set when their cycle commits
-	// (produced, backed off into the future, dead, or excluded as a
-	// blocked successor), so the loop makes progress every iteration.
+	// The reason one call drains the whole due backlog is because repeat
+	// cycles run while the previous cycle fetched a full batch, instead
+	// of stopping after a single batch per poll tick. Each cycle commits
+	// its own transaction, so a later cycle never holds locks (or loses
+	// produced marks) for rows already sent; fetched rows always leave the
+	// due set when their cycle commits (produced, backed off, dead, or
+	// excluded as a blocked successor), so the loop makes progress every
+	// iteration.
 	batchSize := p.Cfg.GetOutboxBatchSize()
 	for {
 		var fetched int
@@ -142,9 +143,10 @@ func (p *OutboxProducerImpl) produceBatch(ctx context.Context, tx *gorm.DB) (int
 			maxLevel = level
 		}
 		record := BuildOutboxRecord(outbox)
-		// Per-record trace parent: franz-go keeps a non-nil record
-		// context and the kotel hook starts the publish span from it,
-		// so one variadic call still traces each row to its producer.
+		// The reason each record gets its own trace parent is because
+		// franz-go keeps a non-nil record context and the kotel hook starts
+		// the publish span from it, so one variadic call still traces each row
+		// to its producer.
 		record.Context = telemetry.ExtractTraceContext(ctx, outbox.TraceContext)
 		levels[level] = append(levels[level], batchItem{outbox: outbox, record: record})
 	}
@@ -167,9 +169,9 @@ func (p *OutboxProducerImpl) produceBatch(ctx context.Context, tx *gorm.DB) (int
 		for i, item := range send {
 			records[i] = item.record
 		}
-		// One variadic call enqueues every record and waits once, not
-		// once per record. Results arrive in completion order, so map
-		// them back by record identity, never by position.
+		// The reason results are mapped back by record identity is because
+		// one variadic call enqueues every record and waits once, not once per
+		// record, and results arrive in completion order, never by position.
 		results := p.Client.ProduceSync(ctx, records...)
 		resultByRecord := make(map[*kgo.Record]error, len(results))
 		for _, result := range results {

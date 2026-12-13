@@ -12,11 +12,13 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// Cleanup is a bounded hard delete of old produced rows only: the status
-// argument is the single produced gate (pending and dead rows never match),
-// the age gate is updated_at before the cutoff (recent produced rows stay),
-// and LIMIT plus SKIP LOCKED keep one batch short without touching rows an
-// in-flight poller transaction still holds.
+// TestDeleteProducedOlderThan_DeletesOldProducedRowsInBoundedBatch
+// proves cleanup is a bounded hard delete of old produced rows only:
+// the status argument is the single produced gate (pending and dead
+// rows never match), the age gate is updated_at before the cutoff
+// (recent produced rows stay), and LIMIT plus SKIP LOCKED keep one
+// batch short without touching rows an in-flight poller transaction
+// still holds.
 func TestDeleteProducedOlderThan_DeletesOldProducedRowsInBoundedBatch(t *testing.T) {
 	gormDB, mockDB := newFakeDB(t)
 	repo := &repository.OutboxRepositoryImpl{}
@@ -32,7 +34,8 @@ func TestDeleteProducedOlderThan_DeletesOldProducedRowsInBoundedBatch(t *testing
 	require.NoError(t, mockDB.ExpectationsWereMet())
 }
 
-// A non-positive limit must delete nothing rather than degrade into an
+// TestDeleteProducedOlderThan_NonPositiveLimitDeletesNothing proves a
+// non-positive limit deletes nothing rather than degrade into an
 // unbounded delete: no statement is issued at all.
 func TestDeleteProducedOlderThan_NonPositiveLimitDeletesNothing(t *testing.T) {
 	gormDB, mockDB := newFakeDB(t)

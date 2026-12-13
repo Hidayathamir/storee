@@ -20,8 +20,9 @@ func TestBuildOutboxRecord_CarriesEntityKey(t *testing.T) {
 
 	require.NotNil(t, record)
 	assert.Equal(t, topic.EmailVerification.Primary, record.Topic)
-	// The Kafka record key is what pins an entity to one partition; without
-	// it, same-entity events scatter and can arrive out of order.
+	// The reason the Kafka record key is asserted is because the key pins
+	// an entity to one partition; without it, same-entity events scatter
+	// and can arrive out of order.
 	assert.Equal(t, []byte("7"), record.Key)
 	assert.Equal(t, []byte(`{"user_id":7}`), record.Value)
 	require.Len(t, record.Headers, 1)
@@ -30,8 +31,9 @@ func TestBuildOutboxRecord_CarriesEntityKey(t *testing.T) {
 }
 
 func TestBuildOutboxRecord_EmptyKeyStaysUnset(t *testing.T) {
-	// Rows inserted before the key was populated keep today's behavior:
-	// no key, franz-go assigns the partition.
+	// The reason rows inserted before the key was populated keep today's
+	// behavior is because they carry no key, so franz-go assigns the
+	// partition.
 	record := messaging.BuildOutboxRecord(entity.Outbox{
 		ID:      1,
 		Topic:   topic.EmailVerification.Primary,

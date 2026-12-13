@@ -150,8 +150,9 @@ func batchRow(id int64, key string) entity.Outbox {
 	return entity.Outbox{ID: id, Topic: topic.EmailVerification.Primary, Key: key, Payload: []byte(`{}`), Status: entity.OutboxStatusPending}
 }
 
-// Empty-key rows carry no ordering contract: they are all level 0, never
-// blocked by a failed keyed row, and batch into the same call.
+// TestProducePending_EmptyKeyRowsBatchAndNeverBlock proves empty-key
+// rows carry no ordering contract: they are all level 0, never blocked
+// by a failed keyed row, and batch into the same call.
 func TestProducePending_EmptyKeyRowsBatchAndNeverBlock(t *testing.T) {
 	rows := entity.OutboxList{
 		batchRow(1, "k"), batchRow(2, ""), batchRow(3, "k"), batchRow(4, ""),
@@ -160,8 +161,9 @@ func TestProducePending_EmptyKeyRowsBatchAndNeverBlock(t *testing.T) {
 
 	require.NoError(t, h.impl.ProducePending(context.Background()))
 
-	// Level 0 = {1,2,4} in one call; row 3 (level 1, same key as failed
-	// row 1) must never be sent.
+	// The reason the level-0 rows are asserted as one call is because
+	// level 0 = {1,2,4} goes out in one call, while row 3 (level 1, same
+	// key as failed row 1) must never be sent.
 	assert.Equal(t, 1, h.producer.calls)
 	assert.Equal(t, []int{3}, h.producer.callSizes)
 	assert.ElementsMatch(t, []int64{2, 4}, h.producer.producedIDs)
@@ -170,9 +172,11 @@ func TestProducePending_EmptyKeyRowsBatchAndNeverBlock(t *testing.T) {
 	assert.Equal(t, int64(1), h.failures[0].id, "empty-key rows must never record failure for a keyed row's failure")
 }
 
-// Mid-chain failure: row 1 (level 0) succeeds, row 2 (level 1) fails, so
-// row 3 (level 2) must never be sent in this cycle. This is the
-// batch-specific risk the level-0 failure test cannot prove.
+// TestProducePending_MidChainFailureBlocksLaterLevels proves a
+// mid-chain failure blocks later levels: row 1 (level 0) succeeds,
+// row 2 (level 1) fails, so row 3 (level 2) must never be sent in this
+// cycle. The batch-specific risk is that the level-0 failure test
+// cannot prove this.
 func TestProducePending_MidChainFailureBlocksLaterLevels(t *testing.T) {
 	rows := entity.OutboxList{
 		batchRow(1, "k"), batchRow(2, "k"), batchRow(3, "k"), batchRow(4, "other"), batchRow(5, "other"),
@@ -191,8 +195,9 @@ func TestProducePending_MidChainFailureBlocksLaterLevels(t *testing.T) {
 	assert.True(t, h.failures[0].inFuture)
 }
 
-// Distinct keys share one dependency level: a whole batch of them must go
-// out in ONE variadic ProduceSync call, not one call (one broker wait) per
+// TestProducePending_BatchesDistinctKeysIntoOneCall proves distinct
+// keys share one dependency level: a whole batch of them must go out
+// in ONE variadic ProduceSync call, not one call (one broker wait) per
 // row as the serial loop does today.
 func TestProducePending_BatchesDistinctKeysIntoOneCall(t *testing.T) {
 	rows := entity.OutboxList{}
@@ -210,8 +215,9 @@ func TestProducePending_BatchesDistinctKeysIntoOneCall(t *testing.T) {
 	assert.Empty(t, h.failures)
 }
 
-// Rows of one (topic,key) form a chain: levels run sequentially, one
-// variadic call per level, preserving per-key order.
+// TestProducePending_LevelsPreserveSameKeyOrder proves rows of one
+// (topic,key) form a chain: levels run sequentially, one variadic call
+// per level, preserving per-key order.
 func TestProducePending_LevelsPreserveSameKeyOrder(t *testing.T) {
 	rows := entity.OutboxList{
 		batchRow(1, "a"), batchRow(2, "b"), batchRow(3, "a"), batchRow(4, "b"), batchRow(5, "a"),
@@ -227,9 +233,11 @@ func TestProducePending_LevelsPreserveSameKeyOrder(t *testing.T) {
 	assert.ElementsMatch(t, []int64{1, 2, 3, 4, 5}, h.allMarked())
 }
 
-// A failed row blocks its same-key successors in LATER levels (never sent),
-// while an unrelated key in the same level still flows. Results arrive in
-// completion (reversed) order and must map back by record, not position.
+// TestProducePending_FailureBlocksLaterLevelsNotSameLevel proves a
+// failed row blocks its same-key successors in LATER levels (never
+// sent), while an unrelated key in the same level still flows. Results
+// arrive in completion (reversed) order and must map back by record,
+// not position.
 func TestProducePending_FailureBlocksLaterLevelsNotSameLevel(t *testing.T) {
 	rows := entity.OutboxList{
 		batchRow(1, "k"), batchRow(2, "k"), batchRow(3, "k"), batchRow(4, "other"),
@@ -249,9 +257,10 @@ func TestProducePending_FailureBlocksLaterLevelsNotSameLevel(t *testing.T) {
 	assert.True(t, h.failures[0].inFuture)
 }
 
-// One ProducePending must drain full batches within the tick instead of
-// stopping after batch_size rows: a backlog larger than one batch empties
-// in a single poll cycle.
+// TestProducePending_DrainsFullBatchesUntilPartial proves one
+// ProducePending drains full batches within the tick instead of
+// stopping after batch_size rows: a backlog larger than one batch
+// empties in a single poll cycle.
 func TestProducePending_DrainsFullBatchesUntilPartial(t *testing.T) {
 	cfg := config.NewConfig()
 	batchSize := cfg.GetOutboxBatchSize()
@@ -270,11 +279,13 @@ func TestProducePending_DrainsFullBatchesUntilPartial(t *testing.T) {
 	assert.Len(t, h.allMarked(), batchSize+3)
 }
 
-// When every row of a full batch fails, the drain must still terminate.
-// The stateful fake repo replicates the real FindPending contract: a row
-// leaves the due set only when produced, backed off into the future, or
-// dead, and successors of not-yet-due/dead predecessors are excluded. The
-// second fetch therefore returns empty on semantics, not on scripting.
+// statefulOutboxRepo replicates the real FindPending contract so the
+// all-fail drain test can terminate on semantics: a row leaves the due
+// set only when produced, backed off into the future, or dead, and
+// successors of not-yet-due/dead predecessors are excluded. The reason
+// the drain must still terminate when every row of a full batch fails
+// is because the second fetch therefore returns empty on semantics,
+// not on scripting.
 type statefulOutboxRepo struct {
 	rows     map[int64]*entity.Outbox
 	produced map[int64]bool
@@ -283,7 +294,8 @@ type statefulOutboxRepo struct {
 func newStatefulRepo(rows entity.OutboxList) *statefulOutboxRepo {
 	r := &statefulOutboxRepo{rows: map[int64]*entity.Outbox{}, produced: map[int64]bool{}}
 	sorted := append(entity.OutboxList(nil), rows...)
-	// created_at,id order with synthetic increasing times == id order here.
+	// The reason synthetic increasing times are used is because
+	// created_at,id order then equals id order here.
 	for i := range sorted {
 		row := sorted[i]
 		r.rows[row.ID] = &row
@@ -390,8 +402,9 @@ func TestProducePending_DrainTerminatesWhenBatchAllFails(t *testing.T) {
 
 	require.NoError(t, impl.ProducePending(context.Background()))
 
-	// Reaching here at all proves termination; assert the semantics that
-	// caused it: every row backed off into the future, none produced.
+	// The reason termination is asserted here is because reaching here at
+	// all proves termination; the semantics that caused it are that every
+	// row backed off into the future and none was produced.
 	due := repo.dueIDs(time.Now())
 	assert.Empty(t, due, "all failed rows must have left the due set via backoff")
 	assert.Empty(t, repo.produced)
@@ -403,9 +416,10 @@ func TestProducePending_DrainTerminatesWhenBatchAllFails(t *testing.T) {
 	}
 }
 
-// Batching must not lose per-row trace parents: each record in the single
-// variadic call carries its own row's extracted context (record.Context),
-// which franz-go keeps and kotel reads per record.
+// TestProducePending_PerRecordTraceContextInBatch proves batching does
+// not lose per-row trace parents: each record in the single variadic
+// call carries its own row's extracted context (record.Context), which
+// franz-go keeps and kotel reads per record.
 func TestProducePending_PerRecordTraceContextInBatch(t *testing.T) {
 	otel.SetTextMapPropagator(propagation.NewCompositeTextMapPropagator(propagation.TraceContext{}, propagation.Baggage{}))
 

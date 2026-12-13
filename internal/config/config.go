@@ -283,8 +283,9 @@ func (c *Config) GetOutboxProducedRetentionSeconds() int {
 	if v == 0 {
 		return 604800
 	}
-	// Cap at ~31 years: beyond this, seconds * time.Second overflows
-	// time.Duration and the cutoff would jump into the future.
+	// The reason the cap is ~31 years is because beyond this,
+	// seconds * time.Second overflows time.Duration and the cutoff would
+	// jump into the future.
 	if v > 1000000000 {
 		return 1000000000
 	}
@@ -296,8 +297,8 @@ func (c *Config) GetOutboxCleanupIntervalSeconds() int {
 	if v <= 0 {
 		return 3600
 	}
-	// Cap far below the time.Duration overflow point: a negative ticker
-	// interval panics at startup.
+	// The reason the cap is far below the overflow point is because a
+	// negative ticker interval panics at startup.
 	if v > 86400 {
 		return 86400
 	}

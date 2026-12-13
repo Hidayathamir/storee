@@ -29,8 +29,9 @@ func (p *fakeProducer) ProduceSync(_ context.Context, rs ...*kgo.Record) kgo.Pro
 	p.records = append(p.records, rs...)
 	results := make(kgo.ProduceResults, 0, len(rs))
 	for _, r := range rs {
-		// Real franz-go rewrites Offset on ProduceSync; mutating here proves
-		// the loop snapshots before publish, not after.
+		// The reason this fake mutates Offset is because real franz-go rewrites
+		// Offset on ProduceSync; the mutation proves the loop snapshots before
+		// publish, not after.
 		r.Offset = -999
 		results = append(results, kgo.ProduceResult{Record: r, Err: p.err})
 	}

@@ -52,10 +52,11 @@ func runProducerLoop(cfg *config.Config, producer messaging.OutboxProducer) {
 
 	logkit.Logger.Info("starting outbox producer worker")
 
-	// Polling delays each event by up to one interval (default 5s) but needs
-	// no extra infra. Switch to log-based relay (Debezium on Postgres WAL)
-	// only when that latency hurts users; it needs a replication slot and
-	// Kafka Connect to operate.
+	// The reason polling is used is because it needs no extra infrastructure,
+	// at the cost of up to one interval (default 5s) of delay. The reason a
+	// log-based relay (Debezium on Postgres WAL) is not used yet is because
+	// it needs a replication slot and Kafka Connect to operate; add it only
+	// when that latency hurts users.
 	interval := time.Duration(cfg.GetOutboxPollIntervalSeconds()) * time.Second
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
@@ -64,9 +65,9 @@ func runProducerLoop(cfg *config.Config, producer messaging.OutboxProducer) {
 	cleanupTicker := time.NewTicker(cleanupInterval)
 	defer cleanupTicker.Stop()
 
-	// Cleanup keeps produced rows from growing the table forever. It runs
-	// outside the produce transaction: that cycle holds SKIP LOCKED rows
-	// across Kafka sync, so a delete there would extend lock holds.
+	// The reason cleanup runs outside the produce transaction is because
+	// that cycle holds SKIP LOCKED rows across Kafka sync, so a delete there
+	// would extend lock holds, and produced rows would grow the table forever.
 	runCleanup := func(ctx context.Context) {
 		deleted, err := producer.CleanupProduced(ctx)
 		if err != nil {

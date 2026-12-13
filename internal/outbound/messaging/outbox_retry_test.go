@@ -105,9 +105,11 @@ func newOutboxProducerWithFake(
 	}
 }
 
-// A permanently failing row must not hold its batch hostage: the healthy row
-// behind it is still produced in the same cycle, and the poison row records a
-// retry (attempts incremented, still pending, next attempt in the future).
+// TestProducePending_PoisonRowDoesNotStarveHealthyRow proves a
+// permanently failing row does not hold its batch hostage: the healthy
+// row behind it is still produced in the same cycle, and the poison
+// row records a retry (attempts incremented, still pending, next
+// attempt in the future).
 func TestProducePending_PoisonRowDoesNotStarveHealthyRow(t *testing.T) {
 	failures := []failureCall{}
 	rows := entity.OutboxList{
@@ -116,7 +118,8 @@ func TestProducePending_PoisonRowDoesNotStarveHealthyRow(t *testing.T) {
 	}
 	impl := newOutboxProducerWithFake(t, rows, map[string]bool{"bad.topic": true}, &failures)
 
-	// No DB transaction in this test: run the same cycle the worker runs.
+	// The reason no DB transaction wraps this test is because it runs the
+	// same cycle the worker runs.
 	err := impl.ProducePending(context.Background())
 	require.NoError(t, err)
 
@@ -131,8 +134,9 @@ func TestProducePending_PoisonRowDoesNotStarveHealthyRow(t *testing.T) {
 	assert.NotEmpty(t, failures[0].lastError)
 }
 
-// A row that has already failed maxAttempts-1 times goes dead on the next
-// failure: terminal, never re-fetched as pending again (status=dead).
+// TestProducePending_RowGoesDeadAtMaxAttempts proves a row that has
+// already failed maxAttempts-1 times goes dead on the next failure:
+// terminal, never re-fetched as pending again (status=dead).
 func TestProducePending_RowGoesDeadAtMaxAttempts(t *testing.T) {
 	cfg := config.NewConfig()
 	maxAttempts := cfg.GetOutboxMaxAttempts()
@@ -153,8 +157,9 @@ func TestProducePending_RowGoesDeadAtMaxAttempts(t *testing.T) {
 	assert.Equal(t, entity.OutboxStatusDead, failures[0].status, "row at max attempts must go dead, not stay pending")
 }
 
-// Same-key ordering: when the earlier row of a (topic, key) fails in this
-// batch, the later same-(topic, key) row must not be produced ahead of it in
+// TestProducePending_SameKeySkipsLaterRowAfterFailure proves same-key
+// ordering: when the earlier row of a (topic, key) fails in this batch,
+// the later same-(topic, key) row must not be produced ahead of it in
 // the same cycle. A different key in the same batch still flows.
 func TestProducePending_SameKeySkipsLaterRowAfterFailure(t *testing.T) {
 	failures := []failureCall{}

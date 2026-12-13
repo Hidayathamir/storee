@@ -12,9 +12,10 @@ import (
 	"gorm.io/gorm"
 )
 
-// RED (pre-port): Record must resolve its DB through ctxtx so the insert
-// joins the de-dup transaction carried by ctx. On the old code it passes the
-// bare u.DB, so the write commits outside the tx and a rollback cannot undo it.
+// TestNotificationUsecaseImpl_Record_JoinsCtxTx proves Record resolves its
+// DB through ctxtx so the insert joins the de-dup transaction carried by
+// ctx. On the old code it passed the bare u.DB, so the write committed
+// outside the tx and a rollback could not undo it (RED before the port).
 func TestNotificationUsecaseImpl_Record_JoinsCtxTx(t *testing.T) {
 	f := newNotificationUsecase(t)
 

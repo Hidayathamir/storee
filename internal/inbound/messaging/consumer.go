@@ -228,8 +228,9 @@ func consumeEventBatch(ctx context.Context, producer Producer, client ConsumerCl
 
 		records := fetches.Records()
 		if len(records) > 0 {
-			// Snapshot before publish: produceToRetry rewrites Topic/Headers
-			// on the record, and a successful ProduceSync rewrites Offset.
+			// The reason snapshots are taken before publish is because
+			// produceToRetry rewrites Topic/Headers on the record, and a successful
+			// ProduceSync rewrites Offset.
 			snapshots := make(map[int32]kgo.EpochOffset, len(records))
 			for _, record := range records {
 				if snap, ok := snapshots[record.Partition]; !ok || record.Offset < snap.Offset {

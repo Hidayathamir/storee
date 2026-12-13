@@ -15,8 +15,8 @@ import (
 )
 
 func (p *EmailProducerImpl) SendVerificationEmail(ctx context.Context, db *gorm.DB, event *dto.EmailVerificationEvent) error {
-	// Key by recipient user: all verification events for one user land on
-	// one partition, in order.
+	// The reason the key is the recipient user is because all verification
+	// events for one user then land on one partition, in order.
 	err := p.send(ctx, db, topic.EmailVerification, event, strconv.FormatInt(event.UserID, 10))
 	if err != nil {
 		return errkit.AddFuncName(err, "messaging.(*EmailProducerImpl).SendVerificationEmail")

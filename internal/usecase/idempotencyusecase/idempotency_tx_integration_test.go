@@ -105,7 +105,8 @@ func TestRunDedupeTx_RealPostgresRollbackInvisibility(t *testing.T) {
 	ctx := context.Background()
 	meta := idempotencyusecase.Meta{Key: "probe-tx-rollback-key", ConsumerGroup: "probe", Topic: "probe", Partition: 0, Offset: 1}
 
-	// 1. Handler writes then fails: neither row visible; redelivery re-runs.
+	// The reason case 1 writes then fails is because neither row must be
+	// visible afterwards, and redelivery must re-run.
 	cleanup(meta.Key)
 	runs := 0
 	failFn := func(ctx context.Context) error {
@@ -129,7 +130,8 @@ func TestRunDedupeTx_RealPostgresRollbackInvisibility(t *testing.T) {
 	require.Equal(t, 2, runs, "redelivery after rollback must execute fn")
 	require.EqualValues(t, 1, countNotifs())
 
-	// 2. Duplicate after success: fn not run, no second row.
+	// The reason case 2 submits a duplicate after success is because fn
+	// must not run again and no second row must appear.
 	dup, err = u.RunDedupeTx(ctx, meta, failFn)
 	require.NoError(t, err)
 	require.True(t, dup)
@@ -137,7 +139,8 @@ func TestRunDedupeTx_RealPostgresRollbackInvisibility(t *testing.T) {
 	require.EqualValues(t, 1, countNotifs())
 	cleanup(meta.Key)
 
-	// 3. Panic inside fn: tx rolls back (defer), rows invisible.
+	// The reason case 3 panics inside fn is because the tx must roll back
+	// (defer) and rows must stay invisible.
 	meta2 := meta
 	meta2.Key = "probe-tx-panic-key"
 	require.Panics(t, func() {

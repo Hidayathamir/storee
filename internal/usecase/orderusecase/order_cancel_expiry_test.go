@@ -18,7 +18,7 @@ import (
 
 func int64Ptr(v int64) *int64 { return &v }
 
-// cancelFakes wires the extra mocks Cancel/ExpirePending need.
+// wireCancel wires the extra mocks Cancel/ExpirePending need.
 func wireCancel(t *testing.T, f orderFakes) (payment *mock.PaymentRepositoryMock, producer *mock.OrderStatusProducerMock, events *[]dto.OrderStatusEvent) {
 	t.Helper()
 	payment = &mock.PaymentRepositoryMock{}
@@ -88,7 +88,9 @@ func TestOrderUsecaseImpl_Cancel_Success_RestoresStockFlashVoucher(t *testing.T)
 	res, err := f.Usecase.Cancel(context.Background(), dto.CancelOrderRequest{ID: 99, UserID: 1})
 	require.NoError(t, err)
 	require.Equal(t, entity.OrderStatusCancelled, res.Status)
-	// Variant-ascending increments: 42 qty2, then 43 qty1.
+	// The reason the increments are asserted in this order is because the
+	// stock updates run variant-ascending: 42 takes qty 2 first, then 43
+	// takes qty 1.
 	require.Equal(t, []int64{42002, 43001}, increments)
 	require.Equal(t, []int64{9001}, flashReleases)
 	require.Equal(t, int64(11), voucherReleased)
@@ -211,7 +213,8 @@ func TestOrderUsecaseImpl_Cancel_LegacyFlashItemWithoutLink_SkipsFlashRelease(t 
 
 func TestOrderUsecaseImpl_ExpirePending_CancelsDueAndContinuesPastFailure(t *testing.T) {
 	f := newOrderUsecase(t)
-	// Two orders due; first tx rolls back (release error), second commits.
+	// The reason two orders are due here is because the first tx must roll
+	// back on a release error while the second still commits.
 	f.DB.ExpectBegin()
 	f.DB.ExpectRollback()
 	f.DB.ExpectBegin()
@@ -278,7 +281,8 @@ func TestOrderUsecaseImpl_Create_SetsExpiresAtAndPersistsFlashLink(t *testing.T)
 	stubAddressFound(t, f)
 	stubCheckoutCart(t, f)
 	stubVariantLocked(t, f, map[int64]int64{42: 12, 43: 3})
-	// Give variant 42 an active flash link so splitOrderItem records it.
+	// The reason variant 42 gets an active flash link is because
+	// splitOrderItem must record it.
 	f.Variant.FindByIDForUpdateFunc = func(ctx context.Context, db *gorm.DB, variant *entity.ProductVariant, id int64) error {
 		variant.ID = id
 		variant.Stock = 12
@@ -349,7 +353,9 @@ func TestOrderUsecaseImpl_Create_SetsExpiresAtAndPersistsFlashLink(t *testing.T)
 // of re-scanning the same head forever.
 func TestOrderUsecaseImpl_ExpirePending_ExclusionSkipsPoisonHead(t *testing.T) {
 	f := newOrderUsecase(t)
-	// Batch 1: two poisons roll back. Batch 2 (excluding them): one commits.
+	// The reason the work is split into batches is because the two poisons
+	// must roll back in batch 1 and the remaining order must commit in
+	// batch 2, which excludes them.
 	f.DB.ExpectBegin()
 	f.DB.ExpectRollback()
 	f.DB.ExpectBegin()
@@ -393,17 +399,20 @@ func TestOrderUsecaseImpl_ExpirePending_ExclusionSkipsPoisonHead(t *testing.T) {
 		return nil
 	}
 	f.Variant.IncrementStockFunc = func(ctx context.Context, db *gorm.DB, variantID int64, quantity int64) error {
-		// Poisons 601/602 fail; 603 succeeds.
+		// The reason only 601/602 are poisoned is because 603 must succeed
+		// and prove the per-tick exclusion let it through.
 		return nil
 	}
-	// Fail the first two cancel transactions via the flash release guard to
-	// simulate poison orders; the third has no flash item and commits.
+	// The reason the first two cancel transactions are failed via the flash
+	// release guard is because that simulates poison orders; the third has
+	// no flash item and commits.
 	flashCalls := 0
 	f.Flash.ReleaseFlashFunc = func(ctx context.Context, db *gorm.DB, id int64, quantity int64) error {
 		flashCalls++
 		return errkit.AddFuncName(errkit.SetCode(errors.New("flash sale stock changed"), http.StatusConflict), "orderusecase_test.TestOrderUsecaseImpl_ExpirePending_ExclusionSkipsPoisonHead")
 	}
-	// Items for 601/602 carry flash links; 603 does not. Re-stub items per order.
+	// The reason items are re-stubbed per order is because 601/602 must
+	// carry flash links and 603 must not.
 	f.Order.FindItemsByOrderIDFunc = func(ctx context.Context, db *gorm.DB, itemList *entity.OrderItemList, orderID int64) error {
 		linkID := int64(9)
 		if orderID == 603 {

@@ -50,9 +50,10 @@ func newCleanupProducer(t *testing.T, cfg *config.Config, results []int64, calls
 	return &messaging.OutboxProducerImpl{Cfg: cfg, DB: db, OutboxRepository: repo}
 }
 
-// A full batch means backlog may remain, so cleanup repeats; a partial batch
-// means the backlog is drained and the run stops. The cutoff passed down is
-// now minus the retention window, so recently produced rows survive.
+// TestCleanupProduced_LoopsFullBatchesAndStopsOnPartial proves cleanup
+// repeats after a full batch (backlog may remain) and stops after a
+// partial batch (backlog drained). The reason the cutoff assertion
+// uses now minus retention is because recently produced rows survive.
 func TestCleanupProduced_LoopsFullBatchesAndStopsOnPartial(t *testing.T) {
 	cfg := config.NewConfig()
 	cfg.Set(config.OutboxProducedRetentionSeconds, 3600)
@@ -75,8 +76,9 @@ func TestCleanupProduced_LoopsFullBatchesAndStopsOnPartial(t *testing.T) {
 	}
 }
 
-// One run deletes at most a fixed number of batches, so a huge backlog drains
-// over successive hourly runs instead of one long locking sweep.
+// TestCleanupProduced_BoundedBatchesPerRun proves one run deletes at
+// most a fixed number of batches, so a huge backlog drains over
+// successive hourly runs instead of one long locking sweep.
 func TestCleanupProduced_BoundedBatchesPerRun(t *testing.T) {
 	cfg := config.NewConfig()
 	cfg.Set(config.OutboxCleanupBatchSize, 2)
@@ -94,7 +96,8 @@ func TestCleanupProduced_BoundedBatchesPerRun(t *testing.T) {
 	assert.Len(t, calls, 20)
 }
 
-// A negative retention disables cleanup (audit hold) without touching the DB.
+// TestCleanupProduced_DisabledWhenRetentionNegative proves a negative
+// retention disables cleanup (audit hold) without touching the DB.
 func TestCleanupProduced_DisabledWhenRetentionNegative(t *testing.T) {
 	cfg := config.NewConfig()
 	cfg.Set(config.OutboxProducedRetentionSeconds, -1)

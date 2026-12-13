@@ -55,9 +55,11 @@ func main() {
 	orderStatusProducer = messaging.NewOrderStatusProducerMwLogger(orderStatusProducer)
 
 	var orderUsecase orderusecase.OrderUsecase
-	// Cart/Address/Product repos are nil: ExpirePending/cancelOrderTx never
-	// reach them (Create/GetByID/List do, and the sweep never calls those).
-	// Wiring them here would be dead weight; keep the invariant explicit.
+	// The reason the Cart/Address/Product repos are nil is because
+	// ExpirePending/cancelOrderTx never reach them (Create/GetByID/List do,
+	// and the sweep never calls those); wiring them here would be dead
+	// weight. Keeping the invariant explicit guards against a future sweep
+	// path silently needing a repo that was never wired.
 	orderUsecase = orderusecase.NewOrderUsecase(cfg, db, orderRepo, nil, nil, variantRepo, nil, voucherRepo, flashRepo, paymentRepo, orderStatusProducer)
 	orderUsecase = orderusecase.NewOrderUsecaseMwLogger(orderUsecase)
 
@@ -90,9 +92,10 @@ func runExpirySweep(cfg *config.Config, usecase orderusecase.OrderUsecase) {
 		defer wg.Done()
 		sweep := func(trigger string) {
 			limit := cfg.GetOrderExpiryBatchSize()
-			// Failed ids are excluded from later batches of THIS tick so a
-			// full head of poisons cannot starve later due orders; the set
-			// resets next tick, giving poisons one retry per interval.
+			// The reason failed ids are excluded from later batches of THIS
+			// tick is because a full head of poisons would otherwise starve
+			// later due orders; the set resets next tick, so poisons get one
+			// retry per interval.
 			var failed []int64
 			for batch := 0; batch < cfg.GetOrderExpiryMaxBatches(); batch++ {
 				scanned, cancelled, failedIDs, err := usecase.ExpirePending(ctx, time.Now(), limit, failed)

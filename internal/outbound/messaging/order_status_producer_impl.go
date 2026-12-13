@@ -15,7 +15,8 @@ import (
 )
 
 func (p *OrderStatusProducerImpl) SendOrderStatus(ctx context.Context, db *gorm.DB, event *dto.OrderStatusEvent) error {
-	// Key by order: all status events for one order land on one partition, in order.
+	// The reason the key is the order is because all status events for one
+	// order then land on one partition, in order.
 	err := p.send(ctx, db, topic.OrderStatus, event, strconv.FormatInt(event.OrderID, 10))
 	if err != nil {
 		return errkit.AddFuncName(err, "messaging.(*OrderStatusProducerImpl).SendOrderStatus")

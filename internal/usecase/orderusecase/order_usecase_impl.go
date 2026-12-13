@@ -55,8 +55,9 @@ func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderReques
 			return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
 		}
 
-		// Lock variants in ascending id order so Create and Cancel take the
-		// same lock sequence; opposite orders deadlock on multi-item orders.
+		// The reason variants are locked in ascending id order is because
+		// Create and Cancel then take the same lock sequence; opposite orders
+		// deadlock on multi-item orders.
 		sort.Slice(itemList, func(i, j int) bool { return itemList[i].VariantID < itemList[j].VariantID })
 		orderItems := make(entity.OrderItemList, 0, len(itemList))
 		var subtotal int64
@@ -391,11 +392,11 @@ func (u *OrderUsecaseImpl) ExpirePending(ctx context.Context, now time.Time, lim
 			return u.cancelOrderTx(ctx, tx, &order, id, nil, now)
 		})
 		if err != nil {
-			// Poison order (e.g. release-guard abort): log loudly and
-			// hand the id back so the worker excludes it from the next
-			// batch of THIS tick. Without exclusion the next scan returns
-			// the same poison head forever and starves later due orders;
-			// exclusion resets each tick, so poisons retry next tick.
+			// The reason the poison order is logged loudly and its id handed
+			// back is because the worker then excludes it from the next batch
+			// of THIS tick. Without exclusion the next scan returns the same
+			// poison head forever and starves later due orders; exclusion
+			// resets each tick, so poisons retry next tick.
 			logkit.Logger.WithContext(ctx).WithError(err).WithField("order_id", id).
 				Error("order expiry cancel failed, will retry on next sweep")
 			failedIDs = append(failedIDs, id)
@@ -438,8 +439,9 @@ func (u *OrderUsecaseImpl) cancelOrderTx(ctx context.Context, tx *gorm.DB, order
 		return errkit.AddFuncName(err, caller)
 	}
 	if userID == nil && !sweepNow.IsZero() && sweepNow.Before(order.ExpiresAt) {
-		// Sweep peeked a stale due set (deadline moved after the scan);
-		// leave the order pending for its real deadline.
+		// The reason the order is left pending is because the sweep peeked a
+		// stale due set (deadline moved after the scan); it then waits for
+		// its real deadline.
 		err := errkit.SetMessage(errkit.SetCode(errors.New("order not expired"), http.StatusConflict), "order not expired")
 		return errkit.AddFuncName(err, caller)
 	}
@@ -450,8 +452,9 @@ func (u *OrderUsecaseImpl) cancelOrderTx(ctx context.Context, tx *gorm.DB, order
 	}
 	order.Items = itemList
 
-	// Claim the transition first: the CAS flip succeeds for exactly one
-	// transaction; losers block on the row lock, then see cancelled above.
+	// The reason the transition is claimed first is because the CAS flip
+	// succeeds for exactly one transaction; losers block on the row lock,
+	// then see cancelled above.
 	if err := u.OrderRepository.UpdateStatus(ctx, tx, order, entity.OrderStatusCancelled); err != nil {
 		return errkit.AddFuncName(err, caller)
 	}
@@ -474,9 +477,10 @@ func (u *OrderUsecaseImpl) cancelOrderTx(ctx context.Context, tx *gorm.DB, order
 			return errkit.AddFuncName(err, caller)
 		}
 	}
-	// Legacy items carry flash_quantity but no link id (the link was never
-	// persisted before this feature); their flash units cannot be returned
-	// and are skipped above. Stock and voucher still return.
+	// The reason legacy items are skipped above is because they carry
+	// flash_quantity but no link id (the link was never persisted before
+	// this feature), so their flash units cannot be returned. Stock and
+	// voucher still return.
 	for _, item := range itemList {
 		if item.FlashSaleVariantID == nil && item.FlashQuantity > 0 {
 			logkit.Logger.WithContext(ctx).WithField("order_id", order.ID).
@@ -492,11 +496,12 @@ func (u *OrderUsecaseImpl) cancelOrderTx(ctx context.Context, tx *gorm.DB, order
 		}
 	}
 
-	// The pending payment is deliberately NOT failed here: Confirm locks
-	// payment->order while cancel locks order->variants, so updating the
-	// payment row inside this tx deadlocks against a racing Confirm.
-	// Confirm's cancelled branch fails the payment lazily, and Pay refuses
-	// cancelled orders, so no new payable row can appear meanwhile.
+	// The reason the pending payment is deliberately NOT failed here is
+	// because Confirm locks payment->order while cancel locks
+	// order->variants, so updating the payment row inside this tx deadlocks
+	// against a racing Confirm. Confirm's cancelled branch fails the payment
+	// lazily, and Pay refuses cancelled orders, so no new payable row can
+	// appear meanwhile.
 
 	event := dto.OrderStatusEvent{UserID: order.UserID, OrderID: order.ID, Status: entity.OrderStatusCancelled}
 	if err := u.OrderStatusProducer.SendOrderStatus(ctx, tx, &event); err != nil {

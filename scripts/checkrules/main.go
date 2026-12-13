@@ -42,10 +42,8 @@
 //     interface, so `NotificationPublisher cache.NotificationPublisher` rather
 //     than `Publisher cache.NotificationPublisher`.
 //   - Comments: doc comments follow godoc (start with the declaration
-//     name). Inline comments state a why in plain words. The forced
-//     "The reason ... is because ..." form is banned: it replaced the
-//     reason instead of stating it. Tool directives are exempt.
-//     No baseline.
+//     name). Inline comments use the reason form: "The reason ... is
+//     because ...". Tool directives are exempt. No baseline.
 //   - Migration path: cmd/migrate -> pkg/migrate -> sql-migrate, Up only. No
 //     dbconfig.yml, no sql-migrate import outside pkg/migrate, and no
 //     new-migration, migrate-down, or migrate-status Makefile target.
@@ -101,10 +99,15 @@ type decoratorRule struct {
 	needsRetry bool                     // retry marker required in method bodies
 }
 
-// commentBannedPrefix is the forced-prefix form earlier rounds produced;
-// the reason an inline comment must not start with it is because the prefix
-// replaced the reason instead of stating it.
-const commentBannedPrefix = "The reason "
+// commentReasonPrefix is the required opening of every inline comment;
+// the reason the form is required is because it forces the comment to
+// name the choice and the hazard it guards against.
+const commentReasonPrefix = "The reason "
+
+// commentReasonMarker is the required middle of every inline comment;
+// the reason both parts are checked is because the prefix alone would
+// pass comments that name no hazard.
+const commentReasonMarker = " is because "
 
 // commentDirective matches a comment a tool reads instead of a reader:
 // //go:generate, //go:build, //nolint, and swag's "//\t@tag" lines.
@@ -727,14 +730,6 @@ func enclosingBlock(call *ast.CallExpr) *ast.BlockStmt {
 	return best
 }
 
-// txScopedDBMethods lists the usecase methods that must resolve the DB via
-// ctxtx.DB(ctx, u.DB) so their writes join the de-dup transaction. A bare u.DB
-// there silently runs outside that transaction and reintroduces the loss the
-// transactional wrapper removed.
-var txScopedDBMethods = map[string][]string{
-	"internal/usecase/notificationusecase/notification_usecase_impl.go": {"Record"},
-}
-
 // checkTxScopedDB bans a bare u.DB inside the methods in txScopedDBMethods:
 // every occurrence must be the fallback argument of ctxtx.DB(ctx, u.DB).
 func checkTxScopedDB() []string {
@@ -742,6 +737,12 @@ func checkTxScopedDB() []string {
 	for path, methods := range txScopedDBMethods {
 		data, err := os.ReadFile(path)
 		if err != nil {
+			// The reason a missing file is skipped is because the list is
+			// project-owned: a synced project names its own domain methods,
+			// and a rule that crashed on an absent path would block the sync.
+			if os.IsNotExist(err) {
+				continue
+			}
 			violations = append(violations, fmt.Sprintf("read %s: %v", path, err))
 			continue
 		}
@@ -1259,8 +1260,19 @@ func commentText(c *ast.Comment) string {
 	return strings.TrimSpace(strings.TrimPrefix(c.Text, "//"))
 }
 
-// commentGroupIsApproved reports whether a comment group is a tool directive,
-// a reason-form comment, or a doc comment. A group counts once, not per line.
+// commentGroupUsesReasonForm reports whether a comment group uses the
+// required reason form. The reason the whole group is joined before the
+// check is because the marker may sit on a later line than the prefix.
+func commentGroupUsesReasonForm(group *ast.CommentGroup) bool {
+	var texts []string
+	for _, c := range group.List {
+		texts = append(texts, commentText(c))
+	}
+	joined := strings.Join(texts, " ")
+	return strings.HasPrefix(joined, commentReasonPrefix) &&
+		strings.Contains(joined, commentReasonMarker)
+}
+
 // commentGroupIsApproved reports whether a comment group may stay: tool
 // directives only. Doc comments are approved separately by commentIsDoc.
 func commentGroupIsApproved(group *ast.CommentGroup) bool {
@@ -1269,19 +1281,7 @@ func commentGroupIsApproved(group *ast.CommentGroup) bool {
 			return true
 		}
 	}
-	// The banned prefix fails even mid-group because a group
-	// starting cleanly but turning into boilerplate is the same noise.
-	return !strings.HasPrefix(commentText(group.List[0]), commentBannedPrefix) &&
-		!containsBannedPrefix(group)
-}
-
-func containsBannedPrefix(group *ast.CommentGroup) bool {
-	for _, c := range group.List {
-		if strings.HasPrefix(commentText(c), commentBannedPrefix) {
-			return true
-		}
-	}
-	return false
+	return commentGroupUsesReasonForm(group)
 }
 
 // docDeclName exists because go/parser attaches doc groups to
@@ -1362,7 +1362,7 @@ func checkComments() []string {
 					continue
 				}
 				violations = append(violations, fmt.Sprintf(
-					"%s:%d inline comment uses banned forced-prefix form; state the why in plain words or delete it", path, fset.Position(group.Pos()).Line))
+					"%s:%d inline comment must use reason form \"The reason ... is because ...\" or be deleted", path, fset.Position(group.Pos()).Line))
 			}
 			return nil
 		})

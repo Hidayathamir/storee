@@ -45,7 +45,8 @@ func TestEmailProducer_SendVerificationEmail_SetsOutboxKey(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.NotNil(t, captured, "outbox row must be inserted")
-	// Per-user key: verification mails for one user stay ordered/partitioned.
+	// The reason the per-user key is asserted is because verification
+	// mails for one user then stay ordered and partitioned.
 	assert.Equal(t, "11", captured.Key)
 }
 
@@ -60,7 +61,8 @@ func TestOrderStatusProducer_SendOrderStatus_SetsOutboxKey(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.NotNil(t, captured, "outbox row must be inserted")
-	// Per-order key (aggregate), not per-recipient: status changes for one
-	// order stay ordered/partitioned even across recipients.
+	// The reason the key is asserted per order (aggregate), not per
+	// recipient, is because status changes for one order then stay ordered
+	// and partitioned even across recipients.
 	assert.Equal(t, "42", captured.Key)
 }

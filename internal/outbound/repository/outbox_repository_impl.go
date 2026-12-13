@@ -97,8 +97,9 @@ func (r *OutboxRepositoryImpl) DeleteProducedOlderThan(ctx context.Context, db *
 		return 0, nil
 	}
 
-	// Hard delete on purpose: the entity's DeletedAt would make Delete a
-	// soft delete, which does not bound table growth.
+	// The reason cleanup is a hard delete is because the entity's
+	// DeletedAt would make Delete a soft delete, which does not bound
+	// table growth.
 	query := "WITH stale AS (SELECT " + column.ID.Str() + " FROM " + tableName() +
 		" WHERE " + column.Status.Str() + " = ? AND " + column.UpdatedAt.Str() + " < ? ORDER BY " +
 		column.UpdatedAt.Str() + "," + column.ID.Str() + " LIMIT ? FOR UPDATE SKIP LOCKED) DELETE FROM " +

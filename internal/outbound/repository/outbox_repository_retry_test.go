@@ -14,8 +14,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// A failed produce records the incremented attempt count, the new status, the
-// next-attempt time and the truncated error on the row, inside the caller's
+// TestRecordFailure_UpdatesRowState proves a failed produce records
+// the incremented attempt count, the new status, the next-attempt
+// time and the truncated error on the row, inside the caller's
 // transaction. The row is never deleted: dead is a status, not a purge.
 func TestRecordFailure_UpdatesRowState(t *testing.T) {
 	gormDB, mockDB := newFakeDB(t)
@@ -23,8 +24,9 @@ func TestRecordFailure_UpdatesRowState(t *testing.T) {
 
 	next := time.Unix(1_700_000_600, 0)
 	mockDB.ExpectBegin()
-	// GORM emits map keys sorted: attempt_count, last_error, next_attempt_at,
-	// status, updated_at, then the WHERE id.
+	// The reason the expected column order is attempt_count, last_error,
+	// next_attempt_at, status, updated_at is because GORM emits map keys
+	// sorted, then the WHERE id.
 	mockDB.ExpectExec(`UPDATE "`+table.Outbox+`" SET`).
 		WithArgs(3, "unknown topic", next, entity.OutboxStatusPending, sqlmock.AnyArg(), int64(3)).
 		WillReturnResult(sqlmock.NewResult(0, 1))
@@ -35,8 +37,9 @@ func TestRecordFailure_UpdatesRowState(t *testing.T) {
 	require.NoError(t, mockDB.ExpectationsWereMet())
 }
 
-// A row that reached max attempts is recorded as dead so FindPending never
-// fetches it again, while the row itself stays in the table.
+// TestRecordFailure_MarksRowDead proves a row that reached max
+// attempts is recorded as dead so FindPending never fetches it again,
+// while the row itself stays in the table.
 func TestRecordFailure_MarksRowDead(t *testing.T) {
 	gormDB, mockDB := newFakeDB(t)
 	repo := &repository.OutboxRepositoryImpl{}
@@ -51,9 +54,11 @@ func TestRecordFailure_MarksRowDead(t *testing.T) {
 	require.NoError(t, mockDB.ExpectationsWereMet())
 }
 
-// FindPending must only return rows that are due now and only rows with no
-// earlier same-(topic,key) row still waiting: a backed-off or dead predecessor
-// blocks its successors so per-key order is preserved, while other keys flow.
+// TestFindPending_FiltersBackedOffAndBlockedKeys proves FindPending
+// returns only rows that are due now and have no earlier
+// same-(topic,key) row still waiting: a backed-off or dead predecessor
+// blocks its successors so per-key order is preserved, while other
+// keys flow.
 func TestFindPending_FiltersBackedOffAndBlockedKeys(t *testing.T) {
 	gormDB, mockDB := newFakeDB(t)
 	repo := &repository.OutboxRepositoryImpl{}
@@ -63,9 +68,10 @@ func TestFindPending_FiltersBackedOffAndBlockedKeys(t *testing.T) {
 		"attempt_count", "next_attempt_at", "last_error", "created_at", "updated_at",
 	}).AddRow(5, "image.uploaded", "9", []byte(`{}`), "", entity.OutboxStatusPending, 0, nil, "", time.Now(), time.Now())
 
-	// Assert the eligibility shape itself, not just that a query ran: due-only
-	// filter first, then the NOT EXISTS predecessor gate with dead/pending/now
-	// args, insertion order, and the batch limit.
+	// The reason the eligibility shape itself is asserted is because the
+	// query must show the due-only filter first, then the NOT EXISTS
+	// predecessor gate with dead/pending/now args, insertion order, and
+	// the batch limit, not just that a query ran.
 	mockDB.ExpectQuery(`SELECT \* FROM "`+table.Outbox+`" WHERE status = \$1 AND .*NOT EXISTS.*ORDER BY created_at,id LIMIT \$6 FOR UPDATE SKIP LOCKED`).
 		WithArgs(entity.OutboxStatusPending, sqlmock.AnyArg(), entity.OutboxStatusDead, entity.OutboxStatusPending, sqlmock.AnyArg(), 100).
 		WillReturnRows(rows)

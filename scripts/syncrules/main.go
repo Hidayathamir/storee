@@ -57,6 +57,14 @@ var ruleFiles = []string{
 	".golangci.yml",
 }
 
+// targetOwnedFiles are relative paths under a copied directory that the target
+// project keeps: they name domain code, not layer rules. The reason they are
+// skipped instead of merged is because the target's list is authoritative and
+// a merge would resurrect template demo entries on every sync.
+var targetOwnedFiles = map[string]bool{
+	"scripts/checkrules/txscoped.go": true,
+}
+
 func main() {
 	src := flag.String("src", defaultSrc, "template source: local path or git URL")
 	ref := flag.String("ref", defaultRef, "branch or tag to sync from")
@@ -217,6 +225,9 @@ func buildPlan(templateDir, targetDir string, force bool) (*plan, error) {
 				return nil
 			}
 			sub, _ := filepath.Rel(src, path)
+			if targetOwnedFiles[filepath.ToSlash(filepath.Join(rel, sub))] {
+				return nil
+			}
 			dst := filepath.Join(targetDir, rel, sub)
 			mode := os.FileMode(0o644)
 			if rel == ".githooks" {

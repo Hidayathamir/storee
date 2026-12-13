@@ -63,9 +63,9 @@ func TestVoucherRepository_Release_ZeroRowsIsNoOp(t *testing.T) {
 	mockDB.ExpectExec(`UPDATE "vouchers" SET "used_count"=used_count - 1`).
 		WillReturnResult(sqlmock.NewResult(0, 0))
 	mockDB.ExpectCommit()
-	// Guard floor hit (or row soft-deleted): release is a no-op success so a
-	// cancel never strands on voucher state. The order row-lock + status flip
-	// is the exactly-once guard, not this counter.
+	// The reason a guard floor hit (or soft-deleted row) is a no-op success
+	// is because a cancel must never strand on voucher state; the order
+	// row-lock plus status flip is the exactly-once guard, not this counter.
 	require.NoError(t, repo.Release(context.Background(), db, 11))
 	require.NoError(t, mockDB.ExpectationsWereMet())
 }
