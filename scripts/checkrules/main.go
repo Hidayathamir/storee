@@ -51,6 +51,11 @@
 //     new-migration, migrate-down, or migrate-status Makefile target.
 //   - Layer imports: inbound reaches a usecase, not outbound; usecase and
 //     outbound never reach inbound; outbound never reaches usecase.
+//   - Per-domain outbound: a capability interface (cache, email, search,
+//     storage) must be used by exactly one usecase. Repository and
+//     messaging interfaces are exempt: repositories are per aggregate and
+//     producers are per topic by construction. OutboxProducer is
+//     allowlisted infrastructure: one shared relay for every domain.
 //
 // Run with `make check-rules`. Exits non-zero on any violation.
 package main
@@ -114,7 +119,6 @@ func main() {
 	violations = append(violations, checkMigrations()...)
 	violations = append(violations, checkInboundSpans()...)
 	violations = append(violations, checkConsumerIdempotency()...)
-	violations = append(violations, checkTxScopedDB()...)
 	violations = append(violations, checkRepositoryTableColumnLiterals()...)
 	violations = append(violations, checkStructFieldNames()...)
 	violations = append(violations, checkDIContainers()...)
@@ -122,6 +126,8 @@ func main() {
 	violations = append(violations, checkComments()...)
 	violations = append(violations, checkMigrationPath()...)
 	violations = append(violations, checkLayerImports()...)
+	violations = append(violations, checkPerDomainOutbound()...)
+	violations = append(violations, checkTxScopedDB()...)
 
 	if len(violations) > 0 {
 		fmt.Fprintln(os.Stderr, "❌ check-rules failed:")
@@ -597,8 +603,10 @@ var routeFile *ast.File
 // Elasticsearch upsert that converges under repeated writes). Any new unwrapped
 // consumer fails the check until it is either wrapped or added here.
 var idempotencyAllowlist = map[string]bool{
-	"ImageUploadedSyncSearch":      true,
-	"ImageUploadedSyncSearchRetry": true,
+	"ImageUploadedSyncSearch":         true,
+	"ImageUploadedSyncSearchRetry":    true,
+	"ImageDeletedCleanupStorage":      true,
+	"ImageDeletedCleanupStorageRetry": true,
 }
 
 // consumeEventFns are the loop functions whose handler argument must be wrapped.
@@ -783,7 +791,7 @@ func funcSpan(lines []string, name string) (int, int) {
 
 // isIdempotencyWrapperName reports whether a function name is a de-dup wrapper.
 func isIdempotencyWrapperName(name string) bool {
-	return name == "IdempotencyHandlerSingle" || name == "IdempotencyHandlerSinglePostInsert"
+	return name == "IdempotencyHandlerSingle" || name == "IdempotencyHandlerBatch" || name == "IdempotencyHandlerSinglePostInsert"
 }
 
 // calleeName returns the final identifier of a call's function expression,
@@ -1488,6 +1496,121 @@ func checkLayerImports() []string {
 		if err != nil {
 			violations = append(violations, fmt.Sprintf("walk %s: %v", rule.root, err))
 		}
+	}
+	return violations
+}
+
+// capabilityOutboundDirs are the outbound layers whose interfaces are
+// capability ports: one generic operation set (upload, send, publish,
+// search) that several domains need. A capability interface must belong
+// to exactly one usecase; a second user means the shared port hides
+// domain rules that belong in a per-domain interface. Repository and
+// messaging are absent by design: repositories are already per
+// aggregate and producers per topic, so sharing one is impossible to
+// confuse with a generic port.
+var capabilityOutboundDirs = map[string]bool{
+	"cache":   true,
+	"email":   true,
+	"search":  true,
+	"storage": true,
+}
+
+// perDomainOutboundAllowlist holds capability interfaces that stay
+// shared on purpose. OutboxProducer is infrastructure, not a domain
+// port: every domain writes outbox rows and one relay ships them all.
+var perDomainOutboundAllowlist = map[string]bool{
+	"OutboxProducer": true,
+}
+
+// checkPerDomainOutbound reports every capability interface used by
+// more than one usecase package. Usage is the set of usecase
+// directories that name the interface type in a field, parameter, or
+// composite literal; the dependency_injection wiring is excluded
+// because it connects every port to its owner on purpose.
+func checkPerDomainOutbound() []string {
+	ifaceOwner := map[string]string{} // "pkg.Iface" -> outbound dir/pkg/file
+	err := walkDir("internal/outbound", func(path string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() || !strings.HasSuffix(path, ".go") ||
+			strings.HasSuffix(path, "_test.go") || strings.HasSuffix(path, "_mw_logger.go") ||
+			strings.HasSuffix(path, "_impl.go") {
+			return nil
+		}
+		dir := filepath.Dir(path)
+		pkg := filepath.Base(dir)
+		if !capabilityOutboundDirs[pkg] {
+			return nil
+		}
+		src, rerr := os.ReadFile(path)
+		if rerr != nil {
+			return rerr
+		}
+		for _, name := range interfaceNames(string(src)) {
+			if perDomainOutboundAllowlist[name] {
+				continue
+			}
+			ifaceOwner[pkg+"."+name] = path
+		}
+		return nil
+	})
+	if err != nil {
+		return []string{fmt.Sprintf("walk internal/outbound: %v", err)}
+	}
+	if len(ifaceOwner) == 0 {
+		return nil
+	}
+
+	// selector uses are matched textually: name the type as pkg.Iface.
+	users := map[string]map[string]bool{}
+	var violations []string
+	err = walkDir("internal/usecase", func(path string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
+		src, rerr := os.ReadFile(path)
+		if rerr != nil {
+			return rerr
+		}
+		owner := filepath.Base(filepath.Dir(path))
+		text := string(src)
+		for qualified, ifacePath := range ifaceOwner {
+			if strings.Contains(text, qualified) {
+				if users[qualified] == nil {
+					users[qualified] = map[string]bool{}
+				}
+				users[qualified][owner] = true
+				_ = ifacePath
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return []string{fmt.Sprintf("walk internal/usecase: %v", err)}
+	}
+
+	keys := make([]string, 0, len(users))
+	for k := range users {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, qualified := range keys {
+		set := users[qualified]
+		if len(set) <= 1 {
+			continue
+		}
+		owners := make([]string, 0, len(set))
+		for o := range set {
+			owners = append(owners, o)
+		}
+		sort.Strings(owners)
+		violations = append(violations, fmt.Sprintf(
+			"per-domain outbound: %s (%s) is used by %d usecases (%s); split it into one interface per domain",
+			qualified, ifaceOwner[qualified], len(owners), strings.Join(owners, ", ")))
 	}
 	return violations
 }

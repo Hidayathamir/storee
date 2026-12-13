@@ -57,7 +57,7 @@ func SetupUsecases(
 	idempotencyUsecase = idempotencyusecase.NewIdempotencyUsecaseMwLogger(idempotencyUsecase)
 
 	var userUsecase userusecase.UserUsecase
-	userUsecase = userusecase.NewUserUsecase(cfg, db, repositories.UserRepository, messagings.EmailProducer, emails.Sender, caches.UserCache)
+	userUsecase = userusecase.NewUserUsecase(cfg, db, repositories.UserRepository, messagings.EmailProducer, emails.UserEmailSender, caches.UserCache)
 	userUsecase = userusecase.NewUserUsecaseMwLogger(userUsecase)
 
 	var addressUsecase addressusecase.AddressUsecase
@@ -69,7 +69,7 @@ func SetupUsecases(
 	categoryUsecase = categoryusecase.NewCategoryUsecaseMwLogger(categoryUsecase)
 
 	var productUsecase productusecase.ProductUsecase
-	productUsecase = productusecase.NewProductUsecase(cfg, db, repositories.ProductRepository, repositories.CategoryRepository, repositories.ProductVariantRepository, repositories.ProductReviewRepository, repositories.FlashSaleRepository, storages.S3Client, searches.ProductIndexer)
+	productUsecase = productusecase.NewProductUsecase(cfg, db, repositories.ProductRepository, repositories.CategoryRepository, repositories.ProductVariantRepository, repositories.ProductReviewRepository, repositories.FlashSaleRepository, storages.ProductStorage, searches.ProductWriter)
 	productUsecase = productusecase.NewProductUsecaseMwLogger(productUsecase)
 
 	var productVariantUsecase productvariantusecase.ProductVariantUsecase
@@ -105,7 +105,7 @@ func SetupUsecases(
 	productReviewUsecase = productreviewusecase.NewProductReviewUsecaseMwLogger(productReviewUsecase)
 
 	var productSearchUsecase productsearchusecase.ProductSearchUsecase
-	productSearchUsecase = productsearchusecase.NewProductSearchUsecase(cfg, db, repositories.ProductRepository, repositories.ProductReviewRepository, searches.ProductIndexer)
+	productSearchUsecase = productsearchusecase.NewProductSearchUsecase(cfg, db, repositories.ProductRepository, repositories.ProductReviewRepository, searches.ProductSearcher)
 	productSearchUsecase = productsearchusecase.NewProductSearchUsecaseMwLogger(productSearchUsecase)
 
 	var wishlistUsecase wishlistusecase.WishlistUsecase

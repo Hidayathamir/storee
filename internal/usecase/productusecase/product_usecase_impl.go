@@ -282,7 +282,7 @@ func (u *ProductUsecaseImpl) UploadImage(ctx context.Context, req dto.UploadProd
 
 	key := s3key.File("products/"+strconv.FormatInt(req.ProductID, 10), filename)
 
-	url, err := u.S3Client.UploadFile(ctx, dto.S3UploadFileRequest{Key: key, Body: req.Body})
+	url, err := u.ProductStorage.UploadFile(ctx, dto.S3UploadFileRequest{Key: key, Body: req.Body})
 	if err != nil {
 		return dto.ProductResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).UploadImage")
 	}
@@ -352,7 +352,7 @@ func toProductImages(productID int64, urls []string) []entity.ProductImage {
 }
 
 func (u *ProductUsecaseImpl) indexProduct(ctx context.Context, product entity.Product) {
-	if u.ProductIndexer == nil {
+	if u.ProductWriter == nil {
 		return
 	}
 	doc := dto.ProductSearchDocument{
@@ -364,16 +364,16 @@ func (u *ProductUsecaseImpl) indexProduct(ctx context.Context, product entity.Pr
 		Status:      product.Status,
 		Images:      converter.ProductImageURLs(product.Images),
 	}
-	if err := u.ProductIndexer.IndexProduct(ctx, doc); err != nil {
+	if err := u.ProductWriter.IndexProduct(ctx, doc); err != nil {
 		logkit.Logger.WithContext(ctx).WithError(err).Warn("product search index failed")
 	}
 }
 
 func (u *ProductUsecaseImpl) deleteProduct(ctx context.Context, id int64) {
-	if u.ProductIndexer == nil {
+	if u.ProductWriter == nil {
 		return
 	}
-	if err := u.ProductIndexer.DeleteProduct(ctx, id); err != nil {
+	if err := u.ProductWriter.DeleteProduct(ctx, id); err != nil {
 		logkit.Logger.WithContext(ctx).WithError(err).Warn("product search delete failed")
 	}
 }

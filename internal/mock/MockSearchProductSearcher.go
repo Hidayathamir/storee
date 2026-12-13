@@ -10,19 +10,16 @@ import (
 	"sync"
 )
 
-// Ensure, that ProductIndexerMock does implement search.ProductIndexer.
+// Ensure, that ProductSearcherMock does implement search.ProductSearcher.
 // If this is not the case, regenerate this file with moq.
-var _ search.ProductIndexer = &ProductIndexerMock{}
+var _ search.ProductSearcher = &ProductSearcherMock{}
 
-// ProductIndexerMock is a mock implementation of search.ProductIndexer.
+// ProductSearcherMock is a mock implementation of search.ProductSearcher.
 //
-//	func TestSomethingThatUsesProductIndexer(t *testing.T) {
+//	func TestSomethingThatUsesProductSearcher(t *testing.T) {
 //
-//		// make and configure a mocked search.ProductIndexer
-//		mockedProductIndexer := &ProductIndexerMock{
-//			DeleteProductFunc: func(ctx context.Context, id int64) error {
-//				panic("mock out the DeleteProduct method")
-//			},
+//		// make and configure a mocked search.ProductSearcher
+//		mockedProductSearcher := &ProductSearcherMock{
 //			IndexProductFunc: func(ctx context.Context, doc dto.ProductSearchDocument) error {
 //				panic("mock out the IndexProduct method")
 //			},
@@ -31,14 +28,11 @@ var _ search.ProductIndexer = &ProductIndexerMock{}
 //			},
 //		}
 //
-//		// use mockedProductIndexer in code that requires search.ProductIndexer
+//		// use mockedProductSearcher in code that requires search.ProductSearcher
 //		// and then make assertions.
 //
 //	}
-type ProductIndexerMock struct {
-	// DeleteProductFunc mocks the DeleteProduct method.
-	DeleteProductFunc func(ctx context.Context, id int64) error
-
+type ProductSearcherMock struct {
 	// IndexProductFunc mocks the IndexProduct method.
 	IndexProductFunc func(ctx context.Context, doc dto.ProductSearchDocument) error
 
@@ -47,13 +41,6 @@ type ProductIndexerMock struct {
 
 	// calls tracks calls to the methods.
 	calls struct {
-		// DeleteProduct holds details about calls to the DeleteProduct method.
-		DeleteProduct []struct {
-			// Ctx is the ctx argument value.
-			Ctx context.Context
-			// ID is the id argument value.
-			ID int64
-		}
 		// IndexProduct holds details about calls to the IndexProduct method.
 		IndexProduct []struct {
 			// Ctx is the ctx argument value.
@@ -69,51 +56,14 @@ type ProductIndexerMock struct {
 			Req dto.SearchProductsRequest
 		}
 	}
-	lockDeleteProduct  sync.RWMutex
 	lockIndexProduct   sync.RWMutex
 	lockSearchProducts sync.RWMutex
 }
 
-// DeleteProduct calls DeleteProductFunc.
-func (mock *ProductIndexerMock) DeleteProduct(ctx context.Context, id int64) error {
-	if mock.DeleteProductFunc == nil {
-		panic("ProductIndexerMock.DeleteProductFunc: method is nil but ProductIndexer.DeleteProduct was just called")
-	}
-	callInfo := struct {
-		Ctx context.Context
-		ID  int64
-	}{
-		Ctx: ctx,
-		ID:  id,
-	}
-	mock.lockDeleteProduct.Lock()
-	mock.calls.DeleteProduct = append(mock.calls.DeleteProduct, callInfo)
-	mock.lockDeleteProduct.Unlock()
-	return mock.DeleteProductFunc(ctx, id)
-}
-
-// DeleteProductCalls gets all the calls that were made to DeleteProduct.
-// Check the length with:
-//
-//	len(mockedProductIndexer.DeleteProductCalls())
-func (mock *ProductIndexerMock) DeleteProductCalls() []struct {
-	Ctx context.Context
-	ID  int64
-} {
-	var calls []struct {
-		Ctx context.Context
-		ID  int64
-	}
-	mock.lockDeleteProduct.RLock()
-	calls = mock.calls.DeleteProduct
-	mock.lockDeleteProduct.RUnlock()
-	return calls
-}
-
 // IndexProduct calls IndexProductFunc.
-func (mock *ProductIndexerMock) IndexProduct(ctx context.Context, doc dto.ProductSearchDocument) error {
+func (mock *ProductSearcherMock) IndexProduct(ctx context.Context, doc dto.ProductSearchDocument) error {
 	if mock.IndexProductFunc == nil {
-		panic("ProductIndexerMock.IndexProductFunc: method is nil but ProductIndexer.IndexProduct was just called")
+		panic("ProductSearcherMock.IndexProductFunc: method is nil but ProductSearcher.IndexProduct was just called")
 	}
 	callInfo := struct {
 		Ctx context.Context
@@ -131,8 +81,8 @@ func (mock *ProductIndexerMock) IndexProduct(ctx context.Context, doc dto.Produc
 // IndexProductCalls gets all the calls that were made to IndexProduct.
 // Check the length with:
 //
-//	len(mockedProductIndexer.IndexProductCalls())
-func (mock *ProductIndexerMock) IndexProductCalls() []struct {
+//	len(mockedProductSearcher.IndexProductCalls())
+func (mock *ProductSearcherMock) IndexProductCalls() []struct {
 	Ctx context.Context
 	Doc dto.ProductSearchDocument
 } {
@@ -147,9 +97,9 @@ func (mock *ProductIndexerMock) IndexProductCalls() []struct {
 }
 
 // SearchProducts calls SearchProductsFunc.
-func (mock *ProductIndexerMock) SearchProducts(ctx context.Context, req dto.SearchProductsRequest) ([]int64, int64, error) {
+func (mock *ProductSearcherMock) SearchProducts(ctx context.Context, req dto.SearchProductsRequest) ([]int64, int64, error) {
 	if mock.SearchProductsFunc == nil {
-		panic("ProductIndexerMock.SearchProductsFunc: method is nil but ProductIndexer.SearchProducts was just called")
+		panic("ProductSearcherMock.SearchProductsFunc: method is nil but ProductSearcher.SearchProducts was just called")
 	}
 	callInfo := struct {
 		Ctx context.Context
@@ -167,8 +117,8 @@ func (mock *ProductIndexerMock) SearchProducts(ctx context.Context, req dto.Sear
 // SearchProductsCalls gets all the calls that were made to SearchProducts.
 // Check the length with:
 //
-//	len(mockedProductIndexer.SearchProductsCalls())
-func (mock *ProductIndexerMock) SearchProductsCalls() []struct {
+//	len(mockedProductSearcher.SearchProductsCalls())
+func (mock *ProductSearcherMock) SearchProductsCalls() []struct {
 	Ctx context.Context
 	Req dto.SearchProductsRequest
 } {

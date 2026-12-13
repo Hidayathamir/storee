@@ -39,7 +39,7 @@ type productFakes struct {
 	Variant  *mock.ProductVariantRepositoryMock
 	Review   *mock.ProductReviewRepositoryMock
 	Flash    *mock.FlashSaleRepositoryMock
-	S3       *mock.S3ClientMock
+	S3       *mock.ProductStorageMock
 	DB       sqlmock.Sqlmock
 }
 
@@ -62,7 +62,7 @@ func newProductUsecase(t *testing.T) productFakes {
 	flashRepo.AttachActiveForVariantsFunc = func(ctx context.Context, db *gorm.DB, variantList *entity.ProductVariantList, now time.Time) error {
 		return nil
 	}
-	s3Client := &mock.S3ClientMock{}
+	s3Client := &mock.ProductStorageMock{}
 
 	u := &productusecase.ProductUsecaseImpl{
 		Config:                   config.NewConfig(),
@@ -72,7 +72,7 @@ func newProductUsecase(t *testing.T) productFakes {
 		ProductVariantRepository: variantRepo,
 		ProductReviewRepository:  reviewRepo,
 		FlashSaleRepository:      flashRepo,
-		S3Client:                 s3Client,
+		ProductStorage:           s3Client,
 	}
 
 	return productFakes{Usecase: u, Product: productRepo, Category: categoryRepo, Variant: variantRepo, Review: reviewRepo, Flash: flashRepo, S3: s3Client, DB: sqlMockDB}

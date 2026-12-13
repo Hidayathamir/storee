@@ -149,43 +149,49 @@ func SetupRepositories(cfg *config.Config) *Repositories {
 }
 
 type Storages struct {
-	S3Client storage.S3Client
+	ProductStorage storage.ProductStorage
 }
 
 func SetupStorages(cfg *config.Config, awsS3Client *s3.Client) *Storages {
-	var s3Client storage.S3Client
-	s3Client = storage.NewS3Client(cfg, awsS3Client)
-	s3Client = storage.NewS3ClientMwLogger(s3Client)
+	var productStorage storage.ProductStorage
+	productStorage = storage.NewProductStorage(cfg, awsS3Client)
+	productStorage = storage.NewProductStorageMwLogger(productStorage)
 
 	return &Storages{
-		S3Client: s3Client,
+		ProductStorage: productStorage,
 	}
 }
 
 type Emails struct {
-	Sender email.Sender
+	UserEmailSender email.UserEmailSender
 }
 
 func SetupEmails(cfg *config.Config) *Emails {
-	var sender email.Sender
-	sender = email.NewSender(cfg)
-	sender = email.NewSenderMwLogger(sender)
+	var userEmailSender email.UserEmailSender
+	userEmailSender = email.NewUserEmailSender(cfg)
+	userEmailSender = email.NewUserEmailSenderMwLogger(userEmailSender)
 
 	return &Emails{
-		Sender: sender,
+		UserEmailSender: userEmailSender,
 	}
 }
 
 type Searches struct {
-	ProductIndexer search.ProductIndexer
+	ProductWriter   search.ProductWriter
+	ProductSearcher search.ProductSearcher
 }
 
 func SetupSearches(cfg *config.Config, elasticClient *elasticsearch.Client) *Searches {
-	var productIndexer search.ProductIndexer
-	productIndexer = search.NewProductIndexer(cfg, elasticClient)
-	productIndexer = search.NewProductIndexerMwLogger(productIndexer)
+	var productWriter search.ProductWriter
+	productWriter = search.NewProductWriter(cfg, elasticClient)
+	productWriter = search.NewProductWriterMwLogger(productWriter)
+
+	var productSearcher search.ProductSearcher
+	productSearcher = search.NewProductSearcher(cfg, elasticClient)
+	productSearcher = search.NewProductSearcherMwLogger(productSearcher)
 
 	return &Searches{
-		ProductIndexer: productIndexer,
+		ProductWriter:   productWriter,
+		ProductSearcher: productSearcher,
 	}
 }

@@ -10,19 +10,19 @@ import (
 	"github.com/sirupsen/logrus"
 )
 
-var _ Sender = &SenderMwLogger{}
+var _ UserEmailSender = &UserEmailSenderMwLogger{}
 
-type SenderMwLogger struct {
-	Next Sender
+type UserEmailSenderMwLogger struct {
+	Next UserEmailSender
 }
 
-func NewSenderMwLogger(next Sender) *SenderMwLogger {
-	return &SenderMwLogger{
+func NewUserEmailSenderMwLogger(next UserEmailSender) *UserEmailSenderMwLogger {
+	return &UserEmailSenderMwLogger{
 		Next: next,
 	}
 }
 
-func (s *SenderMwLogger) SendVerificationEmail(ctx context.Context, req dto.SendVerificationEmailRequest) error {
+func (s *UserEmailSenderMwLogger) SendVerificationEmail(ctx context.Context, req dto.SendVerificationEmailRequest) error {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()
 

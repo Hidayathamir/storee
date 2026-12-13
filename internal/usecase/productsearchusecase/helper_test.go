@@ -34,7 +34,7 @@ type productSearchFakes struct {
 	Usecase *productsearchusecase.ProductSearchUsecaseImpl
 	Product *mock.ProductRepositoryMock
 	Review  *mock.ProductReviewRepositoryMock
-	Indexer *mock.ProductIndexerMock
+	Indexer *mock.ProductSearcherMock
 	DB      sqlmock.Sqlmock
 }
 
@@ -47,14 +47,14 @@ func newProductSearchUsecase(t *testing.T) productSearchFakes {
 	reviewRepo.AttachReviewStatsFunc = func(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error {
 		return nil
 	}
-	indexer := &mock.ProductIndexerMock{}
+	indexer := &mock.ProductSearcherMock{}
 
 	u := &productsearchusecase.ProductSearchUsecaseImpl{
 		Config:                  config.NewConfig(),
 		DB:                      gormDB,
 		ProductRepository:       productRepo,
 		ProductReviewRepository: reviewRepo,
-		ProductIndexer:          indexer,
+		ProductSearcher:         indexer,
 	}
 
 	return productSearchFakes{Usecase: u, Product: productRepo, Review: reviewRepo, Indexer: indexer, DB: sqlMockDB}

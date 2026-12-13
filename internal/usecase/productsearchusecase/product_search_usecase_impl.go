@@ -39,7 +39,7 @@ func (u *ProductSearchUsecaseImpl) Search(ctx context.Context, req dto.SearchPro
 	req.Limit = limit
 	req.Offset = offset
 
-	ids, total, err := u.ProductIndexer.SearchProducts(ctx, req)
+	ids, total, err := u.ProductSearcher.SearchProducts(ctx, req)
 	if err != nil {
 		return dto.SearchProductsResponse{}, errkit.AddFuncName(err, "productsearchusecase.(*ProductSearchUsecaseImpl).Search")
 	}
@@ -87,7 +87,7 @@ func (u *ProductSearchUsecaseImpl) Search(ctx context.Context, req dto.SearchPro
 }
 
 func (u *ProductSearchUsecaseImpl) Reindex(ctx context.Context) (dto.ReindexProductsResponse, error) {
-	if u.ProductIndexer == nil {
+	if u.ProductSearcher == nil {
 		return dto.ReindexProductsResponse{}, nil
 	}
 	var indexed int64
@@ -111,7 +111,7 @@ func (u *ProductSearchUsecaseImpl) Reindex(ctx context.Context) (dto.ReindexProd
 				Status:      product.Status,
 				Images:      converter.ProductImageURLs(product.Images),
 			}
-			if err := u.ProductIndexer.IndexProduct(ctx, doc); err != nil {
+			if err := u.ProductSearcher.IndexProduct(ctx, doc); err != nil {
 				logkit.Logger.WithContext(ctx).WithError(err).Warn("product search reindex failed")
 				continue
 			}

@@ -10,19 +10,19 @@ import (
 	"github.com/sirupsen/logrus"
 )
 
-var _ S3Client = &S3ClientMwLogger{}
+var _ ProductStorage = &ProductStorageMwLogger{}
 
-type S3ClientMwLogger struct {
-	Next S3Client
+type ProductStorageMwLogger struct {
+	Next ProductStorage
 }
 
-func NewS3ClientMwLogger(next S3Client) *S3ClientMwLogger {
-	return &S3ClientMwLogger{
+func NewProductStorageMwLogger(next ProductStorage) *ProductStorageMwLogger {
+	return &ProductStorageMwLogger{
 		Next: next,
 	}
 }
 
-func (c *S3ClientMwLogger) UploadFile(ctx context.Context, req dto.S3UploadFileRequest) (url string, err error) {
+func (c *ProductStorageMwLogger) UploadFile(ctx context.Context, req dto.S3UploadFileRequest) (url string, err error) {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()
 
@@ -40,7 +40,7 @@ func (c *S3ClientMwLogger) UploadFile(ctx context.Context, req dto.S3UploadFileR
 	return url, err
 }
 
-func (c *S3ClientMwLogger) PresignUploadFile(ctx context.Context, req dto.S3PresignUploadRequest) (dto.S3PresignUploadResponse, error) {
+func (c *ProductStorageMwLogger) PresignUploadFile(ctx context.Context, req dto.S3PresignUploadRequest) (dto.S3PresignUploadResponse, error) {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()
 
@@ -57,7 +57,7 @@ func (c *S3ClientMwLogger) PresignUploadFile(ctx context.Context, req dto.S3Pres
 	return res, err
 }
 
-func (c *S3ClientMwLogger) ObjectExists(ctx context.Context, req dto.S3ObjectExistsRequest) (dto.S3ObjectExistsResponse, error) {
+func (c *ProductStorageMwLogger) ObjectExists(ctx context.Context, req dto.S3ObjectExistsRequest) (dto.S3ObjectExistsResponse, error) {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()
 
@@ -75,7 +75,7 @@ func (c *S3ClientMwLogger) ObjectExists(ctx context.Context, req dto.S3ObjectExi
 	return res, err
 }
 
-func (c *S3ClientMwLogger) DeleteObject(ctx context.Context, req dto.S3DeleteObjectRequest) (dto.S3DeleteObjectResponse, error) {
+func (c *ProductStorageMwLogger) DeleteObject(ctx context.Context, req dto.S3DeleteObjectRequest) (dto.S3DeleteObjectResponse, error) {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()
 

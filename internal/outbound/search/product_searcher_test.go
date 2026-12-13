@@ -35,14 +35,14 @@ func newFakeES(t *testing.T, captured *string) *httptest.Server {
 	}))
 }
 
-func newIndexerForTest(t *testing.T, url string) search.ProductIndexer {
+func newIndexerForTest(t *testing.T, url string) search.ProductSearcher {
 	t.Helper()
 	client, err := elasticsearch.NewClient(elasticsearch.Config{Addresses: []string{url}})
 	require.NoError(t, err)
-	return search.NewProductIndexer(config.NewConfig(), client)
+	return search.NewProductSearcher(config.NewConfig(), client)
 }
 
-func TestProductIndexer_SearchProducts_GuestFiltersActive(t *testing.T) {
+func TestProductSearcher_SearchProducts_GuestFiltersActive(t *testing.T) {
 	var captured string
 	server := newFakeES(t, &captured)
 	defer server.Close()
@@ -61,7 +61,7 @@ func TestProductIndexer_SearchProducts_GuestFiltersActive(t *testing.T) {
 	assert.Contains(t, captured, `"size":5`)
 }
 
-func TestProductIndexer_SearchProducts_OwnerSkipsStatusFilter(t *testing.T) {
+func TestProductSearcher_SearchProducts_OwnerSkipsStatusFilter(t *testing.T) {
 	var captured string
 	server := newFakeES(t, &captured)
 	defer server.Close()
@@ -73,7 +73,7 @@ func TestProductIndexer_SearchProducts_OwnerSkipsStatusFilter(t *testing.T) {
 	assert.NotContains(t, captured, `"active"`)
 }
 
-func TestProductIndexer_SearchProducts_InjectionStaysData(t *testing.T) {
+func TestProductSearcher_SearchProducts_InjectionStaysData(t *testing.T) {
 	var captured string
 	server := newFakeES(t, &captured)
 	defer server.Close()

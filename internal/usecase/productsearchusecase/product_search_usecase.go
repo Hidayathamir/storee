@@ -25,7 +25,7 @@ type ProductSearchUsecaseImpl struct {
 
 	ProductRepository       repository.ProductRepository
 	ProductReviewRepository repository.ProductReviewRepository
-	ProductIndexer          search.ProductIndexer
+	ProductSearcher         search.ProductSearcher
 }
 
 func NewProductSearchUsecase(
@@ -33,13 +33,13 @@ func NewProductSearchUsecase(
 	DB *gorm.DB,
 	ProductRepository repository.ProductRepository,
 	ProductReviewRepository repository.ProductReviewRepository,
-	ProductIndexer search.ProductIndexer,
+	ProductSearcher search.ProductSearcher,
 ) *ProductSearchUsecaseImpl {
 	return &ProductSearchUsecaseImpl{
 		Config:                  Cfg,
 		DB:                      DB,
 		ProductRepository:       ProductRepository,
 		ProductReviewRepository: ProductReviewRepository,
-		ProductIndexer:          ProductIndexer,
+		ProductSearcher:         ProductSearcher,
 	}
 }

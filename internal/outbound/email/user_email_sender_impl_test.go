@@ -93,7 +93,7 @@ func TestSenderImpl_SendVerificationEmail_SetsStableMessageID(t *testing.T) {
 	cfg.Set(config.EmailFrom, "no-reply@example.com")
 	cfg.Set(config.EmailVerificationURL, "https://example.com/verify")
 
-	sender := email.NewSender(cfg)
+	sender := email.NewUserEmailSender(cfg)
 	req := dto.SendVerificationEmailRequest{To: "user@example.com", Name: "User", Token: "tok-123"}
 
 	require.NoError(t, sender.SendVerificationEmail(context.Background(), req))
@@ -120,7 +120,7 @@ func TestSenderImpl_SendVerificationEmail_DifferentTokenGetsDifferentMessageID(t
 	cfg.Set(config.EmailFrom, "no-reply@example.com")
 	cfg.Set(config.EmailVerificationURL, "https://example.com/verify")
 
-	sender := email.NewSender(cfg)
+	sender := email.NewUserEmailSender(cfg)
 
 	require.NoError(t, sender.SendVerificationEmail(context.Background(), dto.SendVerificationEmailRequest{To: "user@example.com", Name: "User", Token: "tok-a"}))
 	firstID := messageIDOf(t, message())

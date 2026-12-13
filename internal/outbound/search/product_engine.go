@@ -10,19 +10,26 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/pkg/errkit"
+	"github.com/elastic/go-elasticsearch/v8/esapi"
 )
+
+type productEngine struct {
+	Cfg *config.Config
+	ES  *esapi.API
+}
 
 const productIndexName = "products"
 
-func (s *ProductIndexerImpl) IndexProduct(ctx context.Context, doc dto.ProductSearchDocument) error {
+func (s *productEngine) IndexProduct(ctx context.Context, doc dto.ProductSearchDocument) error {
 	if err := s.ensureIndex(ctx); err != nil {
-		return errkit.AddFuncName(err, "search.(*ProductIndexerImpl).IndexProduct")
+		return errkit.AddFuncName(err, "search.(*productEngine).IndexProduct")
 	}
 	body, err := json.Marshal(doc)
 	if err != nil {
-		return errkit.AddFuncName(err, "search.(*ProductIndexerImpl).IndexProduct")
+		return errkit.AddFuncName(err, "search.(*productEngine).IndexProduct")
 	}
 	res, err := s.ES.Index(
 		productIndexName,
@@ -32,16 +39,16 @@ func (s *ProductIndexerImpl) IndexProduct(ctx context.Context, doc dto.ProductSe
 		s.ES.Index.WithContext(ctx),
 	)
 	if err != nil {
-		return errkit.AddFuncName(err, "search.(*ProductIndexerImpl).IndexProduct")
+		return errkit.AddFuncName(err, "search.(*productEngine).IndexProduct")
 	}
 	defer func() { _ = res.Body.Close() }()
 	if res.IsError() {
-		return errkit.AddFuncName(fmt.Errorf("elasticsearch index failed: status %d", res.StatusCode), "search.(*ProductIndexerImpl).IndexProduct")
+		return errkit.AddFuncName(fmt.Errorf("elasticsearch index failed: status %d", res.StatusCode), "search.(*productEngine).IndexProduct")
 	}
 	return nil
 }
 
-func (s *ProductIndexerImpl) DeleteProduct(ctx context.Context, id int64) error {
+func (s *productEngine) DeleteProduct(ctx context.Context, id int64) error {
 	res, err := s.ES.Delete(
 		productIndexName,
 		strconv.FormatInt(id, 10),
@@ -49,23 +56,23 @@ func (s *ProductIndexerImpl) DeleteProduct(ctx context.Context, id int64) error 
 		s.ES.Delete.WithContext(ctx),
 	)
 	if err != nil {
-		return errkit.AddFuncName(err, "search.(*ProductIndexerImpl).DeleteProduct")
+		return errkit.AddFuncName(err, "search.(*productEngine).DeleteProduct")
 	}
 	defer func() { _ = res.Body.Close() }()
 	if res.IsError() && res.StatusCode != http.StatusNotFound {
-		return errkit.AddFuncName(fmt.Errorf("elasticsearch delete failed: status %d", res.StatusCode), "search.(*ProductIndexerImpl).DeleteProduct")
+		return errkit.AddFuncName(fmt.Errorf("elasticsearch delete failed: status %d", res.StatusCode), "search.(*productEngine).DeleteProduct")
 	}
 	return nil
 }
 
-func (s *ProductIndexerImpl) SearchProducts(ctx context.Context, req dto.SearchProductsRequest) ([]int64, int64, error) {
+func (s *productEngine) SearchProducts(ctx context.Context, req dto.SearchProductsRequest) ([]int64, int64, error) {
 	if err := s.ensureIndex(ctx); err != nil {
-		return nil, 0, errkit.AddFuncName(err, "search.(*ProductIndexerImpl).SearchProducts")
+		return nil, 0, errkit.AddFuncName(err, "search.(*productEngine).SearchProducts")
 	}
 	query := buildSearchQuery(req)
 	body, err := json.Marshal(query)
 	if err != nil {
-		return nil, 0, errkit.AddFuncName(err, "search.(*ProductIndexerImpl).SearchProducts")
+		return nil, 0, errkit.AddFuncName(err, "search.(*productEngine).SearchProducts")
 	}
 	res, err := s.ES.Search(
 		s.ES.Search.WithIndex(productIndexName),
@@ -73,43 +80,43 @@ func (s *ProductIndexerImpl) SearchProducts(ctx context.Context, req dto.SearchP
 		s.ES.Search.WithContext(ctx),
 	)
 	if err != nil {
-		return nil, 0, errkit.AddFuncName(err, "search.(*ProductIndexerImpl).SearchProducts")
+		return nil, 0, errkit.AddFuncName(err, "search.(*productEngine).SearchProducts")
 	}
 	defer func() { _ = res.Body.Close() }()
 	if res.IsError() {
-		return nil, 0, errkit.AddFuncName(fmt.Errorf("elasticsearch search failed: status %d", res.StatusCode), "search.(*ProductIndexerImpl).SearchProducts")
+		return nil, 0, errkit.AddFuncName(fmt.Errorf("elasticsearch search failed: status %d", res.StatusCode), "search.(*productEngine).SearchProducts")
 	}
 	raw, err := io.ReadAll(res.Body)
 	if err != nil {
-		return nil, 0, errkit.AddFuncName(err, "search.(*ProductIndexerImpl).SearchProducts")
+		return nil, 0, errkit.AddFuncName(err, "search.(*productEngine).SearchProducts")
 	}
 	ids, total, err := parseSearchResponse(raw)
 	if err != nil {
-		return nil, 0, errkit.AddFuncName(err, "search.(*ProductIndexerImpl).SearchProducts")
+		return nil, 0, errkit.AddFuncName(err, "search.(*productEngine).SearchProducts")
 	}
 	return ids, total, nil
 }
 
-func (s *ProductIndexerImpl) ensureIndex(ctx context.Context) error {
+func (s *productEngine) ensureIndex(ctx context.Context) error {
 	exists, err := s.ES.Indices.Exists([]string{productIndexName}, s.ES.Indices.Exists.WithContext(ctx))
 	if err != nil {
-		return errkit.AddFuncName(err, "search.(*ProductIndexerImpl).ensureIndex")
+		return errkit.AddFuncName(err, "search.(*productEngine).ensureIndex")
 	}
 	defer func() { _ = exists.Body.Close() }()
 	if exists.StatusCode == http.StatusOK {
 		return nil
 	}
 	if exists.StatusCode != http.StatusNotFound {
-		return errkit.AddFuncName(fmt.Errorf("elasticsearch exists failed: status %d", exists.StatusCode), "search.(*ProductIndexerImpl).ensureIndex")
+		return errkit.AddFuncName(fmt.Errorf("elasticsearch exists failed: status %d", exists.StatusCode), "search.(*productEngine).ensureIndex")
 	}
 	mapping := `{"mappings":{"properties":{"id":{"type":"long"},"name":{"type":"text"},"slug":{"type":"keyword"},"description":{"type":"text"},"category_id":{"type":"long"},"status":{"type":"keyword"},"images":{"type":"keyword"}}}}`
 	res, err := s.ES.Indices.Create(productIndexName, s.ES.Indices.Create.WithBody(strings.NewReader(mapping)), s.ES.Indices.Create.WithContext(ctx))
 	if err != nil {
-		return errkit.AddFuncName(err, "search.(*ProductIndexerImpl).ensureIndex")
+		return errkit.AddFuncName(err, "search.(*productEngine).ensureIndex")
 	}
 	defer func() { _ = res.Body.Close() }()
 	if res.IsError() && res.StatusCode != http.StatusBadRequest {
-		return errkit.AddFuncName(fmt.Errorf("elasticsearch create index failed: status %d", res.StatusCode), "search.(*ProductIndexerImpl).ensureIndex")
+		return errkit.AddFuncName(fmt.Errorf("elasticsearch create index failed: status %d", res.StatusCode), "search.(*productEngine).ensureIndex")
 	}
 	return nil
 }

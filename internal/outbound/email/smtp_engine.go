@@ -8,13 +8,18 @@ import (
 	"net/smtp"
 	"strings"
 
+	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 )
 
-func (s *SenderImpl) SendVerificationEmail(ctx context.Context, req dto.SendVerificationEmailRequest) error {
+type smtpEngine struct {
+	Cfg *config.Config
+}
+
+func (s *smtpEngine) SendVerificationEmail(ctx context.Context, req dto.SendVerificationEmailRequest) error {
 	if err := ctx.Err(); err != nil {
-		return errkit.AddFuncName(err, "email.(*SenderImpl).SendVerificationEmail")
+		return errkit.AddFuncName(err, "email.(*smtpEngine).SendVerificationEmail")
 	}
 
 	link := fmt.Sprintf("%s?token=%s", s.Cfg.GetEmailVerificationURL(), req.Token)
@@ -41,7 +46,7 @@ func (s *SenderImpl) SendVerificationEmail(ctx context.Context, req dto.SendVeri
 	err := smtp.SendMail(addr, nil, from, []string{req.To}, []byte(message))
 	if err != nil {
 		err = errkit.SetCode(err, 502)
-		return errkit.AddFuncName(err, "email.(*SenderImpl).SendVerificationEmail")
+		return errkit.AddFuncName(err, "email.(*smtpEngine).SendVerificationEmail")
 	}
 
 	return nil

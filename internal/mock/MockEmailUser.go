@@ -10,26 +10,26 @@ import (
 	"sync"
 )
 
-// Ensure, that SenderMock does implement email.Sender.
+// Ensure, that UserEmailSenderMock does implement email.UserEmailSender.
 // If this is not the case, regenerate this file with moq.
-var _ email.Sender = &SenderMock{}
+var _ email.UserEmailSender = &UserEmailSenderMock{}
 
-// SenderMock is a mock implementation of email.Sender.
+// UserEmailSenderMock is a mock implementation of email.UserEmailSender.
 //
-//	func TestSomethingThatUsesSender(t *testing.T) {
+//	func TestSomethingThatUsesUserEmailSender(t *testing.T) {
 //
-//		// make and configure a mocked email.Sender
-//		mockedSender := &SenderMock{
+//		// make and configure a mocked email.UserEmailSender
+//		mockedUserEmailSender := &UserEmailSenderMock{
 //			SendVerificationEmailFunc: func(ctx context.Context, req dto.SendVerificationEmailRequest) error {
 //				panic("mock out the SendVerificationEmail method")
 //			},
 //		}
 //
-//		// use mockedSender in code that requires email.Sender
+//		// use mockedUserEmailSender in code that requires email.UserEmailSender
 //		// and then make assertions.
 //
 //	}
-type SenderMock struct {
+type UserEmailSenderMock struct {
 	// SendVerificationEmailFunc mocks the SendVerificationEmail method.
 	SendVerificationEmailFunc func(ctx context.Context, req dto.SendVerificationEmailRequest) error
 
@@ -47,9 +47,9 @@ type SenderMock struct {
 }
 
 // SendVerificationEmail calls SendVerificationEmailFunc.
-func (mock *SenderMock) SendVerificationEmail(ctx context.Context, req dto.SendVerificationEmailRequest) error {
+func (mock *UserEmailSenderMock) SendVerificationEmail(ctx context.Context, req dto.SendVerificationEmailRequest) error {
 	if mock.SendVerificationEmailFunc == nil {
-		panic("SenderMock.SendVerificationEmailFunc: method is nil but Sender.SendVerificationEmail was just called")
+		panic("UserEmailSenderMock.SendVerificationEmailFunc: method is nil but UserEmailSender.SendVerificationEmail was just called")
 	}
 	callInfo := struct {
 		Ctx context.Context
@@ -67,8 +67,8 @@ func (mock *SenderMock) SendVerificationEmail(ctx context.Context, req dto.SendV
 // SendVerificationEmailCalls gets all the calls that were made to SendVerificationEmail.
 // Check the length with:
 //
-//	len(mockedSender.SendVerificationEmailCalls())
-func (mock *SenderMock) SendVerificationEmailCalls() []struct {
+//	len(mockedUserEmailSender.SendVerificationEmailCalls())
+func (mock *UserEmailSenderMock) SendVerificationEmailCalls() []struct {
 	Ctx context.Context
 	Req dto.SendVerificationEmailRequest
 } {

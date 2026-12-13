@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/pkg/constant/bucketname"
 	"github.com/Hidayathamir/storee/pkg/constant/s3key"
@@ -12,14 +13,19 @@ import (
 	"github.com/aws/smithy-go"
 )
 
-func (c *S3ClientImpl) UploadFile(ctx context.Context, req dto.S3UploadFileRequest) (url string, err error) {
+type s3Engine struct {
+	Cfg         *config.Config
+	AWSS3Client *s3.Client
+}
+
+func (c *s3Engine) UploadFile(ctx context.Context, req dto.S3UploadFileRequest) (url string, err error) {
 	_, err = c.AWSS3Client.PutObject(ctx, &s3.PutObjectInput{
 		Bucket: &bucketname.File,
 		Key:    &req.Key,
 		Body:   req.Body,
 	})
 	if err != nil {
-		return "", errkit.AddFuncName(err, "storage.(*S3ClientImpl).UploadFile")
+		return "", errkit.AddFuncName(err, "storage.(*s3Engine).UploadFile")
 	}
 
 	baseEndpoint := c.Cfg.GetAWSBaseEndpoint()
@@ -28,7 +34,7 @@ func (c *S3ClientImpl) UploadFile(ctx context.Context, req dto.S3UploadFileReque
 	return url, nil
 }
 
-func (c *S3ClientImpl) PresignUploadFile(ctx context.Context, req dto.S3PresignUploadRequest) (dto.S3PresignUploadResponse, error) {
+func (c *s3Engine) PresignUploadFile(ctx context.Context, req dto.S3PresignUploadRequest) (dto.S3PresignUploadResponse, error) {
 	presigner := s3.NewPresignClient(c.AWSS3Client)
 
 	input := &s3.PutObjectInput{
@@ -42,13 +48,13 @@ func (c *S3ClientImpl) PresignUploadFile(ctx context.Context, req dto.S3PresignU
 
 	presigned, err := presigner.PresignPutObject(ctx, input, s3.WithPresignExpires(req.ExpiresIn))
 	if err != nil {
-		return dto.S3PresignUploadResponse{}, errkit.AddFuncName(err, "storage.(*S3ClientImpl).PresignUploadFile")
+		return dto.S3PresignUploadResponse{}, errkit.AddFuncName(err, "storage.(*s3Engine).PresignUploadFile")
 	}
 
 	return dto.S3PresignUploadResponse{UploadURL: presigned.URL, Key: req.Key}, nil
 }
 
-func (c *S3ClientImpl) ObjectExists(ctx context.Context, req dto.S3ObjectExistsRequest) (dto.S3ObjectExistsResponse, error) {
+func (c *s3Engine) ObjectExists(ctx context.Context, req dto.S3ObjectExistsRequest) (dto.S3ObjectExistsResponse, error) {
 	out, err := c.AWSS3Client.HeadObject(ctx, &s3.HeadObjectInput{
 		Bucket: &bucketname.File,
 		Key:    &req.Key,
@@ -66,16 +72,16 @@ func (c *S3ClientImpl) ObjectExists(ctx context.Context, req dto.S3ObjectExistsR
 		return dto.S3ObjectExistsResponse{Exists: false}, nil
 	}
 
-	return dto.S3ObjectExistsResponse{}, errkit.AddFuncName(err, "storage.(*S3ClientImpl).ObjectExists")
+	return dto.S3ObjectExistsResponse{}, errkit.AddFuncName(err, "storage.(*s3Engine).ObjectExists")
 }
 
-func (c *S3ClientImpl) DeleteObject(ctx context.Context, req dto.S3DeleteObjectRequest) (dto.S3DeleteObjectResponse, error) {
+func (c *s3Engine) DeleteObject(ctx context.Context, req dto.S3DeleteObjectRequest) (dto.S3DeleteObjectResponse, error) {
 	_, err := c.AWSS3Client.DeleteObject(ctx, &s3.DeleteObjectInput{
 		Bucket: &req.Bucket,
 		Key:    &req.Key,
 	})
 	if err != nil {
-		return dto.S3DeleteObjectResponse{}, errkit.AddFuncName(err, "storage.(*S3ClientImpl).DeleteObject")
+		return dto.S3DeleteObjectResponse{}, errkit.AddFuncName(err, "storage.(*s3Engine).DeleteObject")
 	}
 
 	return dto.S3DeleteObjectResponse{Deleted: true}, nil

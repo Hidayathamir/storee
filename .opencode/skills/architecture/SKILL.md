@@ -51,6 +51,14 @@ Single file: `settings/config.json`. Parsed via Viper in `internal/config/config
 8. Register routes in `internal/inbound/<http|messaging>/route/`.
 9. Run `make generate && make swag`.
 
+## Outbound interfaces — one per domain (enforced)
+
+Every interface in `internal/outbound/` is scoped to one domain: `ProductRepository`, `ProductStorage`, `UserEmailSender`, `ProductWriter`, `ProductSearcher`. Never create one generic port for several domains (no single `S3Client`, `Sender`, or `ProductIndexer` serving several usecases). The domain impl is thin: it forwards to a shared engine in the same package (raw S3 client, SMTP, Elasticsearch), so the interface splits without duplicating logic. Wire it like any other outbound port: real impl first, then the `_mw_logger` decorator, one field in the layer container.
+
+`OutboxProducer` is the sole exemption. It is infrastructure — one relay that ships every domain's outbox rows — not a domain port.
+
+Enforced by `make check-rules` (`checkPerDomainOutbound`): an interface in `internal/outbound/{cache,email,search,storage}` referenced by more than one usecase package fails. Repository and messaging need no check: they are per aggregate and per topic by construction.
+
 ## Repository table & column names (enforced)
 
 Repository implementations must never hardcode table or column names as string literals. Use the constants:
