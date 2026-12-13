@@ -167,7 +167,7 @@ func TestIdempotencyTx_OrderStatusRollbackThenRedeliveryExecutesOnce(t *testing.
 
 	const missingUserID int64 = 999101
 	const missingOrderID int64 = 999102
-	key := fmt.Sprintf("idem-tx-leg-a-%d", time.Now().UnixNano())
+	key := fmt.Sprintf("idem-a-%d", time.Now().UnixNano())
 	event := dto.OrderStatusEvent{UserID: missingUserID, OrderID: missingOrderID, Status: entity.OrderStatusPaid}
 
 	produceWithKey(t, topic.OrderStatus.Primary, event, key)
@@ -210,7 +210,7 @@ func TestIdempotencyTx_OrderStatusRollbackThenRedeliveryExecutesOnce(t *testing.
 	// Fresh key for the seeded proof: the drained key's retry copies are
 	// done, but reusing it would still race offset timing. Two deliveries
 	// under one key must execute exactly once.
-	key = fmt.Sprintf("idem-tx-leg-a-seeded-%d", time.Now().UnixNano())
+	key = fmt.Sprintf("idem-seed-%d", time.Now().UnixNano())
 	produceWithKey(t, topic.OrderStatus.Primary, event, key)
 	produceWithKey(t, topic.OrderStatus.Primary, event, key)
 
@@ -248,7 +248,7 @@ func TestIdempotencyTx_OrderStatusRetryGroupScoped(t *testing.T) {
 		db.Delete(&entity.Address{}, "id = ?", orderID)
 	}()
 
-	key := fmt.Sprintf("idem-tx-leg-a-retry-%d", time.Now().UnixNano())
+	key := fmt.Sprintf("idem-retry-%d", time.Now().UnixNano())
 	event := dto.OrderStatusEvent{UserID: user.ID, OrderID: orderID, Status: entity.OrderStatusPaid}
 	produceWithKey(t, topic.OrderStatus.Retry(), event, key)
 	produceWithKey(t, topic.OrderStatus.Retry(), event, key)
@@ -270,7 +270,7 @@ func TestIdempotencyTx_EmailPostInsert(t *testing.T) {
 	purgeMailpit(t)
 
 	// Invalid payload: missing token fails validation before any send.
-	badKey := fmt.Sprintf("idem-tx-leg-b-bad-%d", time.Now().UnixNano())
+	badKey := fmt.Sprintf("idem-b-bad-%d", time.Now().UnixNano())
 	produceWithKey(t, topic.EmailVerification.Primary, dto.EmailVerificationEvent{
 		UserID: 1, Email: "bad@example.com", Name: "Bad",
 	}, badKey)
@@ -287,7 +287,7 @@ func TestIdempotencyTx_EmailPostInsert(t *testing.T) {
 	token := waitForVerificationToken(t, "idemtxmail@example.com")
 	purgeMailpit(t)
 
-	key := fmt.Sprintf("idem-tx-leg-b-%d", time.Now().UnixNano())
+	key := fmt.Sprintf("idem-b-%d", time.Now().UnixNano())
 	event := dto.EmailVerificationEvent{
 		UserID: user.ID, Email: "idemtxmail@example.com", Name: user.Name, Token: token,
 	}
