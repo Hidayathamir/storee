@@ -10,8 +10,9 @@ const (
 	AuthJWTIssuer        = "auth.jwt.issuer"
 	AuthJWTExpireSeconds = "auth.jwt.expire_seconds"
 
-	AWSRegion       = "aws.region"
-	AWSBaseEndpoint = "aws.base_endpoint"
+	AWSRegion           = "aws.region"
+	AWSBaseEndpoint     = "aws.base_endpoint"
+	AWSExternalEndpoint = "aws.external_endpoint"
 
 	DatabaseMigrations   = "database.migrations"
 	DatabaseSeeds        = "database.seeds"
@@ -30,6 +31,8 @@ const (
 	EmailSMTPPort        = "email.smtp.port"
 	EmailFrom            = "email.from"
 	EmailVerificationURL = "email.verification_url"
+	// EmailVerificationURLEnvSet marks an env-provided email.verification_url so GetEmailVerificationURL can prefer it over the origin-derived URL.
+	EmailVerificationURLEnvSet = "email.verification_url_env_set"
 
 	KafkaBootstrapServers   = "kafka.bootstrap.servers"
 	KafkaAutoOffsetReset    = "kafka.auto.offset.reset"

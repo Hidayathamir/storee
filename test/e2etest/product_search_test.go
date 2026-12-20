@@ -15,7 +15,7 @@ import (
 
 func doSearchRequest(t *testing.T, token, path string) (int, []byte) {
 	t.Helper()
-	req, err := http.NewRequest(http.MethodGet, "http://127.0.0.1:3000"+path, nil)
+	req, err := http.NewRequest(http.MethodGet, e2eBaseURL()+path, nil)
 	require.NoError(t, err)
 	req.Header.Set("Accept", "application/json")
 	if token != "" {

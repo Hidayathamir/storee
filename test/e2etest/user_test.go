@@ -31,7 +31,7 @@ func TestRegister(t *testing.T) {
 	require.Nil(t, err)
 
 	// Send registration request
-	req, err := http.NewRequest(http.MethodPost, "http://127.0.0.1:3000/api/users", strings.NewReader(string(bodyJson)))
+	req, err := http.NewRequest(http.MethodPost, apiURL("/api/users"), strings.NewReader(string(bodyJson)))
 	require.Nil(t, err)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
@@ -72,7 +72,7 @@ func TestRegisterError(t *testing.T) {
 	require.Nil(t, err)
 
 	// Send registration request
-	req, err := http.NewRequest(http.MethodPost, "http://127.0.0.1:3000/api/users", strings.NewReader(string(bodyJson)))
+	req, err := http.NewRequest(http.MethodPost, apiURL("/api/users"), strings.NewReader(string(bodyJson)))
 	require.Nil(t, err)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
@@ -112,7 +112,7 @@ func TestRegisterDuplicate(t *testing.T) {
 	bodyJson, err := json.Marshal(requestBody)
 	require.Nil(t, err)
 
-	req, err := http.NewRequest(http.MethodPost, "http://127.0.0.1:3000/api/users", strings.NewReader(string(bodyJson)))
+	req, err := http.NewRequest(http.MethodPost, apiURL("/api/users"), strings.NewReader(string(bodyJson)))
 	require.Nil(t, err)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
@@ -151,7 +151,7 @@ func TestLogin(t *testing.T) {
 	require.Nil(t, err)
 
 	// Send login request
-	req, err := http.NewRequest(http.MethodPost, "http://127.0.0.1:3000/api/users/_login", strings.NewReader(string(bodyJson)))
+	req, err := http.NewRequest(http.MethodPost, apiURL("/api/users/_login"), strings.NewReader(string(bodyJson)))
 	require.Nil(t, err)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
@@ -206,7 +206,7 @@ func TestLoginWrongUsername(t *testing.T) {
 	require.Nil(t, err)
 
 	// Send login request
-	req, err := http.NewRequest(http.MethodPost, "http://127.0.0.1:3000/api/users/_login", strings.NewReader(string(bodyJson)))
+	req, err := http.NewRequest(http.MethodPost, apiURL("/api/users/_login"), strings.NewReader(string(bodyJson)))
 	require.Nil(t, err)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
@@ -245,7 +245,7 @@ func TestLoginWrongPassword(t *testing.T) {
 	require.Nil(t, err)
 
 	// Send login request
-	req, err := http.NewRequest(http.MethodPost, "http://127.0.0.1:3000/api/users/_login", strings.NewReader(string(bodyJson)))
+	req, err := http.NewRequest(http.MethodPost, apiURL("/api/users/_login"), strings.NewReader(string(bodyJson)))
 	require.Nil(t, err)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
@@ -280,7 +280,7 @@ func TestGetCurrentUser(t *testing.T) {
 	require.Nil(t, err)
 
 	// Send get current user request
-	req, err := http.NewRequest(http.MethodGet, "http://127.0.0.1:3000/api/users/_current", nil)
+	req, err := http.NewRequest(http.MethodGet, apiURL("/api/users/_current"), nil)
 	require.Nil(t, err)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
@@ -314,7 +314,7 @@ func TestGetCurrentUserFailed(t *testing.T) {
 	registerDefaultUser(t)
 
 	// Send get current user request with invalid authorization
-	req, err := http.NewRequest(http.MethodGet, "http://127.0.0.1:3000/api/users/_current", nil)
+	req, err := http.NewRequest(http.MethodGet, apiURL("/api/users/_current"), nil)
 	require.Nil(t, err)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
@@ -358,7 +358,7 @@ func TestUpdateUserName(t *testing.T) {
 	require.Nil(t, err)
 
 	// Send update request
-	req, err := http.NewRequest(http.MethodPatch, "http://127.0.0.1:3000/api/users/_current", strings.NewReader(string(bodyJson)))
+	req, err := http.NewRequest(http.MethodPatch, apiURL("/api/users/_current"), strings.NewReader(string(bodyJson)))
 	require.Nil(t, err)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
@@ -406,7 +406,7 @@ func TestUpdateUserPassword(t *testing.T) {
 	require.Nil(t, err)
 
 	// Send update request
-	req, err := http.NewRequest(http.MethodPatch, "http://127.0.0.1:3000/api/users/_current", strings.NewReader(string(bodyJson)))
+	req, err := http.NewRequest(http.MethodPatch, apiURL("/api/users/_current"), strings.NewReader(string(bodyJson)))
 	require.Nil(t, err)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
@@ -455,7 +455,7 @@ func TestUpdateFailed(t *testing.T) {
 	require.Nil(t, err)
 
 	// Send update request with invalid authorization
-	req, err := http.NewRequest(http.MethodPatch, "http://127.0.0.1:3000/api/users/_current", strings.NewReader(string(bodyJson)))
+	req, err := http.NewRequest(http.MethodPatch, apiURL("/api/users/_current"), strings.NewReader(string(bodyJson)))
 	require.Nil(t, err)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
@@ -519,7 +519,7 @@ func TestUpdateUserAvatarURLRejectsNonHTTPURL(t *testing.T) {
 	bodyJson, err := json.Marshal(dto.UpdateUserRequest{AvatarURL: &invalid})
 	require.Nil(t, err)
 
-	req, err := http.NewRequest(http.MethodPatch, "http://127.0.0.1:3000/api/users/_current", strings.NewReader(string(bodyJson)))
+	req, err := http.NewRequest(http.MethodPatch, apiURL("/api/users/_current"), strings.NewReader(string(bodyJson)))
 	require.Nil(t, err)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
@@ -577,7 +577,7 @@ func TestUpdateUserBioTooLong(t *testing.T) {
 	bodyJson, err := json.Marshal(dto.UpdateUserRequest{Bio: &bio})
 	require.Nil(t, err)
 
-	req, err := http.NewRequest(http.MethodPatch, "http://127.0.0.1:3000/api/users/_current", strings.NewReader(string(bodyJson)))
+	req, err := http.NewRequest(http.MethodPatch, apiURL("/api/users/_current"), strings.NewReader(string(bodyJson)))
 	require.Nil(t, err)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
@@ -601,7 +601,7 @@ func patchCurrentUser(t *testing.T, token string, payload dto.UpdateUserRequest)
 	bodyJson, err := json.Marshal(payload)
 	require.Nil(t, err)
 
-	req, err := http.NewRequest(http.MethodPatch, "http://127.0.0.1:3000/api/users/_current", strings.NewReader(string(bodyJson)))
+	req, err := http.NewRequest(http.MethodPatch, apiURL("/api/users/_current"), strings.NewReader(string(bodyJson)))
 	require.Nil(t, err)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
@@ -625,7 +625,7 @@ func patchCurrentUser(t *testing.T, token string, payload dto.UpdateUserRequest)
 func getCurrentUser(t *testing.T, token string) dto.UserResponse {
 	t.Helper()
 
-	req, err := http.NewRequest(http.MethodGet, "http://127.0.0.1:3000/api/users/_current", nil)
+	req, err := http.NewRequest(http.MethodGet, apiURL("/api/users/_current"), nil)
 	require.Nil(t, err)
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("Authorization", bearerToken(token))

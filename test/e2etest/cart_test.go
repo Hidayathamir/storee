@@ -182,7 +182,7 @@ func TestCartRequiresAuthAndIsolation(t *testing.T) {
 	require.NotZero(t, itemID)
 
 	// No auth: 401.
-	req, err := http.NewRequest(http.MethodGet, "http://127.0.0.1:3000/api/cart", nil)
+	req, err := http.NewRequest(http.MethodGet, apiURL("/api/cart"), nil)
 	require.NoError(t, err)
 	req.Header.Set("Accept", "application/json")
 	res, err := http.DefaultClient.Do(req)

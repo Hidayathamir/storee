@@ -18,7 +18,7 @@ Seeding is **separate from migrations**. Migrations own the schema and are versi
 | Seed SQL | `db/seeds/` — one file per concern, e.g. `001_seed_users.sql` |
 | Config | `database.seeds` in `settings/config.json` (default `db/seeds`) |
 | Config key/getters | `internal/config/configkey.go` (`DatabaseSeeds`), `internal/config/config.go` (`GetDatabaseSeeds`) |
-| Make target | `make seed` (`go run cmd/seed/main.go`) |
+| Make target | `make seed` (Compose `seed` service) |
 
 ## Behavior
 
@@ -33,7 +33,7 @@ Seeding is **separate from migrations**. Migrations own the schema and are versi
 make docker-compose-up-clean   # reset infra (down -v, then up)
 make migrate                   # schema
 make seed                      # dev data
-make run-all                   # start the 4 servers
+make run-all                   # start the full stack
 ```
 
 ## Fresh-environment gotchas
@@ -43,7 +43,7 @@ After `docker compose down -v`, two things are wiped and can make `make go-e2e-t
 - **MinIO bucket `image` missing.** `ensureBucketExists` (`internal/provider/aws_provider.go`) creates it on boot with 5 retries, then **panics** — but if the webserver started before MinIO was healthy it can fail silently. Symptom: presigned PUT returns `404`. Fix — create it and restart the webserver:
   ```bash
   AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=testtesttest AWS_DEFAULT_REGION=us-east-1 \
-    aws --endpoint-url http://localhost:9100 s3 mb s3://image
+    aws --endpoint-url http://localhost:29100 s3 mb s3://image
   ```
 - **Kafka `UNKNOWN_TOPIC_ID`.** Topics are auto-created on first produce, but a producer started before `down -v` caches stale metadata. Symptom: outbox rows stay `pending`, e2e times out on "outbox to drain". Fix — restart the servers so metadata is refreshed:
   ```bash

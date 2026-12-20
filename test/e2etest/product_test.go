@@ -27,7 +27,7 @@ func doProductRequest(t *testing.T, token, method, path string, body any) (int, 
 		reader = strings.NewReader(string(data))
 	}
 
-	req, err := http.NewRequest(method, "http://127.0.0.1:3000"+path, reader)
+	req, err := http.NewRequest(method, e2eBaseURL()+path, reader)
 	require.NoError(t, err)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
@@ -146,7 +146,7 @@ func TestProductFlow(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, writer.Close())
 
-	req, err := http.NewRequest(http.MethodPost, fmt.Sprintf("http://127.0.0.1:3000/api/products/%d/images", productID), &buf)
+	req, err := http.NewRequest(http.MethodPost, fmt.Sprintf("%s/api/products/%d/images", e2eBaseURL(), productID), &buf)
 	require.NoError(t, err)
 	req.Header.Set("Content-Type", writer.FormDataContentType())
 	req.Header.Set("Accept", "application/json")

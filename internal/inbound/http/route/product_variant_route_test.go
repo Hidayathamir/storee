@@ -47,7 +47,7 @@ func newProductVariantRouteApp(t *testing.T, usecase *mock.ProductVariantUsecase
 		RateLimitGuestMiddleware: passThrough,
 		LoginRateLimitMiddleware: passThrough,
 	}
-	route.Setup(app, controllers, middlewares)
+	route.Setup(app, controllers, middlewares, "", 0)
 	return app
 }
 

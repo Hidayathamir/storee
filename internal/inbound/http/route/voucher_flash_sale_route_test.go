@@ -52,7 +52,7 @@ func newVoucherFlashRouteApp(t *testing.T, voucherUC *mock.VoucherUsecaseMock, f
 		RateLimitGuestMiddleware: passThrough,
 		LoginRateLimitMiddleware: passThrough,
 	}
-	route.Setup(app, controllers, middlewares)
+	route.Setup(app, controllers, middlewares, "", 0)
 	return app
 }
 

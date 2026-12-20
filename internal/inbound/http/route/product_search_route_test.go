@@ -52,7 +52,7 @@ func newProductSearchRouteApp(t *testing.T, searchUsecase *mock.ProductSearchUse
 		LoginRateLimitMiddleware: passThrough,
 		AuthMiddleware:           passThrough,
 	}
-	route.Setup(app, controllers, middlewares)
+	route.Setup(app, controllers, middlewares, "", 0)
 	return app
 }
 

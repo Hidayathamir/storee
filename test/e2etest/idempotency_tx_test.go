@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -29,7 +30,12 @@ func produceWithKey(t *testing.T, topicName string, payload any, key string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 
-	client, err := kgo.NewClient(kgo.SeedBrokers(cfg.GetKafkaBootstrapServers()))
+	// The reason the host test connects to the published dev port is because the containers advertise kafka:29092, which only resolves inside Compose.
+	seed := "127.0.0.1:29093"
+	if v := strings.TrimSpace(os.Getenv("E2E_KAFKA_BOOTSTRAP")); v != "" {
+		seed = v
+	}
+	client, err := kgo.NewClient(kgo.SeedBrokers(seed), kgo.AllowAutoTopicCreation())
 	require.NoError(t, err)
 	defer client.Close()
 
@@ -92,8 +98,12 @@ func retryTopicDrained(t *testing.T, retryTopic, key string) bool {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
+	seed := "127.0.0.1:29093"
+	if v := strings.TrimSpace(os.Getenv("E2E_KAFKA_BOOTSTRAP")); v != "" {
+		seed = v
+	}
 	client, err := kgo.NewClient(
-		kgo.SeedBrokers(cfg.GetKafkaBootstrapServers()),
+		kgo.SeedBrokers(seed), kgo.AllowAutoTopicCreation(),
 		kgo.ConsumerGroup("idem-tx-drain-"+key),
 		kgo.ConsumeTopics(retryTopic),
 		kgo.DisableAutoCommit(),

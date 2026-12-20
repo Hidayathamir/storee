@@ -44,7 +44,7 @@ func registerUser(t *testing.T, username, password, name string) {
 	require.Nil(t, err)
 
 	// Create and send POST /api/users request
-	req, err := http.NewRequest(http.MethodPost, "http://127.0.0.1:3000/api/users", strings.NewReader(string(bodyJSON)))
+	req, err := http.NewRequest(http.MethodPost, apiURL("/api/users"), strings.NewReader(string(bodyJSON)))
 	require.Nil(t, err)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
@@ -86,7 +86,7 @@ func loginUser(t *testing.T, username, password string) string {
 	require.Nil(t, err)
 
 	// Create and send POST /api/users/_login request
-	req, err := http.NewRequest(http.MethodPost, "http://127.0.0.1:3000/api/users/_login", strings.NewReader(string(bodyJSON)))
+	req, err := http.NewRequest(http.MethodPost, apiURL("/api/users/_login"), strings.NewReader(string(bodyJSON)))
 	require.Nil(t, err)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")

@@ -1,13 +1,33 @@
 #!/usr/bin/env bash
-# Full e2e run from a clean slate: fresh infra, migrations, seed data, all
-# servers, then the end-to-end suite. Use it when you want to prove the whole
-# system works, not just the unit tests.
+# Full e2e run from a clean slate: fresh volumes, build, servers, then the
+# end-to-end suite. Use it when you want to prove the whole system works, not
+# just the unit tests.
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 
-PORT=3000
-BASE="http://127.0.0.1:${PORT}"
+export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-storee}"
+export COMPOSE_FILES="${COMPOSE_FILES:-docker-compose.yml -f docker-compose.dev.yml}"
+export COMPOSE_PROFILES="${COMPOSE_PROFILES:---profile dev-ui}"
+export E2E_DATABASE_PORT="${E2E_DATABASE_PORT:-${DB_HOST_PORT:-25432}}"
+export E2E_REDIS_PORT="${E2E_REDIS_PORT:-${REDIS_HOST_PORT:-26379}}"
+export E2E_KAFKA_BOOTSTRAP="${E2E_KAFKA_BOOTSTRAP:-127.0.0.1:${KAFKA_HOST_PORT:-29093}}"
+# The reason a wrapper builds the Compose args is because make, e2e scripts, and trace-logs must all select the same project, files, and profiles.
+compose() {
+	local args=(compose -p "$COMPOSE_PROJECT_NAME")
+	local file profile
+	for file in $COMPOSE_FILES; do
+		[[ "$file" != "-f" ]] && args+=(-f "$file")
+	done
+	for profile in $COMPOSE_PROFILES; do
+		[[ "$profile" != "--profile" ]] && args+=(--profile "$profile")
+	done
+	docker "${args[@]}" "$@"
+}
+export APP_PORT="${APP_PORT:-23001}"
+BASE="http://127.0.0.1:${APP_PORT}"
+export E2E_BASE_URL="${BASE}"
+export E2E_MAILPIT_URL="http://127.0.0.1:${MAILPIT_UI_PORT:-28025}/api/v1"
 
 log() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 
@@ -25,78 +45,44 @@ wait_http() {
 	return 1
 }
 
-log "stopping any servers left over from a previous run"
-make stop-all >/dev/null 2>&1 || true
-
-log "recreating infrastructure (docker compose down -v + up -d)"
-make docker-compose-up-clean
-
-log "waiting for infrastructure"
-wait_http "http://127.0.0.1:9100/minio/health/live" "minio" 180
-wait_http "http://127.0.0.1:9200" "elasticsearch" 180
-wait_http "http://127.0.0.1:8025/api/v1/messages" "mailpit" 120
-# The servers probe the collector at startup and panic (killing the process)
-# when it is not accepting spans yet, which happens on a cold compose up.
-wait_http "http://127.0.0.1:4318/" "otel collector" 180
-
-# Postgres has no HTTP endpoint; pg_isready runs inside the container.
-for ((i = 1; i <= 120; i++)); do
-	if docker compose exec -T postgres pg_isready -q 2>/dev/null; then
-		echo "    postgres ready"
-		break
-	fi
-	[[ $i -eq 120 ]] && {
-		echo "    postgres did not become ready" >&2
-		exit 1
-	}
-	sleep 1
-done
-
-log "applying migrations"
-make migrate
-
-log "seeding dev data"
-make seed
-
-log "starting app servers (webserver + 3 workers)"
+log "recreating the stack (compose down -v + up --build)"
+make docker-compose-up-clean >/dev/null 2>&1 || true
 make run-all
 
 log "waiting for the API"
-wait_http "${BASE}/swagger/index.html" "webserver" 180
+wait_http "${BASE}/swagger/index.html" "webserver" 300
 
-# run-all reports success once the sessions start, even if one of them panics a
-# moment later. The startup collector probe logs a success line only after the
-# worker got past it, so that line is the real "worker is consuming" signal.
+# A worker that panics during startup (e.g. cold collector) never logs the
+# successful probe line, so that line is the real "worker is consuming" signal.
 wait_startup_probe() {
-	local logfile=$1 name=$2 tries=${3:-150}
+	local service=$1 tries=${2:-150}
 	for ((i = 1; i <= tries; i++)); do
-		if grep -q 'Successfully sent manual trace' "$logfile" 2>/dev/null; then
-			echo "    ${name} ready"
+		if compose logs --no-color "$service" 2>/dev/null | grep -q 'Successfully sent manual trace'; then
+			echo "    ${service} ready"
 			return 0
 		fi
-		if grep -q 'ValidateAbleToExportSpan' "$logfile" 2>/dev/null; then
-			echo "    ${name} panicked during startup" >&2
+		if compose logs --no-color "$service" 2>/dev/null | grep -q 'ValidateAbleToExportSpan'; then
+			echo "    ${service} panicked during startup" >&2
 			return 1
 		fi
 		sleep 1
 	done
-	echo "    ${name} did not finish startup" >&2
+	echo "    ${service} did not finish startup" >&2
 	return 1
 }
 
-if ! wait_startup_probe logs/workerconsumer_log.jsonl workerconsumer \
-	|| ! wait_startup_probe logs/workerproducer_log.jsonl workerproducer; then
+if ! wait_startup_probe workerconsumer || ! wait_startup_probe workerproducer; then
 	log "a worker died during startup; restarting once"
 	make run-all
 	wait_http "${BASE}/swagger/index.html" "webserver" 180
-	wait_startup_probe logs/workerconsumer_log.jsonl workerconsumer
-	wait_startup_probe logs/workerproducer_log.jsonl workerproducer
+	wait_startup_probe workerconsumer
+	wait_startup_probe workerproducer
 fi
 
 # A webserver left over from an older run keeps its own copy of the config (and
 # its own JWT secret), and it would answer on the same port with a stale secret,
 # which the suite reports as "token signature is invalid" much further down.
-if ! docker compose exec -T minio sh -c 'mc alias set h http://127.0.0.1:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null && mc stat h/image' >/dev/null 2>&1; then
+if ! compose exec -T minio sh -c 'mc alias set h http://127.0.0.1:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null && mc stat h/image' >/dev/null 2>&1; then
 	echo "    the webserver did not create the 'image' bucket in the new minio — is a stale server holding the port?" >&2
 	exit 1
 fi

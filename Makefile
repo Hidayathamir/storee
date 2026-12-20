@@ -1,69 +1,44 @@
 .SILENT:
 
-# tuistory wraps the long-running servers in named sessions so rerunning `make run-*`
-# restarts them idempotently instead of spawning a duplicate (port/consumer conflicts).
-# It is REQUIRED for the run-* targets. One-shot targets (migrate, tests) use plain
-# go run/go test so they exit cleanly without a TUI.
-HAS_TUISTORY := $(shell command -v tuistory 2>/dev/null)
-
-# Session names are fixed so `run-all` and the individual targets address the same
-# sessions (e.g. `make run-webserver` restarts the session `run-all` started).
-# Truncating each log on restart is runsvc.sh's job, not the Makefile's: the restart
-# is performed in-place by tuistory, so a `rm` here races the reopened descriptor.
-WEB_SESSION           := storee-webserver
-WORKERCONSUMER_SESSION := storee-workerconsumer
-WORKERPRODUCER_SESSION := storee-workerproducer
-CLEANER_SESSION       := storee-workeridempotencycleaner
-ORDEREXPIRY_SESSION := storee-workerorderexpiry
-
-define require_tuistory
-@$(if $(HAS_TUISTORY),, $(error ❌ tuistory not found. Install: npm install -g tuistory (see 'make check-tools'). The run-* targets need it for idempotent restarts.))
-endef
+# The reason every run target goes through Compose is because containers keep the one-port stack identical on every machine and per-instance project name.
+COMPOSE_PROJECT_NAME ?= storee
+APP_PORT ?= 23001
+KAFKA_HOST_PORT ?= 29093
+export APP_PORT
+export COMPOSE_PROJECT_NAME
+export KAFKA_HOST_PORT
+# The reason Compose files and profiles are explicit variables is because `make` must select the same project, files, and profiles as the e2e scripts and trace-logs.
+COMPOSE_FILES ?= docker-compose.yml -f docker-compose.dev.yml
+COMPOSE_PROFILES ?= --profile dev-ui
+COMPOSE = docker compose -p $(COMPOSE_PROJECT_NAME) -f $(COMPOSE_FILES) $(COMPOSE_PROFILES)
 
 run-webserver:
-	$(require_tuistory)
-	mkdir -p logs
-	tuistory launch -s $(WEB_SESSION) --background --no-wait -- scripts/dev/runsvc.sh cmd/webserver/main.go logs/webserver_log.jsonl
+	$(COMPOSE) up -d --build webserver
 
 run-workerconsumer:
-	$(require_tuistory)
-	mkdir -p logs
-	tuistory launch -s $(WORKERCONSUMER_SESSION) --background --no-wait -- scripts/dev/runsvc.sh cmd/workerconsumer/main.go logs/workerconsumer_log.jsonl
+	$(COMPOSE) up -d --build workerconsumer
 
 run-workerproducer:
-	$(require_tuistory)
-	mkdir -p logs
-	tuistory launch -s $(WORKERPRODUCER_SESSION) --background --no-wait -- scripts/dev/runsvc.sh cmd/workerproducer/main.go logs/workerproducer_log.jsonl
+	$(COMPOSE) up -d --build workerproducer
 
 run-workeridempotencycleaner:
-	$(require_tuistory)
-	mkdir -p logs
-	tuistory launch -s $(CLEANER_SESSION) --background --no-wait -- scripts/dev/runsvc.sh cmd/workeridempotencycleaner/main.go logs/workeridempotencycleaner_log.jsonl
+	$(COMPOSE) up -d --build workeridempotencycleaner
 
 run-workerorderexpiry:
-	$(require_tuistory)
-	mkdir -p logs
-	tuistory launch -s $(ORDEREXPIRY_SESSION) --background --no-wait -- scripts/dev/runsvc.sh cmd/workerorderexpiry/main.go logs/workerorderexpiry_log.jsonl
+	$(COMPOSE) up -d --build workerorderexpiry
 
-# Start every server in the background, one command. Idempotent: sessions already
-# running are left alone. Inspect with `tuistory sessions`, attach with
-# `tuistory attach -s <name>`, stop everything with `make stop-all`.
+# Start the full stack in the background, one command.
 run-all:
 	@echo "🚀 Starting all app servers in the background..."
-	@$(MAKE) --no-print-directory run-webserver run-workerconsumer run-workerproducer run-workeridempotencycleaner run-workerorderexpiry
+	@$(COMPOSE) up -d --build
 	@echo ""
-	@echo "✅ App servers started. Inspect sessions with: tuistory sessions"
-	@echo "   Live logs: tail -f logs/*.jsonl"
+	@echo "✅ App servers started. Inspect with: docker compose -p $(COMPOSE_PROJECT_NAME) ps"
+	@echo "   Live logs: $(COMPOSE) logs -f"
 	@echo "   Stop all:  make stop-all"
 
-# Stop every server session started by run-* / run-all.
+# Stop every container in this Compose project.
 stop-all:
-	@$(if $(HAS_TUISTORY),, $(error ❌ tuistory not found. Install: npm install -g tuistory (see 'make check-tools').))
-	@-tuistory close -s $(WEB_SESSION) >/dev/null 2>&1 && echo "✔ stopped webserver" || echo "· webserver not running"
-	@-tuistory close -s $(WORKERCONSUMER_SESSION) >/dev/null 2>&1 && echo "✔ stopped workerconsumer" || echo "· workerconsumer not running"
-	@-tuistory close -s $(WORKERPRODUCER_SESSION) >/dev/null 2>&1 && echo "✔ stopped workerproducer" || echo "· workerproducer not running"
-	@-tuistory close -s $(CLEANER_SESSION) >/dev/null 2>&1 && echo "✔ stopped workeridempotencycleaner" || echo "· workeridempotencycleaner not running"
-	@-tuistory close -s $(ORDEREXPIRY_SESSION) >/dev/null 2>&1 && echo "✔ stopped workerorderexpiry" || echo "· workerorderexpiry not running"
+	@$(COMPOSE) down
 	@echo "✅ Done stopping app servers."
 
 go-test:
@@ -72,7 +47,7 @@ go-test:
 
 go-e2e-test:
 	mkdir -p logs
-	go test -count=1 -v ./test/e2etest/... > logs/go_e2e_test.jsonl 2>&1
+	E2E_KAFKA_BOOTSTRAP="$${E2E_KAFKA_BOOTSTRAP:-127.0.0.1:$${KAFKA_HOST_PORT:-29093}}" go test -count=1 -v ./test/e2etest/... > logs/go_e2e_test.jsonl 2>&1
 
 # Clean infra + migrate + seed + run-all + the e2e suite, in one shot.
 e2e-full:
@@ -81,26 +56,26 @@ e2e-full:
 #################################### 
 
 migrate:
-	go run cmd/migrate/main.go
+	$(COMPOSE) run --rm migrate
 
 #################################### 
 
 seed:
-	go run cmd/seed/main.go
+	$(COMPOSE) run --rm seed
 
 #################################### 
 
 docker-compose-up:
-	docker compose up -d
+	$(COMPOSE) up -d
 
 docker-compose-up-clean:
-	docker compose down -v && docker compose up -d
+	$(COMPOSE) down -v && $(COMPOSE) up -d
 
 docker-compose-down:
-	docker compose down
+	$(COMPOSE) down
 
 docker-compose-down-clean:
-	docker compose down -v
+	$(COMPOSE) down -v
 
 #################################### 
 
@@ -136,12 +111,14 @@ check-commit-msg:
 # Usage: make trace-logs <trace-id>   (output: logs/trace_logs_search_result.jsonl)
 # Override the output path with OUT=<file>.
 trace-logs:
-	@if [ -z "$(filter-out $@,$(MAKECMDGOALS))" ]; then echo "usage: make trace-logs <trace-id> [OUT=<file>]"; exit 2; fi
-	go run ./scripts/tracelogs "$(filter-out $@,$(MAKECMDGOALS))" $(if $(OUT),"$(OUT)",)
+	@if [ -z "$(TRACE_ID)$(filter-out $@,$(MAKECMDGOALS))" ]; then echo "usage: make trace-logs <trace-id>  or  make trace-logs TRACE_ID=<id> [OUT=<file>]"; exit 2; fi
+	COMPOSE_FILES="$(COMPOSE_FILES)" COMPOSE_PROFILES="$(COMPOSE_PROFILES)" go run ./scripts/tracelogs "$(if $(TRACE_ID),$(TRACE_ID),$(filter-out $@,$(MAKECMDGOALS)))" $(if $(OUT),"$(OUT)",)
 
-# Swallow the positional trace-id so make doesn't treat it as a target.
+# The reason the catch-all checks the first goal is because a bare catch-all would let typo'd targets like `make run-al` succeed silently.
+ifeq ($(firstword $(MAKECMDGOALS)),trace-logs)
 %:
 	@:
+endif
 
 # Run one session per unchecked feature in todo/features.md, in sequence.
 # Usage: make queue-list | make queue-dry-run | make queue-run [MODEL=...] [MAX_TASKS=n]
@@ -199,7 +176,6 @@ check-tools:
 	if command -v moq >/dev/null 2>&1; then echo "✔ moq installed"; else echo "❌ moq not found. Install: go install github.com/matryer/moq@latest"; missing=1; fi; \
 	if command -v golangci-lint >/dev/null 2>&1; then echo "✔ golangci-lint installed"; else echo "❌ golangci-lint not found. Install: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest"; missing=1; fi; \
 	if command -v npm >/dev/null 2>&1; then echo "✔ npm installed"; else echo "❌ npm not found. Install Node.js: https://nodejs.org/"; missing=1; fi; \
-	if command -v tuistory >/dev/null 2>&1; then echo "✔ tuistory installed"; else echo "❌ tuistory not found. Required for 'make run-*'. Install: npm install -g tuistory"; missing=1; fi; \
 	if [ $$missing -ne 0 ]; then echo "❌ One or more required tools are missing — install them, then rerun 'make setup'."; exit 1; fi; \
 	echo "✅ All required tools installed."
 

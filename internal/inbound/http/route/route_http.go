@@ -7,7 +7,7 @@ import (
 	"github.com/gofiber/swagger"
 )
 
-func Setup(app *fiber.App, controllers *dependency_injection.Controllers, middlewares *dependency_injection.Middlewares) {
+func Setup(app *fiber.App, controllers *dependency_injection.Controllers, middlewares *dependency_injection.Middlewares, imageProxyEndpoint string, imageProxyMaxBytes int64) {
 	root := app.Group("")
 
 	root.Use(middlewares.RecoverMiddleware)
@@ -16,6 +16,13 @@ func Setup(app *fiber.App, controllers *dependency_injection.Controllers, middle
 	setupSwaggerRoute(root)
 
 	api := root.Group("/api", middlewares.OtelFiberMiddleware, middlewares.TraceIDMiddleware)
+
+	// The reason the proxy registers only when an internal endpoint is given is because host dev reaches MinIO directly and needs no proxy.
+	if imageProxyEndpoint != "" {
+		// The reason the proxy group is scoped to /image is because a root group registers its middleware for every path and would double-count /api spans.
+		proxy := root.Group("/image", middlewares.OtelFiberMiddleware, middlewares.TraceIDMiddleware)
+		setupImageProxyRoute(proxy, imageProxyEndpoint, imageProxyMaxBytes)
+	}
 
 	setupGuestRoute(api, controllers, middlewares)
 	setupPaymentCallbackRoute(api, controllers, middlewares)

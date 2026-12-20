@@ -1,17 +1,16 @@
-// Command tracelogs aggregates logs for a single trace from every
-// logs/<service>_log.jsonl file into one merged, time-sorted JSONL file.
+// Command tracelogs aggregates logs for a single trace from the app
+// containers into one merged, time-sorted JSONL file.
 //
-// Each app server writes its own log file, so one request's trace is spread
-// across several of them (webserver, workerproducer, workerconsumer, ...).
-// This command finds every line whose trace_id matches, tags it with the
-// service it came from (derived from the log file name), sorts all lines by
-// their "time" field, and writes the result to one file.
+// Container stdout is the log source, so this command runs
+// `docker compose logs --no-color` and reads the prefixed lines. Each line
+// whose trace_id matches is tagged with its service, sorted by its "time"
+// field, and written to one file.
 //
 // Usage: tracelogs <trace-id> [out-file]
 //
-// out-file defaults to logs/trace_logs_search_result.jsonl. Lines that are not
-// valid JSON, or that carry no "time" field, are copied through unchanged and
-// sorted last so nothing is silently dropped.
+// out-file defaults to logs/trace_logs_search_result.jsonl. Lines that are
+// not valid JSON, or that carry no "time" field, are copied through
+// unchanged and sorted last so nothing is silently dropped.
 //
 // Run with `make trace-logs TRACE_ID=<id>`. Exits non-zero when no matching
 // log line is found or the trace id is missing.
@@ -22,6 +21,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -59,31 +59,12 @@ func main() {
 		outPath = os.Args[2]
 	}
 
-	files, err := filepath.Glob(filepath.Join(defaultLogsDir, "*_log.jsonl"))
+	matched, err := collectFromCompose(traceID)
 	if err != nil {
-		fail("listing log files: %v", err)
+		fail("collecting logs: %v", err)
 	}
-	if len(files) == 0 {
-		fail("no log files found under %s/ (run the servers first)", defaultLogsDir)
-	}
-
-	var matched []logLine
-	order := 0
-	for _, path := range files {
-		service := serviceFromPath(path)
-		lines, err := searchFile(path, traceID, service)
-		if err != nil {
-			fail("reading %s: %v", path, err)
-		}
-		for i := range lines {
-			lines[i].Order = order
-			order++
-		}
-		matched = append(matched, lines...)
-	}
-
 	if len(matched) == 0 {
-		fail("no log line with trace_id %q in %d file(s)", traceID, len(files))
+		fail("no log line with trace_id %q (is the stack running?)", traceID)
 	}
 
 	sort.SliceStable(matched, func(i, j int) bool {
@@ -109,21 +90,70 @@ func main() {
 		ansiCyan, outPath, ansiReset)
 }
 
-// searchFile returns the lines of path whose trace_id equals traceID, each
-// tagged with the service derived from the file name.
-func searchFile(path, traceID, service string) ([]logLine, error) {
-	f, err := os.Open(path)
+// The reason logs come from `docker compose logs` is because containers write to stdout, not to per-service files.
+func collectFromCompose(traceID string) ([]logLine, error) {
+	project := strings.TrimSpace(os.Getenv("COMPOSE_PROJECT_NAME"))
+	args := []string{"compose"}
+	if project != "" {
+		args = append(args, "-p", project)
+	}
+	args = append(args, composeFileArgs()...)
+	args = append(args, composeProfileArgs()...)
+	args = append(args, "logs", "--no-color", "webserver", "workerconsumer", "workerproducer", "workeridempotencycleaner")
+
+	cmd := exec.Command("docker", args...)
+	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = f.Close() }()
+	if err := cmd.Start(); err != nil {
+		return nil, err
+	}
 
+	matched, scanErr := scanLines(stdout, traceID)
+	if scanErr != nil {
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
+		return nil, scanErr
+	}
+	if err := cmd.Wait(); err != nil {
+		return nil, err
+	}
+	return matched, nil
+}
+
+func composeFileArgs() []string {
+	raw := strings.Fields(os.Getenv("COMPOSE_FILES"))
+	if len(raw) == 0 {
+		return []string{"-f", "docker-compose.yml", "-f", "docker-compose.dev.yml"}
+	}
+	// COMPOSE_FILES may already contain "-f" tokens (make exports the full flag string), so only plain filenames get a "-f" prefix.
+	args := []string{}
+	for _, file := range raw {
+		if file == "-f" {
+			continue
+		}
+		args = append(args, "-f", file)
+	}
+	return args
+}
+
+func composeProfileArgs() []string {
+	profiles := strings.Fields(os.Getenv("COMPOSE_PROFILES"))
+	if len(profiles) == 0 {
+		profiles = []string{"--profile", "dev-ui"}
+	}
+	return profiles
+}
+
+func scanLines(reader interface{ Read([]byte) (int, error) }, traceID string) ([]logLine, error) {
 	var out []logLine
-	scanner := bufio.NewScanner(f)
+	order := 0
+	scanner := bufio.NewScanner(reader)
 	// Log lines can be long (GORM SQL + spans); raise the default 64 KiB cap.
 	scanner.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)
 	for scanner.Scan() {
-		raw := strings.TrimSpace(scanner.Text())
+		service, raw := splitComposePrefix(strings.TrimSpace(scanner.Text()))
 		if raw == "" {
 			continue
 		}
@@ -136,7 +166,11 @@ func searchFile(path, traceID, service string) ([]logLine, error) {
 			continue
 		}
 
-		line := logLine{Service: service, Raw: obj}
+		if service == "" {
+			service = serviceFromObject(obj)
+		}
+		line := logLine{Service: service, Raw: obj, Order: order}
+		order++
 		if ts, _ := obj["time"].(string); ts != "" {
 			if t, err := time.Parse(time.RFC3339, ts); err == nil {
 				line.Time = t
@@ -151,12 +185,32 @@ func searchFile(path, traceID, service string) ([]logLine, error) {
 	return out, nil
 }
 
-// serviceFromPath maps logs/webserver_log.jsonl to "webserver".
-func serviceFromPath(path string) string {
-	base := filepath.Base(path)
-	base = strings.TrimSuffix(base, ".jsonl")
-	base = strings.TrimSuffix(base, "_log")
-	return base
+// The reason the Compose service prefix is parsed here is because `docker compose logs` is the only source of per-container service identity once logs leave stdout.
+func splitComposePrefix(line string) (string, string) {
+	// Compose prints "service-1  | {json}"; also accept the bracket form.
+	if strings.HasPrefix(line, "[") {
+		if end := strings.Index(line, "]"); end >= 0 {
+			return strings.TrimSpace(line[1:end]), strings.TrimSpace(line[end+1:])
+		}
+		return "", line
+	}
+	if idx := strings.Index(line, "|"); idx >= 0 {
+		prefix := strings.TrimSpace(line[:idx])
+		payload := strings.TrimSpace(line[idx+1:])
+		if fields := strings.Fields(prefix); len(fields) > 0 {
+			service := strings.TrimSuffix(fields[len(fields)-1], "-1")
+			return service, payload
+		}
+		return "", payload
+	}
+	return "", line
+}
+
+func serviceFromObject(obj map[string]any) string {
+	if service, _ := obj["service"].(string); service != "" {
+		return service
+	}
+	return "unknown"
 }
 
 func writeOutput(path string, lines []logLine) error {

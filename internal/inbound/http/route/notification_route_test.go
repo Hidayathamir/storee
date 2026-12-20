@@ -51,7 +51,7 @@ func newNotificationRouteApp(t *testing.T, notification *mock.NotificationUsecas
 		RateLimitGuestMiddleware: passThrough,
 		LoginRateLimitMiddleware: passThrough,
 	}
-	route.Setup(app, controllers, middlewares)
+	route.Setup(app, controllers, middlewares, "", 0)
 	return app
 }
 

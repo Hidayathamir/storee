@@ -28,7 +28,7 @@ func (c *s3Engine) UploadFile(ctx context.Context, req dto.S3UploadFileRequest) 
 		return "", errkit.AddFuncName(err, "storage.(*s3Engine).UploadFile")
 	}
 
-	baseEndpoint := c.Cfg.GetAWSBaseEndpoint()
+	baseEndpoint := c.Cfg.GetAWSBrowserEndpoint()
 	url = s3key.FileURL(baseEndpoint, req.Key)
 
 	return url, nil
@@ -51,7 +51,12 @@ func (c *s3Engine) PresignUploadFile(ctx context.Context, req dto.S3PresignUploa
 		return dto.S3PresignUploadResponse{}, errkit.AddFuncName(err, "storage.(*s3Engine).PresignUploadFile")
 	}
 
-	return dto.S3PresignUploadResponse{UploadURL: presigned.URL, Key: req.Key}, nil
+	uploadURL := presigned.URL
+	if external := c.Cfg.GetAWSExternalEndpoint(); external != "" {
+		uploadURL = s3key.RewritePresignURL(uploadURL, c.Cfg.GetAWSBaseEndpoint(), external)
+	}
+
+	return dto.S3PresignUploadResponse{UploadURL: uploadURL, Key: req.Key}, nil
 }
 
 func (c *s3Engine) ObjectExists(ctx context.Context, req dto.S3ObjectExistsRequest) (dto.S3ObjectExistsResponse, error) {

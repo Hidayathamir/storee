@@ -25,6 +25,10 @@ var redisClient *redis.Client
 // executes test, and finally terminates the container before exiting.
 func TestMain(m *testing.M) {
 	cfg = config.NewConfig()
+	cfg.SetDatabaseHost(e2eDatabaseHost())
+	cfg.SetDatabasePort(e2eDatabasePort())
+	cfg.SetRedisHost(e2eRedisHost())
+	cfg.SetRedisPort(e2eRedisPort())
 	logkit.SetupLogger(cfg)
 	validatorkit.SetupValidator(cfg)
 	db = provider.NewDatabase(cfg)

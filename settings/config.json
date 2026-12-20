@@ -12,7 +12,7 @@
   },
   "aws": {
     "region": "us-east-1",
-    "base_endpoint": "http://localhost:9100"
+    "base_endpoint": "http://localhost:29100"
   },
   "database": {
     "migrations": "db/migrations",
@@ -20,7 +20,7 @@
     "username": "postgres",
     "password": "postgres",
     "host": "localhost",
-    "port": 5432,
+    "port": 25432,
     "name": "storee",
     "pool": {
       "idle": 10,
@@ -29,19 +29,19 @@
     }
   },
   "elasticsearch": {
-    "address": "http://localhost:9200"
+    "address": "http://localhost:29200"
   },
   "email": {
     "smtp": {
       "host": "localhost",
-      "port": 1025
+      "port": 21025
     },
     "from": "no-reply@storee.local",
-    "verification_url": "http://localhost:3000/api/users/_verify_email"
+    "verification_url": "http://localhost:23001/api/users/_verify_email"
   },
   "kafka": {
     "bootstrap": {
-      "servers": "localhost:9093"
+      "servers": "localhost:29093"
     },
     "auto": {
       "offset": {
@@ -80,7 +80,7 @@
   },
   "redis": {
     "host": "localhost",
-    "port": 6379,
+    "port": 26379,
     "db": 0,
     "username": "",
     "password": ""
@@ -99,7 +99,7 @@
   },
   "web": {
     "prefork": false,
-    "port": 3000,
+    "port": 23001,
     "expose_error_detail": false
   }
 }

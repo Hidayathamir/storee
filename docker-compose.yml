@@ -1,19 +1,130 @@
+x-app-env: &app-env
+  DATABASE_HOST: postgres
+  DATABASE_PORT: "5432"
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  ELASTICSEARCH_ADDRESS: http://elasticsearch:9200
+  KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+  EMAIL_SMTP_HOST: mailpit
+  EMAIL_SMTP_PORT: "1025"
+  # APP_EXTERNAL_URL is a bare origin only (scheme://host[:port], no path prefix); Go derives the email URL from its normalized form.
+  AWS_BASE_ENDPOINT: http://minio:9000
+  AWS_EXTERNAL_ENDPOINT: ${APP_EXTERNAL_URL:-http://localhost:${APP_PORT:-23001}}
+  TELEMETRY_OTLP_ENDPOINT: lgtm:4317
+  WEB_PORT: "3000"
+
+x-app-service: &app-service
+  build:
+    context: .
+    dockerfile: Dockerfile
+  image: storee-app
+  environment: *app-env
+  depends_on:
+    postgres:
+      condition: service_healthy
+    elasticsearch:
+      condition: service_healthy
+    minio:
+      condition: service_healthy
+    kafka:
+      condition: service_healthy
+
 services:
+  migrate:
+    <<: *app-service
+    command: ["/app/bin/migrate"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  seed:
+    <<: *app-service
+    profiles: ["seed"]
+    command: ["/app/bin/seed"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  webserver:
+    <<: *app-service
+    command: ["/app/bin/webserver"]
+    ports:
+      - "${APP_PORT:-23001}:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  workerconsumer:
+    <<: *app-service
+    command: ["/app/bin/workerconsumer"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  workerproducer:
+    <<: *app-service
+    command: ["/app/bin/workerproducer"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  workeridempotencycleaner:
+    <<: *app-service
+    command: ["/app/bin/workeridempotencycleaner"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+
+
+  workerorderexpiry:
+    <<: *app-service
+    command: ["/app/bin/workerorderexpiry"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:9.3.0
-    container_name: elasticsearch-storee
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
     environment:
       - discovery.type=single-node
       - xpack.security.enabled=false
       - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
-    ports:
-      - "9200:9200"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
 
   kibana:
     image: docker.elastic.co/kibana/kibana:9.3.0
-    container_name: kibana-storee
-    ports:
-      - "5601:5601"
+    profiles: ["dev-ui"]
     environment:
       - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
     depends_on:
@@ -21,33 +132,39 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: redis-storee
-    ports:
-      - "6379:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
 
   postgres:
     image: postgres:18.1
-    container_name: postgres-storee
-    ports:
-      - "5432:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql
     environment:
       POSTGRES_DB: storee
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d storee"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
 
   zookeeper:
     image: confluentinc/cp-zookeeper:7.2.15
-    container_name: zookeeper-storee
     environment:
       ZOOKEEPER_CLIENT_PORT: 2181
       ZOOKEEPER_TICK_TIME: 2000
-    ports:
-      - "2181:2181"
     volumes:
       - zookeeper-data:/var/lib/zookeeper/data
       - zookeeper-log:/var/lib/zookeeper/log
     healthcheck:
-      test: [ "CMD", "bash", "-c", "echo ruok > /dev/tcp/127.0.0.1/2181 && exit 0 || exit 1" ]
+      test: ["CMD", "bash", "-c", "echo ruok > /dev/tcp/127.0.0.1/2181 && exit 0 || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -55,30 +172,30 @@ services:
 
   kafka:
     image: confluentinc/cp-kafka:7.2.15
-    container_name: kafka-storee
     depends_on:
       zookeeper:
         condition: service_healthy
-    ports:
-      - "9093:9093"
-      - "29092:29092"
     environment:
       KAFKA_BROKER_ID: 1
       KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
       KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:29092,PLAINTEXT_HOST://0.0.0.0:9093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:${KAFKA_HOST_PORT:-29093}
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: true
     volumes:
       - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-topics --bootstrap-server localhost:29092 --list >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
 
   redpanda-console:
     image: docker.redpanda.com/redpandadata/console:v3.8.0
-    container_name: redpanda-console-storee
-    ports:
-      - "8080:8080"
+    profiles: ["dev-ui"]
     environment:
       KAFKA_BROKERS: "kafka:29092"
     depends_on:
@@ -86,45 +203,33 @@ services:
 
   minio:
     image: cgr.dev/chainguard/minio@sha256:b288eaa709ba2f799a39e9a8ceda71a08fabf90109b12c90badba9afff29485c
-    container_name: minio-storee
-    ports:
-      - "9100:9000"
-      - "9001:9001"
     environment:
       - MINIO_ROOT_USER=test
       - MINIO_ROOT_PASSWORD=testtesttest
     command: ["server", "/data", "--console-address", ":9001"]
+    volumes:
+      - minio-data:/data
     healthcheck:
-      test: ["CMD-SHELL", "mc alias set h http://127.0.0.1:9000 \"$MINIO_ROOT_USER\" \"$MINIO_ROOT_PASSWORD\" >/dev/null && mc ready h"]
+      test: ["CMD-SHELL", "mc alias set h http://127.0.0.1:9000 test testtesttest >/dev/null && mc ready h"]
       interval: 5s
       timeout: 5s
       retries: 20
 
   mailpit:
     image: axllent/mailpit:v1.27
-    container_name: mailpit-storee
-    ports:
-      - "1025:1025"
-      - "8025:8025"
 
   lgtm:
     image: grafana/otel-lgtm:latest
-    container_name: lgtm-storee
-    ports:
-      - "3001:3000"
-      - "3200:3200"
-      - "4317:4317"
-      - "4318:4318"
     volumes:
       - lgtm-data:/data
     restart: unless-stopped
 
 volumes:
   lgtm-data:
-    name: lgtm-data
   kafka-data:
-    name: kafka-data
   zookeeper-data:
-    name: zookeeper-data
   zookeeper-log:
-    name: zookeeper-log
+  pg-data:
+  minio-data:
+  es-data:
+  redis-data:

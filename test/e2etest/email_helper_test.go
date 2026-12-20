@@ -2,7 +2,6 @@ package e2etest
 
 import (
 	"encoding/json"
-	"fmt"
 	"io"
 	"net/http"
 	"regexp"
@@ -14,7 +13,7 @@ import (
 
 // mailpitAPIURL is where the dev Mailpit instance exposes its HTTP API. It
 // mirrors the SMTP host the app is configured with (see settings/config.json).
-const mailpitAPIURL = "http://127.0.0.1:8025/api/v1"
+var mailpitAPIURL = e2eMailpitURL()
 
 var verificationTokenRe = regexp.MustCompile(`token=([0-9a-f]+)`)
 
@@ -109,7 +108,7 @@ func findVerificationToken(to string) (string, bool) {
 func verifyEmail(t *testing.T, token string) int {
 	t.Helper()
 
-	url := fmt.Sprintf("http://127.0.0.1:3000/api/users/_verify_email?token=%s", token)
+	url := apiURL("/api/users/_verify_email?token=") + token
 	res, err := http.Get(url)
 	require.Nil(t, err)
 	defer requireNil(t, res.Body.Close)

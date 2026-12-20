@@ -49,7 +49,7 @@ func newPaymentRouteApp(t *testing.T, usecase *mock.PaymentUsecaseMock) *fiber.A
 		RateLimitGuestMiddleware: passThrough,
 		LoginRateLimitMiddleware: passThrough,
 	}
-	route.Setup(app, controllers, middlewares)
+	route.Setup(app, controllers, middlewares, "", 0)
 	return app
 }
 

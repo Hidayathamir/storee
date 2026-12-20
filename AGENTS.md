@@ -170,44 +170,47 @@ Two comment jobs. Mixing them is what caused the boilerplate problem.
 
 **After cloning, run `make setup` once** — it verifies all required tools (hard-fails if any are missing), downloads Go dependencies, activates the shared pre-commit hook, and prints the next steps. It is idempotent, so rerun it any time.
 
-Configuration is `settings/config.json` (Viper). Always run in this order:
+Configuration is `settings/config.json` (Viper), with env overrides for Docker hosts (`DATABASE_HOST`, `KAFKA_BOOTSTRAP_SERVERS`, `AWS_BASE_ENDPOINT`, `AWS_EXTERNAL_ENDPOINT`, etc. — see `internal/config/env_overrides.go`). The whole stack runs in Docker and publishes **one host port** (`${APP_PORT:-23001}`); all other services talk by Compose service name on the internal network.
 
-1. **Start infrastructure** — `make docker-compose-up` (wait for it to finish). Postgres, Kafka (+ Zookeeper), Redis, Elasticsearch, Kibana, MinIO (S3 on `:9100`, console on `:9001`), Mailpit (SMTP on `:1025`, web UI on `:8025`), Redpanda Console, and Grafana LGTM (one container: OpenTelemetry Collector + Tempo + Loki + Prometheus + Grafana; OTLP on `:4317`/`:4318`, UI on `:3001`). The app creates the `image` bucket on startup, so no manual bucket setup is needed.
-2. **Run migrations** — `make migrate`.
-3. **Seed dev data** — `make seed` (optional; dev fixtures only, see the `seeding` skill).
-4. **Run the app servers** — one command starts all four in the background:
-   ```bash
-   make run-all            # starts webserver + 3 workers (idempotent, returns immediately)
-   make stop-all           # stops everything
-   ```
-   All four are part of a working system:
+Run it in one command:
 
-   | Server | Purpose | Required? |
-   | :--- | :--- | :--- |
-   | `run-webserver` | Serves the HTTP API (`:3000`) | **Yes** |
-   | `run-workerconsumer` | Handles async Kafka tasks (notifications, image uploads) | **Yes** |
-   | `run-workerproducer` | Polls the `outboxes` table and produces events to Kafka (at-least-once with crash recovery) | **Yes** |
-   | `run-workeridempotencycleaner` | Prunes old `message_idempotency` rows on a ticker | Production only |
+```bash
+make run-all            # build + start webserver, workers, migrate, and infra
+make stop-all           # stops everything
+```
 
-   Without `run-workerproducer`, outbox events never reach Kafka; without `run-workerconsumer`, they never get processed. Each can also be started individually (`make run-webserver`, etc.) — they are idempotent (rerunning restarts the same named session).
+Open `http://localhost:${APP_PORT:-23001}`. The `migrate` service runs automatically before the app services. Optional seed data: `make seed`.
 
-   Polling is deliberate: events wait up to `outbox.poll_interval_seconds` (default 5s) for the next tick. Switch to a log-based relay (Debezium on Postgres WAL) only when that latency hurts users — it needs a replication slot and Kafka Connect to operate.
+All services are part of a working system:
 
-   Inspect sessions with `tuistory sessions`, attach with `tuistory attach -s storee-webserver`, and read live logs with `tail -f logs/*.jsonl`.
+| Service | Purpose | Required? |
+| :--- | :--- | :--- |
+| `webserver` | Serves the HTTP API on `${APP_PORT:-23001}` | **Yes** |
+| `workerconsumer` | Handles async Kafka tasks (notifications, image uploads) | **Yes** |
+| `workerproducer` | Polls the `outboxes` table and produces events to Kafka (at-least-once with crash recovery) | **Yes** |
+| `workeridempotencycleaner` | Prunes old `message_idempotency` rows on a ticker | Yes |
+| `workerorderexpiry` | Expires unpaid orders past their payment TTL | **Yes** |
 
-**Always start services with the `make run-*` / `make run-all` commands.** Never use `go run` or `nohup` directly — they bypass tuistory and cause stale-process conflicts. The `run-*` and `stop-all` targets **require tuistory** — if it is missing they fail with a clear error (run `make check-tools`). One-shot targets (`make migrate`, `make go-test`, `make go-e2e-test`) call plain `go run`/`go test` and do **not** use tuistory.
+Without `workerproducer`, outbox events never reach Kafka; without `workerconsumer`, they never get processed. Each app service can also be started individually (`make run-webserver`, etc.).
+
+Polling is deliberate: events wait up to `outbox.poll_interval_seconds` (default 5s) for the next tick. Switch to a log-based relay (Debezium on Postgres WAL) only when that latency hurts users — it needs a replication slot and Kafka Connect to operate.
+
+Inspect with `docker compose -p <project> ps`, and read live logs with `docker compose -p <project> logs -f`. To run a second independent instance (own DB, Kafka, volumes): `APP_PORT=23002 COMPOSE_PROJECT_NAME=app2 make run-all` (override its dev ports too: `DB_HOST_PORT`, `REDIS_HOST_PORT`, `ES_HOST_PORT`, `KAFKA_HOST_PORT`, `MINIO_HOST_PORT`, `MAILPIT_UI_PORT`, `GRAFANA_HOST_PORT`, …).
+
+**Always start services with the `make run-*` / `make run-all` commands.** Never use `go run` or `nohup` directly — they bypass Compose and cause stale-process conflicts. One-shot targets (`make migrate`, `make go-test`, `make go-e2e-test`) call plain `docker compose run` / `go test` and exit cleanly.
+
+Dev UIs and host DB access are opt-in via `docker-compose.dev.yml` (loaded with `-f docker-compose.dev.yml`) and profiles: `--profile dev-ui` (Kibana, Redpanda Console). LGTM runs by default (no profile); its host ports come from the dev file. Host ports are overridable (`DB_HOST_PORT`, `MAILPIT_UI_PORT`, `KAFKA_HOST_PORT`, …). Host Kafka access needs the dev file: without it nothing publishes the advertised `localhost:${KAFKA_HOST_PORT:-29093}` listener. Host-run binaries without the dev file cannot reach the published ports in `settings/config.json`. In Docker, `email.verification_url` in the file is dead config: Compose always sets the external origin, so the derived URL wins (set it in the service environment in `docker-compose.yml`, not the shell). `APP_EXTERNAL_URL` must be a bare origin (`scheme://host[:port]`): path prefixes, queries, fragments, and credentials are rejected at boot.
 
 ## Tooling prerequisites
 
 `make setup` runs `make check-tools` (which **fails** if anything is missing), downloads Go deps, then activates git hooks. Required tools:
 
-- **go** — compiler/runtime.
-- **docker** — infrastructure via `make docker-compose-up`.
+- **go** — compiler/runtime (host dev tools only; the stack itself needs Docker only).
+- **docker** — the full stack via `make run-all`.
 - **swag** — `make swag` (swagger docs). `go install github.com/swaggo/swag/cmd/swag@latest`.
 - **moq** — `make generate` (mocks). `go install github.com/matryer/moq@latest`.
 - **golangci-lint** — `make format`. `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest`.
-- **npm / Node** — `make diagram` (mmdc) and installing tuistory.
-- **tuistory** — required by `make run-*` for idempotent restarts. `npm install -g tuistory`.
+- **npm / Node** — `make diagram` (mmdc).
 
 ## Database migrations
 
@@ -226,14 +229,14 @@ make migrate   # cmd/migrate -> pkg/migrate -> sql-migrate (library), Up only
 
 ## Finding logs for one request
 
-Each server writes its own `logs/<service>_log.jsonl`, and every line carries the request's `trace_id`. The trace id is returned to the caller as the **`X-Trace-ID`** response header.
+Each container writes structured logs to stdout, and every line carries the request's `trace_id`. The trace id is returned to the caller as the **`X-Trace-ID`** response header.
 
 ```bash
 # 1. Make a request and read the trace id from the response.
-curl -i http://localhost:3000/api/users/_current
+curl -i http://localhost:23001/api/users/_current
 # -> X-Trace-ID: 6e49d1047e1d41e0a295caad7bbecaeb
 
-# 2. Merge every matching line from all log files into one, time-sorted, tagged file.
+# 2. Merge every matching line from the app containers into one, time-sorted, tagged file.
 make trace-logs TRACE_ID=6e49d1047e1d41e0a295caad7bbecaeb
 # -> logs/trace_logs_search_result.jsonl   (override path with OUT=<file>)
 ```
@@ -250,12 +253,12 @@ Pointers to the deep-dive skills. Load the skill when you need the detail.
 
 | Tool | URL | Description |
 | :--- | :--- | :--- |
-| **Grafana (LGTM)** | http://localhost:3001 | Distributed traces (Tempo), logs (Loki), metrics (Prometheus). Login `admin` / `admin`. |
-| **Redpanda Console** | http://localhost:8080 | Kafka topics, consumers, messages in real-time. |
-| **Swagger** | http://localhost:3000/swagger | Interactive API documentation and testing. |
-| **Kibana** | http://localhost:5601 | Explore/visualize data in Elasticsearch. |
-| **MinIO Console** | http://localhost:9001 | Browse/inspect the S3 (`image`) bucket. Login `test` / `testtesttest`. |
-| **Mailpit** | http://localhost:8025 | Captured outbound email (SMTP on `:1025`). API at `/api/v1/messages`. |
+| **Grafana (LGTM)** | http://localhost:23002 (dev file) | Distributed traces (Tempo), logs (Loki), metrics (Prometheus). Login `admin` / `admin`. |
+| **Redpanda Console** | http://localhost:28080 (profile `dev-ui`, dev file) | Kafka topics, consumers, messages in real-time. |
+| **Swagger** | http://localhost:23001/swagger | Interactive API documentation and testing. |
+| **Kibana** | http://localhost:25601 (profile `dev-ui`, dev file) | Explore/visualize data in Elasticsearch. |
+| **MinIO Console** | http://localhost:29001 (dev file) | Browse/inspect the S3 (`image`) bucket. Login `test` / `testtesttest`. |
+| **Mailpit** | http://localhost:28025 (dev file) | Captured outbound email (SMTP internal). API at `/api/v1/messages`. |
 
 ## Idempotency
 

@@ -31,7 +31,7 @@ func TestGuestRateLimitDoesNotApplyToAuthenticatedUsersRoute(t *testing.T) {
 		RateLimitGuestMiddleware: middleware.NewRateLimit(1, time.Minute, func(ctx *fiber.Ctx) string { return "guest" }, nil),
 		LoginRateLimitMiddleware: passThrough,
 	}
-	route.Setup(app, &dependency_injection.Controllers{}, middlewares)
+	route.Setup(app, &dependency_injection.Controllers{}, middlewares, "", 0)
 
 	request := func(method, path string) int {
 		t.Helper()

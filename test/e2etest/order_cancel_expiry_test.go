@@ -26,7 +26,7 @@ func rawCancelExpiryRequest(token, method, path string, body any) (int, []byte, 
 		}
 		reader = strings.NewReader(string(data))
 	}
-	req, err := http.NewRequest(method, "http://127.0.0.1:3000"+path, reader)
+	req, err := http.NewRequest(method, e2eBaseURL()+path, reader)
 	if err != nil {
 		return 0, nil, err
 	}

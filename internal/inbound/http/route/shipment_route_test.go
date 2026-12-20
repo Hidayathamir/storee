@@ -49,7 +49,7 @@ func newShipmentRouteApp(t *testing.T, usecase *mock.ShipmentUsecaseMock) *fiber
 		RateLimitGuestMiddleware: passThrough,
 		LoginRateLimitMiddleware: passThrough,
 	}
-	route.Setup(app, controllers, middlewares)
+	route.Setup(app, controllers, middlewares, "", 0)
 	return app
 }
 

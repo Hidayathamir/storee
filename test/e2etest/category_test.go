@@ -32,7 +32,7 @@ func doCategoryRequest(t *testing.T, token, method, path string, body any) (int,
 		reader = strings.NewReader(string(data))
 	}
 
-	req, err := http.NewRequest(method, "http://127.0.0.1:3000"+path, reader)
+	req, err := http.NewRequest(method, e2eBaseURL()+path, reader)
 	require.NoError(t, err)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
@@ -132,7 +132,7 @@ func TestCategoryFlow(t *testing.T) {
 func TestCategoryRequiresAuth(t *testing.T) {
 	ClearAll()
 
-	req, err := http.NewRequest(http.MethodGet, "http://127.0.0.1:3000/api/categories", nil)
+	req, err := http.NewRequest(http.MethodGet, apiURL("/api/categories"), nil)
 	require.NoError(t, err)
 	req.Header.Set("Accept", "application/json")
 
