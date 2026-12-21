@@ -43,6 +43,7 @@ func newOrderRouteApp(t *testing.T, usecase *mock.OrderUsecaseMock) *fiber.App {
 	}
 	middlewares := &dependency_injection.Middlewares{
 		AuthMiddleware:           authMiddleware,
+		CORSMiddleware:           passThrough,
 		TraceIDMiddleware:        passThrough,
 		OtelFiberMiddleware:      passThrough,
 		RecoverMiddleware:        recover.New(),

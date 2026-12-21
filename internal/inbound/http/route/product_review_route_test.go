@@ -44,6 +44,7 @@ func newProductReviewRouteApp(t *testing.T, usecase *mock.ProductReviewUsecaseMo
 	}
 	middlewares := &dependency_injection.Middlewares{
 		AuthMiddleware:           authMiddleware,
+		CORSMiddleware:           passThrough,
 		OptionalAuthMiddleware:   optionalAuthMiddleware,
 		TraceIDMiddleware:        passThrough,
 		OtelFiberMiddleware:      passThrough,

@@ -45,6 +45,7 @@ func newVoucherFlashRouteApp(t *testing.T, voucherUC *mock.VoucherUsecaseMock, f
 	}
 	middlewares := &dependency_injection.Middlewares{
 		AuthMiddleware:           authMiddleware,
+		CORSMiddleware:           passThrough,
 		OptionalAuthMiddleware:   passThrough,
 		TraceIDMiddleware:        passThrough,
 		OtelFiberMiddleware:      passThrough,

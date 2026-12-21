@@ -51,6 +51,7 @@ func newProductSearchRouteApp(t *testing.T, searchUsecase *mock.ProductSearchUse
 		RateLimitGuestMiddleware: passThrough,
 		LoginRateLimitMiddleware: passThrough,
 		AuthMiddleware:           passThrough,
+		CORSMiddleware:           passThrough,
 	}
 	route.Setup(app, controllers, middlewares, "", 0)
 	return app

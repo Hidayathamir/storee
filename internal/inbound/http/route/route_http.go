@@ -15,12 +15,14 @@ func Setup(app *fiber.App, controllers *dependency_injection.Controllers, middle
 	setupHomeRoute(root)
 	setupSwaggerRoute(root)
 
-	api := root.Group("/api", middlewares.OtelFiberMiddleware, middlewares.TraceIDMiddleware)
+	// The reason CORS runs first on the API group is because preflight carries no Authorization header and must not hit auth.
+	api := root.Group("/api", middlewares.CORSMiddleware, middlewares.OtelFiberMiddleware, middlewares.TraceIDMiddleware)
 
 	// The reason the proxy registers only when an internal endpoint is given is because host dev reaches MinIO directly and needs no proxy.
 	if imageProxyEndpoint != "" {
 		// The reason the proxy group is scoped to /image is because a root group registers its middleware for every path and would double-count /api spans.
-		proxy := root.Group("/image", middlewares.OtelFiberMiddleware, middlewares.TraceIDMiddleware)
+		// The reason CORS also guards the proxy is because a presigned PUT is non-simple, so the browser preflights it before any bytes move.
+		proxy := root.Group("/image", middlewares.CORSMiddleware, middlewares.OtelFiberMiddleware, middlewares.TraceIDMiddleware)
 		setupImageProxyRoute(proxy, imageProxyEndpoint, imageProxyMaxBytes)
 	}
 

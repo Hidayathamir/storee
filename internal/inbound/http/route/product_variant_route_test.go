@@ -40,6 +40,7 @@ func newProductVariantRouteApp(t *testing.T, usecase *mock.ProductVariantUsecase
 	}
 	middlewares := &dependency_injection.Middlewares{
 		AuthMiddleware:           authMiddleware,
+		CORSMiddleware:           passThrough,
 		OptionalAuthMiddleware:   passThrough,
 		TraceIDMiddleware:        passThrough,
 		OtelFiberMiddleware:      passThrough,

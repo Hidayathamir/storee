@@ -47,6 +47,7 @@ func newAddressRouteApp(t *testing.T, usecase *mock.AddressUsecaseMock) *fiber.A
 	}
 	middlewares := &dependency_injection.Middlewares{
 		AuthMiddleware:           authMiddleware,
+		CORSMiddleware:           passThrough,
 		TraceIDMiddleware:        passThrough,
 		OtelFiberMiddleware:      passThrough,
 		RecoverMiddleware:        recover.New(),

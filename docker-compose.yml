@@ -12,6 +12,8 @@ x-app-env: &app-env
   AWS_EXTERNAL_ENDPOINT: ${APP_EXTERNAL_URL:-http://localhost:${APP_PORT:-23001}}
   TELEMETRY_OTLP_ENDPOINT: lgtm:4317
   WEB_PORT: "3000"
+  # CORS_ALLOWED_ORIGINS uses "-" (unset-only) because an explicit empty host value must reach the app and fail closed; unset defaults to "*".
+  CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS-*}
 
 x-app-service: &app-service
   build:

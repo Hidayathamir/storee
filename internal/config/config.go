@@ -617,3 +617,13 @@ func (c *Config) GetWebExposeErrorDetail() bool {
 func (c *Config) SetWebExposeErrorDetail(value bool) {
 	c.Set(WebExposeErrorDetail, value)
 }
+
+// GetWebCORSAllowedOrigins returns the comma-separated CORS allow-list.
+// The reason an empty value yields no origins is because a typo or missing variable must fail closed, not silently allow every site; "*" stays available as an explicit value.
+func (c *Config) GetWebCORSAllowedOrigins() string {
+	return strings.TrimSpace(c.GetString(WebCORSAllowedOrigins))
+}
+
+func (c *Config) SetWebCORSAllowedOrigins(value string) {
+	c.Set(WebCORSAllowedOrigins, value)
+}

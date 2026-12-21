@@ -72,7 +72,8 @@ const (
 
 	TelemetryOTLPEndpoint = "telemetry.otlp.endpoint"
 
-	WebPort              = "web.port"
-	WebPrefork           = "web.prefork"
-	WebExposeErrorDetail = "web.expose_error_detail"
+	WebPort               = "web.port"
+	WebPrefork            = "web.prefork"
+	WebExposeErrorDetail  = "web.expose_error_detail"
+	WebCORSAllowedOrigins = "web.cors.allowed_origins"
 )

@@ -43,6 +43,7 @@ func newCartRouteApp(t *testing.T, usecase *mock.CartUsecaseMock) *fiber.App {
 	}
 	middlewares := &dependency_injection.Middlewares{
 		AuthMiddleware:           authMiddleware,
+		CORSMiddleware:           passThrough,
 		TraceIDMiddleware:        passThrough,
 		OtelFiberMiddleware:      passThrough,
 		RecoverMiddleware:        recover.New(),

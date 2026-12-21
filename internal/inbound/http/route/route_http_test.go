@@ -25,6 +25,7 @@ func TestGuestRateLimitDoesNotApplyToAuthenticatedUsersRoute(t *testing.T) {
 
 	middlewares := &dependency_injection.Middlewares{
 		AuthMiddleware:           passThrough,
+		CORSMiddleware:           passThrough,
 		TraceIDMiddleware:        passThrough,
 		OtelFiberMiddleware:      passThrough,
 		RecoverMiddleware:        recover.New(),

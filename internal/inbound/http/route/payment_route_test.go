@@ -43,6 +43,7 @@ func newPaymentRouteApp(t *testing.T, usecase *mock.PaymentUsecaseMock) *fiber.A
 	}
 	middlewares := &dependency_injection.Middlewares{
 		AuthMiddleware:           authMiddleware,
+		CORSMiddleware:           passThrough,
 		TraceIDMiddleware:        passThrough,
 		OtelFiberMiddleware:      passThrough,
 		RecoverMiddleware:        recover.New(),

@@ -31,6 +31,7 @@ func TestImageProxyForwardsToInternalEndpoint(t *testing.T) {
 	app := fiber.New()
 	route.Setup(app, &dependency_injection.Controllers{}, &dependency_injection.Middlewares{
 		AuthMiddleware:           passThrough,
+		CORSMiddleware:           passThrough,
 		TraceIDMiddleware:        passThrough,
 		OtelFiberMiddleware:      passThrough,
 		RecoverMiddleware:        recover.New(),
@@ -68,6 +69,7 @@ func TestProxyMiddlewareRunsOncePerRequest(t *testing.T) {
 	app := fiber.New()
 	route.Setup(app, &dependency_injection.Controllers{}, &dependency_injection.Middlewares{
 		AuthMiddleware:           passThrough,
+		CORSMiddleware:           passThrough,
 		TraceIDMiddleware:        counting(&traceCount),
 		OtelFiberMiddleware:      counting(&otelCount),
 		RecoverMiddleware:        recover.New(),

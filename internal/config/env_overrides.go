@@ -14,6 +14,11 @@ func applyEnvOverrides(c *Config) {
 		c.Set(EmailVerificationURLEnvSet, true)
 	}
 
+	// The reason an emptied CORS_ALLOWED_ORIGINS clears the file value is because Compose forwards an explicit empty string, and only an explicit clear may fail closed here.
+	if value, present := os.LookupEnv("CORS_ALLOWED_ORIGINS"); present && strings.TrimSpace(value) == "" {
+		c.Set(WebCORSAllowedOrigins, "")
+	}
+
 	for _, override := range []struct{ env, key string }{
 		{"DATABASE_HOST", DatabaseHost},
 		{"DATABASE_USERNAME", DatabaseUsername},
@@ -28,6 +33,7 @@ func applyEnvOverrides(c *Config) {
 		{"AWS_EXTERNAL_ENDPOINT", AWSExternalEndpoint},
 		{"TELEMETRY_OTLP_ENDPOINT", TelemetryOTLPEndpoint},
 		{"WEB_PORT", WebPort},
+		{"CORS_ALLOWED_ORIGINS", WebCORSAllowedOrigins},
 	} {
 		if value := strings.TrimSpace(os.Getenv(override.env)); value != "" {
 			c.Set(override.key, value)

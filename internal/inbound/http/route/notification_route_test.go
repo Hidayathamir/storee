@@ -44,6 +44,7 @@ func newNotificationRouteApp(t *testing.T, notification *mock.NotificationUsecas
 	}
 	middlewares := &dependency_injection.Middlewares{
 		AuthMiddleware:           authMiddleware,
+		CORSMiddleware:           passThrough,
 		OptionalAuthMiddleware:   passThrough,
 		TraceIDMiddleware:        passThrough,
 		OtelFiberMiddleware:      passThrough,

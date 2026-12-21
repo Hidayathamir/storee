@@ -100,6 +100,9 @@
   "web": {
     "prefork": false,
     "port": 23001,
-    "expose_error_detail": false
+    "expose_error_detail": false,
+    "cors": {
+      "allowed_origins": "*"
+    }
   }
 }

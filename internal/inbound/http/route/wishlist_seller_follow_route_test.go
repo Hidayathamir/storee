@@ -49,6 +49,7 @@ func newWishlistSellerFollowRouteApp(t *testing.T, wishlist *mock.WishlistUsecas
 	}
 	middlewares := &dependency_injection.Middlewares{
 		AuthMiddleware:           authMiddleware,
+		CORSMiddleware:           passThrough,
 		OptionalAuthMiddleware:   optionalAuthMiddleware,
 		TraceIDMiddleware:        passThrough,
 		OtelFiberMiddleware:      passThrough,

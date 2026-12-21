@@ -47,6 +47,7 @@ func newCategoryRouteApp(t *testing.T, usecase *mock.CategoryUsecaseMock) *fiber
 	}
 	middlewares := &dependency_injection.Middlewares{
 		AuthMiddleware:           authMiddleware,
+		CORSMiddleware:           passThrough,
 		TraceIDMiddleware:        passThrough,
 		OtelFiberMiddleware:      passThrough,
 		RecoverMiddleware:        recover.New(),

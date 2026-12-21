@@ -43,6 +43,7 @@ func newShipmentRouteApp(t *testing.T, usecase *mock.ShipmentUsecaseMock) *fiber
 	}
 	middlewares := &dependency_injection.Middlewares{
 		AuthMiddleware:           authMiddleware,
+		CORSMiddleware:           passThrough,
 		TraceIDMiddleware:        passThrough,
 		OtelFiberMiddleware:      passThrough,
 		RecoverMiddleware:        recover.New(),
