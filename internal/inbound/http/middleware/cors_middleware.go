@@ -16,12 +16,18 @@ func NewCORS(cfg *config.Config) fiber.Handler {
 	if origins == "" {
 		origins = "https://invalid.invalid"
 	}
-	return cors.New(cors.Config{
+	handler := cors.New(cors.Config{
 		AllowOrigins:     sanitizeOrigins(origins),
 		AllowHeaders:     "Origin, Content-Type, Accept, Authorization",
 		ExposeHeaders:    "X-Trace-Id",
 		AllowCredentials: allowsCredentials(origins),
 	})
+	// The reason Vary is stamped here is because shared caches must key on Origin whenever the allow-origin varies by request.
+	return func(ctx *fiber.Ctx) error {
+		err := handler(ctx)
+		ctx.Append("Vary", "Origin")
+		return err
+	}
 }
 
 // The reason a wildcard mixed with explicit origins collapses to explicit-only is because Fiber rejects "*" inside a list.
