@@ -543,6 +543,8 @@ definitions:
         type: integer
       regular_quantity:
         type: integer
+      seller_id:
+        type: integer
       subtotal:
         type: integer
       unit_price:
@@ -631,6 +633,8 @@ definitions:
       price:
         type: integer
       review_count:
+        type: integer
+      seller_id:
         type: integer
       slug:
         type: string
@@ -2146,6 +2150,10 @@ paths:
         in: query
         name: category_id
         type: integer
+      - description: Seller ID filter
+        in: query
+        name: seller_id
+        type: integer
       - description: Status filter (draft or active)
         in: query
         name: status
@@ -2597,6 +2605,19 @@ paths:
           schema:
             $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UserLoginResponse'
       summary: Login user
+      tags:
+      - users
+  /api/users/_logout:
+    post:
+      description: Revoke the current access token and clear the auth cookie
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Log out user
       tags:
       - users
   /api/users/_verify_email:

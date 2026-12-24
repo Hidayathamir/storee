@@ -1040,6 +1040,12 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "type": "integer",
+                        "description": "Seller ID filter",
+                        "name": "seller_id",
+                        "in": "query"
+                    },
+                    {
                         "type": "string",
                         "description": "Status filter (draft or active)",
                         "name": "status",
@@ -1747,6 +1753,28 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UserLoginResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/users/_logout": {
+            "post": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Revoke the current access token and clear the auth cookie",
+                "tags": [
+                    "users"
+                ],
+                "summary": "Log out user",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string"
                         }
                     }
                 }
@@ -3016,6 +3044,9 @@ const docTemplate = `{
                 "regular_quantity": {
                     "type": "integer"
                 },
+                "seller_id": {
+                    "type": "integer"
+                },
                 "subtotal": {
                     "type": "integer"
                 },
@@ -3149,6 +3180,9 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "review_count": {
+                    "type": "integer"
+                },
+                "seller_id": {
                     "type": "integer"
                 },
                 "slug": {
