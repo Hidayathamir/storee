@@ -36,7 +36,8 @@ func DataPaging(ctx *fiber.Ctx, status int, data any, paging *PageMetadata) erro
 }
 
 // NewErrorHandler hides internal error chains (SQL, file paths, call sites)
-// from 5xx responses unless explicitly enabled via config.
+// from clients; detailed errors stay in server logs unless explicitly enabled via config.
+// The reason error_detail stays empty for clients is because call-site chains leak repo layout and driver text.
 func NewErrorHandler(cfg *config.Config) func(*fiber.Ctx, error) error {
 	return func(ctx *fiber.Ctx, err error) error {
 		if err == nil {
@@ -44,13 +45,63 @@ func NewErrorHandler(cfg *config.Config) func(*fiber.Ctx, error) error {
 		}
 
 		httpErr := errkit.GetHTTPError(err)
+		if httpErr.RetryAfter > 0 {
+			ctx.Set("Retry-After", itoa(httpErr.RetryAfter))
+		} else if httpErr.HTTPCode == http.StatusTooManyRequests && ctx.GetRespHeader("Retry-After") == "" {
+			// The reason a missing tag falls back to a small delay is because clients still need a backoff hint on a 429.
+			ctx.Set("Retry-After", "60")
+		}
 
 		res := WebResponse[any]{}
-		res.ErrorMessage = httpErr.Message
-		if httpErr.HTTPCode < http.StatusInternalServerError || cfg.GetWebExposeErrorDetail() {
+		res.ErrorMessage = clientMessage(err)
+		if cfg != nil && cfg.GetWebExposeErrorDetail() {
 			res.ErrorDetail = err.Error()
 		}
 
 		return ctx.Status(httpErr.HTTPCode).JSON(res)
+	}
+}
+
+func itoa(v int) string {
+	if v == 0 {
+		return "0"
+	}
+	neg := v < 0
+	if neg {
+		v = -v
+	}
+	var b [20]byte
+	i := len(b)
+	for v > 0 {
+		i--
+		b[i] = byte('0' + v%10)
+		v /= 10
+	}
+	if neg {
+		i--
+		b[i] = '-'
+	}
+	return string(b[i:])
+}
+
+// clientMessage returns the tagged client message, falling back to safe defaults by status.
+// The reason untagged 4xx errors map to generic text is because raw driver messages must never reach the wire.
+func clientMessage(err error) string {
+	tagged := errkit.GetHTTPError(err)
+	if tagged.Message != "" && tagged.Message != "internal server error" {
+		return tagged.Message
+	}
+	switch tagged.HTTPCode {
+	case http.StatusUnauthorized:
+		return "unauthorized"
+	case http.StatusNotFound:
+		return "not found"
+	case http.StatusTooManyRequests:
+		return "too many requests"
+	default:
+		if tagged.HTTPCode >= 400 && tagged.HTTPCode < 500 {
+			return http.StatusText(tagged.HTTPCode)
+		}
+		return "internal server error"
 	}
 }

@@ -82,6 +82,7 @@ const (
 	Slug               Column = "slug"
 	ParentID           Column = "parent_id"
 	CategoryID         Column = "category_id"
+	SellerID           Column = "seller_id"
 	Description        Column = "description"
 	ImageURL           Column = "image_url"
 	Position           Column = "position"

@@ -1,9 +1,8 @@
 package middleware
 
 import (
-	"fmt"
+	"errors"
 	"net/http"
-	"strings"
 
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/usecase/userusecase"
@@ -12,33 +11,34 @@ import (
 	"github.com/gofiber/fiber/v2"
 )
 
+func unauthorizedError() error {
+	err := errkit.SetMessage(errkit.SetCode(errors.New("unauthorized"), http.StatusUnauthorized), "unauthorized")
+	return errkit.AddFuncName(err, "middleware.unauthorizedError")
+}
+
+// NewAuth accepts either "Authorization: Bearer <jwt>" or the httpOnly access_token cookie.
+// The reason Bearer wins over the cookie is because existing clients send a fresher explicit token during the migration window.
 func NewAuth(userUserCase userusecase.UserUsecase) fiber.Handler {
 	return func(ctx *fiber.Ctx) error {
-		headerAuth := strings.TrimSpace(ctx.Get("Authorization"))
-		if headerAuth == "" {
-			err := fmt.Errorf("header auth not found")
-			err = errkit.SetCode(err, http.StatusUnauthorized)
-			return errkit.AddFuncName(err, "middleware.NewAuth")
-		}
+		headerAuth := ctx.Get("Authorization")
 
 		var token string
-		parts := strings.Fields(headerAuth)
-		switch {
-		case len(parts) == 1:
-			token = parts[0]
-		case len(parts) == 2 && strings.EqualFold(parts[0], "Bearer"):
-			token = parts[1]
-		default:
-			err := fmt.Errorf("authorization header format invalid")
-			err = errkit.SetCode(err, http.StatusUnauthorized)
-			return errkit.AddFuncName(err, "middleware.NewAuth")
+		if hasAuthorizationHeader(headerAuth) {
+			extracted, ok := extractBearerToken(headerAuth)
+			if !ok {
+				return unauthorizedError()
+			}
+			token = extracted
+		} else if cookieToken := ctx.Cookies(AccessTokenCookieName); cookieToken != "" {
+			token = cookieToken
+		} else {
+			return unauthorizedError()
 		}
 
 		req := dto.VerifyUserRequest{Token: token}
 		userAuth, err := userUserCase.Verify(ctx.UserContext(), req)
 		if err != nil {
-			err = errkit.SetCode(err, http.StatusUnauthorized)
-			return errkit.AddFuncName(err, "middleware.NewAuth")
+			return unauthorizedError()
 		}
 
 		ctx.SetUserContext(ctxuserauth.Set(ctx.UserContext(), &userAuth))

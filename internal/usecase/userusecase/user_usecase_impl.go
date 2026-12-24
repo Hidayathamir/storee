@@ -297,6 +297,35 @@ func (u *UserUsecaseImpl) SendEmailVerification(ctx context.Context, req dto.Ema
 	return nil
 }
 
+// Logout revokes outstanding access tokens by bumping the token version.
+// The reason revocation reuses TokenVersion is because Verify already rejects stale versions, so no new denylist is needed.
+// The reason logout revokes on every device is because the version is per-user; clearing one device's cookie cannot selectively revoke one JWT copy.
+func (u *UserUsecaseImpl) Logout(ctx context.Context, req dto.LogoutUserRequest) error {
+	err := validatorkit.Validate.Struct(&req)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		return errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Logout")
+	}
+
+	user := entity.User{}
+	err = u.UserRepository.FindByID(ctx, u.DB, &user, req.ID)
+	if err != nil {
+		return errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Logout")
+	}
+
+	user.TokenVersion++
+
+	err = u.UserRepository.Update(ctx, u.DB, &user)
+	if err != nil {
+		return errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Logout")
+	}
+
+	err = u.UserCache.Delete(ctx, req.ID)
+	logkit.LogIfErr(err)
+
+	return nil
+}
+
 func (u *UserUsecaseImpl) Update(ctx context.Context, req dto.UpdateUserRequest) (dto.UserResponse, error) {
 	err := validatorkit.Validate.Struct(&req)
 	if err != nil {

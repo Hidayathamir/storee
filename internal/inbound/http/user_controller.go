@@ -2,9 +2,11 @@ package http
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/inbound/http/middleware"
 	"github.com/Hidayathamir/storee/internal/inbound/http/response"
 	"github.com/Hidayathamir/storee/internal/usecase/userusecase"
 	"github.com/Hidayathamir/storee/pkg/ctx/ctxuserauth"
@@ -24,6 +26,56 @@ func NewUserController(cfg *config.Config, usecase userusecase.UserUsecase) *Use
 		Cfg:     cfg,
 		Usecase: usecase,
 	}
+}
+
+// accessTokenCookieMaxAge returns the cookie lifetime from config, defaulting to one hour.
+// The reason a missing config falls back instead of panicking is because controllers must still answer login in tests and partial wiring.
+func accessTokenCookieMaxAge(cfg *config.Config) int {
+	if cfg == nil {
+		return 3600
+	}
+	if seconds := cfg.GetAuthJWTExpireSeconds(); seconds > 0 {
+		return seconds
+	}
+	return 3600
+}
+
+// The reason Secure is on unless env is explicitly development is because an unset or empty env in production must fail secure.
+func cookieSecure(cfg *config.Config) bool {
+	if cfg == nil {
+		return false
+	}
+	env := strings.ToLower(strings.TrimSpace(cfg.GetAppEnv()))
+	return env != "development"
+}
+
+// setAccessTokenCookie mirrors the JWT into an httpOnly cookie.
+// The reason Secure follows IsDevelopment is because local http dev would drop a Secure cookie while production needs it.
+func setAccessTokenCookie(ctx *fiber.Ctx, cfg *config.Config, token string) {
+	if token == "" {
+		return
+	}
+	ctx.Cookie(&fiber.Cookie{
+		Name:     middleware.AccessTokenCookieName,
+		Value:    token,
+		Path:     "/",
+		MaxAge:   accessTokenCookieMaxAge(cfg),
+		Secure:   cookieSecure(cfg),
+		HTTPOnly: true,
+		SameSite: "Lax",
+	})
+}
+
+func clearAccessTokenCookie(ctx *fiber.Ctx, cfg *config.Config) {
+	ctx.Cookie(&fiber.Cookie{
+		Name:     middleware.AccessTokenCookieName,
+		Value:    "",
+		Path:     "/",
+		MaxAge:   -1,
+		Secure:   cookieSecure(cfg),
+		HTTPOnly: true,
+		SameSite: "Lax",
+	})
 }
 
 // Register godoc
@@ -50,6 +102,14 @@ func (c *UserController) Register(ctx *fiber.Ctx) error {
 	if err != nil {
 		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
 		return errkit.AddFuncName(err, "http.(*UserController).Register")
+	}
+
+	// The reason register also logs in is because the client expects an authenticated session right after signup, cookie included.
+	if loginRes, loginErr := c.Usecase.Login(ctx.UserContext(), dto.LoginUserRequest{Username: req.Username, Password: req.Password}); loginErr == nil {
+		setAccessTokenCookie(ctx, c.Cfg, loginRes.Token)
+	} else {
+		// The reason a failed auto-login is logged but not fatal is because the account exists; the client can retry login explicitly.
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(loginErr).Warn("register auto-login failed")
 	}
 
 	return response.Data(ctx, http.StatusOK, res)
@@ -81,7 +141,40 @@ func (c *UserController) Login(ctx *fiber.Ctx) error {
 		return errkit.AddFuncName(err, "http.(*UserController).Login")
 	}
 
+	setAccessTokenCookie(ctx, c.Cfg, res.Token)
+
 	return response.Data(ctx, http.StatusOK, res)
+}
+
+// Logout godoc
+//
+//	@Summary		Log out user
+//	@Description	Revoke the current access token and clear the auth cookie
+//	@Tags			users
+//	@Security		SimpleApiKeyAuth
+//	@Success		200	{object}	response.WebResponse[string]
+//	@Router			/api/users/_logout [post]
+func (c *UserController) Logout(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	userAuth := ctxuserauth.Get(ctx.UserContext())
+
+	req := dto.LogoutUserRequest{}
+	if userAuth != nil {
+		req.ID = userAuth.ID
+	}
+
+	if req.ID != 0 {
+		if err := c.Usecase.Logout(ctx.UserContext(), req); err != nil {
+			logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+			return errkit.AddFuncName(err, "http.(*UserController).Logout")
+		}
+	}
+
+	clearAccessTokenCookie(ctx, c.Cfg)
+
+	return response.Data(ctx, http.StatusOK, "ok")
 }
 
 // VerifyEmail godoc

@@ -110,6 +110,21 @@ func (u *UserUsecaseMwLogger) Login(ctx context.Context, req dto.LoginUserReques
 	return res, err
 }
 
+func (u *UserUsecaseMwLogger) Logout(ctx context.Context, req dto.LogoutUserRequest) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := u.Next.Logout(ctx, req)
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"req": req,
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return err
+}
+
 func (u *UserUsecaseMwLogger) Update(ctx context.Context, req dto.UpdateUserRequest) (dto.UserResponse, error) {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()

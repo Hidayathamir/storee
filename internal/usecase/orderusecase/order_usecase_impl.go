@@ -262,6 +262,7 @@ func snapshotOrderItem(item entity.CartItem, variant entity.ProductVariant, prod
 		options = append(options, entity.OrderItemOption{OptionName: option.OptionName, OptionValue: option.OptionValue})
 	}
 	return entity.OrderItem{
+		SellerID:    product.SellerID,
 		VariantID:   variant.ID,
 		ProductID:   product.ID,
 		ProductName: product.Name,

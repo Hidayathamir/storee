@@ -9,6 +9,7 @@ import (
 
 type Product struct {
 	ID          int64               `gorm:"column:id;primaryKey"`
+	SellerID    *int64              `gorm:"column:seller_id"`
 	Name        string              `gorm:"column:name"`
 	Slug        string              `gorm:"column:slug"`
 	Description string              `gorm:"column:description"`

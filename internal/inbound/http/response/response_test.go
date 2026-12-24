@@ -36,7 +36,8 @@ func TestErrorHandlerHidesDetailOn5xx(t *testing.T) {
 	assert.Contains(t, string(body), "internal server error")
 }
 
-func TestErrorHandlerShowsDetailOn4xx(t *testing.T) {
+// The reason this now expects a clean body is because clients must never see internal detail, even on 4xx.
+func TestErrorHandlerHidesDetailOn4xx(t *testing.T) {
 	cfg := config.NewConfig()
 	cfg.SetWebExposeErrorDetail(false)
 
@@ -49,7 +50,8 @@ func TestErrorHandlerShowsDetailOn4xx(t *testing.T) {
 
 	body, err := io.ReadAll(res.Body)
 	require.NoError(t, err)
-	assert.Contains(t, string(body), "user 42 not found")
+	assert.Contains(t, string(body), `"error_detail":""`)
+	assert.NotContains(t, string(body), "user 42 not found")
 }
 
 func TestErrorHandlerShowsDetailOn5xxWhenEnabled(t *testing.T) {

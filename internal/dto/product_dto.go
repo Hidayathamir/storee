@@ -7,6 +7,7 @@ import (
 
 type ProductResponse struct {
 	ID            int64                    `json:"id"`
+	SellerID      *int64                   `json:"seller_id"`
 	Name          string                   `json:"name"`
 	Slug          string                   `json:"slug"`
 	Description   string                   `json:"description"`
@@ -24,6 +25,7 @@ type ProductResponse struct {
 const MaxProductImages = 5
 
 type CreateProductRequest struct {
+	SellerID    int64    `json:"-"           validate:"required"`
 	Name        string   `json:"name"        validate:"required,max=255"`
 	Slug        string   `json:"slug"        validate:"required,max=255"`
 	Description string   `json:"description" validate:"max=5000"`
@@ -48,6 +50,7 @@ type GetProductRequest struct {
 }
 
 type ListProductsRequest struct {
+	SellerID   *int64 `json:"seller_id"`
 	CategoryID *int64 `json:"category_id"`
 	Status     string `json:"status"      validate:"omitempty,oneof=draft active"`
 	Cursor     string `json:"cursor"`

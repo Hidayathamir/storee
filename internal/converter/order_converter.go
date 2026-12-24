@@ -7,6 +7,7 @@ import (
 
 func EntityOrderItemToDtoOrderItemResponse(item entity.OrderItem, res *dto.OrderItemResponse) {
 	res.ID = item.ID
+	res.SellerID = item.SellerID
 	res.OrderID = item.OrderID
 	res.VariantID = item.VariantID
 	res.ProductID = item.ProductID

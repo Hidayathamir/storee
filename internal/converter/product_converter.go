@@ -6,6 +6,10 @@ import (
 )
 
 func DtoCreateProductRequestToEntityProduct(req dto.CreateProductRequest, product *entity.Product) {
+	if req.SellerID != 0 {
+		sellerID := req.SellerID
+		product.SellerID = &sellerID
+	}
 	product.Name = req.Name
 	product.Slug = req.Slug
 	product.Description = req.Description
@@ -27,6 +31,7 @@ func DtoUpdateProductRequestToEntityProduct(req dto.UpdateProductRequest, produc
 
 func EntityProductToDtoProductResponse(product entity.Product, res *dto.ProductResponse) {
 	res.ID = product.ID
+	res.SellerID = product.SellerID
 	res.Name = product.Name
 	res.Slug = product.Slug
 	res.Description = product.Description

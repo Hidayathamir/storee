@@ -50,6 +50,11 @@ func (c *ProductController) Create(ctx *fiber.Ctx) error {
 		return errkit.AddFuncName(err, "http.(*ProductController).Create")
 	}
 
+	// The reason the seller comes from the session is because a body-supplied seller_id would let anyone publish as another seller.
+	if userAuth := ctxuserauth.Get(ctx.UserContext()); userAuth != nil {
+		req.SellerID = userAuth.ID
+	}
+
 	res, err := c.Usecase.Create(ctx.UserContext(), req)
 	if err != nil {
 		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
@@ -65,6 +70,7 @@ func (c *ProductController) Create(ctx *fiber.Ctx) error {
 //	@Description	List products with cursor pagination; guests see active only
 //	@Tags			products
 //	@Param			category_id	query		int		false	"Category ID filter"
+//	@Param			seller_id	query		int		false	"Seller ID filter"
 //	@Param			status		query		string	false	"Status filter (draft or active)"
 //	@Param			cursor		query		string	false	"Cursor from previous page"
 //	@Param			limit		query		int		false	"Page size (default 20, max 100)"
@@ -88,6 +94,16 @@ func (c *ProductController) List(ctx *fiber.Ctx) error {
 			return errkit.AddFuncName(err, "http.(*ProductController).List")
 		}
 		req.CategoryID = &categoryID
+	}
+
+	if raw := ctx.Query("seller_id"); raw != "" {
+		sellerID, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil {
+			err = errkit.SetCode(err, http.StatusBadRequest)
+			logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+			return errkit.AddFuncName(err, "http.(*ProductController).List")
+		}
+		req.SellerID = &sellerID
 	}
 
 	if raw := ctx.Query("limit"); raw != "" {

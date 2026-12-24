@@ -7,8 +7,9 @@ import (
 )
 
 type HTTPError struct {
-	HTTPCode int
-	Message  string
+	HTTPCode   int
+	Message    string
+	RetryAfter int
 }
 
 func (e *HTTPError) Error() string {
@@ -32,8 +33,9 @@ func SetMessage(err error, message string) error {
 	return WrapE(
 		err,
 		&HTTPError{
-			HTTPCode: httpErr.HTTPCode,
-			Message:  message,
+			HTTPCode:   httpErr.HTTPCode,
+			Message:    message,
+			RetryAfter: httpErr.RetryAfter,
 		},
 	)
 }
@@ -44,8 +46,23 @@ func SetCode(err error, code int) error {
 	return WrapE(
 		err,
 		&HTTPError{
-			HTTPCode: code,
-			Message:  httpErr.Message,
+			HTTPCode:   code,
+			Message:    httpErr.Message,
+			RetryAfter: httpErr.RetryAfter,
+		},
+	)
+}
+
+// SetRetryAfter tags err with a Retry-After delay in seconds for 429 responses.
+func SetRetryAfter(err error, seconds int) error {
+	httpErr := GetHTTPError(err)
+
+	return WrapE(
+		err,
+		&HTTPError{
+			HTTPCode:   httpErr.HTTPCode,
+			Message:    httpErr.Message,
+			RetryAfter: seconds,
 		},
 	)
 }

@@ -4,6 +4,7 @@ import "time"
 
 type OrderItemResponse struct {
 	ID              int64           `json:"id"`
+	SellerID        *int64          `json:"seller_id"`
 	OrderID         int64           `json:"order_id"`
 	VariantID       int64           `json:"variant_id"`
 	ProductID       int64           `json:"product_id"`

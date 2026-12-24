@@ -17,6 +17,7 @@ import (
 
 func validCreateProductRequest() dto.CreateProductRequest {
 	return dto.CreateProductRequest{
+		SellerID:    1,
 		Name:        "Phone X",
 		Slug:        "phone-x",
 		Description: "A phone",
@@ -267,7 +268,7 @@ func TestProductUsecaseImpl_GetByID_OwnerDraftVisible(t *testing.T) {
 
 func TestProductUsecaseImpl_List_GuestForcedActive(t *testing.T) {
 	f := newProductUsecase(t)
-	f.Product.FindPageFunc = func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
+	f.Product.FindPageFunc = func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, sellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
 		require.Equal(t, entity.ProductStatusActive, status)
 		require.True(t, hasCursor)
 		require.Equal(t, int64(11), cursor.ID)
@@ -291,7 +292,7 @@ func TestProductUsecaseImpl_List_GuestForcedActive(t *testing.T) {
 
 func TestProductUsecaseImpl_List_OwnerStatusFilterAndNextCursor(t *testing.T) {
 	f := newProductUsecase(t)
-	f.Product.FindPageFunc = func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
+	f.Product.FindPageFunc = func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, sellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
 		require.Equal(t, entity.ProductStatusDraft, status)
 		require.Equal(t, 3, limit)
 		categoryIDValue := int64(3)

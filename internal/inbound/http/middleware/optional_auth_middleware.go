@@ -1,29 +1,28 @@
 package middleware
 
 import (
-	"strings"
-
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/usecase/userusecase"
 	"github.com/Hidayathamir/storee/pkg/ctx/ctxuserauth"
 	"github.com/gofiber/fiber/v2"
 )
 
+// NewOptionalAuth treats a missing or invalid credential as guest, cookie included.
+// The reason an invalid cookie stays guest here is because public reads must not break for expired sessions.
 func NewOptionalAuth(userUserCase userusecase.UserUsecase) fiber.Handler {
 	return func(ctx *fiber.Ctx) error {
-		headerAuth := strings.TrimSpace(ctx.Get("Authorization"))
-		if headerAuth == "" {
-			return ctx.Next()
-		}
+		headerAuth := ctx.Get("Authorization")
 
 		var token string
-		parts := strings.Fields(headerAuth)
-		switch {
-		case len(parts) == 1:
-			token = parts[0]
-		case len(parts) == 2 && strings.EqualFold(parts[0], "Bearer"):
-			token = parts[1]
-		default:
+		if hasAuthorizationHeader(headerAuth) {
+			extracted, ok := extractBearerToken(headerAuth)
+			if !ok {
+				return ctx.Next()
+			}
+			token = extracted
+		} else if cookieToken := ctx.Cookies(AccessTokenCookieName); cookieToken != "" {
+			token = cookieToken
+		} else {
 			return ctx.Next()
 		}
 

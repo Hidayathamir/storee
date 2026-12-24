@@ -59,6 +59,17 @@ func NewRateLimitGuest(cfg *config.Config, redisClient *redis.Client) fiber.Hand
 	)
 }
 
+func parseRetryAfter(value string) int {
+	n := 0
+	for _, ch := range value {
+		if ch < '0' || ch > '9' {
+			return 0
+		}
+		n = n*10 + int(ch-'0')
+	}
+	return n
+}
+
 // NewRateLimit builds a limiter over an explicit storage backend so the
 // behaviour can be exercised without redis.
 func NewRateLimit(max int, expiration time.Duration, keyGenerator func(*fiber.Ctx) string, storage fiber.Storage) fiber.Handler {
@@ -68,8 +79,11 @@ func NewRateLimit(max int, expiration time.Duration, keyGenerator func(*fiber.Ct
 		KeyGenerator: keyGenerator,
 		Storage:      storage,
 		LimitReached: func(ctx *fiber.Ctx) error {
-			err := fmt.Errorf("too many requests")
-			err = errkit.SetCode(err, http.StatusTooManyRequests)
+			err := errkit.SetMessage(errkit.SetCode(fmt.Errorf("too many requests"), http.StatusTooManyRequests), "too many requests")
+			// The reason the response header is read here is because the limiter stamps Retry-After on the response, not the request.
+			if retryAfter := parseRetryAfter(ctx.GetRespHeader("Retry-After")); retryAfter > 0 {
+				err = errkit.SetRetryAfter(err, retryAfter)
+			}
 			return errkit.AddFuncName(err, "middleware.NewRateLimit")
 		},
 	})

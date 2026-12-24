@@ -111,12 +111,12 @@ func (r *ProductRepositoryMwLogger) FindByIDForUpdate(ctx context.Context, db *g
 	return err
 }
 
-func (r *ProductRepositoryMwLogger) FindPage(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
+func (r *ProductRepositoryMwLogger) FindPage(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, sellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()
 
 	err := retrykit.DBRetry(ctx, func() error {
-		return r.Next.FindPage(ctx, db, productList, categoryID, status, cursor, hasCursor, limit)
+		return r.Next.FindPage(ctx, db, productList, categoryID, sellerID, status, cursor, hasCursor, limit)
 	})
 	telemetry.RecordError(span, err)
 

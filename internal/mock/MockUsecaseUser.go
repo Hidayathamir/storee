@@ -29,6 +29,9 @@ var _ userusecase.UserUsecase = &UserUsecaseMock{}
 //			LoginFunc: func(ctx context.Context, req dto.LoginUserRequest) (dto.UserLoginResponse, error) {
 //				panic("mock out the Login method")
 //			},
+//			LogoutFunc: func(ctx context.Context, req dto.LogoutUserRequest) error {
+//				panic("mock out the Logout method")
+//			},
 //			SendEmailVerificationFunc: func(ctx context.Context, req dto.EmailVerificationEvent) error {
 //				panic("mock out the SendEmailVerification method")
 //			},
@@ -56,6 +59,9 @@ type UserUsecaseMock struct {
 
 	// LoginFunc mocks the Login method.
 	LoginFunc func(ctx context.Context, req dto.LoginUserRequest) (dto.UserLoginResponse, error)
+
+	// LogoutFunc mocks the Logout method.
+	LogoutFunc func(ctx context.Context, req dto.LogoutUserRequest) error
 
 	// SendEmailVerificationFunc mocks the SendEmailVerification method.
 	SendEmailVerificationFunc func(ctx context.Context, req dto.EmailVerificationEvent) error
@@ -92,6 +98,13 @@ type UserUsecaseMock struct {
 			// Req is the req argument value.
 			Req dto.LoginUserRequest
 		}
+		// Logout holds details about calls to the Logout method.
+		Logout []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.LogoutUserRequest
+		}
 		// SendEmailVerification holds details about calls to the SendEmailVerification method.
 		SendEmailVerification []struct {
 			// Ctx is the ctx argument value.
@@ -124,6 +137,7 @@ type UserUsecaseMock struct {
 	lockCreate                sync.RWMutex
 	lockCurrent               sync.RWMutex
 	lockLogin                 sync.RWMutex
+	lockLogout                sync.RWMutex
 	lockSendEmailVerification sync.RWMutex
 	lockUpdate                sync.RWMutex
 	lockVerify                sync.RWMutex
@@ -235,6 +249,42 @@ func (mock *UserUsecaseMock) LoginCalls() []struct {
 	mock.lockLogin.RLock()
 	calls = mock.calls.Login
 	mock.lockLogin.RUnlock()
+	return calls
+}
+
+// Logout calls LogoutFunc.
+func (mock *UserUsecaseMock) Logout(ctx context.Context, req dto.LogoutUserRequest) error {
+	if mock.LogoutFunc == nil {
+		panic("UserUsecaseMock.LogoutFunc: method is nil but UserUsecase.Logout was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.LogoutUserRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockLogout.Lock()
+	mock.calls.Logout = append(mock.calls.Logout, callInfo)
+	mock.lockLogout.Unlock()
+	return mock.LogoutFunc(ctx, req)
+}
+
+// LogoutCalls gets all the calls that were made to Logout.
+// Check the length with:
+//
+//	len(mockedUserUsecase.LogoutCalls())
+func (mock *UserUsecaseMock) LogoutCalls() []struct {
+	Ctx context.Context
+	Req dto.LogoutUserRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.LogoutUserRequest
+	}
+	mock.lockLogout.RLock()
+	calls = mock.calls.Logout
+	mock.lockLogout.RUnlock()
 	return calls
 }
 

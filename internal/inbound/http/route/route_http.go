@@ -81,6 +81,7 @@ func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Contr
 	{
 		users.Patch("/_current", controllers.UserController.Update)
 		users.Get("/_current", controllers.UserController.Current)
+		users.Post("/_logout", controllers.UserController.Logout)
 		users.Post("/:id/follow", controllers.SellerFollowController.Follow)
 		users.Delete("/:id/follow", controllers.SellerFollowController.Unfollow)
 		users.Get("/:id/follow/status", controllers.SellerFollowController.GetStatus)

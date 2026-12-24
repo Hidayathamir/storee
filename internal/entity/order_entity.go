@@ -39,6 +39,7 @@ const (
 
 type OrderItem struct {
 	ID                 int64             `gorm:"column:id;primaryKey"`
+	SellerID           *int64            `gorm:"column:seller_id"`
 	OrderID            int64             `gorm:"column:order_id"`
 	VariantID          int64             `gorm:"column:variant_id"`
 	ProductID          int64             `gorm:"column:product_id"`

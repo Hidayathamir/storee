@@ -87,7 +87,7 @@ func TestProductSearchUsecaseImpl_Search_IndexerError(t *testing.T) {
 func TestProductSearchUsecaseImpl_Reindex_PagesAllProducts(t *testing.T) {
 	f := newProductSearchUsecase(t)
 	calls := 0
-	f.Product.FindPageFunc = func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
+	f.Product.FindPageFunc = func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, sellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
 		calls++
 		if calls == 1 {
 			*productList = entity.ProductList{{ID: 1, Name: "Phone", Status: entity.ProductStatusActive, CategoryID: 3}}
@@ -111,7 +111,7 @@ func TestProductSearchUsecaseImpl_Reindex_PagesAllProducts(t *testing.T) {
 
 func TestProductSearchUsecaseImpl_Reindex_SwallowsIndexerError(t *testing.T) {
 	f := newProductSearchUsecase(t)
-	f.Product.FindPageFunc = func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
+	f.Product.FindPageFunc = func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, sellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
 		*productList = entity.ProductList{{ID: 1, Name: "Phone", Status: entity.ProductStatusActive}}
 		return nil
 	}

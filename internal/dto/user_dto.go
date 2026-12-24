@@ -67,3 +67,7 @@ type UserLoginResponse struct {
 type GetUserRequest struct {
 	ID int64 `json:"id" validate:"required"`
 }
+
+type LogoutUserRequest struct {
+	ID int64 `json:"-" validate:"required"`
+}

@@ -64,7 +64,10 @@ func (r *ProductRepositoryImpl) FindByID(ctx context.Context, db *gorm.DB, produ
 		return db.Order(column.ID.Str())
 	}).Where(column.ID.Eq(id)).Take(product).Error
 	if err != nil {
-		err = errkit.SetCode(err, http.StatusNotFound)
+		// The reason only ErrRecordNotFound is tagged 404 is because a DB failure must surface as 500, not a fake missing product.
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetMessage(errkit.SetCode(err, http.StatusNotFound), "product not found")
+		}
 		return errkit.AddFuncName(err, "repository.(*ProductRepositoryImpl).FindByID")
 	}
 	return nil
@@ -81,13 +84,15 @@ func lockForUpdateOf(tables ...string) clause.Locking {
 func (r *ProductRepositoryImpl) FindByIDForUpdate(ctx context.Context, db *gorm.DB, product *entity.Product, id int64) error {
 	err := db.WithContext(ctx).Clauses(lockForUpdate()).Where(column.ID.Eq(id)).Take(product).Error
 	if err != nil {
-		err = errkit.SetCode(err, http.StatusNotFound)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetMessage(errkit.SetCode(err, http.StatusNotFound), "product not found")
+		}
 		return errkit.AddFuncName(err, "repository.(*ProductRepositoryImpl).FindByIDForUpdate")
 	}
 	return nil
 }
 
-func (r *ProductRepositoryImpl) FindPage(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
+func (r *ProductRepositoryImpl) FindPage(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, sellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
 	query := db.WithContext(ctx).Table(table.Product).
 		Order(column.CreatedAt.Desc()).
 		Order(column.ID.Desc()).
@@ -95,6 +100,10 @@ func (r *ProductRepositoryImpl) FindPage(ctx context.Context, db *gorm.DB, produ
 
 	if categoryID != nil {
 		q, arg := column.CategoryID.Eq(*categoryID)
+		query = query.Where(q, arg)
+	}
+	if sellerID != nil {
+		q, arg := column.SellerID.Eq(*sellerID)
 		query = query.Where(q, arg)
 	}
 	if status != "" {

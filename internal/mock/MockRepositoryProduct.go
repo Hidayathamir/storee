@@ -40,7 +40,7 @@ var _ repository.ProductRepository = &ProductRepositoryMock{}
 //			FindByIDsFunc: func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, ids []int64) error {
 //				panic("mock out the FindByIDs method")
 //			},
-//			FindPageFunc: func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
+//			FindPageFunc: func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, sellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
 //				panic("mock out the FindPage method")
 //			},
 //			ReplaceImagesFunc: func(ctx context.Context, db *gorm.DB, productID int64, images []entity.ProductImage) error {
@@ -75,7 +75,7 @@ type ProductRepositoryMock struct {
 	FindByIDsFunc func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, ids []int64) error
 
 	// FindPageFunc mocks the FindPage method.
-	FindPageFunc func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error
+	FindPageFunc func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, sellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error
 
 	// ReplaceImagesFunc mocks the ReplaceImages method.
 	ReplaceImagesFunc func(ctx context.Context, db *gorm.DB, productID int64, images []entity.ProductImage) error
@@ -155,6 +155,8 @@ type ProductRepositoryMock struct {
 			ProductList *entity.ProductList
 			// CategoryID is the categoryID argument value.
 			CategoryID *int64
+			// SellerID is the sellerID argument value.
+			SellerID *int64
 			// Status is the status argument value.
 			Status string
 			// Cursor is the cursor argument value.
@@ -449,7 +451,7 @@ func (mock *ProductRepositoryMock) FindByIDsCalls() []struct {
 }
 
 // FindPage calls FindPageFunc.
-func (mock *ProductRepositoryMock) FindPage(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
+func (mock *ProductRepositoryMock) FindPage(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, sellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
 	if mock.FindPageFunc == nil {
 		panic("ProductRepositoryMock.FindPageFunc: method is nil but ProductRepository.FindPage was just called")
 	}
@@ -458,6 +460,7 @@ func (mock *ProductRepositoryMock) FindPage(ctx context.Context, db *gorm.DB, pr
 		Db          *gorm.DB
 		ProductList *entity.ProductList
 		CategoryID  *int64
+		SellerID    *int64
 		Status      string
 		Cursor      pagination.Cursor
 		HasCursor   bool
@@ -467,6 +470,7 @@ func (mock *ProductRepositoryMock) FindPage(ctx context.Context, db *gorm.DB, pr
 		Db:          db,
 		ProductList: productList,
 		CategoryID:  categoryID,
+		SellerID:    sellerID,
 		Status:      status,
 		Cursor:      cursor,
 		HasCursor:   hasCursor,
@@ -475,7 +479,7 @@ func (mock *ProductRepositoryMock) FindPage(ctx context.Context, db *gorm.DB, pr
 	mock.lockFindPage.Lock()
 	mock.calls.FindPage = append(mock.calls.FindPage, callInfo)
 	mock.lockFindPage.Unlock()
-	return mock.FindPageFunc(ctx, db, productList, categoryID, status, cursor, hasCursor, limit)
+	return mock.FindPageFunc(ctx, db, productList, categoryID, sellerID, status, cursor, hasCursor, limit)
 }
 
 // FindPageCalls gets all the calls that were made to FindPage.
@@ -487,6 +491,7 @@ func (mock *ProductRepositoryMock) FindPageCalls() []struct {
 	Db          *gorm.DB
 	ProductList *entity.ProductList
 	CategoryID  *int64
+	SellerID    *int64
 	Status      string
 	Cursor      pagination.Cursor
 	HasCursor   bool
@@ -497,6 +502,7 @@ func (mock *ProductRepositoryMock) FindPageCalls() []struct {
 		Db          *gorm.DB
 		ProductList *entity.ProductList
 		CategoryID  *int64
+		SellerID    *int64
 		Status      string
 		Cursor      pagination.Cursor
 		HasCursor   bool
