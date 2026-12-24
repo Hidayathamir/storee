@@ -38,6 +38,9 @@ func setupHomeRoute(router fiber.Router) {
 	router.Get("/", func(ctx *fiber.Ctx) error {
 		return ctx.SendString("hi")
 	})
+	router.Get("/health", func(ctx *fiber.Ctx) error {
+		return ctx.JSON(fiber.Map{"status": "ok"})
+	})
 }
 
 func setupSwaggerRoute(router fiber.Router) {

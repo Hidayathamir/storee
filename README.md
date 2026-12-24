@@ -4,12 +4,26 @@ Architecture, conventions, and how to run the project: [AGENTS.md](AGENTS.md).
 
 ## Run
 
-Needs Docker only. One host port:
+Needs Docker only (plus Go 1.27 for host-run/tests). One host port:
 
 ```bash
-make run-all   # build + start the full stack
+make run-all   # build + start the full stack (webserver + workers + migrate + infra)
 # open http://localhost:23001 (APP_PORT to change)
+curl -s http://localhost:${APP_PORT:-23001}/health
+# -> {"status":"ok"}
+make stop-all  # stop everything
 ```
+
+Individual services: `make run-webserver`, `make run-workerconsumer`, `make run-workerproducer`, `make run-workerorderexpiry`. Config: `settings/config.json` (Viper), env overrides in `.env.example` (`cp .env.example .env`).
+
+Verify without Docker (infra from `make run-all` must be up; the webserver still connects to Postgres/Redis/Kafka/etc. at boot):
+
+```bash
+go build ./cmd/webserver
+go test ./internal/inbound/http/route/ -count=1
+```
+
+Entrypoint: `cmd/webserver/main.go`. Health: `GET /health` returns `{"status":"ok"}`; `GET /` returns `hi`; Swagger at `/swagger`.
 
 ## Frontend / CORS
 

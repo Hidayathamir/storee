@@ -1,6 +1,7 @@
 package route_test
 
 import (
+	"io"
 	"net/http/httptest"
 	"testing"
 	"time"
@@ -46,4 +47,24 @@ func TestGuestRateLimitDoesNotApplyToAuthenticatedUsersRoute(t *testing.T) {
 
 	assert.NotEqual(t, fiber.StatusTooManyRequests, request(fiber.MethodPost, "/api/users"))
 	assert.Equal(t, fiber.StatusTooManyRequests, request(fiber.MethodPost, "/api/users"))
+}
+
+func TestHealthRouteReturnsOk(t *testing.T) {
+	passThrough := func(ctx *fiber.Ctx) error { return ctx.Next() }
+	app := fiber.New()
+	middlewares := &dependency_injection.Middlewares{
+		AuthMiddleware:      passThrough,
+		CORSMiddleware:      passThrough,
+		TraceIDMiddleware:   passThrough,
+		OtelFiberMiddleware: passThrough,
+		RecoverMiddleware:   recover.New(),
+	}
+	route.Setup(app, &dependency_injection.Controllers{}, middlewares, "", 0)
+
+	res, err := app.Test(httptest.NewRequest(fiber.MethodGet, "/health", nil))
+	require.NoError(t, err)
+	assert.Equal(t, fiber.StatusOK, res.StatusCode)
+	body, err := io.ReadAll(res.Body)
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"status":"ok"}`, string(body))
 }
