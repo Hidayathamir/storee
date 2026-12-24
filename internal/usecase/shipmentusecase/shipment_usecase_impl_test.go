@@ -366,7 +366,8 @@ func TestShipmentUsecaseImpl_GetByOrderID_Fail_ForeignOrder(t *testing.T) {
 	require.NoError(t, f.DB.ExpectationsWereMet())
 }
 
-func TestShipmentUsecaseImpl_GetByOrderID_Fail_NoShipment(t *testing.T) {
+// The reason this test exists is because a paid order has no shipment yet and that state must not surface as a 5xx.
+func TestShipmentUsecaseImpl_GetByOrderID_PaidOrderNoShipment_ReturnsEmpty(t *testing.T) {
 	f := newShipmentUsecase(t)
 	f.Order.FindByIDFunc = func(ctx context.Context, db *gorm.DB, order *entity.Order, id int64, userID int64) error {
 		order.ID = id
@@ -376,12 +377,33 @@ func TestShipmentUsecaseImpl_GetByOrderID_Fail_NoShipment(t *testing.T) {
 	}
 	f.Shipment.FindByOrderIDFunc = func(ctx context.Context, db *gorm.DB, shipment *entity.Shipment, orderID int64) error {
 		err := errkit.SetCode(gorm.ErrRecordNotFound, http.StatusNotFound)
-		return errkit.AddFuncName(err, "shipmentusecase_test.TestShipmentUsecaseImpl_GetByOrderID_Fail_NoShipment")
+		return errkit.AddFuncName(err, "shipmentusecase_test.TestShipmentUsecaseImpl_GetByOrderID_PaidOrderNoShipment_ReturnsEmpty")
+	}
+
+	res, err := f.Usecase.GetByOrderID(context.Background(), dto.GetShipmentRequest{OrderID: 99, UserID: 1})
+	require.NoError(t, err)
+	assert.Equal(t, int64(99), res.OrderID)
+	assert.Zero(t, res.ID)
+	assert.Empty(t, res.Status)
+	require.NoError(t, f.DB.ExpectationsWereMet())
+}
+
+func TestShipmentUsecaseImpl_GetByOrderID_Fail_NoShipmentRepoError(t *testing.T) {
+	f := newShipmentUsecase(t)
+	f.Order.FindByIDFunc = func(ctx context.Context, db *gorm.DB, order *entity.Order, id int64, userID int64) error {
+		order.ID = id
+		order.UserID = userID
+		order.Status = entity.OrderStatusPaid
+		return nil
+	}
+	f.Shipment.FindByOrderIDFunc = func(ctx context.Context, db *gorm.DB, shipment *entity.Shipment, orderID int64) error {
+		err := errkit.SetCode(errors.New("db down"), http.StatusInternalServerError)
+		return errkit.AddFuncName(err, "shipmentusecase_test.TestShipmentUsecaseImpl_GetByOrderID_Fail_NoShipmentRepoError")
 	}
 
 	_, err := f.Usecase.GetByOrderID(context.Background(), dto.GetShipmentRequest{OrderID: 99, UserID: 1})
 	require.Error(t, err)
-	assert.Equal(t, http.StatusNotFound, errkit.GetHTTPError(err).HTTPCode)
+	assert.Equal(t, http.StatusInternalServerError, errkit.GetHTTPError(err).HTTPCode)
 	require.NoError(t, f.DB.ExpectationsWereMet())
 }
 

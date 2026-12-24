@@ -154,6 +154,10 @@ func (u *ShipmentUsecaseImpl) GetByOrderID(ctx context.Context, req dto.GetShipm
 
 	shipment := entity.Shipment{}
 	if err := u.ShipmentRepository.FindByOrderID(ctx, u.DB, &shipment, order.ID); err != nil {
+		// The reason a missing shipment returns an empty response is because a paid order legitimately has no shipment yet and the order-detail page polls this lookup.
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return dto.ShipmentResponse{OrderID: order.ID}, nil
+		}
 		return dto.ShipmentResponse{}, errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).GetByOrderID")
 	}
 

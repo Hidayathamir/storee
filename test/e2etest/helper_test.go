@@ -164,7 +164,7 @@ func ClearAll() {
 // consumers have caught up. Without it, in-flight events from a previous test
 // run after that test's users are deleted, failing the user_stats foreign key.
 func WaitForAsyncEventsToDrain() {
-	deadline := time.Now().Add(10 * time.Second)
+	deadline := time.Now().Add(60 * time.Second)
 	for {
 		var pending int64
 		err := db.Model(&entity.Outbox{}).

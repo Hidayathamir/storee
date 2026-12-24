@@ -123,3 +123,20 @@ func TestShipmentRoutes_CreateCompleteGetByOrderID(t *testing.T) {
 	status, _ = do(fiber.MethodGet, "/api/orders/abc/shipment", "")
 	require.Equal(t, fiber.StatusBadRequest, status)
 }
+
+// The reason this test exists is because the frontend polls the plural shipment path for a paid order that has no shipment yet.
+func TestShipmentRoutes_GetByOrderID_PluralNoShipmentNot5xx(t *testing.T) {
+	usecase := &mock.ShipmentUsecaseMock{}
+	usecase.GetByOrderIDFunc = func(ctx context.Context, req dto.GetShipmentRequest) (dto.ShipmentResponse, error) {
+		return dto.ShipmentResponse{OrderID: req.OrderID}, nil
+	}
+	app := newShipmentRouteApp(t, usecase)
+	for _, path := range []string{"/api/orders/99/shipment", "/api/orders/99/shipments"} {
+		req := httptest.NewRequest(fiber.MethodGet, path, nil)
+		res, err := app.Test(req)
+		require.NoError(t, err)
+		require.Less(t, res.StatusCode, 500, path)
+		require.Equal(t, fiber.StatusOK, res.StatusCode, path)
+		_ = res.Body.Close()
+	}
+}

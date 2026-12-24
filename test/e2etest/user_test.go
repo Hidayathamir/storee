@@ -303,8 +303,8 @@ func TestGetCurrentUser(t *testing.T) {
 
 	require.Equal(t, user.ID, responseBody.Data.ID)
 	require.Equal(t, user.Name, responseBody.Data.Name)
-	require.Equal(t, user.CreatedAt, responseBody.Data.CreatedAt)
-	require.Equal(t, user.UpdatedAt, responseBody.Data.UpdatedAt)
+	require.True(t, user.CreatedAt.Equal(responseBody.Data.CreatedAt))
+	require.True(t, user.UpdatedAt.Equal(responseBody.Data.UpdatedAt))
 }
 
 func TestGetCurrentUserFailed(t *testing.T) {

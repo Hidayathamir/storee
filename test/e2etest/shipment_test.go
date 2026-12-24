@@ -122,8 +122,13 @@ func TestShipmentRejectsWrongStates(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, status)
 
 	// No shipment exists yet for the order.
-	status, _ = doShipmentRequest(t, token, http.MethodGet, fmt.Sprintf("/api/orders/%d/shipment", order.ID), nil)
-	require.Equal(t, http.StatusNotFound, status)
+	status, data := doShipmentRequest(t, token, http.MethodGet, fmt.Sprintf("/api/orders/%d/shipment", order.ID), nil)
+	require.Equal(t, http.StatusOK, status, string(data))
+	require.Less(t, status, http.StatusInternalServerError)
+	noShipment := &response.WebResponse[dto.ShipmentResponse]{}
+	require.NoError(t, json.Unmarshal(data, noShipment))
+	require.Equal(t, order.ID, noShipment.Data.OrderID)
+	require.Zero(t, noShipment.Data.ID)
 
 	var shipmentCount int64
 	require.NoError(t, db.Model(&entity.Shipment{}).Where("order_id = ?", order.ID).Count(&shipmentCount).Error)

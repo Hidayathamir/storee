@@ -175,5 +175,6 @@ func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Contr
 		orders.Post("/:id/shipments", controllers.ShipmentController.Create)
 		orders.Post("/:id/complete", controllers.ShipmentController.Complete)
 		orders.Get("/:id/shipment", controllers.ShipmentController.GetByOrderID)
+		orders.Get("/:id/shipments", controllers.ShipmentController.GetByOrderID)
 	}
 }
