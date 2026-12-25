@@ -63,7 +63,7 @@ func TestProductSearcher_SearchProducts_GuestFiltersActive(t *testing.T) {
 	assert.Contains(t, captured, `"from":10`)
 	assert.Contains(t, captured, `"size":5`)
 	assert.Contains(t, captured, `"fuzziness":"AUTO"`)
-	assert.Contains(t, captured, `"name.ngram^3"`)
+	assert.NotContains(t, captured, `.ngram`)
 	assert.Contains(t, captured, `"operator":"or"`)
 	assert.Contains(t, captured, `"categories"`)
 	assert.Contains(t, captured, `"price_ranges"`)
@@ -99,6 +99,26 @@ func TestProductSearcher_SearchProducts_FiltersAndSort(t *testing.T) {
 	assert.Contains(t, captured, `"average_rating"`)
 	assert.Contains(t, captured, `"in_stock":true`)
 	assert.Contains(t, captured, `"price":{"missing":"_last","order":"asc"}`)
+}
+
+func TestProductSearcher_SearchProducts_PriceDescSortsDescendingFirst(t *testing.T) {
+	var captured string
+	server := newFakeES(t, &captured)
+	defer server.Close()
+	indexer := newIndexerForTest(t, server.URL)
+
+	_, err := indexer.SearchProducts(context.Background(), dto.SearchProductsRequest{
+		Query: "phone", Sort: dto.SearchProductsSortPriceDesc,
+	})
+	require.NoError(t, err)
+	assert.Contains(t, captured, `"price":{"missing":"_last","order":"desc"}`)
+	assert.NotContains(t, captured, `"order":"asc"`)
+	// The reason price must lead the sort is because an in_stock pre-sort buckets out-of-stock products last, breaking price monotonicity.
+	priceIdx := strings.Index(captured, `"price":{"missing"`)
+	stockIdx := strings.Index(captured, `"in_stock":{"order"`)
+	require.GreaterOrEqual(t, priceIdx, 0)
+	require.GreaterOrEqual(t, stockIdx, 0)
+	assert.Less(t, priceIdx, stockIdx, "price sort must precede in_stock sort")
 }
 
 func TestProductSearcher_SearchProducts_InjectionStaysData(t *testing.T) {

@@ -99,9 +99,10 @@ func TestOrderUsecaseImpl_Cancel_Success_RestoresStockFlashVoucher(t *testing.T)
 	require.NoError(t, f.DB.ExpectationsWereMet())
 }
 
-func TestOrderUsecaseImpl_Cancel_AlreadyCancelled_NoRelease(t *testing.T) {
+func TestOrderUsecaseImpl_Cancel_AlreadyCancelled_ConflictNoRelease(t *testing.T) {
 	f := newOrderUsecase(t)
-	stubBeginCommit(f)
+	f.DB.ExpectBegin()
+	f.DB.ExpectRollback()
 	_, _, events := wireCancel(t, f)
 	stubLockedOrder(t, f, entity.Order{
 		ID: 99, UserID: 1, Status: entity.OrderStatusCancelled, Total: 200000,
@@ -118,9 +119,9 @@ func TestOrderUsecaseImpl_Cancel_AlreadyCancelled_NoRelease(t *testing.T) {
 		return nil
 	}
 
-	res, err := f.Usecase.Cancel(context.Background(), dto.CancelOrderRequest{ID: 99, UserID: 1})
-	require.NoError(t, err)
-	require.Equal(t, entity.OrderStatusCancelled, res.Status)
+	_, err := f.Usecase.Cancel(context.Background(), dto.CancelOrderRequest{ID: 99, UserID: 1})
+	require.Error(t, err)
+	assert.Equal(t, http.StatusConflict, errkit.GetHTTPError(err).HTTPCode)
 	require.False(t, releaseCalled, "repeat cancel must not release again")
 	require.Empty(t, *events)
 	require.NoError(t, f.DB.ExpectationsWereMet())

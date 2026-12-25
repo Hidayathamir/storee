@@ -180,8 +180,12 @@ func (s *productEngine) ensureIndex(ctx context.Context) error {
 	return nil
 }
 
-// The reason text search uses a should clause with a minimum of one match is
-// because a shop must still return a product that matches only some words.
+// The reason text search matches whole terms on the base fields only is
+// because the ngram sub-fields tokenize a query into overlapping 2-grams, so
+// with operator=or any common gram (e.g. "on" inside "zzqx-nonsense") matches
+// unrelated products and a nonsense query returns the catalog. The ngram
+// sub-fields stay in the index mapping for possible partial-word queries but
+// are deliberately not queried here.
 func buildSearchQuery(req dto.SearchProductsRequest) map[string]any {
 	filter := buildFilters(req)
 
@@ -191,7 +195,7 @@ func buildSearchQuery(req dto.SearchProductsRequest) map[string]any {
 			map[string]any{
 				"multi_match": map[string]any{
 					"query":     req.Query,
-					"fields":    []string{"name^3", "name.ngram^3", "slug^2", "slug.ngram^2", "description"},
+					"fields":    []string{"name^3", "slug^2", "description"},
 					"type":      "best_fields",
 					"fuzziness": "AUTO",
 					"operator":  "or",
@@ -245,16 +249,20 @@ func buildFilters(req dto.SearchProductsRequest) []any {
 
 func buildSort(req dto.SearchProductsRequest) []any {
 	switch req.Sort {
+	// The reason price sorts lead with price itself is because an in_stock
+	// pre-sort buckets out-of-stock products last, so prices jump back up
+	// (asc) or down (desc) at the bucket boundary and the result is not
+	// monotonic in price.
 	case dto.SearchProductsSortPriceAsc:
 		return []any{
-			map[string]any{"in_stock": map[string]any{"order": "desc"}},
 			map[string]any{"price": map[string]any{"order": "asc", "missing": "_last"}},
+			map[string]any{"in_stock": map[string]any{"order": "desc"}},
 			map[string]any{"_score": map[string]any{"order": "desc"}},
 		}
 	case dto.SearchProductsSortPriceDesc:
 		return []any{
-			map[string]any{"in_stock": map[string]any{"order": "desc"}},
 			map[string]any{"price": map[string]any{"order": "desc", "missing": "_last"}},
+			map[string]any{"in_stock": map[string]any{"order": "desc"}},
 			map[string]any{"_score": map[string]any{"order": "desc"}},
 		}
 	case dto.SearchProductsSortNewest:

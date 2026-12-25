@@ -362,10 +362,10 @@ func multipliedOverflows(a int64, b int64) bool {
 
 // Cancel cancels a pending_payment order owned by req.UserID and returns
 // its stock, flash pool and voucher redemption exactly once. Repeating the
-// call on an already-cancelled order is a no-op success (no second
-// release, no second event) so client retries after a timeout stay safe.
-// Paid/shipped/completed orders refuse with 409: restocking a paid order
-// needs a refund flow, which is deliberately out of scope.
+// call on an already-cancelled order refuses with 409 (no second release,
+// no second event): the caller must not mistake a double-cancel for a
+// fresh cancellation. Paid/shipped/completed orders refuse with 409 too:
+// restocking a paid order needs a refund flow, out of scope.
 func (u *OrderUsecaseImpl) Cancel(ctx context.Context, req dto.CancelOrderRequest) (dto.OrderResponse, error) {
 	err := validatorkit.Validate.Struct(&req)
 	if err != nil {
@@ -433,7 +433,9 @@ func (u *OrderUsecaseImpl) ExpirePending(ctx context.Context, now time.Time, lim
 // UpdateStatus flip from pending_payment is the exactly-once claim — only
 // the winning transaction runs the releases below, in variant/link
 // ascending order to match Create's lock sequence. An already-cancelled
-// order returns success with zero releases/events (idempotent retry).
+// order refuses with 409 on the user path (userID set); the sweep path
+// (userID nil) never sees one because it only selects pending orders, and
+// a racing manual cancel loses to the row lock then hits this same 409.
 func (u *OrderUsecaseImpl) cancelOrderTx(ctx context.Context, tx *gorm.DB, order *entity.Order, orderID int64, userID *int64, sweepNow time.Time) error {
 	caller := "orderusecase.(*OrderUsecaseImpl).cancelOrderTx"
 	if err := u.OrderRepository.FindByIDForUpdate(ctx, tx, order, orderID); err != nil {
@@ -444,12 +446,12 @@ func (u *OrderUsecaseImpl) cancelOrderTx(ctx context.Context, tx *gorm.DB, order
 		return errkit.AddFuncName(err, caller)
 	}
 	if order.Status == entity.OrderStatusCancelled {
-		itemList := entity.OrderItemList{}
-		if err := u.OrderRepository.FindItemsByOrderID(ctx, tx, &itemList, order.ID); err != nil {
-			return errkit.AddFuncName(err, caller)
+		if userID == nil {
+			// The reason the sweep treats an already-cancelled order as done is because a racing manual cancel already released stock; counting it as failure would exclude it and log a false error.
+			return nil
 		}
-		order.Items = itemList
-		return nil
+		err := errkit.SetMessage(errkit.SetCode(errors.New("order already cancelled"), http.StatusConflict), "order already cancelled")
+		return errkit.AddFuncName(err, caller)
 	}
 	if order.Status != entity.OrderStatusPendingPayment {
 		err := errkit.SetMessage(errkit.SetCode(errors.New("order cannot be cancelled"), http.StatusConflict), "order cannot be cancelled")

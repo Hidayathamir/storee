@@ -469,6 +469,15 @@ func (u *ProductUsecaseImpl) indexProduct(ctx context.Context, product entity.Pr
 	if u.ProductWriter == nil {
 		return
 	}
+	// The reason min price is attached here is because products indexed before variants existed (or loaded without them) carry no price in Elasticsearch, so they sort last under every price sort and miss price-range filters. Stock still comes from the preloaded variants on this product.
+	if u.ProductRepository != nil {
+		list := entity.ProductList{product}
+		if err := u.ProductRepository.AttachMinPrices(ctx, u.DB, &list); err != nil {
+			logkit.Logger.WithContext(ctx).WithError(err).Warn("product search price attach failed")
+		} else {
+			product = list[0]
+		}
+	}
 	if u.ProductReviewRepository != nil {
 		list := entity.ProductList{product}
 		if err := u.ProductReviewRepository.AttachReviewStats(ctx, u.DB, &list); err != nil {
