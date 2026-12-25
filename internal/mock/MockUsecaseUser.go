@@ -41,6 +41,9 @@ var _ userusecase.UserUsecase = &UserUsecaseMock{}
 //			UpdateFunc: func(ctx context.Context, req dto.UpdateUserRequest) (dto.UserResponse, error) {
 //				panic("mock out the Update method")
 //			},
+//			UploadAvatarFunc: func(ctx context.Context, req dto.UploadAvatarRequest) (dto.UserResponse, error) {
+//				panic("mock out the UploadAvatar method")
+//			},
 //			VerifyFunc: func(ctx context.Context, req dto.VerifyUserRequest) (dto.UserAuth, error) {
 //				panic("mock out the Verify method")
 //			},
@@ -74,6 +77,9 @@ type UserUsecaseMock struct {
 
 	// UpdateFunc mocks the Update method.
 	UpdateFunc func(ctx context.Context, req dto.UpdateUserRequest) (dto.UserResponse, error)
+
+	// UploadAvatarFunc mocks the UploadAvatar method.
+	UploadAvatarFunc func(ctx context.Context, req dto.UploadAvatarRequest) (dto.UserResponse, error)
 
 	// VerifyFunc mocks the Verify method.
 	VerifyFunc func(ctx context.Context, req dto.VerifyUserRequest) (dto.UserAuth, error)
@@ -132,6 +138,13 @@ type UserUsecaseMock struct {
 			// Req is the req argument value.
 			Req dto.UpdateUserRequest
 		}
+		// UploadAvatar holds details about calls to the UploadAvatar method.
+		UploadAvatar []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.UploadAvatarRequest
+		}
 		// Verify holds details about calls to the Verify method.
 		Verify []struct {
 			// Ctx is the ctx argument value.
@@ -154,6 +167,7 @@ type UserUsecaseMock struct {
 	lockLogout                sync.RWMutex
 	lockSendEmailVerification sync.RWMutex
 	lockUpdate                sync.RWMutex
+	lockUploadAvatar          sync.RWMutex
 	lockVerify                sync.RWMutex
 	lockVerifyEmail           sync.RWMutex
 }
@@ -407,6 +421,42 @@ func (mock *UserUsecaseMock) UpdateCalls() []struct {
 	mock.lockUpdate.RLock()
 	calls = mock.calls.Update
 	mock.lockUpdate.RUnlock()
+	return calls
+}
+
+// UploadAvatar calls UploadAvatarFunc.
+func (mock *UserUsecaseMock) UploadAvatar(ctx context.Context, req dto.UploadAvatarRequest) (dto.UserResponse, error) {
+	if mock.UploadAvatarFunc == nil {
+		panic("UserUsecaseMock.UploadAvatarFunc: method is nil but UserUsecase.UploadAvatar was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.UploadAvatarRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockUploadAvatar.Lock()
+	mock.calls.UploadAvatar = append(mock.calls.UploadAvatar, callInfo)
+	mock.lockUploadAvatar.Unlock()
+	return mock.UploadAvatarFunc(ctx, req)
+}
+
+// UploadAvatarCalls gets all the calls that were made to UploadAvatar.
+// Check the length with:
+//
+//	len(mockedUserUsecase.UploadAvatarCalls())
+func (mock *UserUsecaseMock) UploadAvatarCalls() []struct {
+	Ctx context.Context
+	Req dto.UploadAvatarRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.UploadAvatarRequest
+	}
+	mock.lockUploadAvatar.RLock()
+	calls = mock.calls.UploadAvatar
+	mock.lockUploadAvatar.RUnlock()
 	return calls
 }
 

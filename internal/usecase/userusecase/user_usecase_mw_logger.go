@@ -161,6 +161,25 @@ func (u *UserUsecaseMwLogger) Update(ctx context.Context, req dto.UpdateUserRequ
 	return res, err
 }
 
+func (u *UserUsecaseMwLogger) UploadAvatar(ctx context.Context, req dto.UploadAvatarRequest) (dto.UserResponse, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	res, err := u.Next.UploadAvatar(ctx, req)
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"user_id":      req.UserID,
+		"filename":     req.Filename,
+		"content_type": req.ContentType,
+		"size":         req.Size,
+		"res":          res,
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return res, err
+}
+
 func (u *UserUsecaseMwLogger) Verify(ctx context.Context, req dto.VerifyUserRequest) (dto.UserAuth, error) {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()

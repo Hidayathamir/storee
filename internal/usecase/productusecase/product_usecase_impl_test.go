@@ -482,3 +482,113 @@ func TestProductUsecaseImpl_List_AttachesSeller(t *testing.T) {
 	require.NotNil(t, res.Items[0].Seller)
 	require.Equal(t, "Alice Store", res.Items[0].Seller.Name)
 }
+
+func TestProductUsecaseImpl_DeleteImage_ByID_Success(t *testing.T) {
+	f := newProductUsecase(t)
+	stubBeginCommit(f)
+	sellerID := int64(77)
+	deletedKey := ""
+	f.Product.FindByIDForUpdateFunc = func(ctx context.Context, db *gorm.DB, product *entity.Product, id int64) error {
+		product.ID = id
+		product.SellerID = &sellerID
+		product.Images = []entity.ProductImage{
+			{ID: 11, ProductID: id, ImageURL: "http://127.0.0.1:9100/image/products/9/old.jpg", Position: 0},
+			{ID: 12, ProductID: id, ImageURL: "http://127.0.0.1:9100/image/products/9/new.jpg", Position: 1},
+		}
+		return nil
+	}
+	f.Product.DeleteImageByIDFunc = func(ctx context.Context, db *gorm.DB, imageID int64, productID int64) error {
+		require.Equal(t, int64(11), imageID)
+		require.Equal(t, int64(9), productID)
+		return nil
+	}
+	f.S3.DeleteObjectFunc = func(ctx context.Context, req dto.S3DeleteObjectRequest) (dto.S3DeleteObjectResponse, error) {
+		deletedKey = req.Key
+		return dto.S3DeleteObjectResponse{Deleted: true}, nil
+	}
+	f.Product.FindByIDFunc = func(ctx context.Context, db *gorm.DB, product *entity.Product, id int64) error {
+		product.ID = id
+		product.SellerID = &sellerID
+		product.Images = []entity.ProductImage{
+			{ID: 12, ProductID: id, ImageURL: "http://127.0.0.1:9100/image/products/9/new.jpg", Position: 1},
+		}
+		return nil
+	}
+
+	res, err := f.Usecase.DeleteImage(context.Background(), dto.DeleteProductImageRequest{
+		ProductID: 9, SellerID: 77, ImageID: 11, Selector: dto.DeleteProductImageByID,
+	})
+
+	require.NoError(t, err)
+	require.Len(t, res.Images, 1)
+	require.Equal(t, "http://127.0.0.1:9100/image/products/9/new.jpg", res.Images[0])
+	require.Contains(t, deletedKey, "products/9/old.jpg")
+}
+
+func TestProductUsecaseImpl_DeleteImage_ByURL_Success(t *testing.T) {
+	f := newProductUsecase(t)
+	stubBeginCommit(f)
+	sellerID := int64(77)
+	target := "http://cdn.example/wrong.jpg"
+	f.Product.FindByIDForUpdateFunc = func(ctx context.Context, db *gorm.DB, product *entity.Product, id int64) error {
+		product.ID = id
+		product.SellerID = &sellerID
+		product.Images = []entity.ProductImage{
+			{ID: 11, ProductID: id, ImageURL: target, Position: 0},
+		}
+		return nil
+	}
+	f.Product.DeleteImageByURLFunc = func(ctx context.Context, db *gorm.DB, imageURL string, productID int64) error {
+		require.Equal(t, target, imageURL)
+		require.Equal(t, int64(9), productID)
+		return nil
+	}
+	f.S3.DeleteObjectFunc = func(ctx context.Context, req dto.S3DeleteObjectRequest) (dto.S3DeleteObjectResponse, error) {
+		return dto.S3DeleteObjectResponse{Deleted: true}, nil
+	}
+	f.Product.FindByIDFunc = func(ctx context.Context, db *gorm.DB, product *entity.Product, id int64) error {
+		product.ID = id
+		product.SellerID = &sellerID
+		return nil
+	}
+
+	res, err := f.Usecase.DeleteImage(context.Background(), dto.DeleteProductImageRequest{
+		ProductID: 9, SellerID: 77, ImageURL: target, Selector: dto.DeleteProductImageByURL,
+	})
+
+	require.NoError(t, err)
+	require.Empty(t, res.Images)
+}
+
+func TestProductUsecaseImpl_DeleteImage_Fail_NotSeller(t *testing.T) {
+	f := newProductUsecase(t)
+	stubBeginCommit(f)
+	sellerID := int64(88)
+	f.Product.FindByIDForUpdateFunc = func(ctx context.Context, db *gorm.DB, product *entity.Product, id int64) error {
+		product.ID = id
+		product.SellerID = &sellerID
+		return nil
+	}
+	f.Product.DeleteImageByIDFunc = func(ctx context.Context, db *gorm.DB, imageID int64, productID int64) error {
+		t.Fatal("must not delete another seller image")
+		return nil
+	}
+
+	_, err := f.Usecase.DeleteImage(context.Background(), dto.DeleteProductImageRequest{
+		ProductID: 9, SellerID: 77, ImageID: 11, Selector: dto.DeleteProductImageByID,
+	})
+
+	require.Error(t, err)
+	require.Equal(t, http.StatusForbidden, errkit.GetHTTPError(err).HTTPCode)
+}
+
+func TestProductUsecaseImpl_DeleteImage_Fail_MissingSelectorValue(t *testing.T) {
+	f := newProductUsecase(t)
+
+	_, err := f.Usecase.DeleteImage(context.Background(), dto.DeleteProductImageRequest{
+		ProductID: 9, SellerID: 77, Selector: dto.DeleteProductImageByID,
+	})
+
+	require.Error(t, err)
+	require.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
+}

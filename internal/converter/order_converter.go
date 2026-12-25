@@ -12,6 +12,7 @@ func EntityOrderItemToDtoOrderItemResponse(item entity.OrderItem, res *dto.Order
 	res.VariantID = item.VariantID
 	res.ProductID = item.ProductID
 	res.ProductName = item.ProductName
+	res.ImageURL = item.ImageURL
 	res.VariantSKU = item.VariantSKU
 	res.UnitPrice = item.UnitPrice
 	res.Quantity = item.Quantity

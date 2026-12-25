@@ -725,12 +725,24 @@ const docTemplate = `{
                         "SimpleApiKeyAuth": []
                     }
                 ],
-                "description": "List orders of the current user with cursor pagination",
+                "description": "List orders of the current user with cursor pagination; seller_id scopes to orders containing the caller's items",
                 "tags": [
                     "orders"
                 ],
                 "summary": "List orders",
                 "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Seller scope; must equal the current user",
+                        "name": "seller_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Status filter (pending_payment, paid, cancelled, shipped, completed)",
+                        "name": "status",
+                        "in": "query"
+                    },
                     {
                         "type": "string",
                         "description": "Cursor from previous page",
@@ -1297,6 +1309,44 @@ const docTemplate = `{
                         }
                     }
                 }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Delete one gallery image of a product owned by the current seller, by image_id or image_url",
+                "tags": [
+                    "products"
+                ],
+                "summary": "Delete product image",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Product ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Delete Image Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.DeleteProductImageRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ProductResponse"
+                        }
+                    }
+                }
             }
         },
         "/api/products/{id}/reviews": {
@@ -1713,6 +1763,40 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.UpdateUserRequest"
                         }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UserResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/users/_current/avatar": {
+            "post": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Upload one image file (multipart field: file) as the current user's avatar",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Upload avatar",
+                "parameters": [
+                    {
+                        "type": "file",
+                        "description": "Avatar image file",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -2740,6 +2824,19 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.DeleteProductImageRequest": {
+            "type": "object",
+            "properties": {
+                "image_id": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "image_url": {
+                    "type": "string",
+                    "maxLength": 2048
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.FlashSaleResponse": {
             "type": "object",
             "properties": {
@@ -3049,6 +3146,9 @@ const docTemplate = `{
                 },
                 "id": {
                     "type": "integer"
+                },
+                "image_url": {
+                    "type": "string"
                 },
                 "options": {
                     "type": "array",

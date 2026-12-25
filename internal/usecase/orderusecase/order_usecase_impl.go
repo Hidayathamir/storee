@@ -229,8 +229,16 @@ func (u *OrderUsecaseImpl) List(ctx context.Context, req dto.ListOrdersRequest) 
 		limit = maxListLimit
 	}
 
+	// The reason seller scope requires SellerID to equal UserID is because
+	// the controller stamps both from the session; a mismatch means a
+	// hand-built request trying to read another seller's orders.
+	if req.Scope == dto.ListOrdersScopeSeller && (req.SellerID == nil || *req.SellerID != req.UserID) {
+		err = errkit.SetMessage(errkit.SetCode(errors.New("seller_id must be the current user"), http.StatusBadRequest), "seller_id must be the current user")
+		return dto.ListOrdersResponse{}, errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).List")
+	}
+
 	orderList := entity.OrderList{}
-	err = u.OrderRepository.FindPageByUserID(ctx, u.DB, &orderList, req.UserID, cursor, hasCursor, limit+1)
+	err = u.OrderRepository.FindPage(ctx, u.DB, &orderList, req.UserID, req.SellerID, req.Status, cursor, hasCursor, limit+1)
 	if err != nil {
 		return dto.ListOrdersResponse{}, errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).List")
 	}
@@ -256,6 +264,13 @@ func (u *OrderUsecaseImpl) List(ctx context.Context, req dto.ListOrdersRequest) 
 	return dto.ListOrdersResponse{Items: items, NextCursor: nextCursor, HasMore: hasMore}, nil
 }
 
+func firstProductImageURL(product entity.Product) string {
+	if len(product.Images) == 0 {
+		return ""
+	}
+	return product.Images[0].ImageURL
+}
+
 func snapshotOrderItem(item entity.CartItem, variant entity.ProductVariant, product entity.Product) entity.OrderItem {
 	options := make([]entity.OrderItemOption, 0, len(variant.Options))
 	for _, option := range variant.Options {
@@ -266,6 +281,7 @@ func snapshotOrderItem(item entity.CartItem, variant entity.ProductVariant, prod
 		VariantID:   variant.ID,
 		ProductID:   product.ID,
 		ProductName: product.Name,
+		ImageURL:    firstProductImageURL(product),
 		VariantSKU:  variant.SKU,
 		UnitPrice:   variant.Price,
 		Quantity:    item.Quantity,

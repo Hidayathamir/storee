@@ -44,6 +44,9 @@ var _ repository.OrderRepository = &OrderRepositoryMock{}
 //			FindItemsByOrderIDFunc: func(ctx context.Context, db *gorm.DB, itemList *entity.OrderItemList, orderID int64) error {
 //				panic("mock out the FindItemsByOrderID method")
 //			},
+//			FindPageFunc: func(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, userID int64, sellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
+//				panic("mock out the FindPage method")
+//			},
 //			FindPageByUserIDFunc: func(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, userID int64, cursor pagination.Cursor, hasCursor bool, limit int) error {
 //				panic("mock out the FindPageByUserID method")
 //			},
@@ -77,6 +80,9 @@ type OrderRepositoryMock struct {
 
 	// FindItemsByOrderIDFunc mocks the FindItemsByOrderID method.
 	FindItemsByOrderIDFunc func(ctx context.Context, db *gorm.DB, itemList *entity.OrderItemList, orderID int64) error
+
+	// FindPageFunc mocks the FindPage method.
+	FindPageFunc func(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, userID int64, sellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error
 
 	// FindPageByUserIDFunc mocks the FindPageByUserID method.
 	FindPageByUserIDFunc func(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, userID int64, cursor pagination.Cursor, hasCursor bool, limit int) error
@@ -163,6 +169,27 @@ type OrderRepositoryMock struct {
 			// OrderID is the orderID argument value.
 			OrderID int64
 		}
+		// FindPage holds details about calls to the FindPage method.
+		FindPage []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// OrderList is the orderList argument value.
+			OrderList *entity.OrderList
+			// UserID is the userID argument value.
+			UserID int64
+			// SellerID is the sellerID argument value.
+			SellerID *int64
+			// Status is the status argument value.
+			Status string
+			// Cursor is the cursor argument value.
+			Cursor pagination.Cursor
+			// HasCursor is the hasCursor argument value.
+			HasCursor bool
+			// Limit is the limit argument value.
+			Limit int
+		}
 		// FindPageByUserID holds details about calls to the FindPageByUserID method.
 		FindPageByUserID []struct {
 			// Ctx is the ctx argument value.
@@ -199,6 +226,7 @@ type OrderRepositoryMock struct {
 	lockFindByIDForUpdate     sync.RWMutex
 	lockFindExpiredPendingIDs sync.RWMutex
 	lockFindItemsByOrderID    sync.RWMutex
+	lockFindPage              sync.RWMutex
 	lockFindPageByUserID      sync.RWMutex
 	lockUpdateStatus          sync.RWMutex
 }
@@ -508,6 +536,70 @@ func (mock *OrderRepositoryMock) FindItemsByOrderIDCalls() []struct {
 	mock.lockFindItemsByOrderID.RLock()
 	calls = mock.calls.FindItemsByOrderID
 	mock.lockFindItemsByOrderID.RUnlock()
+	return calls
+}
+
+// FindPage calls FindPageFunc.
+func (mock *OrderRepositoryMock) FindPage(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, userID int64, sellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
+	if mock.FindPageFunc == nil {
+		panic("OrderRepositoryMock.FindPageFunc: method is nil but OrderRepository.FindPage was just called")
+	}
+	callInfo := struct {
+		Ctx       context.Context
+		Db        *gorm.DB
+		OrderList *entity.OrderList
+		UserID    int64
+		SellerID  *int64
+		Status    string
+		Cursor    pagination.Cursor
+		HasCursor bool
+		Limit     int
+	}{
+		Ctx:       ctx,
+		Db:        db,
+		OrderList: orderList,
+		UserID:    userID,
+		SellerID:  sellerID,
+		Status:    status,
+		Cursor:    cursor,
+		HasCursor: hasCursor,
+		Limit:     limit,
+	}
+	mock.lockFindPage.Lock()
+	mock.calls.FindPage = append(mock.calls.FindPage, callInfo)
+	mock.lockFindPage.Unlock()
+	return mock.FindPageFunc(ctx, db, orderList, userID, sellerID, status, cursor, hasCursor, limit)
+}
+
+// FindPageCalls gets all the calls that were made to FindPage.
+// Check the length with:
+//
+//	len(mockedOrderRepository.FindPageCalls())
+func (mock *OrderRepositoryMock) FindPageCalls() []struct {
+	Ctx       context.Context
+	Db        *gorm.DB
+	OrderList *entity.OrderList
+	UserID    int64
+	SellerID  *int64
+	Status    string
+	Cursor    pagination.Cursor
+	HasCursor bool
+	Limit     int
+} {
+	var calls []struct {
+		Ctx       context.Context
+		Db        *gorm.DB
+		OrderList *entity.OrderList
+		UserID    int64
+		SellerID  *int64
+		Status    string
+		Cursor    pagination.Cursor
+		HasCursor bool
+		Limit     int
+	}
+	mock.lockFindPage.RLock()
+	calls = mock.calls.FindPage
+	mock.lockFindPage.RUnlock()
 	return calls
 }
 

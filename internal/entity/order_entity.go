@@ -44,6 +44,7 @@ type OrderItem struct {
 	VariantID          int64             `gorm:"column:variant_id"`
 	ProductID          int64             `gorm:"column:product_id"`
 	ProductName        string            `gorm:"column:product_name"`
+	ImageURL           string            `gorm:"column:image_url"`
 	VariantSKU         string            `gorm:"column:variant_sku"`
 	UnitPrice          int64             `gorm:"column:unit_price"`
 	Quantity           int64             `gorm:"column:quantity"`

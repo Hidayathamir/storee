@@ -100,6 +100,26 @@ func (u *ProductUsecaseMwLogger) List(ctx context.Context, req dto.ListProductsR
 	return res, err
 }
 
+func (u *ProductUsecaseMwLogger) DeleteImage(ctx context.Context, req dto.DeleteProductImageRequest) (dto.ProductResponse, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	res, err := u.Next.DeleteImage(ctx, req)
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"product_id": req.ProductID,
+		"seller_id":  req.SellerID,
+		"image_id":   req.ImageID,
+		"image_url":  req.ImageURL,
+		"selector":   req.Selector,
+		"res":        res,
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return res, err
+}
+
 func (u *ProductUsecaseMwLogger) UploadImage(ctx context.Context, req dto.UploadProductImageRequest) (dto.ProductResponse, error) {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()

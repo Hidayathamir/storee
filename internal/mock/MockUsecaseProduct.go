@@ -26,6 +26,9 @@ var _ productusecase.ProductUsecase = &ProductUsecaseMock{}
 //			DeleteFunc: func(ctx context.Context, req dto.DeleteProductRequest) error {
 //				panic("mock out the Delete method")
 //			},
+//			DeleteImageFunc: func(ctx context.Context, req dto.DeleteProductImageRequest) (dto.ProductResponse, error) {
+//				panic("mock out the DeleteImage method")
+//			},
 //			GetByIDFunc: func(ctx context.Context, req dto.GetProductRequest) (dto.ProductResponse, error) {
 //				panic("mock out the GetByID method")
 //			},
@@ -50,6 +53,9 @@ type ProductUsecaseMock struct {
 
 	// DeleteFunc mocks the Delete method.
 	DeleteFunc func(ctx context.Context, req dto.DeleteProductRequest) error
+
+	// DeleteImageFunc mocks the DeleteImage method.
+	DeleteImageFunc func(ctx context.Context, req dto.DeleteProductImageRequest) (dto.ProductResponse, error)
 
 	// GetByIDFunc mocks the GetByID method.
 	GetByIDFunc func(ctx context.Context, req dto.GetProductRequest) (dto.ProductResponse, error)
@@ -78,6 +84,13 @@ type ProductUsecaseMock struct {
 			Ctx context.Context
 			// Req is the req argument value.
 			Req dto.DeleteProductRequest
+		}
+		// DeleteImage holds details about calls to the DeleteImage method.
+		DeleteImage []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.DeleteProductImageRequest
 		}
 		// GetByID holds details about calls to the GetByID method.
 		GetByID []struct {
@@ -110,6 +123,7 @@ type ProductUsecaseMock struct {
 	}
 	lockCreate      sync.RWMutex
 	lockDelete      sync.RWMutex
+	lockDeleteImage sync.RWMutex
 	lockGetByID     sync.RWMutex
 	lockList        sync.RWMutex
 	lockUpdate      sync.RWMutex
@@ -185,6 +199,42 @@ func (mock *ProductUsecaseMock) DeleteCalls() []struct {
 	mock.lockDelete.RLock()
 	calls = mock.calls.Delete
 	mock.lockDelete.RUnlock()
+	return calls
+}
+
+// DeleteImage calls DeleteImageFunc.
+func (mock *ProductUsecaseMock) DeleteImage(ctx context.Context, req dto.DeleteProductImageRequest) (dto.ProductResponse, error) {
+	if mock.DeleteImageFunc == nil {
+		panic("ProductUsecaseMock.DeleteImageFunc: method is nil but ProductUsecase.DeleteImage was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.DeleteProductImageRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockDeleteImage.Lock()
+	mock.calls.DeleteImage = append(mock.calls.DeleteImage, callInfo)
+	mock.lockDeleteImage.Unlock()
+	return mock.DeleteImageFunc(ctx, req)
+}
+
+// DeleteImageCalls gets all the calls that were made to DeleteImage.
+// Check the length with:
+//
+//	len(mockedProductUsecase.DeleteImageCalls())
+func (mock *ProductUsecaseMock) DeleteImageCalls() []struct {
+	Ctx context.Context
+	Req dto.DeleteProductImageRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.DeleteProductImageRequest
+	}
+	mock.lockDeleteImage.RLock()
+	calls = mock.calls.DeleteImage
+	mock.lockDeleteImage.RUnlock()
 	return calls
 }
 

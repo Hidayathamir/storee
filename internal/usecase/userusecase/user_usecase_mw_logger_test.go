@@ -215,3 +215,17 @@ func TestUserUsecaseMwLogger_Verify_DoesNotLogBearerToken(t *testing.T) {
 
 	assert.NotContains(t, buf.String(), "live-bearer-token")
 }
+
+func TestUserUsecaseMwLogger_UploadAvatar(t *testing.T) {
+	logkit.SetLogger(logrus.New())
+	Next := &mock.UserUsecaseMock{}
+	u := &userusecase.UserUsecaseMwLogger{
+		Next: Next,
+	}
+	Next.UploadAvatarFunc = func(ctx context.Context, req dto.UploadAvatarRequest) (dto.UserResponse, error) {
+		return dto.UserResponse{ID: 1, AvatarURL: "https://cdn/a.jpg"}, nil
+	}
+	res, err := u.UploadAvatar(context.Background(), dto.UploadAvatarRequest{UserID: 1})
+	require.NotEmpty(t, res)
+	require.Nil(t, err)
+}

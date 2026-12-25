@@ -167,6 +167,42 @@ func (r *ProductRepositoryMwLogger) ReplaceImages(ctx context.Context, db *gorm.
 	return err
 }
 
+func (r *ProductRepositoryMwLogger) DeleteImageByID(ctx context.Context, db *gorm.DB, imageID int64, productID int64) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.DeleteImageByID(ctx, db, imageID, productID)
+	})
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"image_id":   imageID,
+		"product_id": productID,
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return err
+}
+
+func (r *ProductRepositoryMwLogger) DeleteImageByURL(ctx context.Context, db *gorm.DB, imageURL string, productID int64) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.DeleteImageByURL(ctx, db, imageURL, productID)
+	})
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"image_url":  imageURL,
+		"product_id": productID,
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return err
+}
+
 func (r *ProductRepositoryMwLogger) FindByIDs(ctx context.Context, db *gorm.DB, productList *entity.ProductList, ids []int64) error {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()

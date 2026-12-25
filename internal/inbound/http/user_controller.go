@@ -1,6 +1,8 @@
 package http
 
 import (
+	"bytes"
+	"io"
 	"net/http"
 	"strconv"
 	"strings"
@@ -286,6 +288,63 @@ func (c *UserController) Update(ctx *fiber.Ctx) error {
 	if err != nil {
 		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
 		return errkit.AddFuncName(err, "http.(*UserController).Update")
+	}
+
+	return response.Data(ctx, http.StatusOK, res)
+}
+
+// UploadAvatar godoc
+//
+//	@Summary		Upload avatar
+//	@Description	Upload one image file (multipart field: file) as the current user's avatar
+//	@Tags			users
+//	@Security		SimpleApiKeyAuth
+//	@Accept			multipart/form-data
+//	@Param			file	formData	file	true	"Avatar image file"
+//	@Success		200		{object}	response.WebResponse[dto.UserResponse]
+//	@Router			/api/users/_current/avatar [post]
+func (c *UserController) UploadAvatar(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	userAuth := ctxuserauth.Get(ctx.UserContext())
+
+	fileHeader, err := ctx.FormFile("file")
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*UserController).UploadAvatar")
+	}
+
+	file, err := fileHeader.Open()
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*UserController).UploadAvatar")
+	}
+	defer func() { _ = file.Close() }()
+
+	data, readErr := io.ReadAll(file)
+	if readErr != nil {
+		readErr = errkit.SetCode(readErr, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(readErr).Error()
+		return errkit.AddFuncName(readErr, "http.(*UserController).UploadAvatar")
+	}
+	contentType := http.DetectContentType(data)
+	body := io.Reader(bytes.NewReader(data))
+
+	req := dto.UploadAvatarRequest{
+		UserID:      userAuth.ID,
+		Filename:    fileHeader.Filename,
+		ContentType: contentType,
+		Size:        fileHeader.Size,
+		Body:        body,
+	}
+
+	res, err := c.Usecase.UploadAvatar(ctx.UserContext(), req)
+	if err != nil {
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*UserController).UploadAvatar")
 	}
 
 	return response.Data(ctx, http.StatusOK, res)

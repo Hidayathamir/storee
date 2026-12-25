@@ -94,12 +94,14 @@ func (c *OrderController) GetByID(ctx *fiber.Ctx) error {
 // List godoc
 //
 //	@Summary		List orders
-//	@Description	List orders of the current user with cursor pagination
+//	@Description	List orders of the current user with cursor pagination; seller_id scopes to orders containing the caller's items
 //	@Tags			orders
 //	@Security		SimpleApiKeyAuth
-//	@Param			cursor	query		string	false	"Cursor from previous page"
-//	@Param			limit	query		int		false	"Page size (default 20, max 100)"
-//	@Success		200		{object}	response.WebResponse[dto.ListOrdersResponse]
+//	@Param			seller_id	query		int		false	"Seller scope; must equal the current user"
+//	@Param			status		query		string	false	"Status filter (pending_payment, paid, cancelled, shipped, completed)"
+//	@Param			cursor		query		string	false	"Cursor from previous page"
+//	@Param			limit		query		int		false	"Page size (default 20, max 100)"
+//	@Success		200			{object}	response.WebResponse[dto.ListOrdersResponse]
 //	@Router			/api/orders [get]
 func (c *OrderController) List(ctx *fiber.Ctx) error {
 	span := telemetry.StartController(ctx)
@@ -109,7 +111,27 @@ func (c *OrderController) List(ctx *fiber.Ctx) error {
 
 	req := dto.ListOrdersRequest{
 		UserID: userAuth.ID,
+		Scope:  dto.ListOrdersScopeBuyer,
+		Status: ctx.Query("status"),
 		Cursor: ctx.Query("cursor"),
+	}
+
+	// The reason seller_id is stamped from the session is because a query
+	// value naming another seller must never widen the caller's scope.
+	if raw := ctx.Query("seller_id"); raw != "" {
+		sellerID, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil {
+			err = errkit.SetCode(err, http.StatusBadRequest)
+			logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+			return errkit.AddFuncName(err, "http.(*OrderController).List")
+		}
+		if sellerID != userAuth.ID {
+			err = errkit.SetCode(err, http.StatusBadRequest)
+			logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+			return errkit.AddFuncName(err, "http.(*OrderController).List")
+		}
+		req.SellerID = &sellerID
+		req.Scope = dto.ListOrdersScopeSeller
 	}
 
 	if raw := ctx.Query("limit"); raw != "" {

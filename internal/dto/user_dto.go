@@ -1,6 +1,9 @@
 package dto
 
-import "time"
+import (
+	"io"
+	"time"
+)
 
 type UserResponse struct {
 	ID              int64      `json:"id"`
@@ -72,4 +75,13 @@ type GetUserRequest struct {
 
 type LogoutUserRequest struct {
 	ID int64 `json:"-" validate:"required"`
+}
+
+// UploadAvatarRequest is the file payload for one authenticated avatar upload.
+type UploadAvatarRequest struct {
+	UserID      int64     `json:"-" validate:"required"`
+	Filename    string    `json:"-"`
+	ContentType string    `json:"-"`
+	Size        int64     `json:"-"`
+	Body        io.Reader `json:"-"`
 }

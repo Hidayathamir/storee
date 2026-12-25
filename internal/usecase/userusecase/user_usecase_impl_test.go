@@ -16,6 +16,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/outbound/email"
 	"github.com/Hidayathamir/storee/internal/outbound/messaging"
 	"github.com/Hidayathamir/storee/internal/outbound/repository"
+	"github.com/Hidayathamir/storee/internal/outbound/storage"
 	"github.com/Hidayathamir/storee/internal/usecase/userusecase"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/go-playground/validator/v10"
@@ -1393,7 +1394,9 @@ func TestNewUserUsecase(t *testing.T) {
 	var EmailSender email.UserEmailSender = &mock.UserEmailSenderMock{}
 	var UserCache cache.UserCache = &mock.UserCacheMock{}
 
-	u := userusecase.NewUserUsecase(Config, DB, UserRepository, ProductRepository, EmailProducer, EmailSender, UserCache)
+	var AvatarStorage storage.AvatarStorage = &mock.AvatarStorageMock{}
+
+	u := userusecase.NewUserUsecase(Config, DB, UserRepository, ProductRepository, EmailProducer, EmailSender, UserCache, AvatarStorage)
 
 	require.NotEmpty(t, u)
 }
@@ -1468,4 +1471,84 @@ func TestUserUsecaseImpl_GetPublic(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Equal(t, dto.SellerProfile{ID: 9, Username: "alice", Name: "Alice Store", AvatarURL: "https://cdn.example/a.png"}, got)
+}
+
+func TestUserUsecaseImpl_UploadAvatar_Success(t *testing.T) {
+	gormDB, _ := newFakeDB(t)
+	userRepo := &mock.UserRepositoryMock{}
+	avatarStorage := &mock.AvatarStorageMock{}
+	productRepo := &mock.ProductRepositoryMock{}
+	productRepo.CountBySellerIDFunc = func(ctx context.Context, db *gorm.DB, sellerID int64) (int64, error) {
+		return 0, nil
+	}
+
+	uploadedURL := ""
+	avatarStorage.UploadFileFunc = func(ctx context.Context, req dto.S3UploadFileRequest) (string, error) {
+		require.True(t, strings.HasPrefix(req.Key, "avatars/7/"))
+		require.True(t, strings.HasSuffix(req.Key, "me.jpg"))
+		require.NotNil(t, req.Body)
+		uploadedURL = "http://127.0.0.1:9100/image/" + req.Key
+		return uploadedURL, nil
+	}
+	userRepo.FindByIDFunc = func(ctx context.Context, db *gorm.DB, user *entity.User, id int64) error {
+		user.ID = id
+		user.Username = "alice"
+		return nil
+	}
+	userRepo.UpdateFunc = func(ctx context.Context, db *gorm.DB, user *entity.User) error {
+		require.Equal(t, uploadedURL, user.AvatarURL)
+		return nil
+	}
+
+	u := &userusecase.UserUsecaseImpl{
+		Config:            config.NewConfig(),
+		DB:                gormDB,
+		UserRepository:    userRepo,
+		ProductRepository: productRepo,
+		UserCache:         newUserCacheMock(t),
+		AvatarStorage:     avatarStorage,
+	}
+
+	res, err := u.UploadAvatar(context.Background(), dto.UploadAvatarRequest{
+		UserID: 7, Filename: "me.jpg", ContentType: "image/jpeg", Size: 4, Body: strings.NewReader("data"),
+	})
+
+	require.NoError(t, err)
+	require.Equal(t, uploadedURL, res.AvatarURL)
+}
+
+func TestUserUsecaseImpl_UploadAvatar_Fail_NotImage(t *testing.T) {
+	gormDB, _ := newFakeDB(t)
+	u := &userusecase.UserUsecaseImpl{
+		Config:         config.NewConfig(),
+		DB:             gormDB,
+		UserRepository: &mock.UserRepositoryMock{},
+		UserCache:      newUserCacheMock(t),
+		AvatarStorage:  &mock.AvatarStorageMock{},
+	}
+
+	_, err := u.UploadAvatar(context.Background(), dto.UploadAvatarRequest{
+		UserID: 7, Filename: "x.txt", ContentType: "text/plain", Size: 3, Body: strings.NewReader("abc"),
+	})
+
+	require.Error(t, err)
+	require.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
+}
+
+func TestUserUsecaseImpl_UploadAvatar_Fail_TooLarge(t *testing.T) {
+	gormDB, _ := newFakeDB(t)
+	u := &userusecase.UserUsecaseImpl{
+		Config:         config.NewConfig(),
+		DB:             gormDB,
+		UserRepository: &mock.UserRepositoryMock{},
+		UserCache:      newUserCacheMock(t),
+		AvatarStorage:  &mock.AvatarStorageMock{},
+	}
+
+	_, err := u.UploadAvatar(context.Background(), dto.UploadAvatarRequest{
+		UserID: 7, Filename: "big.jpg", ContentType: "image/jpeg", Size: 11 << 20, Body: strings.NewReader("abc"),
+	})
+
+	require.Error(t, err)
+	require.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
 }

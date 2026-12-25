@@ -20,6 +20,7 @@ type ProductUsecase interface {
 	GetByID(ctx context.Context, req dto.GetProductRequest) (dto.ProductResponse, error)
 	List(ctx context.Context, req dto.ListProductsRequest) (dto.ListProductsResponse, error)
 	UploadImage(ctx context.Context, req dto.UploadProductImageRequest) (dto.ProductResponse, error)
+	DeleteImage(ctx context.Context, req dto.DeleteProductImageRequest) (dto.ProductResponse, error)
 }
 
 var _ ProductUsecase = &ProductUsecaseImpl{}

@@ -73,6 +73,49 @@ func (r *OrderRepositoryImpl) FindPageByUserID(ctx context.Context, db *gorm.DB,
 	return nil
 }
 
+// FindPage lists orders for a buyer (sellerID nil) or orders containing a
+// seller's items (sellerID set), optionally filtered by exact status.
+func (r *OrderRepositoryImpl) FindPage(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, userID int64, sellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
+	query := db.WithContext(ctx).Table(table.Order).
+		Preload("Items", func(db *gorm.DB) *gorm.DB {
+			return db.Order(column.CreatedAt.Str()).Order(column.ID.Str())
+		}).
+		Preload("Items.Options", func(db *gorm.DB) *gorm.DB {
+			return db.Order(column.ID.Str())
+		}).
+		Order(column.CreatedAt.Desc()).
+		Order(column.ID.Desc()).
+		Limit(limit)
+	if sellerID != nil {
+		// The reason the seller scope joins via order_items.seller_id is because
+		// the snapshot column records each line's seller at purchase time.
+		sellerQuery, sellerArg := column.SellerID.Eq(*sellerID)
+		itemSubquery := db.Session(&gorm.Session{NewDB: true}).Model(&entity.OrderItem{}).
+			Select(column.OrderID.Str()).
+			Where(sellerQuery, sellerArg)
+		orderQuery, orderArg := column.ID.InSubquery(itemSubquery)
+		query = query.Where(orderQuery, orderArg)
+	} else {
+		userQuery, userArg := column.UserID.Eq(userID)
+		query = query.Where(userQuery, userArg)
+	}
+	if status != "" {
+		// The reason status filters in SQL is because cursor pages must stay
+		// dense; filtering after the limit would return short pages.
+		statusQuery, statusArg := column.Status.Eq(status)
+		query = query.Where(statusQuery, statusArg)
+	}
+	if hasCursor {
+		q, cAt, cID := column.KeysetBefore(cursor.CreatedAt, cursor.ID)
+		query = query.Where(q, cAt, cID)
+	}
+	err := query.Find(orderList).Error
+	if err != nil {
+		return errkit.AddFuncName(err, "repository.(*OrderRepositoryImpl).FindPage")
+	}
+	return nil
+}
+
 func (r *OrderRepositoryImpl) FindByID(ctx context.Context, db *gorm.DB, order *entity.Order, id int64, userID int64) error {
 	err := db.WithContext(ctx).
 		Preload("Items", func(db *gorm.DB) *gorm.DB {

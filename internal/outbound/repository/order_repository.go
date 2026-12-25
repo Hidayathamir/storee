@@ -17,6 +17,7 @@ type OrderRepository interface {
 	CreateItems(ctx context.Context, db *gorm.DB, itemList *entity.OrderItemList) error
 	CreateItemOptions(ctx context.Context, db *gorm.DB, optionList *entity.OrderItemOptionList) error
 	FindPageByUserID(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, userID int64, cursor pagination.Cursor, hasCursor bool, limit int) error
+	FindPage(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, userID int64, sellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error
 	FindByID(ctx context.Context, db *gorm.DB, order *entity.Order, id int64, userID int64) error
 	FindByIDForUpdate(ctx context.Context, db *gorm.DB, order *entity.Order, id int64) error
 	UpdateStatus(ctx context.Context, db *gorm.DB, order *entity.Order, status string) error

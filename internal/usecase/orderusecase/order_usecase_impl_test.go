@@ -46,6 +46,7 @@ func stubCheckoutCart(t *testing.T, f orderFakes) {
 		product.ID = id
 		if id == 7 {
 			product.Name = "Phone X"
+			product.Images = []entity.ProductImage{{ProductID: 7, ImageURL: "https://example.com/phone.jpg", Position: 0}}
 		} else {
 			product.Name = "Phone Case"
 		}
@@ -92,6 +93,8 @@ func TestOrderUsecaseImpl_Create_Success_SnapshotsAndDecrements(t *testing.T) {
 		require.Len(t, *itemList, 2)
 		require.Equal(t, int64(99), (*itemList)[0].OrderID)
 		require.Equal(t, "Phone X", (*itemList)[0].ProductName)
+		require.Equal(t, "https://example.com/phone.jpg", (*itemList)[0].ImageURL)
+		require.Equal(t, "", (*itemList)[1].ImageURL)
 		require.Equal(t, "PHONE-RED-M", (*itemList)[0].VariantSKU)
 		require.Equal(t, int64(150000), (*itemList)[0].UnitPrice)
 		(*itemList)[0].ID = 100
@@ -125,6 +128,7 @@ func TestOrderUsecaseImpl_Create_Success_SnapshotsAndDecrements(t *testing.T) {
 	require.Equal(t, int64(350000), res.Total)
 	require.Len(t, res.Items, 2)
 	require.Equal(t, "Phone X", res.Items[0].ProductName)
+	require.Equal(t, "https://example.com/phone.jpg", res.Items[0].ImageURL)
 	require.Equal(t, int64(150000), res.Items[0].UnitPrice)
 	require.Equal(t, int64(300000), res.Items[0].Subtotal)
 	require.Equal(t, []dto.VariantOption{{Name: "color", Value: "red"}}, res.Items[0].Options)
@@ -270,7 +274,7 @@ func TestOrderUsecaseImpl_GetByID_Success(t *testing.T) {
 		order.Total = 300000
 		order.Items = []entity.OrderItem{{
 			ID: 100, OrderID: id, VariantID: 42, ProductID: 7,
-			ProductName: "Phone X", VariantSKU: "PHONE-RED-M", UnitPrice: 150000, Quantity: 2,
+			ProductName: "Phone X", ImageURL: "https://example.com/phone.jpg", VariantSKU: "PHONE-RED-M", UnitPrice: 150000, Quantity: 2,
 			Options: []entity.OrderItemOption{{OrderItemID: 100, OptionName: "color", OptionValue: "red"}},
 		}}
 		return nil
@@ -281,6 +285,7 @@ func TestOrderUsecaseImpl_GetByID_Success(t *testing.T) {
 	require.Equal(t, int64(99), res.ID)
 	require.Equal(t, int64(300000), res.Total)
 	require.Len(t, res.Items, 1)
+	require.Equal(t, "https://example.com/phone.jpg", res.Items[0].ImageURL)
 	require.Equal(t, []dto.VariantOption{{Name: "color", Value: "red"}}, res.Items[0].Options)
 }
 
@@ -299,8 +304,9 @@ func TestOrderUsecaseImpl_GetByID_Fail_NotFound(t *testing.T) {
 func TestOrderUsecaseImpl_List_Paginates(t *testing.T) {
 	f := newOrderUsecase(t)
 	now := time.Now()
-	f.Order.FindPageByUserIDFunc = func(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, userID int64, cursor pagination.Cursor, hasCursor bool, limit int) error {
+	f.Order.FindPageFunc = func(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, userID int64, sellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
 		require.Equal(t, int64(1), userID)
+		require.Nil(t, sellerID)
 		require.Equal(t, 3, limit)
 		*orderList = entity.OrderList{
 			{ID: 3, UserID: 1, Status: entity.OrderStatusPendingPayment, Total: 10, CreatedAt: now},
@@ -310,7 +316,7 @@ func TestOrderUsecaseImpl_List_Paginates(t *testing.T) {
 		return nil
 	}
 
-	res, err := f.Usecase.List(context.Background(), dto.ListOrdersRequest{UserID: 1, Limit: 2})
+	res, err := f.Usecase.List(context.Background(), dto.ListOrdersRequest{UserID: 1, Scope: dto.ListOrdersScopeBuyer, Limit: 2})
 	require.NoError(t, err)
 	require.Len(t, res.Items, 2)
 	require.True(t, res.HasMore)
@@ -321,7 +327,7 @@ func TestOrderUsecaseImpl_List_Paginates(t *testing.T) {
 func TestOrderUsecaseImpl_List_InvalidCursor(t *testing.T) {
 	f := newOrderUsecase(t)
 
-	_, err := f.Usecase.List(context.Background(), dto.ListOrdersRequest{UserID: 1, Cursor: "not-a-cursor"})
+	_, err := f.Usecase.List(context.Background(), dto.ListOrdersRequest{UserID: 1, Scope: dto.ListOrdersScopeBuyer, Cursor: "not-a-cursor"})
 	require.Error(t, err)
 	assert.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
 }
@@ -556,4 +562,64 @@ func TestOrderUsecaseImpl_Create_Fail_FlashRedeemConflict(t *testing.T) {
 
 	require.Error(t, err)
 	require.Equal(t, http.StatusConflict, errkit.GetHTTPError(err).HTTPCode)
+}
+
+func TestOrderUsecaseImpl_List_SellerScopePassesSellerAndStatus(t *testing.T) {
+	f := newOrderUsecase(t)
+	now := time.Now()
+	sellerID := int64(77)
+	f.Order.FindPageFunc = func(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, userID int64, gotSellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
+		require.Equal(t, int64(77), userID)
+		require.NotNil(t, gotSellerID)
+		require.Equal(t, int64(77), *gotSellerID)
+		require.Equal(t, entity.OrderStatusPaid, status)
+		*orderList = entity.OrderList{
+			{ID: 68, UserID: 1, Status: entity.OrderStatusPaid, Total: 10, CreatedAt: now},
+		}
+		return nil
+	}
+
+	res, err := f.Usecase.List(context.Background(), dto.ListOrdersRequest{
+		UserID: 77, SellerID: &sellerID, Scope: dto.ListOrdersScopeSeller, Status: entity.OrderStatusPaid, Limit: 20,
+	})
+
+	require.NoError(t, err)
+	require.Len(t, res.Items, 1)
+	require.Equal(t, int64(68), res.Items[0].ID)
+}
+
+func TestOrderUsecaseImpl_List_SellerScopeMismatchFails(t *testing.T) {
+	f := newOrderUsecase(t)
+	sellerID := int64(88)
+	f.Order.FindPageFunc = func(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, userID int64, gotSellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
+		t.Fatal("must not query another seller scope")
+		return nil
+	}
+
+	_, err := f.Usecase.List(context.Background(), dto.ListOrdersRequest{
+		UserID: 77, SellerID: &sellerID, Scope: dto.ListOrdersScopeSeller,
+	})
+
+	require.Error(t, err)
+	assert.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
+}
+
+func TestOrderUsecaseImpl_List_BuyerScopePassesNilSeller(t *testing.T) {
+	f := newOrderUsecase(t)
+	now := time.Now()
+	f.Order.FindPageFunc = func(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, userID int64, sellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
+		require.Nil(t, sellerID)
+		require.Equal(t, "", status)
+		*orderList = entity.OrderList{
+			{ID: 1, UserID: userID, Status: entity.OrderStatusPaid, Total: 5, CreatedAt: now},
+		}
+		return nil
+	}
+
+	res, err := f.Usecase.List(context.Background(), dto.ListOrdersRequest{
+		UserID: 1, Scope: dto.ListOrdersScopeBuyer, Limit: 20,
+	})
+
+	require.NoError(t, err)
+	require.Len(t, res.Items, 1)
 }

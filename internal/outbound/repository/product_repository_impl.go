@@ -82,7 +82,9 @@ func lockForUpdateOf(tables ...string) clause.Locking {
 }
 
 func (r *ProductRepositoryImpl) FindByIDForUpdate(ctx context.Context, db *gorm.DB, product *entity.Product, id int64) error {
-	err := db.WithContext(ctx).Clauses(lockForUpdate()).Where(column.ID.Eq(id)).Take(product).Error
+	err := db.WithContext(ctx).Clauses(lockForUpdate()).Preload("Images", func(db *gorm.DB) *gorm.DB {
+		return db.Order(column.Position.Str()).Order(column.ID.Str())
+	}).Where(column.ID.Eq(id)).Take(product).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			err = errkit.SetMessage(errkit.SetCode(err, http.StatusNotFound), "product not found")
@@ -160,6 +162,38 @@ func (r *ProductRepositoryImpl) ReplaceImages(ctx context.Context, db *gorm.DB, 
 	}
 	if err := db.WithContext(ctx).Create(&images).Error; err != nil {
 		return errkit.AddFuncName(err, "repository.(*ProductRepositoryImpl).ReplaceImages")
+	}
+	return nil
+}
+
+// DeleteImageByID removes one gallery row of productID. Zero rows affected
+// means the image does not belong to that product.
+func (r *ProductRepositoryImpl) DeleteImageByID(ctx context.Context, db *gorm.DB, imageID int64, productID int64) error {
+	idQuery, idArg := column.ID.Eq(imageID)
+	productQuery, productArg := column.ProductID.Eq(productID)
+	res := db.WithContext(ctx).Where(idQuery, idArg).Where(productQuery, productArg).Delete(&entity.ProductImage{})
+	if res.Error != nil {
+		return errkit.AddFuncName(res.Error, "repository.(*ProductRepositoryImpl).DeleteImageByID")
+	}
+	if res.RowsAffected != 1 {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("product image not found"), http.StatusNotFound), "product image not found")
+		return errkit.AddFuncName(err, "repository.(*ProductRepositoryImpl).DeleteImageByID")
+	}
+	return nil
+}
+
+// DeleteImageByURL removes the gallery rows of productID carrying imageURL.
+// Zero rows affected means the URL does not belong to that product.
+func (r *ProductRepositoryImpl) DeleteImageByURL(ctx context.Context, db *gorm.DB, imageURL string, productID int64) error {
+	urlQuery, urlArg := column.ImageURL.Eq(imageURL)
+	productQuery, productArg := column.ProductID.Eq(productID)
+	res := db.WithContext(ctx).Where(urlQuery, urlArg).Where(productQuery, productArg).Delete(&entity.ProductImage{})
+	if res.Error != nil {
+		return errkit.AddFuncName(res.Error, "repository.(*ProductRepositoryImpl).DeleteImageByURL")
+	}
+	if res.RowsAffected != 1 {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("product image not found"), http.StatusNotFound), "product image not found")
+		return errkit.AddFuncName(err, "repository.(*ProductRepositoryImpl).DeleteImageByURL")
 	}
 	return nil
 }

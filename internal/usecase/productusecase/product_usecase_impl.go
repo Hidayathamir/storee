@@ -11,6 +11,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/converter"
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/entity"
+	"github.com/Hidayathamir/storee/pkg/constant/bucketname"
 	"github.com/Hidayathamir/storee/pkg/constant/s3key"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/Hidayathamir/storee/pkg/logkit"
@@ -338,6 +339,88 @@ func (u *ProductUsecaseImpl) UploadImage(ctx context.Context, req dto.UploadProd
 	u.indexProduct(ctx, updated)
 
 	if err := u.attachSeller(ctx, &updated, "productusecase.(*ProductUsecaseImpl).UploadImage"); err != nil {
+		return dto.ProductResponse{}, err
+	}
+
+	res := dto.ProductResponse{}
+	converter.EntityProductToDtoProductResponse(updated, &res)
+	return res, nil
+}
+
+// DeleteImage removes one gallery image from a product the caller sells.
+// The gallery row goes first; the stored object delete is best-effort after.
+func (u *ProductUsecaseImpl) DeleteImage(ctx context.Context, req dto.DeleteProductImageRequest) (dto.ProductResponse, error) {
+	err := validatorkit.Validate.Struct(&req)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		return dto.ProductResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).DeleteImage")
+	}
+
+	if req.Selector == dto.DeleteProductImageByID && req.ImageID <= 0 {
+		err = errkit.SetMessage(errkit.SetCode(errors.New("image_id required"), http.StatusBadRequest), "image_id required")
+		return dto.ProductResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).DeleteImage")
+	}
+	if req.Selector == dto.DeleteProductImageByURL && req.ImageURL == "" {
+		err = errkit.SetMessage(errkit.SetCode(errors.New("image_url required"), http.StatusBadRequest), "image_url required")
+		return dto.ProductResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).DeleteImage")
+	}
+
+	var deletedURL string
+	err = u.DB.Transaction(func(tx *gorm.DB) error {
+		product := entity.Product{}
+		if err := u.ProductRepository.FindByIDForUpdate(ctx, tx, &product, req.ProductID); err != nil {
+			return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).DeleteImage")
+		}
+
+		// The reason a seller mismatch is 403 here is because the product exists
+		// and the caller is authenticated; only ownership fails.
+		if product.SellerID == nil || *product.SellerID != req.SellerID {
+			err := errkit.SetMessage(errkit.SetCode(errors.New("only the seller may delete product images"), http.StatusForbidden), "only the seller may delete product images")
+			return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).DeleteImage")
+		}
+
+		for _, image := range product.Images {
+			if req.Selector == dto.DeleteProductImageByID && image.ID == req.ImageID {
+				deletedURL = image.ImageURL
+			}
+			if req.Selector == dto.DeleteProductImageByURL && image.ImageURL == req.ImageURL {
+				deletedURL = image.ImageURL
+			}
+		}
+
+		if req.Selector == dto.DeleteProductImageByID {
+			if err := u.ProductRepository.DeleteImageByID(ctx, tx, req.ImageID, req.ProductID); err != nil {
+				return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).DeleteImage")
+			}
+		} else {
+			if err := u.ProductRepository.DeleteImageByURL(ctx, tx, req.ImageURL, req.ProductID); err != nil {
+				return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).DeleteImage")
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return dto.ProductResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).DeleteImage")
+	}
+
+	// The reason the object delete runs after commit and never fails the
+	// request is because the gallery row is the source of truth; an orphan
+	// object is harmless next to a broken gallery.
+	if deletedURL != "" && u.ProductStorage != nil && u.Config != nil {
+		key := s3key.KeyFromFileURL(u.Config.GetAWSEndpoints(), deletedURL)
+		if _, derr := u.ProductStorage.DeleteObject(ctx, dto.S3DeleteObjectRequest{Bucket: bucketname.File, Key: key}); derr != nil {
+			logkit.Logger.WithContext(ctx).WithError(derr).Warn("product image object delete failed")
+		}
+	}
+
+	updated := entity.Product{}
+	if err := u.ProductRepository.FindByID(ctx, u.DB, &updated, req.ProductID); err != nil {
+		return dto.ProductResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).DeleteImage")
+	}
+
+	u.indexProduct(ctx, updated)
+
+	if err := u.attachSeller(ctx, &updated, "productusecase.(*ProductUsecaseImpl).DeleteImage"); err != nil {
 		return dto.ProductResponse{}, err
 	}
 

@@ -85,3 +85,15 @@ func TestProductUsecaseMwLogger_UploadImage(t *testing.T) {
 	require.NotEmpty(t, res)
 	require.Nil(t, err)
 }
+
+func TestProductUsecaseMwLogger_DeleteImage(t *testing.T) {
+	logkit.SetLogger(logrus.New())
+	next := &mock.ProductUsecaseMock{}
+	u := &productusecase.ProductUsecaseMwLogger{Next: next}
+	next.DeleteImageFunc = func(ctx context.Context, req dto.DeleteProductImageRequest) (dto.ProductResponse, error) {
+		return dto.ProductResponse{ID: 1, Images: []string{"http://cdn/a.jpg"}}, nil
+	}
+	res, err := u.DeleteImage(context.Background(), dto.DeleteProductImageRequest{ProductID: 1})
+	require.NotEmpty(t, res)
+	require.Nil(t, err)
+}

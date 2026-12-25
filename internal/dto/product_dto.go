@@ -84,3 +84,18 @@ type UploadProductImageRequest struct {
 	Size        int64     `json:"-"`
 	Body        io.Reader `json:"-"`
 }
+
+const (
+	DeleteProductImageByID  = "id"
+	DeleteProductImageByURL = "url"
+)
+
+// DeleteProductImageRequest removes one gallery image. Exactly one of
+// ImageID or ImageURL selects the target row.
+type DeleteProductImageRequest struct {
+	ProductID int64  `json:"-"         validate:"required"`
+	SellerID  int64  `json:"-"         validate:"required"`
+	ImageID   int64  `json:"image_id"  validate:"omitempty,min=0"`
+	ImageURL  string `json:"image_url" validate:"omitempty,max=2048"`
+	Selector  string `json:"-"         validate:"required,oneof=id url"`
+}

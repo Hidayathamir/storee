@@ -9,6 +9,7 @@ type OrderItemResponse struct {
 	VariantID       int64           `json:"variant_id"`
 	ProductID       int64           `json:"product_id"`
 	ProductName     string          `json:"product_name"`
+	ImageURL        string          `json:"image_url"`
 	VariantSKU      string          `json:"variant_sku"`
 	UnitPrice       int64           `json:"unit_price"`
 	Quantity        int64           `json:"quantity"`
@@ -53,10 +54,21 @@ type CancelOrderRequest struct {
 	UserID int64 `json:"-" validate:"required"`
 }
 
+const (
+	ListOrdersScopeBuyer  = "buyer"
+	ListOrdersScopeSeller = "seller"
+)
+
+// ListOrdersRequest selects buyer or seller scope. SellerID is set only in
+// seller scope and always equals the authenticated caller (enforced in the
+// controller). Status is an exact order status filter when non-empty.
 type ListOrdersRequest struct {
-	UserID int64  `json:"-"      validate:"required"`
-	Cursor string `json:"cursor"`
-	Limit  int    `json:"limit"  validate:"min=0"`
+	UserID   int64  `json:"-"         validate:"required"`
+	SellerID *int64 `json:"seller_id"`
+	Scope    string `json:"-"         validate:"required,oneof=buyer seller"`
+	Status   string `json:"status"    validate:"omitempty,oneof=pending_payment paid cancelled shipped completed"`
+	Cursor   string `json:"cursor"`
+	Limit    int    `json:"limit"     validate:"min=0"`
 }
 
 type ListOrdersResponse struct {

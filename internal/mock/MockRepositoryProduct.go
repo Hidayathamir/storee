@@ -37,6 +37,12 @@ var _ repository.ProductRepository = &ProductRepositoryMock{}
 //			DeleteFunc: func(ctx context.Context, db *gorm.DB, product *entity.Product) error {
 //				panic("mock out the Delete method")
 //			},
+//			DeleteImageByIDFunc: func(ctx context.Context, db *gorm.DB, imageID int64, productID int64) error {
+//				panic("mock out the DeleteImageByID method")
+//			},
+//			DeleteImageByURLFunc: func(ctx context.Context, db *gorm.DB, imageURL string, productID int64) error {
+//				panic("mock out the DeleteImageByURL method")
+//			},
 //			FindByIDFunc: func(ctx context.Context, db *gorm.DB, product *entity.Product, id int64) error {
 //				panic("mock out the FindByID method")
 //			},
@@ -76,6 +82,12 @@ type ProductRepositoryMock struct {
 
 	// DeleteFunc mocks the Delete method.
 	DeleteFunc func(ctx context.Context, db *gorm.DB, product *entity.Product) error
+
+	// DeleteImageByIDFunc mocks the DeleteImageByID method.
+	DeleteImageByIDFunc func(ctx context.Context, db *gorm.DB, imageID int64, productID int64) error
+
+	// DeleteImageByURLFunc mocks the DeleteImageByURL method.
+	DeleteImageByURLFunc func(ctx context.Context, db *gorm.DB, imageURL string, productID int64) error
 
 	// FindByIDFunc mocks the FindByID method.
 	FindByIDFunc func(ctx context.Context, db *gorm.DB, product *entity.Product, id int64) error
@@ -141,6 +153,28 @@ type ProductRepositoryMock struct {
 			Db *gorm.DB
 			// Product is the product argument value.
 			Product *entity.Product
+		}
+		// DeleteImageByID holds details about calls to the DeleteImageByID method.
+		DeleteImageByID []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// ImageID is the imageID argument value.
+			ImageID int64
+			// ProductID is the productID argument value.
+			ProductID int64
+		}
+		// DeleteImageByURL holds details about calls to the DeleteImageByURL method.
+		DeleteImageByURL []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// ImageURL is the imageURL argument value.
+			ImageURL string
+			// ProductID is the productID argument value.
+			ProductID int64
 		}
 		// FindByID holds details about calls to the FindByID method.
 		FindByID []struct {
@@ -222,6 +256,8 @@ type ProductRepositoryMock struct {
 	lockCountBySellerID   sync.RWMutex
 	lockCreate            sync.RWMutex
 	lockDelete            sync.RWMutex
+	lockDeleteImageByID   sync.RWMutex
+	lockDeleteImageByURL  sync.RWMutex
 	lockFindByID          sync.RWMutex
 	lockFindByIDForUpdate sync.RWMutex
 	lockFindByIDs         sync.RWMutex
@@ -427,6 +463,94 @@ func (mock *ProductRepositoryMock) DeleteCalls() []struct {
 	mock.lockDelete.RLock()
 	calls = mock.calls.Delete
 	mock.lockDelete.RUnlock()
+	return calls
+}
+
+// DeleteImageByID calls DeleteImageByIDFunc.
+func (mock *ProductRepositoryMock) DeleteImageByID(ctx context.Context, db *gorm.DB, imageID int64, productID int64) error {
+	if mock.DeleteImageByIDFunc == nil {
+		panic("ProductRepositoryMock.DeleteImageByIDFunc: method is nil but ProductRepository.DeleteImageByID was just called")
+	}
+	callInfo := struct {
+		Ctx       context.Context
+		Db        *gorm.DB
+		ImageID   int64
+		ProductID int64
+	}{
+		Ctx:       ctx,
+		Db:        db,
+		ImageID:   imageID,
+		ProductID: productID,
+	}
+	mock.lockDeleteImageByID.Lock()
+	mock.calls.DeleteImageByID = append(mock.calls.DeleteImageByID, callInfo)
+	mock.lockDeleteImageByID.Unlock()
+	return mock.DeleteImageByIDFunc(ctx, db, imageID, productID)
+}
+
+// DeleteImageByIDCalls gets all the calls that were made to DeleteImageByID.
+// Check the length with:
+//
+//	len(mockedProductRepository.DeleteImageByIDCalls())
+func (mock *ProductRepositoryMock) DeleteImageByIDCalls() []struct {
+	Ctx       context.Context
+	Db        *gorm.DB
+	ImageID   int64
+	ProductID int64
+} {
+	var calls []struct {
+		Ctx       context.Context
+		Db        *gorm.DB
+		ImageID   int64
+		ProductID int64
+	}
+	mock.lockDeleteImageByID.RLock()
+	calls = mock.calls.DeleteImageByID
+	mock.lockDeleteImageByID.RUnlock()
+	return calls
+}
+
+// DeleteImageByURL calls DeleteImageByURLFunc.
+func (mock *ProductRepositoryMock) DeleteImageByURL(ctx context.Context, db *gorm.DB, imageURL string, productID int64) error {
+	if mock.DeleteImageByURLFunc == nil {
+		panic("ProductRepositoryMock.DeleteImageByURLFunc: method is nil but ProductRepository.DeleteImageByURL was just called")
+	}
+	callInfo := struct {
+		Ctx       context.Context
+		Db        *gorm.DB
+		ImageURL  string
+		ProductID int64
+	}{
+		Ctx:       ctx,
+		Db:        db,
+		ImageURL:  imageURL,
+		ProductID: productID,
+	}
+	mock.lockDeleteImageByURL.Lock()
+	mock.calls.DeleteImageByURL = append(mock.calls.DeleteImageByURL, callInfo)
+	mock.lockDeleteImageByURL.Unlock()
+	return mock.DeleteImageByURLFunc(ctx, db, imageURL, productID)
+}
+
+// DeleteImageByURLCalls gets all the calls that were made to DeleteImageByURL.
+// Check the length with:
+//
+//	len(mockedProductRepository.DeleteImageByURLCalls())
+func (mock *ProductRepositoryMock) DeleteImageByURLCalls() []struct {
+	Ctx       context.Context
+	Db        *gorm.DB
+	ImageURL  string
+	ProductID int64
+} {
+	var calls []struct {
+		Ctx       context.Context
+		Db        *gorm.DB
+		ImageURL  string
+		ProductID int64
+	}
+	mock.lockDeleteImageByURL.RLock()
+	calls = mock.calls.DeleteImageByURL
+	mock.lockDeleteImageByURL.RUnlock()
 	return calls
 }
 

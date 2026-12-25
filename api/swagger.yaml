@@ -329,6 +329,15 @@ definitions:
     - discount_value
     - expires_at
     type: object
+  github_com_Hidayathamir_storee_internal_dto.DeleteProductImageRequest:
+    properties:
+      image_id:
+        minimum: 0
+        type: integer
+      image_url:
+        maxLength: 2048
+        type: string
+    type: object
   github_com_Hidayathamir_storee_internal_dto.FlashSaleResponse:
     properties:
       created_at:
@@ -533,6 +542,8 @@ definitions:
         type: integer
       id:
         type: integer
+      image_url:
+        type: string
       options:
         items:
           $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.VariantOption'
@@ -1982,8 +1993,17 @@ paths:
       - notification
   /api/orders:
     get:
-      description: List orders of the current user with cursor pagination
+      description: List orders of the current user with cursor pagination; seller_id
+        scopes to orders containing the caller's items
       parameters:
+      - description: Seller scope; must equal the current user
+        in: query
+        name: seller_id
+        type: integer
+      - description: Status filter (pending_payment, paid, cancelled, shipped, completed)
+        in: query
+        name: status
+        type: string
       - description: Cursor from previous page
         in: query
         name: cursor
@@ -2325,6 +2345,31 @@ paths:
       tags:
       - products
   /api/products/{id}/images:
+    delete:
+      description: Delete one gallery image of a product owned by the current seller,
+        by image_id or image_url
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Delete Image Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.DeleteProductImageRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ProductResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Delete product image
+      tags:
+      - products
     post:
       consumes:
       - multipart/form-data
@@ -2618,6 +2663,28 @@ paths:
       security:
       - SimpleApiKeyAuth: []
       summary: Update user
+      tags:
+      - users
+  /api/users/_current/avatar:
+    post:
+      consumes:
+      - multipart/form-data
+      description: 'Upload one image file (multipart field: file) as the current user''s
+        avatar'
+      parameters:
+      - description: Avatar image file
+        in: formData
+        name: file
+        required: true
+        type: file
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UserResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Upload avatar
       tags:
       - users
   /api/users/_login:

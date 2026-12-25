@@ -150,6 +150,7 @@ func SetupRepositories(cfg *config.Config) *Repositories {
 
 type Storages struct {
 	ProductStorage storage.ProductStorage
+	AvatarStorage  storage.AvatarStorage
 }
 
 func SetupStorages(cfg *config.Config, awsS3Client *s3.Client) *Storages {
@@ -157,8 +158,13 @@ func SetupStorages(cfg *config.Config, awsS3Client *s3.Client) *Storages {
 	productStorage = storage.NewProductStorage(cfg, awsS3Client)
 	productStorage = storage.NewProductStorageMwLogger(productStorage)
 
+	var avatarStorage storage.AvatarStorage
+	avatarStorage = storage.NewAvatarStorage(cfg, awsS3Client)
+	avatarStorage = storage.NewAvatarStorageMwLogger(avatarStorage)
+
 	return &Storages{
 		ProductStorage: productStorage,
+		AvatarStorage:  avatarStorage,
 	}
 }
 

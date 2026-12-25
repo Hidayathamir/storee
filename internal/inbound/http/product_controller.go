@@ -293,3 +293,69 @@ func (c *ProductController) UploadImage(ctx *fiber.Ctx) error {
 
 	return response.Data(ctx, http.StatusOK, res)
 }
+
+// DeleteImage godoc
+//
+//	@Summary		Delete product image
+//	@Description	Delete one gallery image of a product owned by the current seller, by image_id or image_url
+//	@Tags			products
+//	@Security		SimpleApiKeyAuth
+//	@Param			id		path		int								true	"Product ID"
+//	@Param			request	body		dto.DeleteProductImageRequest	true	"Delete Image Request"
+//	@Success		200		{object}	response.WebResponse[dto.ProductResponse]
+//	@Router			/api/products/{id}/images [delete]
+func (c *ProductController) DeleteImage(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	id, err := strconv.ParseInt(ctx.Params("id"), 10, 64)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ProductController).DeleteImage")
+	}
+
+	userAuth := ctxuserauth.Get(ctx.UserContext())
+
+	// The reason the seller comes from the session is because a body-supplied
+	// seller_id would let anyone delete another seller's gallery image.
+	req := dto.DeleteProductImageRequest{
+		ProductID: id,
+		SellerID:  userAuth.ID,
+	}
+	if raw := ctx.Query("image_id"); raw != "" {
+		imageID, qerr := strconv.ParseInt(raw, 10, 64)
+		if qerr != nil {
+			qerr = errkit.SetCode(qerr, http.StatusBadRequest)
+			logkit.Logger.WithContext(ctx.UserContext()).WithError(qerr).Error()
+			return errkit.AddFuncName(qerr, "http.(*ProductController).DeleteImage")
+		}
+		req.ImageID = imageID
+		req.Selector = dto.DeleteProductImageByID
+	} else if raw := ctx.Query("image_url"); raw != "" {
+		req.ImageURL = raw
+		req.Selector = dto.DeleteProductImageByURL
+	} else {
+		body := struct {
+			ImageID  int64  `json:"image_id"`
+			ImageURL string `json:"image_url"`
+		}{}
+		if berr := ctx.BodyParser(&body); berr == nil {
+			if body.ImageID != 0 {
+				req.ImageID = body.ImageID
+				req.Selector = dto.DeleteProductImageByID
+			} else if body.ImageURL != "" {
+				req.ImageURL = body.ImageURL
+				req.Selector = dto.DeleteProductImageByURL
+			}
+		}
+	}
+
+	res, err := c.Usecase.DeleteImage(ctx.UserContext(), req)
+	if err != nil {
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ProductController).DeleteImage")
+	}
+
+	return response.Data(ctx, http.StatusOK, res)
+}

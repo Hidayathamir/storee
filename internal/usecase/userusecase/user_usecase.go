@@ -9,6 +9,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/outbound/email"
 	"github.com/Hidayathamir/storee/internal/outbound/messaging"
 	"github.com/Hidayathamir/storee/internal/outbound/repository"
+	"github.com/Hidayathamir/storee/internal/outbound/storage"
 	"gorm.io/gorm"
 )
 
@@ -24,6 +25,7 @@ type UserUsecase interface {
 	Current(ctx context.Context, req dto.GetUserRequest) (dto.UserResponse, error)
 	GetPublic(ctx context.Context, req dto.GetUserRequest) (dto.SellerProfile, error)
 	Update(ctx context.Context, req dto.UpdateUserRequest) (dto.UserResponse, error)
+	UploadAvatar(ctx context.Context, req dto.UploadAvatarRequest) (dto.UserResponse, error)
 }
 
 var _ UserUsecase = &UserUsecaseImpl{}
@@ -40,6 +42,8 @@ type UserUsecaseImpl struct {
 	EmailSender email.UserEmailSender
 
 	UserCache cache.UserCache
+
+	AvatarStorage storage.AvatarStorage
 }
 
 func NewUserUsecase(
@@ -55,6 +59,8 @@ func NewUserUsecase(
 	EmailSender email.UserEmailSender,
 
 	UserCache cache.UserCache,
+
+	AvatarStorage storage.AvatarStorage,
 ) *UserUsecaseImpl {
 	return &UserUsecaseImpl{
 		Config: Cfg,
@@ -69,5 +75,7 @@ func NewUserUsecase(
 		EmailSender: EmailSender,
 
 		UserCache: UserCache,
+
+		AvatarStorage: AvatarStorage,
 	}
 }

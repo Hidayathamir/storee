@@ -85,6 +85,7 @@ func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Contr
 	users := router.Group("/users")
 	{
 		users.Patch("/_current", middlewares.AuthMiddleware, controllers.UserController.Update)
+		users.Post("/_current/avatar", middlewares.AuthMiddleware, controllers.UserController.UploadAvatar)
 		users.Get("/_current", middlewares.AuthMiddleware, controllers.UserController.Current)
 		users.Post("/_logout", middlewares.AuthMiddleware, controllers.UserController.Logout)
 		users.Post("/:id/follow", middlewares.AuthMiddleware, controllers.SellerFollowController.Follow)
@@ -129,6 +130,7 @@ func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Contr
 		products.Put("/:id", middlewares.AuthMiddleware, controllers.ProductController.Update)
 		products.Delete("/:id", middlewares.AuthMiddleware, controllers.ProductController.Delete)
 		products.Post("/:id/images", middlewares.AuthMiddleware, controllers.ProductController.UploadImage)
+		products.Delete("/:id/images", middlewares.AuthMiddleware, controllers.ProductController.DeleteImage)
 		products.Post("/:id/reviews", middlewares.AuthMiddleware, controllers.ProductReviewController.Create)
 		products.Post("/:id/wishlist", middlewares.AuthMiddleware, controllers.WishlistController.Add)
 		products.Delete("/:id/wishlist", middlewares.AuthMiddleware, controllers.WishlistController.Remove)

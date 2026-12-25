@@ -9,11 +9,13 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/Hidayathamir/storee/internal/converter"
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/entity"
+	"github.com/Hidayathamir/storee/pkg/constant/s3key"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/Hidayathamir/storee/pkg/logkit"
 	"github.com/Hidayathamir/storee/pkg/validatorkit"
@@ -23,6 +25,8 @@ import (
 )
 
 const verificationTokenTTL = 24 * time.Hour
+
+const maxAvatarBytes = 10 << 20
 
 // registerConflictMessage is deliberately blind to which unique constraint
 // collided: a caller that can tell "username taken" from "email taken" from a
@@ -430,6 +434,60 @@ func (u *UserUsecaseImpl) Update(ctx context.Context, req dto.UpdateUserRequest)
 	res := dto.UserResponse{}
 	converter.EntityUserToDtoUserResponse(user, &res)
 	if err := u.fillIsSeller(ctx, req.ID, "userusecase.(*UserUsecaseImpl).Update", &res.IsSeller); err != nil {
+		return dto.UserResponse{}, err
+	}
+
+	return res, nil
+}
+
+// UploadAvatar stores one image for the caller and persists its URL as the
+// profile avatar. The previous object is left in place.
+func (u *UserUsecaseImpl) UploadAvatar(ctx context.Context, req dto.UploadAvatarRequest) (dto.UserResponse, error) {
+	err := validatorkit.Validate.Struct(&req)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		return dto.UserResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).UploadAvatar")
+	}
+
+	if req.Size <= 0 || req.Size > maxAvatarBytes {
+		err = errkit.SetMessage(errkit.SetCode(errors.New("image size out of range"), http.StatusBadRequest), "image size out of range")
+		return dto.UserResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).UploadAvatar")
+	}
+
+	// The reason the content type must start with image/ is because the
+	// sniffed type is the only guard against storing arbitrary uploads.
+	if !strings.HasPrefix(strings.ToLower(req.ContentType), "image/") {
+		err = errkit.SetMessage(errkit.SetCode(errors.New("image content type required"), http.StatusBadRequest), "image content type required")
+		return dto.UserResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).UploadAvatar")
+	}
+
+	user := entity.User{}
+	if err := u.UserRepository.FindByID(ctx, u.DB, &user, req.UserID); err != nil {
+		return dto.UserResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).UploadAvatar")
+	}
+
+	filename := req.Filename
+	if filename == "" {
+		filename = "avatar"
+	}
+
+	key := s3key.File("avatars/"+strconv.FormatInt(req.UserID, 10), filename)
+	url, err := u.AvatarStorage.UploadFile(ctx, dto.S3UploadFileRequest{Key: key, Body: req.Body})
+	if err != nil {
+		return dto.UserResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).UploadAvatar")
+	}
+
+	user.AvatarURL = url
+	if err := u.UserRepository.Update(ctx, u.DB, &user); err != nil {
+		return dto.UserResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).UploadAvatar")
+	}
+
+	err = u.UserCache.Delete(ctx, req.UserID)
+	logkit.LogIfErr(err)
+
+	res := dto.UserResponse{}
+	converter.EntityUserToDtoUserResponse(user, &res)
+	if err := u.fillIsSeller(ctx, req.UserID, "userusecase.(*UserUsecaseImpl).UploadAvatar", &res.IsSeller); err != nil {
 		return dto.UserResponse{}, err
 	}
 
