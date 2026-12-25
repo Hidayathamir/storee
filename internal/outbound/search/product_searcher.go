@@ -13,6 +13,7 @@ import (
 type ProductSearcher interface {
 	SearchProducts(ctx context.Context, req dto.SearchProductsRequest) (dto.SearchProductsResult, error)
 	IndexProduct(ctx context.Context, doc dto.ProductSearchDocument) error
+	DeleteProduct(ctx context.Context, id int64) error
 }
 
 var _ ProductSearcher = &ProductSearcherImpl{}

@@ -109,6 +109,35 @@ func TestProductSearchUsecaseImpl_Reindex_PagesAllProducts(t *testing.T) {
 	require.Equal(t, []int64{1}, indexed)
 }
 
+func TestProductSearchUsecaseImpl_Reindex_DeletesStaleDocs(t *testing.T) {
+	f := newProductSearchUsecase(t)
+	f.Product.FindPageFunc = func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, sellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
+		if !hasCursor {
+			*productList = entity.ProductList{{ID: 1, Name: "Phone", Status: entity.ProductStatusActive}}
+			return nil
+		}
+		*productList = entity.ProductList{}
+		return nil
+	}
+	f.Indexer.IndexProductFunc = func(ctx context.Context, doc dto.ProductSearchDocument) error {
+		return nil
+	}
+	f.Indexer.SearchProductsFunc = func(ctx context.Context, req dto.SearchProductsRequest) (dto.SearchProductsResult, error) {
+		return dto.SearchProductsResult{IDs: []int64{1, 99}, Total: 2}, nil
+	}
+	var deleted []int64
+	f.Indexer.DeleteProductFunc = func(ctx context.Context, id int64) error {
+		deleted = append(deleted, id)
+		return nil
+	}
+
+	res, err := f.Usecase.Reindex(context.Background())
+
+	require.NoError(t, err)
+	require.Equal(t, int64(1), res.Indexed)
+	require.Equal(t, []int64{99}, deleted, "only ids absent from the database must be deleted")
+}
+
 func TestProductSearchUsecaseImpl_Reindex_SwallowsIndexerError(t *testing.T) {
 	f := newProductSearchUsecase(t)
 	f.Product.FindPageFunc = func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, sellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {

@@ -111,6 +111,7 @@ func (u *ProductSearchUsecaseImpl) Reindex(ctx context.Context) (dto.ReindexProd
 		return dto.ReindexProductsResponse{}, nil
 	}
 	var indexed int64
+	live := map[int64]bool{}
 	cursor := pagination.Cursor{}
 	hasCursor := false
 	for {
@@ -125,6 +126,7 @@ func (u *ProductSearchUsecaseImpl) Reindex(ctx context.Context) (dto.ReindexProd
 			return dto.ReindexProductsResponse{}, errkit.AddFuncName(err, "productsearchusecase.(*ProductSearchUsecaseImpl).Reindex")
 		}
 		for _, product := range productList {
+			live[product.ID] = true
 			doc := converter.EntityProductToDtoProductSearchDocument(product)
 			if err := u.ProductSearcher.IndexProduct(ctx, doc); err != nil {
 				logkit.Logger.WithContext(ctx).WithError(err).Warn("product search reindex failed")
@@ -138,6 +140,32 @@ func (u *ProductSearchUsecaseImpl) Reindex(ctx context.Context) (dto.ReindexProd
 		if len(productList) < 100 {
 			break
 		}
+	}
+
+	// The reason stale index documents are deleted here is because reindex only upserts live products, so documents for products deleted from the database (e.g. after a DB reset) survive forever: search then returns their ids, hydration drops them, and the caller sees total>0 with items=[]. A match_all scan with a large size lists every indexed id; ids absent from the live set are deleted. The scan is best-effort: a failure to list means no deletions, which is safer than deleting live products.
+	if stale, err := u.ProductSearcher.SearchProducts(ctx, dto.SearchProductsRequest{Limit: maxSearchLimit, Offset: 0}); err == nil {
+		for offset := 0; offset <= int(stale.Total); offset += maxSearchLimit {
+			page := stale
+			if offset > 0 {
+				page, err = u.ProductSearcher.SearchProducts(ctx, dto.SearchProductsRequest{Limit: maxSearchLimit, Offset: offset})
+				if err != nil {
+					break
+				}
+			}
+			for _, id := range page.IDs {
+				if live[id] {
+					continue
+				}
+				if err := u.ProductSearcher.DeleteProduct(ctx, id); err != nil {
+					logkit.Logger.WithContext(ctx).WithError(err).WithField("product_id", id).Warn("product search stale delete failed")
+				}
+			}
+			if len(page.IDs) == 0 {
+				break
+			}
+		}
+	} else {
+		logkit.Logger.WithContext(ctx).WithError(err).Warn("product search stale scan failed; skipping stale cleanup")
 	}
 	return dto.ReindexProductsResponse{Indexed: indexed}, nil
 }

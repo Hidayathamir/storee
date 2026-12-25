@@ -50,6 +50,23 @@ func (s *ProductSearcherMwLogger) SearchProducts(ctx context.Context, req dto.Se
 	return result, err
 }
 
+func (s *ProductSearcherMwLogger) DeleteProduct(ctx context.Context, id int64) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.SearchRetry(ctx, func() error {
+		return s.Next.DeleteProduct(ctx, id)
+	})
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"product_id": id,
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return err
+}
+
 func (s *ProductSearcherMwLogger) IndexProduct(ctx context.Context, doc dto.ProductSearchDocument) error {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()

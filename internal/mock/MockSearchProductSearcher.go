@@ -20,6 +20,9 @@ var _ search.ProductSearcher = &ProductSearcherMock{}
 //
 //		// make and configure a mocked search.ProductSearcher
 //		mockedProductSearcher := &ProductSearcherMock{
+//			DeleteProductFunc: func(ctx context.Context, id int64) error {
+//				panic("mock out the DeleteProduct method")
+//			},
 //			IndexProductFunc: func(ctx context.Context, doc dto.ProductSearchDocument) error {
 //				panic("mock out the IndexProduct method")
 //			},
@@ -33,6 +36,9 @@ var _ search.ProductSearcher = &ProductSearcherMock{}
 //
 //	}
 type ProductSearcherMock struct {
+	// DeleteProductFunc mocks the DeleteProduct method.
+	DeleteProductFunc func(ctx context.Context, id int64) error
+
 	// IndexProductFunc mocks the IndexProduct method.
 	IndexProductFunc func(ctx context.Context, doc dto.ProductSearchDocument) error
 
@@ -41,6 +47,13 @@ type ProductSearcherMock struct {
 
 	// calls tracks calls to the methods.
 	calls struct {
+		// DeleteProduct holds details about calls to the DeleteProduct method.
+		DeleteProduct []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// ID is the id argument value.
+			ID int64
+		}
 		// IndexProduct holds details about calls to the IndexProduct method.
 		IndexProduct []struct {
 			// Ctx is the ctx argument value.
@@ -56,8 +69,45 @@ type ProductSearcherMock struct {
 			Req dto.SearchProductsRequest
 		}
 	}
+	lockDeleteProduct  sync.RWMutex
 	lockIndexProduct   sync.RWMutex
 	lockSearchProducts sync.RWMutex
+}
+
+// DeleteProduct calls DeleteProductFunc.
+func (mock *ProductSearcherMock) DeleteProduct(ctx context.Context, id int64) error {
+	if mock.DeleteProductFunc == nil {
+		panic("ProductSearcherMock.DeleteProductFunc: method is nil but ProductSearcher.DeleteProduct was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		ID  int64
+	}{
+		Ctx: ctx,
+		ID:  id,
+	}
+	mock.lockDeleteProduct.Lock()
+	mock.calls.DeleteProduct = append(mock.calls.DeleteProduct, callInfo)
+	mock.lockDeleteProduct.Unlock()
+	return mock.DeleteProductFunc(ctx, id)
+}
+
+// DeleteProductCalls gets all the calls that were made to DeleteProduct.
+// Check the length with:
+//
+//	len(mockedProductSearcher.DeleteProductCalls())
+func (mock *ProductSearcherMock) DeleteProductCalls() []struct {
+	Ctx context.Context
+	ID  int64
+} {
+	var calls []struct {
+		Ctx context.Context
+		ID  int64
+	}
+	mock.lockDeleteProduct.RLock()
+	calls = mock.calls.DeleteProduct
+	mock.lockDeleteProduct.RUnlock()
+	return calls
 }
 
 // IndexProduct calls IndexProductFunc.

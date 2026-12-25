@@ -13,3 +13,7 @@ func (s *ProductSearcherImpl) SearchProducts(ctx context.Context, req dto.Search
 func (s *ProductSearcherImpl) IndexProduct(ctx context.Context, doc dto.ProductSearchDocument) error {
 	return s.engine.IndexProduct(ctx, doc)
 }
+
+func (s *ProductSearcherImpl) DeleteProduct(ctx context.Context, id int64) error {
+	return s.engine.DeleteProduct(ctx, id)
+}

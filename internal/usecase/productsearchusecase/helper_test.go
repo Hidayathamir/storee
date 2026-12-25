@@ -7,6 +7,7 @@ import (
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/Hidayathamir/storee/internal/config"
+	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/internal/mock"
 	"github.com/Hidayathamir/storee/internal/usecase/productsearchusecase"
@@ -51,6 +52,12 @@ func newProductSearchUsecase(t *testing.T) productSearchFakes {
 		return nil
 	}
 	indexer := &mock.ProductSearcherMock{}
+	indexer.SearchProductsFunc = func(ctx context.Context, req dto.SearchProductsRequest) (dto.SearchProductsResult, error) {
+		return dto.SearchProductsResult{}, nil
+	}
+	indexer.DeleteProductFunc = func(ctx context.Context, id int64) error {
+		return nil
+	}
 
 	u := &productsearchusecase.ProductSearchUsecaseImpl{
 		Config:                  config.NewConfig(),
