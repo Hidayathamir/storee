@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"time"
 
@@ -48,15 +49,53 @@ func ensureBucketExists(client *s3.Client, bucket string) {
 	const maxAttempts = 5
 
 	for attempt := 1; attempt <= maxAttempts; attempt++ {
-		err := createBucketIfMissing(client, bucket)
-		if err == nil {
-			return
+		if err := ensureBucketPublicRead(client, context.Background(), bucket); err != nil {
+			logkit.Logger.Warnf("s3 bucket %q attempt %d/%d failed: %v", bucket, attempt, maxAttempts, err)
+			time.Sleep(1 * time.Second)
+			continue
 		}
-		logkit.Logger.Warnf("s3 bucket %q attempt %d/%d failed: %v", bucket, attempt, maxAttempts, err)
-		time.Sleep(1 * time.Second)
+		return
 	}
 
 	logkit.Logger.Panicf("failed to ensure s3 bucket %q", bucket)
+}
+
+// ensureBucketPublicRead creates the bucket when missing and applies the
+// public-read policy every attempt, so a bucket created before the policy
+// existed gains it on the next boot. Retrying this on every boot also
+// repairs a policy that was removed out of band.
+func ensureBucketPublicRead(client *s3.Client, ctx context.Context, bucket string) error {
+	if err := createBucketIfMissing(client, bucket); err != nil {
+		return err
+	}
+
+	// The reason the whole bucket gets a public-read policy is because stored URLs are unsigned GETs and presigned uploads carry no ACL, so a per-object ACL on one path would still leave the other path and every existing object at 403.
+	policy, err := json.Marshal(publicReadPolicy(bucket))
+	if err != nil {
+		return err
+	}
+
+	_, err = client.PutBucketPolicy(ctx, &s3.PutBucketPolicyInput{
+		Bucket: aws.String(bucket),
+		Policy: aws.String(string(policy)),
+	})
+
+	return err
+}
+
+func publicReadPolicy(bucket string) map[string]interface{} {
+	// The reason Principal is "*" with a GetObject-only statement is because only reads must be anonymous, and writes still require the presigned URL or server credentials.
+	return map[string]interface{}{
+		"Version": "2012-10-17",
+		"Statement": []map[string]interface{}{
+			{
+				"Effect":    "Allow",
+				"Principal": "*",
+				"Action":    []string{"s3:GetObject"},
+				"Resource":  []string{"arn:aws:s3:::" + bucket + "/*"},
+			},
+		},
+	}
 }
 
 func createBucketIfMissing(client *s3.Client, bucket string) error {
