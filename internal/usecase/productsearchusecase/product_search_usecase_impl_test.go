@@ -14,9 +14,9 @@ import (
 
 func TestProductSearchUsecaseImpl_Search_GuestHidesDraftsAndPreservesOrder(t *testing.T) {
 	f := newProductSearchUsecase(t)
-	f.Indexer.SearchProductsFunc = func(ctx context.Context, req dto.SearchProductsRequest) ([]int64, int64, error) {
+	f.Indexer.SearchProductsFunc = func(ctx context.Context, req dto.SearchProductsRequest) (dto.SearchProductsResult, error) {
 		require.False(t, req.IsOwner)
-		return []int64{2, 1, 3}, 3, nil
+		return dto.SearchProductsResult{IDs: []int64{2, 1, 3}, Total: 3}, nil
 	}
 	f.Product.FindByIDsFunc = func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, ids []int64) error {
 		require.Equal(t, []int64{2, 1, 3}, ids)
@@ -41,9 +41,9 @@ func TestProductSearchUsecaseImpl_Search_GuestHidesDraftsAndPreservesOrder(t *te
 
 func TestProductSearchUsecaseImpl_Search_OwnerSeesDrafts(t *testing.T) {
 	f := newProductSearchUsecase(t)
-	f.Indexer.SearchProductsFunc = func(ctx context.Context, req dto.SearchProductsRequest) ([]int64, int64, error) {
+	f.Indexer.SearchProductsFunc = func(ctx context.Context, req dto.SearchProductsRequest) (dto.SearchProductsResult, error) {
 		require.True(t, req.IsOwner)
-		return []int64{3}, 1, nil
+		return dto.SearchProductsResult{IDs: []int64{3}, Total: 1}, nil
 	}
 	f.Product.FindByIDsFunc = func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, ids []int64) error {
 		*productList = entity.ProductList{
@@ -61,9 +61,9 @@ func TestProductSearchUsecaseImpl_Search_OwnerSeesDrafts(t *testing.T) {
 
 func TestProductSearchUsecaseImpl_Search_ClampsLimit(t *testing.T) {
 	f := newProductSearchUsecase(t)
-	f.Indexer.SearchProductsFunc = func(ctx context.Context, req dto.SearchProductsRequest) ([]int64, int64, error) {
+	f.Indexer.SearchProductsFunc = func(ctx context.Context, req dto.SearchProductsRequest) (dto.SearchProductsResult, error) {
 		require.Equal(t, 100, req.Limit)
-		return []int64{}, 0, nil
+		return dto.SearchProductsResult{IDs: []int64{}}, nil
 	}
 
 	res, err := f.Usecase.Search(context.Background(), dto.SearchProductsRequest{Query: "phone", Limit: 999})
@@ -75,8 +75,8 @@ func TestProductSearchUsecaseImpl_Search_ClampsLimit(t *testing.T) {
 
 func TestProductSearchUsecaseImpl_Search_IndexerError(t *testing.T) {
 	f := newProductSearchUsecase(t)
-	f.Indexer.SearchProductsFunc = func(ctx context.Context, req dto.SearchProductsRequest) ([]int64, int64, error) {
-		return nil, 0, errors.New("es down")
+	f.Indexer.SearchProductsFunc = func(ctx context.Context, req dto.SearchProductsRequest) (dto.SearchProductsResult, error) {
+		return dto.SearchProductsResult{}, errors.New("es down")
 	}
 
 	_, err := f.Usecase.Search(context.Background(), dto.SearchProductsRequest{Query: "phone"})
@@ -123,4 +123,44 @@ func TestProductSearchUsecaseImpl_Reindex_SwallowsIndexerError(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Equal(t, int64(0), res.Indexed)
+}
+
+func TestProductSearchUsecaseImpl_Search_RejectsInvertedPriceRange(t *testing.T) {
+	f := newProductSearchUsecase(t)
+	minPrice, maxPrice := int64(500), int64(100)
+	_, err := f.Usecase.Search(context.Background(), dto.SearchProductsRequest{Query: "phone", MinPrice: &minPrice, MaxPrice: &maxPrice})
+	require.Error(t, err)
+}
+
+func TestProductSearchUsecaseImpl_Search_RejectsInvalidSort(t *testing.T) {
+	f := newProductSearchUsecase(t)
+	_, err := f.Usecase.Search(context.Background(), dto.SearchProductsRequest{Query: "phone", Sort: "cheapest_first"})
+	require.Error(t, err)
+}
+
+func TestProductSearchUsecaseImpl_Search_PassesFacetsAndFilters(t *testing.T) {
+	f := newProductSearchUsecase(t)
+	minRating := 4.5
+	f.Indexer.SearchProductsFunc = func(ctx context.Context, req dto.SearchProductsRequest) (dto.SearchProductsResult, error) {
+		require.Equal(t, dto.SearchProductsSortPriceAsc, req.Sort)
+		require.True(t, req.InStock)
+		require.Equal(t, &minRating, req.MinRating)
+		return dto.SearchProductsResult{
+			IDs:   []int64{1},
+			Total: 1,
+			Facets: dto.SearchFacets{
+				Categories:  []dto.CategoryFacet{{CategoryID: 7, Count: 3}},
+				PriceRanges: []dto.PriceRangeFacet{{To: new(int64), Count: 2}},
+			},
+		}, nil
+	}
+	f.Product.FindByIDsFunc = func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, ids []int64) error {
+		*productList = entity.ProductList{{ID: 1, Name: "Phone", Status: entity.ProductStatusActive}}
+		return nil
+	}
+	res, err := f.Usecase.Search(context.Background(), dto.SearchProductsRequest{Query: "phone", Sort: "price_asc", InStock: true, MinRating: &minRating})
+	require.NoError(t, err)
+	require.Len(t, res.Facets.Categories, 1)
+	require.Equal(t, int64(7), res.Facets.Categories[0].CategoryID)
+	require.Equal(t, &minRating, res.Facets.MinRating)
 }

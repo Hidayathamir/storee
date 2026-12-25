@@ -27,7 +27,7 @@ func newFakeES(t *testing.T, captured *string) *httptest.Server {
 		case r.Method == http.MethodPost && strings.Contains(r.URL.Path, "_search"):
 			body, _ := io.ReadAll(r.Body)
 			*captured = string(body)
-			_, _ = w.Write([]byte(`{"hits":{"total":{"value":1},"hits":[{"_id":"42"}]}}`))
+			_, _ = w.Write([]byte(`{"hits":{"total":{"value":1},"hits":[{"_id":"42"}]},"aggregations":{"categories":{"buckets":[{"key":7,"doc_count":3}]},"price_ranges":{"buckets":[{"to":100000,"doc_count":2},{"from":100000,"to":500000,"doc_count":1}]}}}`))
 		default:
 			w.WriteHeader(http.StatusOK)
 			_, _ = w.Write([]byte(`{}`))
@@ -49,16 +49,24 @@ func TestProductSearcher_SearchProducts_GuestFiltersActive(t *testing.T) {
 	indexer := newIndexerForTest(t, server.URL)
 
 	catID := int64(7)
-	ids, total, err := indexer.SearchProducts(context.Background(), dto.SearchProductsRequest{Query: "phone", CategoryID: &catID, Limit: 5, Offset: 10})
+	result, err := indexer.SearchProducts(context.Background(), dto.SearchProductsRequest{Query: "phone", CategoryID: &catID, Limit: 5, Offset: 10})
 
 	require.NoError(t, err)
-	assert.Equal(t, []int64{42}, ids)
-	assert.Equal(t, int64(1), total)
+	assert.Equal(t, []int64{42}, result.IDs)
+	assert.Equal(t, int64(1), result.Total)
+	assert.Equal(t, int64(7), result.Facets.Categories[0].CategoryID)
+	assert.Equal(t, int64(3), result.Facets.Categories[0].Count)
+	assert.Len(t, result.Facets.PriceRanges, 2)
 	assert.Contains(t, captured, `"status":"active"`)
 	assert.Contains(t, captured, `"category_id":7`)
 	assert.Contains(t, captured, `"query":"phone"`)
 	assert.Contains(t, captured, `"from":10`)
 	assert.Contains(t, captured, `"size":5`)
+	assert.Contains(t, captured, `"fuzziness":"AUTO"`)
+	assert.Contains(t, captured, `"name.ngram^3"`)
+	assert.Contains(t, captured, `"operator":"or"`)
+	assert.Contains(t, captured, `"categories"`)
+	assert.Contains(t, captured, `"price_ranges"`)
 }
 
 func TestProductSearcher_SearchProducts_OwnerSkipsStatusFilter(t *testing.T) {
@@ -67,10 +75,30 @@ func TestProductSearcher_SearchProducts_OwnerSkipsStatusFilter(t *testing.T) {
 	defer server.Close()
 	indexer := newIndexerForTest(t, server.URL)
 
-	_, _, err := indexer.SearchProducts(context.Background(), dto.SearchProductsRequest{Query: "phone", IsOwner: true})
-
+	_, err := indexer.SearchProducts(context.Background(), dto.SearchProductsRequest{Query: "phone", IsOwner: true})
 	require.NoError(t, err)
 	assert.NotContains(t, captured, `"active"`)
+}
+
+func TestProductSearcher_SearchProducts_FiltersAndSort(t *testing.T) {
+	var captured string
+	server := newFakeES(t, &captured)
+	defer server.Close()
+	indexer := newIndexerForTest(t, server.URL)
+
+	sellerID, minPrice, maxPrice := int64(9), int64(1000), int64(5000)
+	minRating := 4.0
+	_, err := indexer.SearchProducts(context.Background(), dto.SearchProductsRequest{
+		Query: "phone", SellerID: &sellerID, MinPrice: &minPrice, MaxPrice: &maxPrice,
+		MinRating: &minRating, InStock: true, Sort: dto.SearchProductsSortPriceAsc,
+	})
+	require.NoError(t, err)
+	assert.Contains(t, captured, `"seller_id":9`)
+	assert.Contains(t, captured, `"gte":1000`)
+	assert.Contains(t, captured, `"lte":5000`)
+	assert.Contains(t, captured, `"average_rating"`)
+	assert.Contains(t, captured, `"in_stock":true`)
+	assert.Contains(t, captured, `"price":{"missing":"_last","order":"asc"}`)
 }
 
 func TestProductSearcher_SearchProducts_InjectionStaysData(t *testing.T) {
@@ -80,8 +108,7 @@ func TestProductSearcher_SearchProducts_InjectionStaysData(t *testing.T) {
 	indexer := newIndexerForTest(t, server.URL)
 
 	payload := `{"query":{"match_all":{}}}`
-	_, _, err := indexer.SearchProducts(context.Background(), dto.SearchProductsRequest{Query: payload})
-
+	_, err := indexer.SearchProducts(context.Background(), dto.SearchProductsRequest{Query: payload})
 	require.NoError(t, err)
 	var decoded map[string]any
 	require.NoError(t, json.Unmarshal([]byte(captured), &decoded))
@@ -89,4 +116,5 @@ func TestProductSearcher_SearchProducts_InjectionStaysData(t *testing.T) {
 	must := boolQuery["must"].([]any)
 	multi := must[0].(map[string]any)["multi_match"].(map[string]any)
 	assert.Equal(t, payload, multi["query"])
+	assert.Equal(t, "AUTO", multi["fuzziness"])
 }

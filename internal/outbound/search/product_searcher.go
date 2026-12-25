@@ -11,7 +11,7 @@ import (
 //go:generate moq -out=../../mock/MockSearchProductSearcher.go -pkg=mock . ProductSearcher
 
 type ProductSearcher interface {
-	SearchProducts(ctx context.Context, req dto.SearchProductsRequest) ([]int64, int64, error)
+	SearchProducts(ctx context.Context, req dto.SearchProductsRequest) (dto.SearchProductsResult, error)
 	IndexProduct(ctx context.Context, doc dto.ProductSearchDocument) error
 }
 

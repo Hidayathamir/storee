@@ -142,6 +142,17 @@ func (r *ProductRepositoryImpl) FindPage(ctx context.Context, db *gorm.DB, produ
 		for i := range *productList {
 			(*productList)[i].Images = byProduct[(*productList)[i].ID]
 		}
+		variantList := entity.ProductVariantList{}
+		if err := db.WithContext(ctx).Where(q, arg).Find(&variantList).Error; err != nil {
+			return errkit.AddFuncName(err, "repository.(*ProductRepositoryImpl).FindPage")
+		}
+		variantsByProduct := make(map[int64][]entity.ProductVariant)
+		for _, variant := range variantList {
+			variantsByProduct[variant.ProductID] = append(variantsByProduct[variant.ProductID], variant)
+		}
+		for i := range *productList {
+			(*productList)[i].Variants = variantsByProduct[(*productList)[i].ID]
+		}
 	}
 	if err := r.AttachMinPrices(ctx, db, productList); err != nil {
 		return err

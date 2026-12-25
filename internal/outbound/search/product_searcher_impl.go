@@ -6,7 +6,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/dto"
 )
 
-func (s *ProductSearcherImpl) SearchProducts(ctx context.Context, req dto.SearchProductsRequest) ([]int64, int64, error) {
+func (s *ProductSearcherImpl) SearchProducts(ctx context.Context, req dto.SearchProductsRequest) (dto.SearchProductsResult, error) {
 	return s.engine.SearchProducts(ctx, req)
 }
 

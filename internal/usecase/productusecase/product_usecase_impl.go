@@ -469,15 +469,15 @@ func (u *ProductUsecaseImpl) indexProduct(ctx context.Context, product entity.Pr
 	if u.ProductWriter == nil {
 		return
 	}
-	doc := dto.ProductSearchDocument{
-		ID:          product.ID,
-		Name:        product.Name,
-		Slug:        product.Slug,
-		Description: product.Description,
-		CategoryID:  product.CategoryID,
-		Status:      product.Status,
-		Images:      converter.ProductImageURLs(product.Images),
+	if u.ProductReviewRepository != nil {
+		list := entity.ProductList{product}
+		if err := u.ProductReviewRepository.AttachReviewStats(ctx, u.DB, &list); err != nil {
+			logkit.Logger.WithContext(ctx).WithError(err).Warn("product search review stats failed")
+		} else {
+			product = list[0]
+		}
 	}
+	doc := converter.EntityProductToDtoProductSearchDocument(product)
 	if err := u.ProductWriter.IndexProduct(ctx, doc); err != nil {
 		logkit.Logger.WithContext(ctx).WithError(err).Warn("product search index failed")
 	}

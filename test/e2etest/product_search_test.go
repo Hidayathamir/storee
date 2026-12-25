@@ -133,7 +133,13 @@ func containsID(ids []int64, want int64) bool {
 }
 
 func ClearSearchIndex() {
-	req, err := http.NewRequest(http.MethodDelete, "http://127.0.0.1:9200/products", nil)
+	for _, index := range []string{"products", "products-v2"} {
+		clearSearchIndex(index)
+	}
+}
+
+func clearSearchIndex(index string) {
+	req, err := http.NewRequest(http.MethodDelete, "http://127.0.0.1:9200/"+index, nil)
 	if err != nil {
 		return
 	}

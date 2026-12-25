@@ -21,7 +21,66 @@ type productEngine struct {
 	ES  *esapi.API
 }
 
-const productIndexName = "products"
+// The reason the index keeps the v2 suffix is because v1 used a keyword slug and
+// carried no price, stock, or rating fields; a new name forces a clean rebuild.
+const productIndexName = "products-v2"
+
+// productIndexMapping is the v2 index definition.
+const productIndexMapping = `{
+	"settings": {
+		"index.max_ngram_diff": 20,
+		"analysis": {
+			"analyzer": {
+				"product_ngram": {
+					"tokenizer": "product_ngram_tokenizer",
+					"filter": ["lowercase"]
+				}
+			},
+			"tokenizer": {
+				"product_ngram_tokenizer": {
+					"type": "ngram",
+					"min_gram": 2,
+					"max_gram": 20,
+					"token_chars": ["letter", "digit"]
+				}
+			}
+		}
+	},
+	"mappings": {
+		"properties": {
+			"id": {"type": "long"},
+			"name": {
+				"type": "text",
+				"fields": {
+					"ngram": {"type": "text", "analyzer": "product_ngram"}
+				}
+			},
+			"slug": {
+				"type": "text",
+				"fields": {
+					"ngram": {"type": "text", "analyzer": "product_ngram"},
+					"keyword": {"type": "keyword"}
+				}
+			},
+			"description": {
+				"type": "text",
+				"fields": {
+					"ngram": {"type": "text", "analyzer": "product_ngram"}
+				}
+			},
+			"category_id": {"type": "long"},
+			"seller_id": {"type": "long"},
+			"status": {"type": "keyword"},
+			"images": {"type": "keyword"},
+			"price": {"type": "long"},
+			"total_stock": {"type": "long"},
+			"in_stock": {"type": "boolean"},
+			"average_rating": {"type": "float"},
+			"review_count": {"type": "long"},
+			"created_at": {"type": "date"}
+		}
+	}
+}`
 
 func (s *productEngine) IndexProduct(ctx context.Context, doc dto.ProductSearchDocument) error {
 	if err := s.ensureIndex(ctx); err != nil {
@@ -65,14 +124,14 @@ func (s *productEngine) DeleteProduct(ctx context.Context, id int64) error {
 	return nil
 }
 
-func (s *productEngine) SearchProducts(ctx context.Context, req dto.SearchProductsRequest) ([]int64, int64, error) {
+func (s *productEngine) SearchProducts(ctx context.Context, req dto.SearchProductsRequest) (dto.SearchProductsResult, error) {
 	if err := s.ensureIndex(ctx); err != nil {
-		return nil, 0, errkit.AddFuncName(err, "search.(*productEngine).SearchProducts")
+		return dto.SearchProductsResult{}, errkit.AddFuncName(err, "search.(*productEngine).SearchProducts")
 	}
 	query := buildSearchQuery(req)
 	body, err := json.Marshal(query)
 	if err != nil {
-		return nil, 0, errkit.AddFuncName(err, "search.(*productEngine).SearchProducts")
+		return dto.SearchProductsResult{}, errkit.AddFuncName(err, "search.(*productEngine).SearchProducts")
 	}
 	res, err := s.ES.Search(
 		s.ES.Search.WithIndex(productIndexName),
@@ -80,21 +139,21 @@ func (s *productEngine) SearchProducts(ctx context.Context, req dto.SearchProduc
 		s.ES.Search.WithContext(ctx),
 	)
 	if err != nil {
-		return nil, 0, errkit.AddFuncName(err, "search.(*productEngine).SearchProducts")
+		return dto.SearchProductsResult{}, errkit.AddFuncName(err, "search.(*productEngine).SearchProducts")
 	}
 	defer func() { _ = res.Body.Close() }()
 	if res.IsError() {
-		return nil, 0, errkit.AddFuncName(fmt.Errorf("elasticsearch search failed: status %d", res.StatusCode), "search.(*productEngine).SearchProducts")
+		return dto.SearchProductsResult{}, errkit.AddFuncName(fmt.Errorf("elasticsearch search failed: status %d", res.StatusCode), "search.(*productEngine).SearchProducts")
 	}
 	raw, err := io.ReadAll(res.Body)
 	if err != nil {
-		return nil, 0, errkit.AddFuncName(err, "search.(*productEngine).SearchProducts")
+		return dto.SearchProductsResult{}, errkit.AddFuncName(err, "search.(*productEngine).SearchProducts")
 	}
-	ids, total, err := parseSearchResponse(raw)
+	result, err := parseSearchResponse(raw)
 	if err != nil {
-		return nil, 0, errkit.AddFuncName(err, "search.(*productEngine).SearchProducts")
+		return dto.SearchProductsResult{}, errkit.AddFuncName(err, "search.(*productEngine).SearchProducts")
 	}
-	return ids, total, nil
+	return result, nil
 }
 
 func (s *productEngine) ensureIndex(ctx context.Context) error {
@@ -109,29 +168,52 @@ func (s *productEngine) ensureIndex(ctx context.Context) error {
 	if exists.StatusCode != http.StatusNotFound {
 		return errkit.AddFuncName(fmt.Errorf("elasticsearch exists failed: status %d", exists.StatusCode), "search.(*productEngine).ensureIndex")
 	}
-	mapping := `{"mappings":{"properties":{"id":{"type":"long"},"name":{"type":"text"},"slug":{"type":"keyword"},"description":{"type":"text"},"category_id":{"type":"long"},"status":{"type":"keyword"},"images":{"type":"keyword"}}}}`
-	res, err := s.ES.Indices.Create(productIndexName, s.ES.Indices.Create.WithBody(strings.NewReader(mapping)), s.ES.Indices.Create.WithContext(ctx))
+	res, err := s.ES.Indices.Create(productIndexName, s.ES.Indices.Create.WithBody(strings.NewReader(productIndexMapping)), s.ES.Indices.Create.WithContext(ctx))
 	if err != nil {
 		return errkit.AddFuncName(err, "search.(*productEngine).ensureIndex")
 	}
 	defer func() { _ = res.Body.Close() }()
-	if res.IsError() && res.StatusCode != http.StatusBadRequest {
-		return errkit.AddFuncName(fmt.Errorf("elasticsearch create index failed: status %d", res.StatusCode), "search.(*productEngine).ensureIndex")
+	if res.IsError() {
+		body, _ := io.ReadAll(res.Body)
+		return errkit.AddFuncName(fmt.Errorf("elasticsearch create index failed: status %d: %s", res.StatusCode, strings.TrimSpace(string(body))), "search.(*productEngine).ensureIndex")
 	}
 	return nil
 }
 
+// The reason text search uses a should clause with a minimum of one match is
+// because a shop must still return a product that matches only some words.
 func buildSearchQuery(req dto.SearchProductsRequest) map[string]any {
-	must := []any{}
+	filter := buildFilters(req)
+
+	boolQuery := map[string]any{"filter": filter}
 	if strings.TrimSpace(req.Query) != "" {
-		must = append(must, map[string]any{
-			"multi_match": map[string]any{
-				"query":  req.Query,
-				"fields": []string{"name^3", "slug^2", "description"},
-				"type":   "best_fields",
+		boolQuery["must"] = []any{
+			map[string]any{
+				"multi_match": map[string]any{
+					"query":     req.Query,
+					"fields":    []string{"name^3", "name.ngram^3", "slug^2", "slug.ngram^2", "description"},
+					"type":      "best_fields",
+					"fuzziness": "AUTO",
+					"operator":  "or",
+				},
 			},
-		})
+		}
 	}
+
+	query := map[string]any{
+		"query":            map[string]any{"bool": boolQuery},
+		"aggs":             buildAggregations(),
+		"from":             normalizedOffset(req.Offset),
+		"size":             normalizedLimit(req.Limit),
+		"track_total_hits": true,
+	}
+	if sort := buildSort(req); sort != nil {
+		query["sort"] = sort
+	}
+	return query
+}
+
+func buildFilters(req dto.SearchProductsRequest) []any {
 	filter := []any{}
 	if !req.IsOwner {
 		filter = append(filter, map[string]any{"term": map[string]any{"status": "active"}})
@@ -139,27 +221,106 @@ func buildSearchQuery(req dto.SearchProductsRequest) map[string]any {
 	if req.CategoryID != nil {
 		filter = append(filter, map[string]any{"term": map[string]any{"category_id": *req.CategoryID}})
 	}
-	limit := req.Limit
+	if req.SellerID != nil {
+		filter = append(filter, map[string]any{"term": map[string]any{"seller_id": *req.SellerID}})
+	}
+	if req.MinPrice != nil || req.MaxPrice != nil {
+		rangeQuery := map[string]any{}
+		if req.MinPrice != nil {
+			rangeQuery["gte"] = *req.MinPrice
+		}
+		if req.MaxPrice != nil {
+			rangeQuery["lte"] = *req.MaxPrice
+		}
+		filter = append(filter, map[string]any{"range": map[string]any{"price": rangeQuery}})
+	}
+	if req.MinRating != nil {
+		filter = append(filter, map[string]any{"range": map[string]any{"average_rating": map[string]any{"gte": *req.MinRating}}})
+	}
+	if req.InStock {
+		filter = append(filter, map[string]any{"term": map[string]any{"in_stock": true}})
+	}
+	return filter
+}
+
+func buildSort(req dto.SearchProductsRequest) []any {
+	switch req.Sort {
+	case dto.SearchProductsSortPriceAsc:
+		return []any{
+			map[string]any{"in_stock": map[string]any{"order": "desc"}},
+			map[string]any{"price": map[string]any{"order": "asc", "missing": "_last"}},
+			map[string]any{"_score": map[string]any{"order": "desc"}},
+		}
+	case dto.SearchProductsSortPriceDesc:
+		return []any{
+			map[string]any{"in_stock": map[string]any{"order": "desc"}},
+			map[string]any{"price": map[string]any{"order": "desc", "missing": "_last"}},
+			map[string]any{"_score": map[string]any{"order": "desc"}},
+		}
+	case dto.SearchProductsSortNewest:
+		return []any{
+			map[string]any{"created_at": map[string]any{"order": "desc", "missing": "_last"}},
+			map[string]any{"_score": map[string]any{"order": "desc"}},
+		}
+	case dto.SearchProductsSortRating:
+		return []any{
+			map[string]any{"average_rating": map[string]any{"order": "desc"}},
+			map[string]any{"review_count": map[string]any{"order": "desc"}},
+			map[string]any{"_score": map[string]any{"order": "desc"}},
+		}
+	default:
+		if strings.TrimSpace(req.Query) != "" {
+			return []any{
+				map[string]any{"_score": map[string]any{"order": "desc"}},
+				map[string]any{"in_stock": map[string]any{"order": "desc"}},
+			}
+		}
+		return []any{
+			map[string]any{"in_stock": map[string]any{"order": "desc"}},
+			map[string]any{"created_at": map[string]any{"order": "desc", "missing": "_last"}},
+		}
+	}
+}
+
+func buildAggregations() map[string]any {
+	aggs := map[string]any{
+		"categories": map[string]any{
+			"terms": map[string]any{
+				"field": "category_id",
+				"size":  25,
+			},
+		},
+		"price_ranges": map[string]any{
+			"range": map[string]any{
+				"field": "price",
+				"ranges": []map[string]any{
+					{"to": int64(100_000)},
+					{"from": int64(100_000), "to": int64(500_000)},
+					{"from": int64(500_000), "to": int64(1_000_000)},
+					{"from": int64(1_000_000), "to": int64(5_000_000)},
+					{"from": int64(5_000_000)},
+				},
+			},
+		},
+	}
+	return aggs
+}
+
+func normalizedLimit(limit int) int {
 	if limit <= 0 {
-		limit = 20
+		return 20
 	}
 	if limit > 100 {
-		limit = 100
+		return 100
 	}
-	offset := req.Offset
+	return limit
+}
+
+func normalizedOffset(offset int) int {
 	if offset < 0 {
-		offset = 0
+		return 0
 	}
-	boolQuery := map[string]any{"filter": filter}
-	if len(must) > 0 {
-		boolQuery["must"] = must
-	}
-	return map[string]any{
-		"query":            map[string]any{"bool": boolQuery},
-		"from":             offset,
-		"size":             limit,
-		"track_total_hits": true,
-	}
+	return offset
 }
 
 type searchResponse struct {
@@ -171,20 +332,62 @@ type searchResponse struct {
 			ID string `json:"_id"`
 		} `json:"hits"`
 	} `json:"hits"`
+	Aggregations struct {
+		Categories struct {
+			Buckets []struct {
+				Key   int64 `json:"key"`
+				Count int64 `json:"doc_count"`
+			} `json:"buckets"`
+		} `json:"categories"`
+		PriceRanges struct {
+			Buckets []struct {
+				From  *float64 `json:"from,omitempty"`
+				To    *float64 `json:"to,omitempty"`
+				Count int64    `json:"doc_count"`
+			} `json:"buckets"`
+		} `json:"price_ranges"`
+	} `json:"aggregations"`
 }
 
-func parseSearchResponse(raw []byte) ([]int64, int64, error) {
+func parseSearchResponse(raw []byte) (dto.SearchProductsResult, error) {
 	var parsed searchResponse
 	if err := json.Unmarshal(raw, &parsed); err != nil {
-		return nil, 0, errkit.AddFuncName(err, "search.parseSearchResponse")
+		return dto.SearchProductsResult{}, errkit.AddFuncName(err, "search.parseSearchResponse")
 	}
-	ids := make([]int64, 0, len(parsed.Hits.Hits))
+	result := dto.SearchProductsResult{
+		IDs:   make([]int64, 0, len(parsed.Hits.Hits)),
+		Total: parsed.Hits.Total.Value,
+	}
 	for _, hit := range parsed.Hits.Hits {
 		id, err := strconv.ParseInt(hit.ID, 10, 64)
 		if err != nil {
-			return nil, 0, errkit.AddFuncName(fmt.Errorf("invalid hit id %q: %w", hit.ID, err), "search.parseSearchResponse")
+			return dto.SearchProductsResult{}, errkit.AddFuncName(fmt.Errorf("invalid hit id %q: %w", hit.ID, err), "search.parseSearchResponse")
 		}
-		ids = append(ids, id)
+		result.IDs = append(result.IDs, id)
 	}
-	return ids, parsed.Hits.Total.Value, nil
+	for _, bucket := range parsed.Aggregations.Categories.Buckets {
+		result.Facets.Categories = append(result.Facets.Categories, dto.CategoryFacet{
+			CategoryID: bucket.Key,
+			Count:      bucket.Count,
+		})
+	}
+	for _, bucket := range parsed.Aggregations.PriceRanges.Buckets {
+		facet := dto.PriceRangeFacet{Count: bucket.Count}
+		if bucket.From != nil {
+			from := int64(*bucket.From)
+			facet.From = &from
+		}
+		if bucket.To != nil {
+			to := int64(*bucket.To)
+			facet.To = &to
+		}
+		result.Facets.PriceRanges = append(result.Facets.PriceRanges, facet)
+	}
+	if result.Facets.Categories == nil {
+		result.Facets.Categories = []dto.CategoryFacet{}
+	}
+	if result.Facets.PriceRanges == nil {
+		result.Facets.PriceRanges = []dto.PriceRangeFacet{}
+	}
+	return result, nil
 }

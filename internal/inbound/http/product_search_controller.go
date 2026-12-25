@@ -34,6 +34,12 @@ func NewProductSearchController(cfg *config.Config, usecase productsearchusecase
 //	@Tags			products
 //	@Param			q			query		string	false	"Search text"
 //	@Param			category_id	query		int		false	"Category ID filter"
+//	@Param			seller_id	query		int		false	"Seller ID filter"
+//	@Param			min_price	query		int		false	"Minimum price (minor units)"
+//	@Param			max_price	query		int		false	"Maximum price (minor units)"
+//	@Param			min_rating	query		number	false	"Minimum average rating (0-5)"
+//	@Param			in_stock	query		bool	false	"In-stock only"
+//	@Param			sort		query		string	false	"relevance|price_asc|price_desc|newest|rating"
 //	@Param			limit		query		int		false	"Page size (default 20, max 100)"
 //	@Param			offset		query		int		false	"Result offset"
 //	@Success		200			{object}	response.WebResponse[dto.SearchProductsResponse]
@@ -44,35 +50,65 @@ func (c *ProductSearchController) Search(ctx *fiber.Ctx) error {
 
 	req := dto.SearchProductsRequest{
 		Query:   ctx.Query("q"),
+		Sort:    ctx.Query("sort"),
 		IsOwner: ctxuserauth.Get(ctx.UserContext()) != nil,
 	}
 
-	if raw := ctx.Query("category_id"); raw != "" {
-		categoryID, err := strconv.ParseInt(raw, 10, 64)
-		if err != nil {
-			err = errkit.SetCode(err, http.StatusBadRequest)
-			logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
-			return errkit.AddFuncName(err, "http.(*ProductSearchController).Search")
+	if raw := ctx.Query("in_stock"); raw != "" {
+		inStock, perr := strconv.ParseBool(raw)
+		if perr != nil {
+			perr = errkit.SetCode(perr, http.StatusBadRequest)
+			logkit.Logger.WithContext(ctx.UserContext()).WithError(perr).Error()
+			return errkit.AddFuncName(perr, "http.(*ProductSearchController).Search")
 		}
-		req.CategoryID = &categoryID
+		req.InStock = inStock
 	}
 
+	var err error
+	if req.CategoryID, err = queryInt64(ctx, "category_id"); err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ProductSearchController).Search")
+	}
+	if req.SellerID, err = queryInt64(ctx, "seller_id"); err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ProductSearchController).Search")
+	}
+	if req.MinPrice, err = queryInt64(ctx, "min_price"); err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ProductSearchController).Search")
+	}
+	if req.MaxPrice, err = queryInt64(ctx, "max_price"); err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ProductSearchController).Search")
+	}
+	if raw := ctx.Query("min_rating"); raw != "" {
+		rating, perr := strconv.ParseFloat(raw, 64)
+		if perr != nil {
+			perr = errkit.SetCode(perr, http.StatusBadRequest)
+			logkit.Logger.WithContext(ctx.UserContext()).WithError(perr).Error()
+			return errkit.AddFuncName(perr, "http.(*ProductSearchController).Search")
+		}
+		req.MinRating = &rating
+	}
 	if raw := ctx.Query("limit"); raw != "" {
-		limit, err := strconv.Atoi(raw)
-		if err != nil {
-			err = errkit.SetCode(err, http.StatusBadRequest)
-			logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
-			return errkit.AddFuncName(err, "http.(*ProductSearchController).Search")
+		limit, perr := strconv.Atoi(raw)
+		if perr != nil {
+			perr = errkit.SetCode(perr, http.StatusBadRequest)
+			logkit.Logger.WithContext(ctx.UserContext()).WithError(perr).Error()
+			return errkit.AddFuncName(perr, "http.(*ProductSearchController).Search")
 		}
 		req.Limit = limit
 	}
-
 	if raw := ctx.Query("offset"); raw != "" {
-		offset, err := strconv.Atoi(raw)
-		if err != nil {
-			err = errkit.SetCode(err, http.StatusBadRequest)
-			logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
-			return errkit.AddFuncName(err, "http.(*ProductSearchController).Search")
+		offset, perr := strconv.Atoi(raw)
+		if perr != nil {
+			perr = errkit.SetCode(perr, http.StatusBadRequest)
+			logkit.Logger.WithContext(ctx.UserContext()).WithError(perr).Error()
+			return errkit.AddFuncName(perr, "http.(*ProductSearchController).Search")
 		}
 		req.Offset = offset
 	}
@@ -84,6 +120,18 @@ func (c *ProductSearchController) Search(ctx *fiber.Ctx) error {
 	}
 
 	return response.Data(ctx, http.StatusOK, res)
+}
+
+func queryInt64(ctx *fiber.Ctx, name string) (*int64, error) {
+	raw := ctx.Query(name)
+	if raw == "" {
+		return nil, nil
+	}
+	value, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil {
+		return nil, err
+	}
+	return &value, nil
 }
 
 // Reindex godoc

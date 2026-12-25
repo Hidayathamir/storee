@@ -22,33 +22,32 @@ func NewProductSearcherMwLogger(next ProductSearcher) *ProductSearcherMwLogger {
 	}
 }
 
-func (s *ProductSearcherMwLogger) SearchProducts(ctx context.Context, req dto.SearchProductsRequest) ([]int64, int64, error) {
+func (s *ProductSearcherMwLogger) SearchProducts(ctx context.Context, req dto.SearchProductsRequest) (dto.SearchProductsResult, error) {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()
 
-	type searchResult struct {
-		IDs   []int64
-		Total int64
-	}
-	result, err := retrykit.SearchRetryWithData(ctx, func() (searchResult, error) {
-		ids, total, err := s.Next.SearchProducts(ctx, req)
-		return searchResult{IDs: ids, Total: total}, err
+	result, err := retrykit.SearchRetryWithData(ctx, func() (dto.SearchProductsResult, error) {
+		return s.Next.SearchProducts(ctx, req)
 	})
-	ids := result.IDs
-	total := result.Total
 	telemetry.RecordError(span, err)
 
 	fields := logrus.Fields{
 		"q":           req.Query,
 		"category_id": req.CategoryID,
+		"seller_id":   req.SellerID,
+		"min_price":   req.MinPrice,
+		"max_price":   req.MaxPrice,
+		"min_rating":  req.MinRating,
+		"in_stock":    req.InStock,
+		"sort":        req.Sort,
 		"limit":       req.Limit,
 		"offset":      req.Offset,
-		"count":       len(ids),
-		"total":       total,
+		"count":       len(result.IDs),
+		"total":       result.Total,
 	}
 	logkit.LogMw(ctx, fields, err)
 
-	return ids, total, err
+	return result, err
 }
 
 func (s *ProductSearcherMwLogger) IndexProduct(ctx context.Context, doc dto.ProductSearchDocument) error {

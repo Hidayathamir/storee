@@ -2,6 +2,7 @@ package productsearchusecase
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
 	"github.com/Hidayathamir/storee/internal/converter"
@@ -24,6 +25,10 @@ func (u *ProductSearchUsecaseImpl) Search(ctx context.Context, req dto.SearchPro
 		err = errkit.SetCode(err, http.StatusBadRequest)
 		return dto.SearchProductsResponse{}, errkit.AddFuncName(err, "productsearchusecase.(*ProductSearchUsecaseImpl).Search")
 	}
+	if req.MinPrice != nil && req.MaxPrice != nil && *req.MinPrice > *req.MaxPrice {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("min_price must not exceed max_price"), http.StatusBadRequest), "min_price must not exceed max_price")
+		return dto.SearchProductsResponse{}, errkit.AddFuncName(err, "productsearchusecase.(*ProductSearchUsecaseImpl).Search")
+	}
 
 	limit := req.Limit
 	if limit <= 0 {
@@ -38,11 +43,15 @@ func (u *ProductSearchUsecaseImpl) Search(ctx context.Context, req dto.SearchPro
 	}
 	req.Limit = limit
 	req.Offset = offset
+	if req.Sort == "" {
+		req.Sort = dto.SearchProductsSortRelevance
+	}
 
-	ids, total, err := u.ProductSearcher.SearchProducts(ctx, req)
+	result, err := u.ProductSearcher.SearchProducts(ctx, req)
 	if err != nil {
 		return dto.SearchProductsResponse{}, errkit.AddFuncName(err, "productsearchusecase.(*ProductSearchUsecaseImpl).Search")
 	}
+	ids := result.IDs
 
 	items := make([]dto.ProductResponse, 0, len(ids))
 	if len(ids) > 0 {
@@ -82,11 +91,19 @@ func (u *ProductSearchUsecaseImpl) Search(ctx context.Context, req dto.SearchPro
 		}
 	}
 
-	adjustedTotal := total - int64(len(ids)-len(items))
+	adjustedTotal := result.Total - int64(len(ids)-len(items))
 	if adjustedTotal < int64(len(items)) {
 		adjustedTotal = int64(len(items))
 	}
-	return dto.SearchProductsResponse{Items: items, Total: adjustedTotal, Limit: limit, Offset: offset}, nil
+	facets := result.Facets
+	if facets.Categories == nil {
+		facets.Categories = []dto.CategoryFacet{}
+	}
+	if facets.PriceRanges == nil {
+		facets.PriceRanges = []dto.PriceRangeFacet{}
+	}
+	facets.MinRating = req.MinRating
+	return dto.SearchProductsResponse{Items: items, Total: adjustedTotal, Limit: limit, Offset: offset, Facets: facets}, nil
 }
 
 func (u *ProductSearchUsecaseImpl) Reindex(ctx context.Context) (dto.ReindexProductsResponse, error) {
@@ -104,16 +121,11 @@ func (u *ProductSearchUsecaseImpl) Reindex(ctx context.Context) (dto.ReindexProd
 		if len(productList) == 0 {
 			break
 		}
+		if err := u.ProductReviewRepository.AttachReviewStats(ctx, u.DB, &productList); err != nil {
+			return dto.ReindexProductsResponse{}, errkit.AddFuncName(err, "productsearchusecase.(*ProductSearchUsecaseImpl).Reindex")
+		}
 		for _, product := range productList {
-			doc := dto.ProductSearchDocument{
-				ID:          product.ID,
-				Name:        product.Name,
-				Slug:        product.Slug,
-				Description: product.Description,
-				CategoryID:  product.CategoryID,
-				Status:      product.Status,
-				Images:      converter.ProductImageURLs(product.Images),
-			}
+			doc := converter.EntityProductToDtoProductSearchDocument(product)
 			if err := u.ProductSearcher.IndexProduct(ctx, doc); err != nil {
 				logkit.Logger.WithContext(ctx).WithError(err).Warn("product search reindex failed")
 				continue

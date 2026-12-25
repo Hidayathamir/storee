@@ -111,6 +111,13 @@ definitions:
       user_id:
         type: integer
     type: object
+  github_com_Hidayathamir_storee_internal_dto.CategoryFacet:
+    properties:
+      category_id:
+        type: integer
+      count:
+        type: integer
+    type: object
   github_com_Hidayathamir_storee_internal_dto.CategoryResponse:
     properties:
       children:
@@ -627,6 +634,15 @@ definitions:
       user_id:
         type: integer
     type: object
+  github_com_Hidayathamir_storee_internal_dto.PriceRangeFacet:
+    properties:
+      count:
+        type: integer
+      from:
+        type: integer
+      to:
+        type: integer
+    type: object
   github_com_Hidayathamir_storee_internal_dto.ProductResponse:
     properties:
       average_rating:
@@ -741,8 +757,23 @@ definitions:
       indexed:
         type: integer
     type: object
+  github_com_Hidayathamir_storee_internal_dto.SearchFacets:
+    properties:
+      categories:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.CategoryFacet'
+        type: array
+      min_rating:
+        type: number
+      price_ranges:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.PriceRangeFacet'
+        type: array
+    type: object
   github_com_Hidayathamir_storee_internal_dto.SearchProductsResponse:
     properties:
+      facets:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.SearchFacets'
       items:
         items:
           $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ProductResponse'
@@ -2269,6 +2300,30 @@ paths:
         in: query
         name: category_id
         type: integer
+      - description: Seller ID filter
+        in: query
+        name: seller_id
+        type: integer
+      - description: Minimum price (minor units)
+        in: query
+        name: min_price
+        type: integer
+      - description: Maximum price (minor units)
+        in: query
+        name: max_price
+        type: integer
+      - description: Minimum average rating (0-5)
+        in: query
+        name: min_rating
+        type: number
+      - description: In-stock only
+        in: query
+        name: in_stock
+        type: boolean
+      - description: relevance|price_asc|price_desc|newest|rating
+        in: query
+        name: sort
+        type: string
       - description: Page size (default 20, max 100)
         in: query
         name: limit

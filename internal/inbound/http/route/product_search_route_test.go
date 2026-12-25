@@ -61,6 +61,14 @@ func TestProductSearchRoute_GuestAndOwner(t *testing.T) {
 	usecase := &mock.ProductSearchUsecaseMock{}
 	usecase.SearchFunc = func(ctx context.Context, req dto.SearchProductsRequest) (dto.SearchProductsResponse, error) {
 		require.Equal(t, "phone", req.Query)
+		if req.MinPrice != nil {
+			require.Equal(t, int64(100), *req.MinPrice)
+			require.Equal(t, int64(500), *req.MaxPrice)
+			require.InDelta(t, 4.5, *req.MinRating, 0.001)
+			require.True(t, req.InStock)
+			require.Equal(t, "price_asc", req.Sort)
+			require.Equal(t, int64(2), *req.SellerID)
+		}
 		if req.Query == "phone" && req.CategoryID != nil {
 			require.Equal(t, int64(3), *req.CategoryID)
 		}
@@ -96,6 +104,18 @@ func TestProductSearchRoute_GuestAndOwner(t *testing.T) {
 
 	status, _ = do("/api/products/_search?q=phone", "Bearer x")
 	require.Equal(t, fiber.StatusOK, status)
+
+	status, body = do("/api/products/_search?q=phone&min_price=100&max_price=500&min_rating=4.5&in_stock=true&sort=price_asc&seller_id=2", "")
+	require.Equal(t, fiber.StatusOK, status, string(body))
+
+	status, _ = do("/api/products/_search?min_price=abc", "")
+	require.Equal(t, fiber.StatusBadRequest, status)
+
+	status, _ = do("/api/products/_search?min_rating=xyz", "")
+	require.Equal(t, fiber.StatusBadRequest, status)
+
+	status, _ = do("/api/products/_search?in_stock=banana", "")
+	require.Equal(t, fiber.StatusBadRequest, status)
 
 	status, _ = do("/api/products/_search?limit=abc", "")
 	require.Equal(t, fiber.StatusBadRequest, status)

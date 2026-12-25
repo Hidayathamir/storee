@@ -23,7 +23,7 @@ var _ search.ProductSearcher = &ProductSearcherMock{}
 //			IndexProductFunc: func(ctx context.Context, doc dto.ProductSearchDocument) error {
 //				panic("mock out the IndexProduct method")
 //			},
-//			SearchProductsFunc: func(ctx context.Context, req dto.SearchProductsRequest) ([]int64, int64, error) {
+//			SearchProductsFunc: func(ctx context.Context, req dto.SearchProductsRequest) (dto.SearchProductsResult, error) {
 //				panic("mock out the SearchProducts method")
 //			},
 //		}
@@ -37,7 +37,7 @@ type ProductSearcherMock struct {
 	IndexProductFunc func(ctx context.Context, doc dto.ProductSearchDocument) error
 
 	// SearchProductsFunc mocks the SearchProducts method.
-	SearchProductsFunc func(ctx context.Context, req dto.SearchProductsRequest) ([]int64, int64, error)
+	SearchProductsFunc func(ctx context.Context, req dto.SearchProductsRequest) (dto.SearchProductsResult, error)
 
 	// calls tracks calls to the methods.
 	calls struct {
@@ -97,7 +97,7 @@ func (mock *ProductSearcherMock) IndexProductCalls() []struct {
 }
 
 // SearchProducts calls SearchProductsFunc.
-func (mock *ProductSearcherMock) SearchProducts(ctx context.Context, req dto.SearchProductsRequest) ([]int64, int64, error) {
+func (mock *ProductSearcherMock) SearchProducts(ctx context.Context, req dto.SearchProductsRequest) (dto.SearchProductsResult, error) {
 	if mock.SearchProductsFunc == nil {
 		panic("ProductSearcherMock.SearchProductsFunc: method is nil but ProductSearcher.SearchProducts was just called")
 	}

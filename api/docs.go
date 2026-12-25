@@ -1156,6 +1156,42 @@ const docTemplate = `{
                     },
                     {
                         "type": "integer",
+                        "description": "Seller ID filter",
+                        "name": "seller_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Minimum price (minor units)",
+                        "name": "min_price",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Maximum price (minor units)",
+                        "name": "max_price",
+                        "in": "query"
+                    },
+                    {
+                        "type": "number",
+                        "description": "Minimum average rating (0-5)",
+                        "name": "min_rating",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "In-stock only",
+                        "name": "in_stock",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "relevance|price_asc|price_desc|newest|rating",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
                         "description": "Page size (default 20, max 100)",
                         "name": "limit",
                         "in": "query"
@@ -2520,6 +2556,17 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.CategoryFacet": {
+            "type": "object",
+            "properties": {
+                "category_id": {
+                    "type": "integer"
+                },
+                "count": {
+                    "type": "integer"
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.CategoryResponse": {
             "type": "object",
             "properties": {
@@ -3276,6 +3323,20 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.PriceRangeFacet": {
+            "type": "object",
+            "properties": {
+                "count": {
+                    "type": "integer"
+                },
+                "from": {
+                    "type": "integer"
+                },
+                "to": {
+                    "type": "integer"
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.ProductResponse": {
             "type": "object",
             "properties": {
@@ -3446,9 +3507,32 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.SearchFacets": {
+            "type": "object",
+            "properties": {
+                "categories": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.CategoryFacet"
+                    }
+                },
+                "min_rating": {
+                    "type": "number"
+                },
+                "price_ranges": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.PriceRangeFacet"
+                    }
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.SearchProductsResponse": {
             "type": "object",
             "properties": {
+                "facets": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.SearchFacets"
+                },
                 "items": {
                     "type": "array",
                     "items": {

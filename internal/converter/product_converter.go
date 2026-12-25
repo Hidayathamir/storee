@@ -72,6 +72,40 @@ func EntityProductToDtoProductResponse(product entity.Product, res *dto.ProductR
 	res.UpdatedAt = product.UpdatedAt
 }
 
+// EntityProductToDtoProductSearchDocument builds the search document from a loaded product.
+func EntityProductToDtoProductSearchDocument(product entity.Product) dto.ProductSearchDocument {
+	doc := dto.ProductSearchDocument{
+		ID:          product.ID,
+		Name:        product.Name,
+		Slug:        product.Slug,
+		Description: product.Description,
+		CategoryID:  product.CategoryID,
+		SellerID:    product.SellerID,
+		Status:      product.Status,
+		Images:      ProductImageURLs(product.Images),
+		Price:       product.MinPrice,
+		CreatedAt:   product.CreatedAt,
+	}
+	if doc.Price == nil && len(product.Variants) > 0 {
+		minPrice := product.Variants[0].Price
+		for _, variant := range product.Variants[1:] {
+			if variant.Price < minPrice {
+				minPrice = variant.Price
+			}
+		}
+		doc.Price = &minPrice
+	}
+	for _, variant := range product.Variants {
+		doc.TotalStock += variant.Stock
+	}
+	doc.InStock = doc.TotalStock > 0
+	if product.ReviewStats != nil {
+		doc.AverageRating = product.ReviewStats.AverageRating
+		doc.ReviewCount = product.ReviewStats.ReviewCount
+	}
+	return doc
+}
+
 func ProductImageURLs(images []entity.ProductImage) []string {
 	urls := make([]string, 0, len(images))
 	for _, image := range images {
