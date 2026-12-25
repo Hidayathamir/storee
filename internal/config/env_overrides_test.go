@@ -34,6 +34,23 @@ func TestConfig_EnvOverridesDockerHosts(t *testing.T) {
 	assert.Equal(t, []string{"http://localhost:23001/image", "http://minio:9000"}, cfg.GetAWSEndpoints())
 }
 
+func TestConfig_AutomaticEnvOverridesFile(t *testing.T) {
+	t.Setenv("RATELIMIT_ENABLED", "false")
+	t.Setenv("RATELIMIT_GUEST_MAX", "99")
+	t.Setenv("LOG_LEVEL", "error")
+	t.Setenv("DATABASE_POOL_MAX", "7")
+	t.Setenv("APP_ENV", "production")
+
+	cfg := config.NewConfig()
+
+	assert.False(t, cfg.GetRateLimitEnabled())
+	assert.Equal(t, 99, cfg.GetRateLimitGuestMax())
+	assert.Equal(t, "error", cfg.GetLogLevel())
+	assert.Equal(t, 7, cfg.GetInt(config.DatabasePoolMax))
+	assert.Equal(t, "production", cfg.GetAppEnv())
+	assert.False(t, cfg.IsDevelopment())
+}
+
 func TestConfig_ExternalOriginNormalization(t *testing.T) {
 	cases := map[string]string{
 		"http://localhost:23001":         "http://localhost:23001/image",
@@ -82,27 +99,26 @@ func TestConfig_ExternalOriginRejectsQueryFragmentCredentials(t *testing.T) {
 
 func TestConfig_ExplicitEmailURLWins(t *testing.T) {
 	t.Setenv("EMAIL_VERIFICATION_URL", "https://example.com/custom-verify")
-	t.Setenv("APP_EXTERNAL_URL", "http://localhost:23001")
+	t.Setenv("AWS_EXTERNAL_ENDPOINT", "http://localhost:23001")
 	cfg := config.NewConfig()
 	assert.Equal(t, "https://example.com/custom-verify", cfg.GetEmailVerificationURL())
 }
 
-func TestConfig_FileEmailURLYieldsToDerivedOrigin(t *testing.T) {
+func TestConfig_ConfiguredEmailURLWinsOverDerivedOrigin(t *testing.T) {
 	cfg := config.NewConfig()
 	cfg.SetAWSExternalEndpoint("http://localhost:23001")
 	cfg.Set(config.EmailVerificationURL, "http://localhost:3000/api/users/_verify_email")
-	assert.Equal(t, "http://localhost:23001/api/users/_verify_email", cfg.GetEmailVerificationURL())
+	assert.Equal(t, "http://localhost:3000/api/users/_verify_email", cfg.GetEmailVerificationURL())
 }
 
-func TestConfig_FileBareOriginEmailValueFallsBackToDerived(t *testing.T) {
+func TestConfig_BareOriginEmailValueGainsVerifyPath(t *testing.T) {
 	cfg := config.NewConfig()
-	cfg.SetAWSExternalEndpoint("http://localhost:23001/image/")
 	cfg.Set(config.EmailVerificationURL, "http://localhost:23001")
 	assert.Equal(t, "http://localhost:23001/api/users/_verify_email", cfg.GetEmailVerificationURL())
 }
 
 func TestConfig_NewConfigPanicsOnBadOrigin(t *testing.T) {
-	t.Setenv("APP_EXTERNAL_URL", "http://localhost:23001/app")
+	t.Setenv("AWS_EXTERNAL_ENDPOINT", "http://localhost:23001/app")
 	assert.Panics(t, func() { _ = config.NewConfig() })
 }
 
@@ -140,18 +156,12 @@ func TestConfig_ExternalOriginCanonicalizesScheme(t *testing.T) {
 	assert.Equal(t, "http://LOCALHOST:23001/image", cfg.GetAWSExternalEndpoint())
 }
 
-func TestConfig_FileEmailURLValidated(t *testing.T) {
+func TestConfig_ConfiguredEmailURLValidated(t *testing.T) {
 	cfg := config.NewConfig()
 	cfg.Set(config.EmailVerificationURL, "ftp://localhost/verify")
 	assert.Panics(t, func() { _ = cfg.GetEmailVerificationURL() })
 	cfg.Set(config.EmailVerificationURL, "http://localhost:23001/api/users/_verify_email")
 	assert.Equal(t, "http://localhost:23001/api/users/_verify_email", cfg.GetEmailVerificationURL())
-}
-
-func TestConfig_FileBareOriginEmailURLPanics(t *testing.T) {
-	cfg := config.NewConfig()
-	cfg.Set(config.EmailVerificationURL, "http://localhost:23001/")
-	assert.Panics(t, func() { _ = cfg.GetEmailVerificationURL() })
 }
 
 func TestConfig_EnvEmailURLPreservesEncodedPath(t *testing.T) {

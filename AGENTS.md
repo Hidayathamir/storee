@@ -170,7 +170,7 @@ Two comment jobs. Mixing them is what caused the boilerplate problem.
 
 **After cloning, run `make setup` once** — it verifies all required tools (hard-fails if any are missing), downloads Go dependencies, activates the shared pre-commit hook, and prints the next steps. It is idempotent, so rerun it any time.
 
-Configuration is `settings/config.json` (Viper), with env overrides for Docker hosts (`DATABASE_HOST`, `KAFKA_BOOTSTRAP_SERVERS`, `AWS_BASE_ENDPOINT`, `AWS_EXTERNAL_ENDPOINT`, etc. — see `internal/config/env_overrides.go`). The whole stack runs in Docker and publishes **one host port** (`${APP_PORT:-23001}`); all other services talk by Compose service name on the internal network.
+Configuration is `settings/config.json` (Viper), with automatic env overrides for every key (`ratelimit.enabled` → `RATELIMIT_ENABLED`, etc. — see `internal/config/config.go`). The whole stack runs in Docker and publishes **one host port** (`${APP_PORT:-23001}`); all other services talk by Compose service name on the internal network.
 
 Run it in one command:
 
@@ -199,7 +199,7 @@ Inspect with `docker compose -p <project> ps`, and read live logs with `docker c
 
 **Always start services with the `make run-*` / `make run-all` commands.** Never use `go run` or `nohup` directly — they bypass Compose and cause stale-process conflicts. One-shot targets (`make migrate`, `make go-test`, `make go-e2e-test`) call plain `docker compose run` / `go test` and exit cleanly.
 
-Dev UIs and host DB access are opt-in via `docker-compose.dev.yml` (loaded with `-f docker-compose.dev.yml`) and profiles: `--profile dev-ui` (Kibana, Redpanda Console). LGTM runs by default (no profile); its host ports come from the dev file. Host ports are overridable (`DB_HOST_PORT`, `MAILPIT_UI_PORT`, `KAFKA_HOST_PORT`, …). Host Kafka access needs the dev file: without it nothing publishes the advertised `localhost:${KAFKA_HOST_PORT:-29093}` listener. Host-run binaries without the dev file cannot reach the published ports in `settings/config.json`. In Docker, `email.verification_url` in the file is dead config: Compose always sets the external origin, so the derived URL wins (set it in the service environment in `docker-compose.yml`, not the shell). `APP_EXTERNAL_URL` must be a bare origin (`scheme://host[:port]`): path prefixes, queries, fragments, and credentials are rejected at boot.
+Dev UIs and host DB access are opt-in via `docker-compose.dev.yml` (loaded with `-f docker-compose.dev.yml`) and profiles: `--profile dev-ui` (Kibana, Redpanda Console). LGTM runs by default (no profile); its host ports come from the dev file. Host ports are overridable (`DB_HOST_PORT`, `MAILPIT_UI_PORT`, `KAFKA_HOST_PORT`, …). Host Kafka access needs the dev file: without it nothing publishes the advertised `localhost:${KAFKA_HOST_PORT:-29093}` listener. Host-run binaries without the dev file cannot reach the published ports in `settings/config.json`. There is no `email.verification_url` in the file: set `EMAIL_VERIFICATION_URL`, or Compose derives the URL from `AWS_EXTERNAL_ENDPOINT`. `AWS_EXTERNAL_ENDPOINT` must be a bare origin (`scheme://host[:port]`): path prefixes, queries, fragments, and credentials are rejected at boot.
 
 ## Tooling prerequisites
 
@@ -548,6 +548,12 @@ A handled error must be wrapped with `errkit.AddFuncName(err, "<call site>")` be
 Bare propagation of an `err` identifier (e.g. the outer `return err` after a `DB.Transaction` closure whose body already wrapped) is exempt. Decorators (`_mw_logger.go`) and tests are exempt — decorators record the error instead of wrapping it.
 
 **Enforced** via `make check-rules` (`scripts/checkrules`): a return inside an `if err != nil` guard that returns an unwrapped error value fails.
+
+## Env reads — only `internal/config` may read the environment
+
+Only `internal/config` may call `os.Getenv`/`os.LookupEnv`/`os.Environ`. Every other file must read configuration through `config.Get*()` getters, so Viper `AutomaticEnv` stays the single override layer. Tests (`_test.go`) and `scripts/` operator tooling are exempt.
+
+**Enforced** via `make check-rules` (`scripts/checkrules`): a direct env read outside `internal/config` in `internal/`, `pkg/`, or `cmd/` fails.
 
 ## Error handling — tagged via `pkg/errkit`
 

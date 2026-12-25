@@ -31,8 +31,6 @@ const (
 	EmailSMTPPort        = "email.smtp.port"
 	EmailFrom            = "email.from"
 	EmailVerificationURL = "email.verification_url"
-	// EmailVerificationURLEnvSet marks an env-provided email.verification_url so GetEmailVerificationURL can prefer it over the origin-derived URL.
-	EmailVerificationURLEnvSet = "email.verification_url_env_set"
 
 	KafkaBootstrapServers   = "kafka.bootstrap.servers"
 	KafkaAutoOffsetReset    = "kafka.auto.offset.reset"

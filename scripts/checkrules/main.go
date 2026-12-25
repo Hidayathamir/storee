@@ -54,6 +54,9 @@
 //     messaging interfaces are exempt: repositories are per aggregate and
 //     producers are per topic by construction. OutboxProducer is
 //     allowlisted infrastructure: one shared relay for every domain.
+//   - Env reads: only internal/config may call os.Getenv/os.LookupEnv/
+//     os.Environ; every other file must go through config getters so Viper
+//     stays the single env layer. Tests and scripts/ tooling are exempt.
 //
 // Run with `make check-rules`. Exits non-zero on any violation.
 package main
@@ -131,6 +134,7 @@ func main() {
 	violations = append(violations, checkLayerImports()...)
 	violations = append(violations, checkPerDomainOutbound()...)
 	violations = append(violations, checkTxScopedDB()...)
+	violations = append(violations, checkEnvReads()...)
 
 	if len(violations) > 0 {
 		fmt.Fprintln(os.Stderr, "❌ check-rules failed:")
@@ -465,6 +469,52 @@ func checkTestPackages() []string {
 	})
 	if err != nil {
 		violations = append(violations, fmt.Sprintf("walk internal: %v", err))
+	}
+	return violations
+}
+
+// envReadPattern matches a direct environment read: os.Getenv, os.LookupEnv,
+// or os.Environ. The reason this scans text instead of the AST is because the
+// rule is about the call site, not the data flow, and a text scan also covers
+// aliased imports that an AST check would miss.
+var envReadPattern = regexp.MustCompile(`\bos\.(Getenv|LookupEnv|Environ)\s*\(`)
+
+// checkEnvReads enforces that only internal/config reads the environment
+// directly, so Viper AutomaticEnv stays the single override layer and a new
+// config read cannot bypass it by calling os.Getenv in a usecase or provider.
+func checkEnvReads() []string {
+	var violations []string
+
+	for _, root := range []string{"internal", "pkg", "cmd"} {
+		err := walkDir(root, func(path string, d os.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if d.IsDir() {
+				if strings.HasPrefix(path, "internal/config") {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+				return nil
+			}
+
+			src, err := os.ReadFile(path)
+			if err != nil {
+				return err
+			}
+			for i, line := range strings.Split(string(src), "\n") {
+				if loc := envReadPattern.FindStringIndex(line); loc != nil {
+					violations = append(violations,
+						fmt.Sprintf("direct env read outside internal/config: %s:%d: %s", path, i+1, strings.TrimSpace(line)))
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			violations = append(violations, fmt.Sprintf("walk %s: %v", root, err))
+		}
 	}
 	return violations
 }

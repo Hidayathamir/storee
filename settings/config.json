@@ -36,8 +36,7 @@
       "host": "localhost",
       "port": 21025
     },
-    "from": "no-reply@storee.local",
-    "verification_url": "http://localhost:23001/api/users/_verify_email"
+    "from": "no-reply@storee.local"
   },
   "kafka": {
     "bootstrap": {
