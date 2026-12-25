@@ -53,6 +53,10 @@ go-e2e-test:
 e2e-full:
 	scripts/dev/e2e.sh
 
+# Wipe volumes, migrate, seed, and start everything. One command, every run.
+fresh:
+	scripts/dev/fresh.sh
+
 #################################### 
 
 migrate:
