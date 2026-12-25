@@ -79,6 +79,9 @@ func (u *UserUsecaseImpl) Create(ctx context.Context, req dto.RegisterUserReques
 
 	res := dto.UserResponse{}
 	converter.EntityUserToDtoUserResponse(user, &res)
+	if err := u.fillIsSeller(ctx, user.ID, "userusecase.(*UserUsecaseImpl).Create", &res.IsSeller); err != nil {
+		return dto.UserResponse{}, err
+	}
 
 	return res, nil
 }
@@ -115,6 +118,9 @@ func (u *UserUsecaseImpl) Current(ctx context.Context, req dto.GetUserRequest) (
 	if err == nil && cachedUserAuth != nil {
 		res := dto.UserResponse{}
 		converter.DtoUserAuthToDtoUserResponse(*cachedUserAuth, &res)
+		if err := u.fillIsSeller(ctx, req.ID, "userusecase.(*UserUsecaseImpl).Current", &res.IsSeller); err != nil {
+			return dto.UserResponse{}, err
+		}
 		return res, nil
 	}
 
@@ -132,8 +138,47 @@ func (u *UserUsecaseImpl) Current(ctx context.Context, req dto.GetUserRequest) (
 
 	res := dto.UserResponse{}
 	converter.EntityUserToDtoUserResponse(user, &res)
+	if err := u.fillIsSeller(ctx, req.ID, "userusecase.(*UserUsecaseImpl).Current", &res.IsSeller); err != nil {
+		return dto.UserResponse{}, err
+	}
 
 	return res, nil
+}
+
+func (u *UserUsecaseImpl) GetPublic(ctx context.Context, req dto.GetUserRequest) (dto.SellerProfile, error) {
+	err := validatorkit.Validate.Struct(&req)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		return dto.SellerProfile{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).GetPublic")
+	}
+
+	user := entity.User{}
+	err = u.UserRepository.FindByID(ctx, u.DB, &user, req.ID)
+	if err != nil {
+		return dto.SellerProfile{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).GetPublic")
+	}
+
+	return dto.SellerProfile{
+		ID:        user.ID,
+		Username:  user.Username,
+		Name:      user.Name,
+		AvatarURL: user.AvatarURL,
+	}, nil
+}
+
+// fillIsSeller sets isSeller from a product count; the reason a nil repository
+// keeps false is because partial wiring and older tests must not panic on auth reads.
+func (u *UserUsecaseImpl) fillIsSeller(ctx context.Context, userID int64, caller string, isSeller *bool) error {
+	if u.ProductRepository == nil {
+		*isSeller = false
+		return nil
+	}
+	total, err := u.ProductRepository.CountBySellerID(ctx, u.DB, userID)
+	if err != nil {
+		return errkit.AddFuncName(err, caller)
+	}
+	*isSeller = total > 0
+	return nil
 }
 
 type accessTokenClaims struct {
@@ -272,6 +317,9 @@ func (u *UserUsecaseImpl) Login(ctx context.Context, req dto.LoginUserRequest) (
 	res := dto.UserLoginResponse{}
 	converter.EntityUserToDtoUserLoginResponse(user, &res)
 	res.Token = token
+	if err := u.fillIsSeller(ctx, user.ID, "userusecase.(*UserUsecaseImpl).Login", &res.IsSeller); err != nil {
+		return dto.UserLoginResponse{}, err
+	}
 
 	return res, nil
 }
@@ -381,6 +429,9 @@ func (u *UserUsecaseImpl) Update(ctx context.Context, req dto.UpdateUserRequest)
 
 	res := dto.UserResponse{}
 	converter.EntityUserToDtoUserResponse(user, &res)
+	if err := u.fillIsSeller(ctx, req.ID, "userusecase.(*UserUsecaseImpl).Update", &res.IsSeller); err != nil {
+		return dto.UserResponse{}, err
+	}
 
 	return res, nil
 }

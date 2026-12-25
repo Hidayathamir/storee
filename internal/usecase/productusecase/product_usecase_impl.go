@@ -69,6 +69,10 @@ func (u *ProductUsecaseImpl) Create(ctx context.Context, req dto.CreateProductRe
 
 	u.indexProduct(ctx, created)
 
+	if err := u.attachSeller(ctx, &created, "productusecase.(*ProductUsecaseImpl).Create"); err != nil {
+		return dto.ProductResponse{}, err
+	}
+
 	res := dto.ProductResponse{}
 	converter.EntityProductToDtoProductResponse(created, &res)
 	return res, nil
@@ -124,6 +128,10 @@ func (u *ProductUsecaseImpl) Update(ctx context.Context, req dto.UpdateProductRe
 	}
 
 	u.indexProduct(ctx, updated)
+
+	if err := u.attachSeller(ctx, &updated, "productusecase.(*ProductUsecaseImpl).Update"); err != nil {
+		return dto.ProductResponse{}, err
+	}
 
 	res := dto.ProductResponse{}
 	converter.EntityProductToDtoProductResponse(updated, &res)
@@ -187,6 +195,12 @@ func (u *ProductUsecaseImpl) GetByID(ctx context.Context, req dto.GetProductRequ
 	}
 	product.ReviewStats = &stats
 
+	single := entity.ProductList{product}
+	if err := u.ProductRepository.AttachSellers(ctx, u.DB, &single); err != nil {
+		return dto.ProductResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).GetByID")
+	}
+	product = single[0]
+
 	res := dto.ProductResponse{}
 	converter.EntityProductToDtoProductResponse(product, &res)
 	return res, nil
@@ -230,6 +244,10 @@ func (u *ProductUsecaseImpl) List(ctx context.Context, req dto.ListProductsReque
 	}
 
 	if err := u.ProductReviewRepository.AttachReviewStats(ctx, u.DB, &productList); err != nil {
+		return dto.ListProductsResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).List")
+	}
+
+	if err := u.ProductRepository.AttachSellers(ctx, u.DB, &productList); err != nil {
 		return dto.ListProductsResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).List")
 	}
 
@@ -319,9 +337,22 @@ func (u *ProductUsecaseImpl) UploadImage(ctx context.Context, req dto.UploadProd
 
 	u.indexProduct(ctx, updated)
 
+	if err := u.attachSeller(ctx, &updated, "productusecase.(*ProductUsecaseImpl).UploadImage"); err != nil {
+		return dto.ProductResponse{}, err
+	}
+
 	res := dto.ProductResponse{}
 	converter.EntityProductToDtoProductResponse(updated, &res)
 	return res, nil
+}
+
+func (u *ProductUsecaseImpl) attachSeller(ctx context.Context, product *entity.Product, caller string) error {
+	single := entity.ProductList{*product}
+	if err := u.ProductRepository.AttachSellers(ctx, u.DB, &single); err != nil {
+		return errkit.AddFuncName(err, caller)
+	}
+	*product = single[0]
+	return nil
 }
 
 func (u *ProductUsecaseImpl) validateImageURLs(urls []string, caller string) error {

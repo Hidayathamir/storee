@@ -85,6 +85,10 @@ definitions:
     properties:
       discount_amount:
         type: integer
+      shipping_cost:
+        type: integer
+      shipping_method:
+        type: string
       subtotal:
         type: integer
       total:
@@ -634,6 +638,8 @@ definitions:
         type: integer
       review_count:
         type: integer
+      seller:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.SellerProfile'
       seller_id:
         type: integer
       slug:
@@ -758,6 +764,17 @@ definitions:
         type: boolean
       following_id:
         type: integer
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.SellerProfile:
+    properties:
+      avatar_url:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      username:
+        type: string
     type: object
   github_com_Hidayathamir_storee_internal_dto.SellerPublicUserResponse:
     properties:
@@ -998,6 +1015,8 @@ definitions:
         type: string
       id:
         type: integer
+      is_seller:
+        type: boolean
       name:
         type: string
       token:
@@ -1021,6 +1040,8 @@ definitions:
         type: string
       id:
         type: integer
+      is_seller:
+        type: boolean
       name:
         type: string
       updated_at:
@@ -1419,6 +1440,17 @@ definitions:
       paging:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_SellerProfile
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.SellerProfile'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
   ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ShipmentResponse
   : properties:
       data:
@@ -1685,8 +1717,8 @@ paths:
       - cart
   /api/cart/preview:
     post:
-      description: Compute subtotal, voucher discount and total for the current cart
-        without reserving stock
+      description: Compute subtotal, voucher discount, manual shipping (cost 0) and
+        total for the current cart without reserving stock
       parameters:
       - description: Cart Preview Request
         in: body
@@ -1706,14 +1738,13 @@ paths:
       - cart
   /api/categories:
     get:
-      description: List all categories as a tree of roots with nested children
+      description: List all categories as a tree of roots with nested children; public
+        for guests
       responses:
         "200":
           description: OK
           schema:
             $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-array_github_com_Hidayathamir_storee_internal_dto_CategoryResponse'
-      security:
-      - SimpleApiKeyAuth: []
       summary: List category tree
       tags:
       - categories
@@ -2636,6 +2667,24 @@ paths:
           schema:
             $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
       summary: Verify email
+      tags:
+      - users
+  /api/users/{id}:
+    get:
+      description: Get public profile of a user by ID; email and password are never
+        returned
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_SellerProfile'
+      summary: Get public user profile
       tags:
       - users
   /api/users/{id}/follow:

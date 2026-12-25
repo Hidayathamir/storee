@@ -70,6 +70,9 @@ func (u *ProductSearchUsecaseImpl) Search(ctx context.Context, req dto.SearchPro
 			if err := u.ProductReviewRepository.AttachReviewStats(ctx, u.DB, &ordered); err != nil {
 				return dto.SearchProductsResponse{}, errkit.AddFuncName(err, "productsearchusecase.(*ProductSearchUsecaseImpl).Search")
 			}
+			if err := u.ProductRepository.AttachSellers(ctx, u.DB, &ordered); err != nil {
+				return dto.SearchProductsResponse{}, errkit.AddFuncName(err, "productsearchusecase.(*ProductSearchUsecaseImpl).Search")
+			}
 		}
 
 		for _, product := range ordered {

@@ -26,6 +26,9 @@ var _ userusecase.UserUsecase = &UserUsecaseMock{}
 //			CurrentFunc: func(ctx context.Context, req dto.GetUserRequest) (dto.UserResponse, error) {
 //				panic("mock out the Current method")
 //			},
+//			GetPublicFunc: func(ctx context.Context, req dto.GetUserRequest) (dto.SellerProfile, error) {
+//				panic("mock out the GetPublic method")
+//			},
 //			LoginFunc: func(ctx context.Context, req dto.LoginUserRequest) (dto.UserLoginResponse, error) {
 //				panic("mock out the Login method")
 //			},
@@ -57,6 +60,9 @@ type UserUsecaseMock struct {
 	// CurrentFunc mocks the Current method.
 	CurrentFunc func(ctx context.Context, req dto.GetUserRequest) (dto.UserResponse, error)
 
+	// GetPublicFunc mocks the GetPublic method.
+	GetPublicFunc func(ctx context.Context, req dto.GetUserRequest) (dto.SellerProfile, error)
+
 	// LoginFunc mocks the Login method.
 	LoginFunc func(ctx context.Context, req dto.LoginUserRequest) (dto.UserLoginResponse, error)
 
@@ -86,6 +92,13 @@ type UserUsecaseMock struct {
 		}
 		// Current holds details about calls to the Current method.
 		Current []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.GetUserRequest
+		}
+		// GetPublic holds details about calls to the GetPublic method.
+		GetPublic []struct {
 			// Ctx is the ctx argument value.
 			Ctx context.Context
 			// Req is the req argument value.
@@ -136,6 +149,7 @@ type UserUsecaseMock struct {
 	}
 	lockCreate                sync.RWMutex
 	lockCurrent               sync.RWMutex
+	lockGetPublic             sync.RWMutex
 	lockLogin                 sync.RWMutex
 	lockLogout                sync.RWMutex
 	lockSendEmailVerification sync.RWMutex
@@ -213,6 +227,42 @@ func (mock *UserUsecaseMock) CurrentCalls() []struct {
 	mock.lockCurrent.RLock()
 	calls = mock.calls.Current
 	mock.lockCurrent.RUnlock()
+	return calls
+}
+
+// GetPublic calls GetPublicFunc.
+func (mock *UserUsecaseMock) GetPublic(ctx context.Context, req dto.GetUserRequest) (dto.SellerProfile, error) {
+	if mock.GetPublicFunc == nil {
+		panic("UserUsecaseMock.GetPublicFunc: method is nil but UserUsecase.GetPublic was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.GetUserRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockGetPublic.Lock()
+	mock.calls.GetPublic = append(mock.calls.GetPublic, callInfo)
+	mock.lockGetPublic.Unlock()
+	return mock.GetPublicFunc(ctx, req)
+}
+
+// GetPublicCalls gets all the calls that were made to GetPublic.
+// Check the length with:
+//
+//	len(mockedUserUsecase.GetPublicCalls())
+func (mock *UserUsecaseMock) GetPublicCalls() []struct {
+	Ctx context.Context
+	Req dto.GetUserRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.GetUserRequest
+	}
+	mock.lockGetPublic.RLock()
+	calls = mock.calls.GetPublic
+	mock.lockGetPublic.RUnlock()
 	return calls
 }
 

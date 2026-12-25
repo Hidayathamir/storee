@@ -5,9 +5,18 @@ import (
 	"time"
 )
 
+// SellerProfile is the public seller identity shown on product responses.
+type SellerProfile struct {
+	ID        int64  `json:"id"`
+	Username  string `json:"username"`
+	Name      string `json:"name"`
+	AvatarURL string `json:"avatar_url"`
+}
+
 type ProductResponse struct {
 	ID            int64                    `json:"id"`
 	SellerID      *int64                   `json:"seller_id"`
+	Seller        *SellerProfile           `json:"seller"`
 	Name          string                   `json:"name"`
 	Slug          string                   `json:"slug"`
 	Description   string                   `json:"description"`

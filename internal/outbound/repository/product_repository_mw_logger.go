@@ -183,3 +183,38 @@ func (r *ProductRepositoryMwLogger) FindByIDs(ctx context.Context, db *gorm.DB, 
 
 	return err
 }
+
+func (r *ProductRepositoryMwLogger) AttachSellers(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.AttachSellers(ctx, db, productList)
+	})
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"count": len(*productList),
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return err
+}
+
+func (r *ProductRepositoryMwLogger) CountBySellerID(ctx context.Context, db *gorm.DB, sellerID int64) (int64, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	total, err := retrykit.DBRetryWithData(ctx, func() (int64, error) {
+		return r.Next.CountBySellerID(ctx, db, sellerID)
+	})
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"seller_id": sellerID,
+		"total":     total,
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return total, err
+}

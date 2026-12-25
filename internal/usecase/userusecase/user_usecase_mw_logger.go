@@ -89,6 +89,22 @@ func (u *UserUsecaseMwLogger) Current(ctx context.Context, req dto.GetUserReques
 	return res, err
 }
 
+func (u *UserUsecaseMwLogger) GetPublic(ctx context.Context, req dto.GetUserRequest) (dto.SellerProfile, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	res, err := u.Next.GetPublic(ctx, req)
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"req": req,
+		"res": res,
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return res, err
+}
+
 func (u *UserUsecaseMwLogger) Login(ctx context.Context, req dto.LoginUserRequest) (dto.UserLoginResponse, error) {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()

@@ -30,8 +30,8 @@ func Setup(app *fiber.App, controllers *dependency_injection.Controllers, middle
 	setupPaymentCallbackRoute(api, controllers, middlewares)
 	setupProductPublicRoute(api, controllers, middlewares)
 
-	authenticated := api.Group("", middlewares.AuthMiddleware)
-	setupAuthRoute(authenticated, controllers, middlewares)
+	// The reason setupAuthRoute takes the plain api group is because an empty-prefix AuthMiddleware group also guards routes registered later on the parent.
+	setupAuthRoute(api, controllers, middlewares)
 }
 
 func setupHomeRoute(router fiber.Router) {
@@ -74,108 +74,114 @@ func setupProductPublicRoute(router fiber.Router, controllers *dependency_inject
 		users.Get("/:id/followers", middlewares.OptionalAuthMiddleware, controllers.SellerFollowController.ListFollowers)
 		users.Get("/:id/following", middlewares.OptionalAuthMiddleware, controllers.SellerFollowController.ListFollowing)
 	}
+	// The reason the category tree is public but writes stay authenticated is because guests must browse the filter while mutations still need a session.
+	categories := router.Group("/categories")
+	{
+		categories.Get("", middlewares.OptionalAuthMiddleware, controllers.CategoryController.Tree)
+	}
 }
 
 func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Controllers, middlewares *dependency_injection.Middlewares) {
 	users := router.Group("/users")
 	{
-		users.Patch("/_current", controllers.UserController.Update)
-		users.Get("/_current", controllers.UserController.Current)
-		users.Post("/_logout", controllers.UserController.Logout)
-		users.Post("/:id/follow", controllers.SellerFollowController.Follow)
-		users.Delete("/:id/follow", controllers.SellerFollowController.Unfollow)
-		users.Get("/:id/follow/status", controllers.SellerFollowController.GetStatus)
+		users.Patch("/_current", middlewares.AuthMiddleware, controllers.UserController.Update)
+		users.Get("/_current", middlewares.AuthMiddleware, controllers.UserController.Current)
+		users.Post("/_logout", middlewares.AuthMiddleware, controllers.UserController.Logout)
+		users.Post("/:id/follow", middlewares.AuthMiddleware, controllers.SellerFollowController.Follow)
+		users.Delete("/:id/follow", middlewares.AuthMiddleware, controllers.SellerFollowController.Unfollow)
+		users.Get("/:id/follow/status", middlewares.AuthMiddleware, controllers.SellerFollowController.GetStatus)
+		// The reason public /:id registers after the literal _current routes is because Fiber matches in registration order and runs group middleware for later routes on the same mount.
+		users.Get("/:id", middlewares.OptionalAuthMiddleware, controllers.UserController.GetPublic)
 	}
 
 	wishlist := router.Group("/wishlist")
 	{
-		wishlist.Get("", controllers.WishlistController.List)
+		wishlist.Get("", middlewares.AuthMiddleware, controllers.WishlistController.List)
 	}
 
 	notifications := router.Group("/notifications")
 	{
-		notifications.Get("/unread-count", controllers.NotificationController.UnreadCount)
-		notifications.Put("/read-all", controllers.NotificationController.MarkAllRead)
-		notifications.Get("", controllers.NotificationController.List)
-		notifications.Put("/:id/read", controllers.NotificationController.MarkRead)
+		notifications.Get("/unread-count", middlewares.AuthMiddleware, controllers.NotificationController.UnreadCount)
+		notifications.Put("/read-all", middlewares.AuthMiddleware, controllers.NotificationController.MarkAllRead)
+		notifications.Get("", middlewares.AuthMiddleware, controllers.NotificationController.List)
+		notifications.Put("/:id/read", middlewares.AuthMiddleware, controllers.NotificationController.MarkRead)
 	}
 
 	addresses := router.Group("/addresses")
 	{
-		addresses.Post("", controllers.AddressController.Create)
-		addresses.Get("", controllers.AddressController.List)
-		addresses.Put("/:id", controllers.AddressController.Update)
-		addresses.Delete("/:id", controllers.AddressController.Delete)
-		addresses.Put("/:id/default", controllers.AddressController.SetDefault)
+		addresses.Post("", middlewares.AuthMiddleware, controllers.AddressController.Create)
+		addresses.Get("", middlewares.AuthMiddleware, controllers.AddressController.List)
+		addresses.Put("/:id", middlewares.AuthMiddleware, controllers.AddressController.Update)
+		addresses.Delete("/:id", middlewares.AuthMiddleware, controllers.AddressController.Delete)
+		addresses.Put("/:id/default", middlewares.AuthMiddleware, controllers.AddressController.SetDefault)
 	}
 
 	categories := router.Group("/categories")
 	{
-		categories.Post("", controllers.CategoryController.Create)
-		categories.Get("", controllers.CategoryController.Tree)
-		categories.Put("/:id", controllers.CategoryController.Update)
-		categories.Delete("/:id", controllers.CategoryController.Delete)
+		categories.Post("", middlewares.AuthMiddleware, controllers.CategoryController.Create)
+		categories.Put("/:id", middlewares.AuthMiddleware, controllers.CategoryController.Update)
+		categories.Delete("/:id", middlewares.AuthMiddleware, controllers.CategoryController.Delete)
 	}
 
 	products := router.Group("/products")
 	{
-		products.Post("", controllers.ProductController.Create)
-		products.Put("/:id", controllers.ProductController.Update)
-		products.Delete("/:id", controllers.ProductController.Delete)
-		products.Post("/:id/images", controllers.ProductController.UploadImage)
-		products.Post("/:id/reviews", controllers.ProductReviewController.Create)
-		products.Post("/:id/wishlist", controllers.WishlistController.Add)
-		products.Delete("/:id/wishlist", controllers.WishlistController.Remove)
-		products.Get("/:id/wishlist/status", controllers.WishlistController.GetStatus)
-		products.Post("/_reindex", controllers.ProductSearchController.Reindex)
-		products.Put("/:id/reviews/:review_id", controllers.ProductReviewController.Update)
-		products.Delete("/:id/reviews/:review_id", controllers.ProductReviewController.Delete)
-		products.Post("/:id/variants", controllers.ProductVariantController.Create)
-		products.Get("/:id/variants", controllers.ProductVariantController.List)
+		products.Post("", middlewares.AuthMiddleware, controllers.ProductController.Create)
+		products.Put("/:id", middlewares.AuthMiddleware, controllers.ProductController.Update)
+		products.Delete("/:id", middlewares.AuthMiddleware, controllers.ProductController.Delete)
+		products.Post("/:id/images", middlewares.AuthMiddleware, controllers.ProductController.UploadImage)
+		products.Post("/:id/reviews", middlewares.AuthMiddleware, controllers.ProductReviewController.Create)
+		products.Post("/:id/wishlist", middlewares.AuthMiddleware, controllers.WishlistController.Add)
+		products.Delete("/:id/wishlist", middlewares.AuthMiddleware, controllers.WishlistController.Remove)
+		products.Get("/:id/wishlist/status", middlewares.AuthMiddleware, controllers.WishlistController.GetStatus)
+		products.Post("/_reindex", middlewares.AuthMiddleware, controllers.ProductSearchController.Reindex)
+		products.Put("/:id/reviews/:review_id", middlewares.AuthMiddleware, controllers.ProductReviewController.Update)
+		products.Delete("/:id/reviews/:review_id", middlewares.AuthMiddleware, controllers.ProductReviewController.Delete)
+		products.Post("/:id/variants", middlewares.AuthMiddleware, controllers.ProductVariantController.Create)
+		products.Get("/:id/variants", middlewares.AuthMiddleware, controllers.ProductVariantController.List)
 	}
 	variants := router.Group("/variants")
 	{
-		variants.Put("/:id", controllers.ProductVariantController.Update)
-		variants.Delete("/:id", controllers.ProductVariantController.Delete)
+		variants.Put("/:id", middlewares.AuthMiddleware, controllers.ProductVariantController.Update)
+		variants.Delete("/:id", middlewares.AuthMiddleware, controllers.ProductVariantController.Delete)
 	}
 
 	cart := router.Group("/cart")
 	{
-		cart.Post("/items", controllers.CartController.Add)
-		cart.Get("", controllers.CartController.Get)
-		cart.Post("/preview", controllers.CartController.Preview)
-		cart.Put("/items/:id", controllers.CartController.Update)
-		cart.Delete("/items/:id", controllers.CartController.Delete)
+		cart.Post("/items", middlewares.AuthMiddleware, controllers.CartController.Add)
+		cart.Get("", middlewares.AuthMiddleware, controllers.CartController.Get)
+		cart.Post("/preview", middlewares.AuthMiddleware, controllers.CartController.Preview)
+		cart.Put("/items/:id", middlewares.AuthMiddleware, controllers.CartController.Update)
+		cart.Delete("/items/:id", middlewares.AuthMiddleware, controllers.CartController.Delete)
 	}
 
 	vouchers := router.Group("/vouchers")
 	{
-		vouchers.Post("", controllers.VoucherController.Create)
-		vouchers.Get("", controllers.VoucherController.List)
-		vouchers.Get("/:id", controllers.VoucherController.GetByID)
-		vouchers.Put("/:id", controllers.VoucherController.Update)
-		vouchers.Delete("/:id", controllers.VoucherController.Delete)
+		vouchers.Post("", middlewares.AuthMiddleware, controllers.VoucherController.Create)
+		vouchers.Get("", middlewares.AuthMiddleware, controllers.VoucherController.List)
+		vouchers.Get("/:id", middlewares.AuthMiddleware, controllers.VoucherController.GetByID)
+		vouchers.Put("/:id", middlewares.AuthMiddleware, controllers.VoucherController.Update)
+		vouchers.Delete("/:id", middlewares.AuthMiddleware, controllers.VoucherController.Delete)
 	}
 
 	flashSales := router.Group("/flash-sales")
 	{
-		flashSales.Post("", controllers.FlashSaleController.Create)
-		flashSales.Get("", controllers.FlashSaleController.List)
-		flashSales.Get("/:id", controllers.FlashSaleController.GetByID)
-		flashSales.Put("/:id", controllers.FlashSaleController.Update)
-		flashSales.Delete("/:id", controllers.FlashSaleController.Delete)
+		flashSales.Post("", middlewares.AuthMiddleware, controllers.FlashSaleController.Create)
+		flashSales.Get("", middlewares.AuthMiddleware, controllers.FlashSaleController.List)
+		flashSales.Get("/:id", middlewares.AuthMiddleware, controllers.FlashSaleController.GetByID)
+		flashSales.Put("/:id", middlewares.AuthMiddleware, controllers.FlashSaleController.Update)
+		flashSales.Delete("/:id", middlewares.AuthMiddleware, controllers.FlashSaleController.Delete)
 	}
 
 	orders := router.Group("/orders")
 	{
-		orders.Post("", controllers.OrderController.Create)
-		orders.Get("", controllers.OrderController.List)
-		orders.Get("/:id", controllers.OrderController.GetByID)
-		orders.Post("/:id/pay", controllers.PaymentController.Pay)
-		orders.Post("/:id/cancel", controllers.OrderController.Cancel)
-		orders.Post("/:id/shipments", controllers.ShipmentController.Create)
-		orders.Post("/:id/complete", controllers.ShipmentController.Complete)
-		orders.Get("/:id/shipment", controllers.ShipmentController.GetByOrderID)
-		orders.Get("/:id/shipments", controllers.ShipmentController.GetByOrderID)
+		orders.Post("", middlewares.AuthMiddleware, controllers.OrderController.Create)
+		orders.Get("", middlewares.AuthMiddleware, controllers.OrderController.List)
+		orders.Get("/:id", middlewares.AuthMiddleware, controllers.OrderController.GetByID)
+		orders.Post("/:id/pay", middlewares.AuthMiddleware, controllers.PaymentController.Pay)
+		orders.Post("/:id/cancel", middlewares.AuthMiddleware, controllers.OrderController.Cancel)
+		orders.Post("/:id/shipments", middlewares.AuthMiddleware, controllers.ShipmentController.Create)
+		orders.Post("/:id/complete", middlewares.AuthMiddleware, controllers.ShipmentController.Complete)
+		orders.Get("/:id/shipment", middlewares.AuthMiddleware, controllers.ShipmentController.GetByOrderID)
+		orders.Get("/:id/shipments", middlewares.AuthMiddleware, controllers.ShipmentController.GetByOrderID)
 	}
 }

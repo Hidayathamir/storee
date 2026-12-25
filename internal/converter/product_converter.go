@@ -32,6 +32,15 @@ func DtoUpdateProductRequestToEntityProduct(req dto.UpdateProductRequest, produc
 func EntityProductToDtoProductResponse(product entity.Product, res *dto.ProductResponse) {
 	res.ID = product.ID
 	res.SellerID = product.SellerID
+	if product.Seller != nil {
+		seller := dto.SellerProfile{
+			ID:        product.Seller.ID,
+			Username:  product.Seller.Username,
+			Name:      product.Seller.Name,
+			AvatarURL: product.Seller.AvatarURL,
+		}
+		res.Seller = &seller
+	}
 	res.Name = product.Name
 	res.Slug = product.Slug
 	res.Description = product.Description

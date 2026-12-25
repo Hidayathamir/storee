@@ -2,6 +2,7 @@ package http
 
 import (
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/Hidayathamir/storee/internal/config"
@@ -224,6 +225,34 @@ func (c *UserController) Current(ctx *fiber.Ctx) error {
 	if err != nil {
 		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
 		return errkit.AddFuncName(err, "http.(*UserController).Current")
+	}
+
+	return response.Data(ctx, http.StatusOK, res)
+}
+
+// GetPublic godoc
+//
+//	@Summary		Get public user profile
+//	@Description	Get public profile of a user by ID; email and password are never returned
+//	@Tags			users
+//	@Param			id	path		int	true	"User ID"
+//	@Success		200	{object}	response.WebResponse[dto.SellerProfile]
+//	@Router			/api/users/{id} [get]
+func (c *UserController) GetPublic(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	id, err := strconv.ParseInt(ctx.Params("id"), 10, 64)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*UserController).GetPublic")
+	}
+
+	res, err := c.Usecase.GetPublic(ctx.UserContext(), dto.GetUserRequest{ID: id})
+	if err != nil {
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*UserController).GetPublic")
 	}
 
 	return response.Data(ctx, http.StatusOK, res)

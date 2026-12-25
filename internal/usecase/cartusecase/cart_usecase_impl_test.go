@@ -436,7 +436,7 @@ func TestCartUsecaseImpl_Preview_NoCart_Empty(t *testing.T) {
 	res, err := f.Usecase.Preview(context.Background(), dto.CartPreviewRequest{UserID: 1})
 
 	require.NoError(t, err)
-	require.Equal(t, dto.CartPreviewResponse{}, res)
+	require.Equal(t, dto.CartPreviewResponse{ShippingMethod: "manual", ShippingCost: 0, Total: 0}, res)
 }
 
 func TestCartUsecaseImpl_Preview_Fail_VoucherExpired(t *testing.T) {
@@ -497,4 +497,18 @@ func TestCartUsecaseImpl_Preview_FlashSubtotalOverflowGuard(t *testing.T) {
 
 	require.Error(t, err)
 	require.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
+}
+
+func TestCartUsecaseImpl_Preview_ManualShipping(t *testing.T) {
+	f := newCartUsecase(t)
+	stubPreviewCart(t, f)
+
+	res, err := f.Usecase.Preview(context.Background(), dto.CartPreviewRequest{UserID: 1})
+
+	require.NoError(t, err)
+	require.Equal(t, int64(350000), res.Subtotal)
+	require.Equal(t, int64(0), res.ShippingCost)
+	require.Equal(t, "manual", res.ShippingMethod)
+	require.Equal(t, res.Subtotal-res.DiscountAmount+res.ShippingCost, res.Total)
+	require.Equal(t, int64(350000), res.Total)
 }

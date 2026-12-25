@@ -47,6 +47,9 @@ func newProductSearchUsecase(t *testing.T) productSearchFakes {
 	reviewRepo.AttachReviewStatsFunc = func(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error {
 		return nil
 	}
+	productRepo.AttachSellersFunc = func(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error {
+		return nil
+	}
 	indexer := &mock.ProductSearcherMock{}
 
 	u := &productsearchusecase.ProductSearchUsecaseImpl{

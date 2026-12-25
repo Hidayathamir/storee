@@ -163,7 +163,7 @@ func (c *CartController) Delete(ctx *fiber.Ctx) error {
 // Preview godoc
 //
 //	@Summary		Preview cart totals
-//	@Description	Compute subtotal, voucher discount and total for the current cart without reserving stock
+//	@Description	Compute subtotal, voucher discount, manual shipping (cost 0) and total for the current cart without reserving stock
 //	@Tags			cart
 //	@Security		SimpleApiKeyAuth
 //	@Param			request	body		dto.CartPreviewRequest	true	"Cart Preview Request"

@@ -215,3 +215,54 @@ func (r *ProductRepositoryImpl) FindByIDs(ctx context.Context, db *gorm.DB, prod
 	}
 	return nil
 }
+
+func (r *ProductRepositoryImpl) AttachSellers(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error {
+	if len(*productList) == 0 {
+		return nil
+	}
+	seen := make(map[int64]struct{})
+	ids := make([]int64, 0, len(*productList))
+	for _, p := range *productList {
+		if p.SellerID == nil {
+			continue
+		}
+		if _, ok := seen[*p.SellerID]; ok {
+			continue
+		}
+		seen[*p.SellerID] = struct{}{}
+		ids = append(ids, *p.SellerID)
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	userList := entity.UserList{}
+	q, arg := column.ID.In(ids)
+	err := db.WithContext(ctx).Where(q, arg).Find(&userList).Error
+	if err != nil {
+		return errkit.AddFuncName(err, "repository.(*ProductRepositoryImpl).AttachSellers")
+	}
+	byID := make(map[int64]*entity.User, len(userList))
+	for i := range userList {
+		user := userList[i]
+		byID[user.ID] = &user
+	}
+	for i := range *productList {
+		if (*productList)[i].SellerID == nil {
+			continue
+		}
+		if user, ok := byID[*(*productList)[i].SellerID]; ok {
+			(*productList)[i].Seller = user
+		}
+	}
+	return nil
+}
+
+func (r *ProductRepositoryImpl) CountBySellerID(ctx context.Context, db *gorm.DB, sellerID int64) (int64, error) {
+	var total int64
+	q, arg := column.SellerID.Eq(sellerID)
+	err := db.WithContext(ctx).Model(&entity.Product{}).Where(q, arg).Count(&total).Error
+	if err != nil {
+		return 0, errkit.AddFuncName(err, "repository.(*ProductRepositoryImpl).CountBySellerID")
+	}
+	return total, nil
+}

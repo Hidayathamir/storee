@@ -25,6 +25,12 @@ var _ repository.ProductRepository = &ProductRepositoryMock{}
 //			AttachMinPricesFunc: func(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error {
 //				panic("mock out the AttachMinPrices method")
 //			},
+//			AttachSellersFunc: func(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error {
+//				panic("mock out the AttachSellers method")
+//			},
+//			CountBySellerIDFunc: func(ctx context.Context, db *gorm.DB, sellerID int64) (int64, error) {
+//				panic("mock out the CountBySellerID method")
+//			},
 //			CreateFunc: func(ctx context.Context, db *gorm.DB, product *entity.Product) error {
 //				panic("mock out the Create method")
 //			},
@@ -58,6 +64,12 @@ var _ repository.ProductRepository = &ProductRepositoryMock{}
 type ProductRepositoryMock struct {
 	// AttachMinPricesFunc mocks the AttachMinPrices method.
 	AttachMinPricesFunc func(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error
+
+	// AttachSellersFunc mocks the AttachSellers method.
+	AttachSellersFunc func(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error
+
+	// CountBySellerIDFunc mocks the CountBySellerID method.
+	CountBySellerIDFunc func(ctx context.Context, db *gorm.DB, sellerID int64) (int64, error)
 
 	// CreateFunc mocks the Create method.
 	CreateFunc func(ctx context.Context, db *gorm.DB, product *entity.Product) error
@@ -93,6 +105,24 @@ type ProductRepositoryMock struct {
 			Db *gorm.DB
 			// ProductList is the productList argument value.
 			ProductList *entity.ProductList
+		}
+		// AttachSellers holds details about calls to the AttachSellers method.
+		AttachSellers []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// ProductList is the productList argument value.
+			ProductList *entity.ProductList
+		}
+		// CountBySellerID holds details about calls to the CountBySellerID method.
+		CountBySellerID []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// SellerID is the sellerID argument value.
+			SellerID int64
 		}
 		// Create holds details about calls to the Create method.
 		Create []struct {
@@ -188,6 +218,8 @@ type ProductRepositoryMock struct {
 		}
 	}
 	lockAttachMinPrices   sync.RWMutex
+	lockAttachSellers     sync.RWMutex
+	lockCountBySellerID   sync.RWMutex
 	lockCreate            sync.RWMutex
 	lockDelete            sync.RWMutex
 	lockFindByID          sync.RWMutex
@@ -235,6 +267,86 @@ func (mock *ProductRepositoryMock) AttachMinPricesCalls() []struct {
 	mock.lockAttachMinPrices.RLock()
 	calls = mock.calls.AttachMinPrices
 	mock.lockAttachMinPrices.RUnlock()
+	return calls
+}
+
+// AttachSellers calls AttachSellersFunc.
+func (mock *ProductRepositoryMock) AttachSellers(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error {
+	if mock.AttachSellersFunc == nil {
+		panic("ProductRepositoryMock.AttachSellersFunc: method is nil but ProductRepository.AttachSellers was just called")
+	}
+	callInfo := struct {
+		Ctx         context.Context
+		Db          *gorm.DB
+		ProductList *entity.ProductList
+	}{
+		Ctx:         ctx,
+		Db:          db,
+		ProductList: productList,
+	}
+	mock.lockAttachSellers.Lock()
+	mock.calls.AttachSellers = append(mock.calls.AttachSellers, callInfo)
+	mock.lockAttachSellers.Unlock()
+	return mock.AttachSellersFunc(ctx, db, productList)
+}
+
+// AttachSellersCalls gets all the calls that were made to AttachSellers.
+// Check the length with:
+//
+//	len(mockedProductRepository.AttachSellersCalls())
+func (mock *ProductRepositoryMock) AttachSellersCalls() []struct {
+	Ctx         context.Context
+	Db          *gorm.DB
+	ProductList *entity.ProductList
+} {
+	var calls []struct {
+		Ctx         context.Context
+		Db          *gorm.DB
+		ProductList *entity.ProductList
+	}
+	mock.lockAttachSellers.RLock()
+	calls = mock.calls.AttachSellers
+	mock.lockAttachSellers.RUnlock()
+	return calls
+}
+
+// CountBySellerID calls CountBySellerIDFunc.
+func (mock *ProductRepositoryMock) CountBySellerID(ctx context.Context, db *gorm.DB, sellerID int64) (int64, error) {
+	if mock.CountBySellerIDFunc == nil {
+		panic("ProductRepositoryMock.CountBySellerIDFunc: method is nil but ProductRepository.CountBySellerID was just called")
+	}
+	callInfo := struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		SellerID int64
+	}{
+		Ctx:      ctx,
+		Db:       db,
+		SellerID: sellerID,
+	}
+	mock.lockCountBySellerID.Lock()
+	mock.calls.CountBySellerID = append(mock.calls.CountBySellerID, callInfo)
+	mock.lockCountBySellerID.Unlock()
+	return mock.CountBySellerIDFunc(ctx, db, sellerID)
+}
+
+// CountBySellerIDCalls gets all the calls that were made to CountBySellerID.
+// Check the length with:
+//
+//	len(mockedProductRepository.CountBySellerIDCalls())
+func (mock *ProductRepositoryMock) CountBySellerIDCalls() []struct {
+	Ctx      context.Context
+	Db       *gorm.DB
+	SellerID int64
+} {
+	var calls []struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		SellerID int64
+	}
+	mock.lockCountBySellerID.RLock()
+	calls = mock.calls.CountBySellerID
+	mock.lockCountBySellerID.RUnlock()
 	return calls
 }
 

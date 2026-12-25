@@ -47,6 +47,7 @@ func newCategoryRouteApp(t *testing.T, usecase *mock.CategoryUsecaseMock) *fiber
 	}
 	middlewares := &dependency_injection.Middlewares{
 		AuthMiddleware:           authMiddleware,
+		OptionalAuthMiddleware:   passThrough,
 		CORSMiddleware:           passThrough,
 		TraceIDMiddleware:        passThrough,
 		OtelFiberMiddleware:      passThrough,
@@ -143,4 +144,18 @@ func TestCategoryRoutes_CreateTreeUpdateDelete(t *testing.T) {
 
 	status, _ = do(fiber.MethodDelete, "/api/categories/xyz", "")
 	require.Equal(t, fiber.StatusBadRequest, status)
+}
+
+func TestCategoryRoutes_GuestTree200(t *testing.T) {
+	usecase := &mock.CategoryUsecaseMock{}
+	usecase.TreeFunc = func(ctx context.Context) ([]dto.CategoryResponse, error) {
+		return []dto.CategoryResponse{{ID: 10, Name: "Electronics", Slug: "electronics"}}, nil
+	}
+	app := newCategoryRouteApp(t, usecase)
+
+	req := httptest.NewRequest(fiber.MethodGet, "/api/categories", nil)
+	res, err := app.Test(req)
+	require.NoError(t, err)
+	defer func() { _ = res.Body.Close() }()
+	require.Equal(t, fiber.StatusOK, res.StatusCode)
 }

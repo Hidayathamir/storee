@@ -299,7 +299,7 @@ const docTemplate = `{
                         "SimpleApiKeyAuth": []
                     }
                 ],
-                "description": "Compute subtotal, voucher discount and total for the current cart without reserving stock",
+                "description": "Compute subtotal, voucher discount, manual shipping (cost 0) and total for the current cart without reserving stock",
                 "tags": [
                     "cart"
                 ],
@@ -327,12 +327,7 @@ const docTemplate = `{
         },
         "/api/categories": {
             "get": {
-                "security": [
-                    {
-                        "SimpleApiKeyAuth": []
-                    }
-                ],
-                "description": "List all categories as a tree of roots with nested children",
+                "description": "List all categories as a tree of roots with nested children; public for guests",
                 "tags": [
                     "categories"
                 ],
@@ -1806,6 +1801,32 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/users/{id}": {
+            "get": {
+                "description": "Get public profile of a user by ID; email and password are never returned",
+                "tags": [
+                    "users"
+                ],
+                "summary": "Get public user profile",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "User ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_SellerProfile"
+                        }
+                    }
+                }
+            }
+        },
         "/api/users/{id}/follow": {
             "post": {
                 "security": [
@@ -2374,6 +2395,12 @@ const docTemplate = `{
             "properties": {
                 "discount_amount": {
                     "type": "integer"
+                },
+                "shipping_cost": {
+                    "type": "integer"
+                },
+                "shipping_method": {
+                    "type": "string"
                 },
                 "subtotal": {
                     "type": "integer"
@@ -3182,6 +3209,9 @@ const docTemplate = `{
                 "review_count": {
                     "type": "integer"
                 },
+                "seller": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.SellerProfile"
+                },
                 "seller_id": {
                     "type": "integer"
                 },
@@ -3367,6 +3397,23 @@ const docTemplate = `{
                 },
                 "following_id": {
                     "type": "integer"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_dto.SellerProfile": {
+            "type": "object",
+            "properties": {
+                "avatar_url": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "username": {
+                    "type": "string"
                 }
             }
         },
@@ -3707,6 +3754,9 @@ const docTemplate = `{
                 "id": {
                     "type": "integer"
                 },
+                "is_seller": {
+                    "type": "boolean"
+                },
                 "name": {
                     "type": "string"
                 },
@@ -3741,6 +3791,9 @@ const docTemplate = `{
                 },
                 "id": {
                     "type": "integer"
+                },
+                "is_seller": {
+                    "type": "boolean"
                 },
                 "name": {
                     "type": "string"
@@ -4343,6 +4396,23 @@ const docTemplate = `{
             "properties": {
                 "data": {
                     "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.SellerFollowStatusResponse"
+                },
+                "error_detail": {
+                    "type": "string"
+                },
+                "error_message": {
+                    "type": "string"
+                },
+                "paging": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_SellerProfile": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.SellerProfile"
                 },
                 "error_detail": {
                     "type": "string"

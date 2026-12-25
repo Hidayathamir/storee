@@ -26,10 +26,14 @@ type CartPreviewRequest struct {
 	VoucherCode string `json:"voucher_code" validate:"omitempty,max=100"`
 }
 
+// CartPreviewResponse carries the manual shipping fields; shipping_cost is 0
+// and shipping_method is "manual" until a courier rate engine exists.
 type CartPreviewResponse struct {
-	Subtotal       int64 `json:"subtotal"`
-	DiscountAmount int64 `json:"discount_amount"`
-	Total          int64 `json:"total"`
+	Subtotal       int64  `json:"subtotal"`
+	DiscountAmount int64  `json:"discount_amount"`
+	ShippingCost   int64  `json:"shipping_cost"`
+	ShippingMethod string `json:"shipping_method"`
+	Total          int64  `json:"total"`
 }
 
 type CartResponse struct {

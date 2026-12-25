@@ -59,9 +59,8 @@ func (c *CategoryController) Create(ctx *fiber.Ctx) error {
 // Tree godoc
 //
 //	@Summary		List category tree
-//	@Description	List all categories as a tree of roots with nested children
+//	@Description	List all categories as a tree of roots with nested children; public for guests
 //	@Tags			categories
-//	@Security		SimpleApiKeyAuth
 //	@Success		200	{object}	response.WebResponse[[]dto.CategoryResponse]
 //	@Router			/api/categories [get]
 func (c *CategoryController) Tree(ctx *fiber.Ctx) error {

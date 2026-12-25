@@ -1386,12 +1386,86 @@ func TestNewUserUsecase(t *testing.T) {
 
 	var UserRepository repository.UserRepository = &mock.UserRepositoryMock{}
 
+	var ProductRepository repository.ProductRepository = &mock.ProductRepositoryMock{}
+
 	var EmailProducer messaging.EmailProducer = &mock.EmailProducerMock{}
 
 	var EmailSender email.UserEmailSender = &mock.UserEmailSenderMock{}
 	var UserCache cache.UserCache = &mock.UserCacheMock{}
 
-	u := userusecase.NewUserUsecase(Config, DB, UserRepository, EmailProducer, EmailSender, UserCache)
+	u := userusecase.NewUserUsecase(Config, DB, UserRepository, ProductRepository, EmailProducer, EmailSender, UserCache)
 
 	require.NotEmpty(t, u)
+}
+
+func TestUserUsecaseImpl_IsSeller(t *testing.T) {
+	tests := []struct {
+		name  string
+		count int64
+		want  bool
+	}{
+		{name: "buyer without products", count: 0, want: false},
+		{name: "seller with products", count: 2, want: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			gormDB, _ := newFakeDB(t)
+			cfg := config.NewConfig()
+			cfg.SetAuthJWTSecret("test-secret")
+			cfg.SetAuthJWTIssuer("test-issuer")
+			cfg.SetAuthJWTExpireSeconds(60)
+			userRepo := &mock.UserRepositoryMock{}
+			productRepo := &mock.ProductRepositoryMock{}
+			productRepo.CountBySellerIDFunc = func(ctx context.Context, db *gorm.DB, sellerID int64) (int64, error) {
+				return tt.count, nil
+			}
+			u := &userusecase.UserUsecaseImpl{
+				Config:            cfg,
+				DB:                gormDB,
+				UserRepository:    userRepo,
+				ProductRepository: productRepo,
+				UserCache:         newUserCacheMock(t),
+			}
+			userRepo.FindByIDFunc = func(ctx context.Context, db *gorm.DB, user *entity.User, id int64) error {
+				user.ID = id
+				user.Username = "alice"
+				return nil
+			}
+			got, err := u.Current(context.Background(), dto.GetUserRequest{ID: 7})
+			require.NoError(t, err)
+			require.Equal(t, tt.want, got.IsSeller)
+
+			pw, err := bcrypt.GenerateFromPassword([]byte("password1"), bcrypt.DefaultCost)
+			require.NoError(t, err)
+			userRepo.FindByUsernameFunc = func(ctx context.Context, db *gorm.DB, user *entity.User, username string) error {
+				user.ID = 7
+				user.Username = username
+				user.Password = string(pw)
+				return nil
+			}
+			login, err := u.Login(context.Background(), dto.LoginUserRequest{Username: "alice", Password: "password1"})
+			require.NoError(t, err)
+			require.Equal(t, tt.want, login.IsSeller)
+		})
+	}
+}
+
+func TestUserUsecaseImpl_GetPublic(t *testing.T) {
+	gormDB, _ := newFakeDB(t)
+	userRepo := &mock.UserRepositoryMock{}
+	userRepo.FindByIDFunc = func(ctx context.Context, db *gorm.DB, user *entity.User, id int64) error {
+		user.ID = id
+		user.Username = "alice"
+		user.Name = "Alice Store"
+		user.AvatarURL = "https://cdn.example/a.png"
+		user.Email = "alice@example.com"
+		user.Password = "secret-hash"
+		return nil
+	}
+	u := &userusecase.UserUsecaseImpl{DB: gormDB, UserRepository: userRepo, UserCache: newUserCacheMock(t)}
+
+	got, err := u.GetPublic(context.Background(), dto.GetUserRequest{ID: 9})
+
+	require.NoError(t, err)
+	require.Equal(t, dto.SellerProfile{ID: 9, Username: "alice", Name: "Alice Store", AvatarURL: "https://cdn.example/a.png"}, got)
 }

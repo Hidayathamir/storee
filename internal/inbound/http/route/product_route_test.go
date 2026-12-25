@@ -200,3 +200,25 @@ func TestProductRoutes_ListGuestPassesIsOwnerFalse(t *testing.T) {
 	defer func() { _ = res.Body.Close() }()
 	require.Equal(t, fiber.StatusOK, res.StatusCode)
 }
+
+func TestProductRoutes_GuestListContainsSeller(t *testing.T) {
+	usecase := &mock.ProductUsecaseMock{}
+	usecase.ListFunc = func(ctx context.Context, req dto.ListProductsRequest) (dto.ListProductsResponse, error) {
+		require.False(t, req.IsOwner)
+		return dto.ListProductsResponse{Items: []dto.ProductResponse{{
+			ID: 20, Name: "Phone X",
+			Seller: &dto.SellerProfile{ID: 9, Username: "alice", Name: "Alice Store", AvatarURL: "https://cdn.example/a.png"},
+		}}}, nil
+	}
+	app := newProductRouteApp(t, usecase)
+
+	req := httptest.NewRequest(fiber.MethodGet, "/api/products", nil)
+	res, err := app.Test(req)
+	require.NoError(t, err)
+	defer func() { _ = res.Body.Close() }()
+	body, err := io.ReadAll(res.Body)
+	require.NoError(t, err)
+	require.Equal(t, fiber.StatusOK, res.StatusCode)
+	assert.Contains(t, string(body), `"name":"Alice Store"`)
+	assert.Contains(t, string(body), `"username":"alice"`)
+}

@@ -436,3 +436,49 @@ func TestProductUsecaseImpl_UploadImage_Fail_ProductFull(t *testing.T) {
 	require.Error(t, err)
 	require.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
 }
+
+func TestProductUsecaseImpl_GetByID_AttachesSeller(t *testing.T) {
+	f := newProductUsecase(t)
+	sellerID := int64(9)
+	f.Product.FindByIDFunc = func(ctx context.Context, db *gorm.DB, p *entity.Product, id int64) error {
+		*p = entity.Product{ID: id, Name: "Phone X", Status: entity.ProductStatusActive, SellerID: &sellerID}
+		return nil
+	}
+	f.Product.AttachSellersFunc = func(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error {
+		for i := range *productList {
+			(*productList)[i].Seller = &entity.User{ID: 9, Username: "alice", Name: "Alice Store", AvatarURL: "https://cdn.example/a.png"}
+		}
+		return nil
+	}
+
+	res, err := f.Usecase.GetByID(context.Background(), dto.GetProductRequest{ID: 5, IsOwner: false})
+
+	require.NoError(t, err)
+	require.NotNil(t, res.Seller)
+	require.Equal(t, int64(9), res.Seller.ID)
+	require.Equal(t, "alice", res.Seller.Username)
+	require.Equal(t, "Alice Store", res.Seller.Name)
+	require.Equal(t, "https://cdn.example/a.png", res.Seller.AvatarURL)
+}
+
+func TestProductUsecaseImpl_List_AttachesSeller(t *testing.T) {
+	f := newProductUsecase(t)
+	f.Product.FindPageFunc = func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, filterSellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
+		sid := int64(9)
+		*productList = entity.ProductList{{ID: 12, Name: "B", Status: entity.ProductStatusActive, SellerID: &sid}}
+		return nil
+	}
+	f.Product.AttachSellersFunc = func(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error {
+		for i := range *productList {
+			(*productList)[i].Seller = &entity.User{ID: 9, Username: "alice", Name: "Alice Store", AvatarURL: "https://cdn.example/a.png"}
+		}
+		return nil
+	}
+
+	res, err := f.Usecase.List(context.Background(), dto.ListProductsRequest{Limit: 20, IsOwner: false})
+
+	require.NoError(t, err)
+	require.Len(t, res.Items, 1)
+	require.NotNil(t, res.Items[0].Seller)
+	require.Equal(t, "Alice Store", res.Items[0].Seller.Name)
+}

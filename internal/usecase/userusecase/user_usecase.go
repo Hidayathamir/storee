@@ -22,6 +22,7 @@ type UserUsecase interface {
 	Login(ctx context.Context, req dto.LoginUserRequest) (dto.UserLoginResponse, error)
 	Logout(ctx context.Context, req dto.LogoutUserRequest) error
 	Current(ctx context.Context, req dto.GetUserRequest) (dto.UserResponse, error)
+	GetPublic(ctx context.Context, req dto.GetUserRequest) (dto.SellerProfile, error)
 	Update(ctx context.Context, req dto.UpdateUserRequest) (dto.UserResponse, error)
 }
 
@@ -31,7 +32,8 @@ type UserUsecaseImpl struct {
 	Config *config.Config
 	DB     *gorm.DB
 
-	UserRepository repository.UserRepository
+	UserRepository    repository.UserRepository
+	ProductRepository repository.ProductRepository
 
 	EmailProducer messaging.EmailProducer
 
@@ -46,6 +48,8 @@ func NewUserUsecase(
 
 	UserRepository repository.UserRepository,
 
+	ProductRepository repository.ProductRepository,
+
 	EmailProducer messaging.EmailProducer,
 
 	EmailSender email.UserEmailSender,
@@ -57,6 +61,8 @@ func NewUserUsecase(
 		DB:     DB,
 
 		UserRepository: UserRepository,
+
+		ProductRepository: ProductRepository,
 
 		EmailProducer: EmailProducer,
 

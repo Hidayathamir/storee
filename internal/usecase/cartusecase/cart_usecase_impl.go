@@ -286,7 +286,13 @@ func (u *CartUsecaseImpl) Preview(ctx context.Context, req dto.CartPreviewReques
 		discount = voucherDiscount(voucher.DiscountType, voucher.DiscountValue, subtotal)
 	}
 
-	return dto.CartPreviewResponse{Subtotal: subtotal, DiscountAmount: discount, Total: subtotal - discount}, nil
+	return dto.CartPreviewResponse{
+		Subtotal:       subtotal,
+		DiscountAmount: discount,
+		ShippingCost:   manualShippingCost,
+		ShippingMethod: manualShippingMethod,
+		Total:          subtotal - discount + manualShippingCost,
+	}, nil
 }
 
 func flashSubtotal(regularPrice int64, flashPrice *int64, flashAvailable *int64, quantity int64, caller string) (int64, error) {
@@ -335,6 +341,11 @@ func voucherDiscount(discountType string, discountValue int64, subtotal int64) i
 	}
 	return discount
 }
+
+const (
+	manualShippingMethod = "manual"
+	manualShippingCost   = int64(0)
+)
 
 func multipliedOverflows(a int64, b int64) bool {
 	if a == 0 || b == 0 {

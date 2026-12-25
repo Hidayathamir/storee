@@ -21,6 +21,7 @@ type Product struct {
 	Images      []ProductImage      `gorm:"foreignKey:ProductID;references:ID"`
 	Variants    []ProductVariant    `gorm:"foreignKey:ProductID;references:ID"`
 	MinPrice    *int64              `gorm:"column:min_price;->"`
+	Seller      *User               `gorm:"foreignKey:SellerID;references:ID"`
 	ReviewStats *ProductReviewStats `gorm:"-"`
 }
 
