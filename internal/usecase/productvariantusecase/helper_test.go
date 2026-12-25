@@ -10,6 +10,7 @@ import (
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/Hidayathamir/storee/internal/config"
+	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/mock"
 	"github.com/Hidayathamir/storee/internal/usecase/productvariantusecase"
 	"github.com/stretchr/testify/require"
@@ -37,6 +38,7 @@ type variantFakes struct {
 	Variant *mock.ProductVariantRepositoryMock
 	Product *mock.ProductRepositoryMock
 	Flash   *mock.FlashSaleRepositoryMock
+	Writer  *mock.VariantProductWriterMock
 	DB      sqlmock.Sqlmock
 }
 
@@ -51,15 +53,35 @@ func newVariantUsecase(t *testing.T) variantFakes {
 		return nil
 	}
 
+	writer := &mock.VariantProductWriterMock{}
+	writer.IndexProductFunc = func(ctx context.Context, doc dto.ProductSearchDocument) error {
+		return nil
+	}
+	productRepo.AttachMinPricesFunc = func(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error {
+		for i := range *productList {
+			if len((*productList)[i].Variants) > 0 {
+				price := (*productList)[i].Variants[0].Price
+				(*productList)[i].MinPrice = &price
+			}
+		}
+		return nil
+	}
+	productRepo.FindByIDFunc = func(ctx context.Context, db *gorm.DB, product *entity.Product, id int64) error {
+		product.ID = id
+		product.Variants = []entity.ProductVariant{{ProductID: id, Price: 150000, Stock: 12}}
+		return nil
+	}
+
 	u := &productvariantusecase.ProductVariantUsecaseImpl{
 		Config:                   config.NewConfig(),
 		DB:                       gormDB,
 		ProductVariantRepository: variantRepo,
 		ProductRepository:        productRepo,
 		FlashSaleRepository:      flashRepo,
+		VariantProductWriter:     writer,
 	}
 
-	return variantFakes{Usecase: u, Variant: variantRepo, Product: productRepo, Flash: flashRepo, DB: sqlMockDB}
+	return variantFakes{Usecase: u, Variant: variantRepo, Product: productRepo, Flash: flashRepo, Writer: writer, DB: sqlMockDB}
 }
 
 func stubBeginCommit(f variantFakes) {

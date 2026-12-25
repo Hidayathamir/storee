@@ -10,6 +10,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/errkit"
+	"github.com/Hidayathamir/storee/pkg/logkit"
 	"github.com/Hidayathamir/storee/pkg/validatorkit"
 	"gorm.io/gorm"
 )
@@ -45,9 +46,33 @@ func (u *ProductVariantUsecaseImpl) Create(ctx context.Context, req dto.CreatePr
 		return dto.ProductVariantResponse{}, errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).Create")
 	}
 
+	u.indexProduct(ctx, created.ProductID)
+
 	res := dto.ProductVariantResponse{}
 	converter.EntityProductVariantToDtoProductVariantResponse(created, &res)
 	return res, nil
+}
+
+// The reason every variant mutation reindexes its product is because the search document carries min price, total stock and in_stock derived from variants, so a variant created after the product would leave a priceless, stockless document that sorts last under price sorts and breaks monotonic order.
+func (u *ProductVariantUsecaseImpl) indexProduct(ctx context.Context, productID int64) {
+	if u.VariantProductWriter == nil {
+		return
+	}
+	product := entity.Product{}
+	if err := u.ProductRepository.FindByID(ctx, u.DB, &product, productID); err != nil {
+		logkit.Logger.WithContext(ctx).WithError(err).Warn("product variant search reindex load failed")
+		return
+	}
+	list := entity.ProductList{product}
+	if err := u.ProductRepository.AttachMinPrices(ctx, u.DB, &list); err != nil {
+		logkit.Logger.WithContext(ctx).WithError(err).Warn("product variant search reindex price failed")
+	} else {
+		product = list[0]
+	}
+	doc := converter.EntityProductToDtoProductSearchDocument(product)
+	if err := u.VariantProductWriter.IndexProduct(ctx, doc); err != nil {
+		logkit.Logger.WithContext(ctx).WithError(err).Warn("product variant search reindex failed")
+	}
 }
 
 func (u *ProductVariantUsecaseImpl) Update(ctx context.Context, req dto.UpdateProductVariantRequest) (dto.ProductVariantResponse, error) {
@@ -93,6 +118,8 @@ func (u *ProductVariantUsecaseImpl) Update(ctx context.Context, req dto.UpdatePr
 		return dto.ProductVariantResponse{}, errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).Update")
 	}
 
+	u.indexProduct(ctx, updated.ProductID)
+
 	res := dto.ProductVariantResponse{}
 	converter.EntityProductVariantToDtoProductVariantResponse(updated, &res)
 	return res, nil
@@ -115,6 +142,8 @@ func (u *ProductVariantUsecaseImpl) Delete(ctx context.Context, req dto.DeletePr
 	if err != nil {
 		return errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).Delete")
 	}
+
+	u.indexProduct(ctx, variant.ProductID)
 	return nil
 }
 

@@ -183,8 +183,9 @@ func SetupEmails(cfg *config.Config) *Emails {
 }
 
 type Searches struct {
-	ProductWriter   search.ProductWriter
-	ProductSearcher search.ProductSearcher
+	ProductWriter        search.ProductWriter
+	VariantProductWriter search.VariantProductWriter
+	ProductSearcher      search.ProductSearcher
 }
 
 func SetupSearches(cfg *config.Config, elasticClient *elasticsearch.Client) *Searches {
@@ -192,12 +193,17 @@ func SetupSearches(cfg *config.Config, elasticClient *elasticsearch.Client) *Sea
 	productWriter = search.NewProductWriter(cfg, elasticClient)
 	productWriter = search.NewProductWriterMwLogger(productWriter)
 
+	var variantProductWriter search.VariantProductWriter
+	variantProductWriter = search.NewVariantProductWriter(cfg, elasticClient)
+	variantProductWriter = search.NewVariantProductWriterMwLogger(variantProductWriter)
+
 	var productSearcher search.ProductSearcher
 	productSearcher = search.NewProductSearcher(cfg, elasticClient)
 	productSearcher = search.NewProductSearcherMwLogger(productSearcher)
 
 	return &Searches{
-		ProductWriter:   productWriter,
-		ProductSearcher: productSearcher,
+		ProductWriter:        productWriter,
+		VariantProductWriter: variantProductWriter,
+		ProductSearcher:      productSearcher,
 	}
 }

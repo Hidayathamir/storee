@@ -72,6 +72,40 @@ func TestProductVariantUsecaseImpl_Create_Success(t *testing.T) {
 	require.Equal(t, []dto.VariantOption{{Name: "color", Value: "red"}, {Name: "size", Value: "M"}}, res.Options)
 }
 
+func TestProductVariantUsecaseImpl_Create_ReindexesProduct(t *testing.T) {
+	f := newVariantUsecase(t)
+	f.Product.FindByIDFunc = func(ctx context.Context, db *gorm.DB, product *entity.Product, id int64) error {
+		require.Equal(t, int64(7), id)
+		product.ID = id
+		product.Variants = []entity.ProductVariant{{ProductID: id, Price: 150000, Stock: 12}}
+		return nil
+	}
+	f.Variant.CreateFunc = func(ctx context.Context, db *gorm.DB, variant *entity.ProductVariant) error {
+		variant.ID = 42
+		return nil
+	}
+	f.Variant.FindByIDFunc = func(ctx context.Context, db *gorm.DB, variant *entity.ProductVariant, id int64) error {
+		*variant = entity.ProductVariant{ID: 42, ProductID: 7, SKU: "PHONE-RED-M", Price: 150000, Stock: 12}
+		return nil
+	}
+	var indexed *dto.ProductSearchDocument
+	f.Writer.IndexProductFunc = func(ctx context.Context, doc dto.ProductSearchDocument) error {
+		d := doc
+		indexed = &d
+		return nil
+	}
+
+	_, err := f.Usecase.Create(context.Background(), validCreateVariantRequest())
+
+	require.NoError(t, err)
+	require.NotNil(t, indexed, "variant create must reindex its product so price/stock reach Elasticsearch")
+	require.Equal(t, int64(7), indexed.ID)
+	require.NotNil(t, indexed.Price, "the indexed document must carry the variant price; a nil price sorts last under every price sort")
+	require.Equal(t, int64(150000), *indexed.Price)
+	require.Equal(t, int64(12), indexed.TotalStock)
+	require.True(t, indexed.InStock)
+}
+
 func TestProductVariantUsecaseImpl_Create_Fail_DuplicateOptionName(t *testing.T) {
 	f := newVariantUsecase(t)
 	req := validCreateVariantRequest()
