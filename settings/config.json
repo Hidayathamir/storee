@@ -85,7 +85,7 @@
     "password": ""
   },
   "ratelimit": {
-    "enabled": true,
+    "enabled": false,
     "guest_max": 10,
     "guest_window_seconds": 60,
     "login_max": 5,
