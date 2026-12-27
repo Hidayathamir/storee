@@ -83,11 +83,25 @@ func IdempotencyHandlerSinglePostInsert(usecase idempotencyusecase.IdempotencyUs
 			return handler(ctx, record)
 		}
 
+		group := recordConsumerGroup(record, consumerGroup)
+		if checker, ok := usecase.(interface {
+			IsMarked(context.Context, string, string) (bool, error)
+		}); ok {
+			marked, err := checker.IsMarked(ctx, key, group)
+			if err != nil {
+				return err
+			}
+			if marked {
+				logkit.Logger.WithContext(ctx).WithFields(logrus.Fields{
+					"idempotency_key": key,
+					"consumer_group":  group,
+				}).Info("completed external effect skipped")
+				return nil
+			}
+		}
 		if err := handler(ctx, record); err != nil {
 			return err
 		}
-
-		group := recordConsumerGroup(record, consumerGroup)
 		if _, err := usecase.InsertIfNotExists(ctx, key, group, record.Topic, record.Partition, record.Offset); err != nil {
 			logkit.Logger.WithContext(ctx).WithError(err).WithFields(logrus.Fields{
 				"idempotency_key": key,
