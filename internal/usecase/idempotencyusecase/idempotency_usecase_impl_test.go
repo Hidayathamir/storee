@@ -194,7 +194,7 @@ func TestIdempotencyUsecaseImpl_RunDedupeTx_NonRetryablePreservedThroughAddFuncN
 	require.NoError(t, f.DB.ExpectationsWereMet())
 }
 
-func TestIdempotencyUsecaseImpl_RunDedupeTx_InsertErrorFailOpenBare(t *testing.T) {
+func TestIdempotencyUsecaseImpl_RunDedupeTx_InsertErrorFailsClosed(t *testing.T) {
 	f := newIdempotencyUsecase(t)
 	f.DB.ExpectBegin()
 	f.DB.ExpectRollback()
@@ -206,30 +206,28 @@ func TestIdempotencyUsecaseImpl_RunDedupeTx_InsertErrorFailOpenBare(t *testing.T
 	fnRan := false
 	dup, err := f.Usecase.RunDedupeTx(context.Background(), dedupeMetaValue, func(ctx context.Context) error {
 		fnRan = true
-		assert.False(t, ctxtx.HasTx(ctx))
 		return nil
 	})
 
-	require.NoError(t, err)
+	require.Error(t, err)
 	assert.False(t, dup)
-	assert.True(t, fnRan)
+	assert.False(t, fnRan)
 	require.NoError(t, f.DB.ExpectationsWereMet())
 }
 
-func TestIdempotencyUsecaseImpl_RunDedupeTx_BeginErrorFailOpenBare(t *testing.T) {
+func TestIdempotencyUsecaseImpl_RunDedupeTx_BeginErrorFailsClosed(t *testing.T) {
 	f := newIdempotencyUsecase(t)
 	f.DB.ExpectBegin().WillReturnError(errors.New("begin failed"))
 
 	fnRan := false
 	dup, err := f.Usecase.RunDedupeTx(context.Background(), dedupeMetaValue, func(ctx context.Context) error {
 		fnRan = true
-		assert.False(t, ctxtx.HasTx(ctx))
 		return nil
 	})
 
-	require.NoError(t, err)
+	require.Error(t, err)
 	assert.False(t, dup)
-	assert.True(t, fnRan)
+	assert.False(t, fnRan)
 	require.NoError(t, f.DB.ExpectationsWereMet())
 }
 
