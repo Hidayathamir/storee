@@ -56,6 +56,9 @@ go-e2e-test e2e-full:
 fresh:
 	scripts/dev/fresh.sh
 
+smoke:
+	bash scripts/dev/e2e.sh smoke
+
 #################################### 
 
 migrate:
