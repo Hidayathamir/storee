@@ -274,10 +274,19 @@ func consumeEventBatch(ctx context.Context, producer Producer, client ConsumerCl
 			})
 			if err != nil {
 				localLogger.WithError(err).Error("handler got error processing message")
-				for _, record := range records {
-					if perr := produceToRetry(ctx, producer, _topic, record, 1, consumerGroup); perr != nil {
-						publishErr = perr
-						break
+				if errkit.IsNonRetryable(err) {
+					for _, record := range records {
+						if perr := produceToDLQ(ctx, producer, _topic, record, consumerGroup); perr != nil {
+							publishErr = perr
+							break
+						}
+					}
+				} else {
+					for _, record := range records {
+						if perr := produceToRetry(ctx, producer, _topic, record, 1, consumerGroup); perr != nil {
+							publishErr = perr
+							break
+						}
 					}
 				}
 			}
