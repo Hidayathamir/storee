@@ -349,7 +349,15 @@ func (c *Config) GetKafkaBootstrapServers() string {
 }
 
 func (c *Config) GetKafkaAutoOffsetReset() string {
-	return c.GetString(KafkaAutoOffsetReset)
+	v := strings.ToLower(strings.TrimSpace(c.GetString(KafkaAutoOffsetReset)))
+	switch v {
+	case "", "earliest":
+		return "earliest"
+	case "latest":
+		return "latest"
+	default:
+		panic("invalid kafka.auto.offset.reset: want earliest or latest")
+	}
 }
 
 func (c *Config) GetKafkaConsumerMaxRetries() int {

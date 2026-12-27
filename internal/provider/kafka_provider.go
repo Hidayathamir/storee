@@ -27,6 +27,13 @@ func NewKafkaClientProducer(cfg *config.Config) *kgo.Client {
 	return client
 }
 
+func consumerResetOffset(cfg *config.Config) kgo.Offset {
+	if cfg.GetKafkaAutoOffsetReset() == "latest" {
+		return kgo.NewOffset().AtEnd()
+	}
+	return kgo.NewOffset().AtStart()
+}
+
 func NewKafkaClientConsumerBatch(cfg *config.Config, consumerGroup string, topic string) *kgo.Client {
 	brokers := strings.Split(cfg.GetKafkaBootstrapServers(), ",")
 	const _1MB = 1024 * 1024
@@ -34,7 +41,7 @@ func NewKafkaClientConsumerBatch(cfg *config.Config, consumerGroup string, topic
 		kgo.SeedBrokers(brokers...),
 		kgo.ConsumerGroup(consumerGroup),
 		kgo.ConsumeTopics(topic),
-		kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()),
+		kgo.ConsumeResetOffset(consumerResetOffset(cfg)),
 		kgo.DisableAutoCommit(),
 		kgo.FetchMinBytes(_1MB),
 		kgo.FetchMaxWait(5 * time.Second),
@@ -55,7 +62,7 @@ func NewKafkaClientConsumerSingle(cfg *config.Config, consumerGroup string, topi
 		kgo.SeedBrokers(brokers...),
 		kgo.ConsumerGroup(consumerGroup),
 		kgo.ConsumeTopics(topics...),
-		kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()),
+		kgo.ConsumeResetOffset(consumerResetOffset(cfg)),
 		kgo.DisableAutoCommit(),
 		kgo.FetchMaxWait(5 * time.Second),
 	}
