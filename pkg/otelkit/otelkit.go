@@ -45,6 +45,6 @@ func ValidateAbleToExportSpan() {
 		time.Sleep(retryInterval)
 	}
 
-	err = errkit.SetMessage(err, "error export span, wait a little longer, or check is the collector ready")
-	logkit.Logger.WithError(err).Panic()
+	err = errkit.SetMessage(err, "trace export validation failed; continuing with telemetry export retries in background")
+	logkit.Logger.WithError(err).Error()
 }
