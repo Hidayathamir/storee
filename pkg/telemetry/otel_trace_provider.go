@@ -36,14 +36,14 @@ func InitTraceProvider(cfg *config.Config) Stop {
 		sdktrace.WithResource(
 			resource.NewWithAttributes(
 				semconv.SchemaURL,
-				semconv.ServiceNameKey.String(cfg.GetAppName()),
+				semconv.ServiceNameKey.String(telemetryServiceName(cfg)),
 			),
 		),
 	)
 
 	otel.SetTracerProvider(tp)
 
-	tracer = tp.Tracer(cfg.GetAppName())
+	tracer = tp.Tracer(telemetryServiceName(cfg))
 
 	otel.SetTextMapPropagator(propagation.NewCompositeTextMapPropagator(propagation.TraceContext{}, propagation.Baggage{}))
 

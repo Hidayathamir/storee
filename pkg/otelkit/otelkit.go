@@ -42,7 +42,7 @@ func ValidateAbleToExportSpan() {
 		cancel()
 
 		if err == nil {
-			logkit.Logger.WithField("attempt", attempt).Info("Successfully sent manual trace for web")
+			logkit.Logger.WithField("attempt", attempt).Info("Successfully sent manual trace for role " + role)
 			return
 		}
 		if time.Now().After(deadline) {
