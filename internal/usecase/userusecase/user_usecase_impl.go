@@ -527,20 +527,22 @@ func (u *UserUsecaseImpl) Verify(ctx context.Context, req dto.VerifyUserRequest)
 	}
 
 	userAuth := dto.UserAuth{}
-	cachedUserAuth, err := u.UserCache.Get(ctx, userID)
-	if err == nil && cachedUserAuth != nil {
-		userAuth = *cachedUserAuth
-	} else {
-		user := entity.User{}
-		err = u.UserRepository.FindByID(ctx, u.DB, &user, userID)
-		if err != nil {
-			return dto.UserAuth{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Verify")
-		}
-
-		converter.EntityUserToDtoUserAuth(user, &userAuth)
-
-		err = u.UserCache.Set(ctx, &userAuth)
-		logkit.LogIfErr(err)
+	_, cacheErr := u.UserCache.Get(ctx, userID)
+	if cacheErr != nil {
+		err := errors.New("authorization cache unavailable")
+		err = errkit.SetCode(err, http.StatusServiceUnavailable)
+		return dto.UserAuth{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Verify")
+	}
+	user := entity.User{}
+	err = u.UserRepository.FindByID(ctx, u.DB, &user, userID)
+	if err != nil {
+		return dto.UserAuth{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Verify")
+	}
+	converter.EntityUserToDtoUserAuth(user, &userAuth)
+	err = u.UserCache.Set(ctx, &userAuth)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusServiceUnavailable)
+		return dto.UserAuth{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Verify")
 	}
 
 	if userAuth.DeletedAt.Valid {
