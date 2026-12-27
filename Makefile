@@ -8,8 +8,12 @@ export APP_PORT
 export COMPOSE_PROJECT_NAME
 export KAFKA_HOST_PORT
 # The reason Compose files and profiles are explicit variables is because `make` must select the same project, files, and profiles as the e2e scripts and trace-logs.
-COMPOSE_FILES ?= docker-compose.yml -f docker-compose.dev.yml
-COMPOSE_PROFILES ?= --profile dev-ui
+COMPOSE_FILES ?= docker-compose.yml
+COMPOSE_PROFILES ?=
+ifeq ($(DEV_INFRA),1)
+COMPOSE_FILES += -f docker-compose.dev.yml
+COMPOSE_PROFILES += --profile dev-ui
+endif
 COMPOSE = docker compose -p $(COMPOSE_PROJECT_NAME) -f $(COMPOSE_FILES) $(COMPOSE_PROFILES)
 
 run-webserver:

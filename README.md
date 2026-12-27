@@ -11,6 +11,8 @@ make run-all   # build + start the full stack
 # open http://localhost:23001 (APP_PORT to change)
 ```
 
+Use `DEV_INFRA=1 make run-all` to publish development services on loopback. Use the same flag with `make stop-all`. Live tests require `E2E_DISPOSABLE=1 make e2e-full` and use separate stores.
+
 ## Frontend / CORS
 
 - API allows any origin by default: `web.cors.allowed_origins: "*"` in `settings/config.json`, forwarded in Docker as `WEB_CORS_ALLOWED_ORIGINS` (default `*`).
