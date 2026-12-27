@@ -129,7 +129,7 @@ func TestUserUsecaseMwLogger_Create_DoesNotLogPassword(t *testing.T) {
 	logged := buf.String()
 	require.NotEmpty(t, logged)
 	assert.NotContains(t, logged, "register-secret-password")
-	assert.Contains(t, logged, "user1")
+	assert.NotContains(t, logged, "user1")
 }
 
 func TestUserUsecaseMwLogger_Login_DoesNotLogCredentials(t *testing.T) {
@@ -148,7 +148,7 @@ func TestUserUsecaseMwLogger_Login_DoesNotLogCredentials(t *testing.T) {
 	require.NotEmpty(t, logged)
 	assert.NotContains(t, logged, "super-secret-password")
 	assert.NotContains(t, logged, "issued-bearer-token")
-	assert.Contains(t, logged, "user1")
+	assert.NotContains(t, logged, "user1")
 }
 
 func TestUserUsecaseMwLogger_Login_DoesNotLogPasswordOnFailure(t *testing.T) {

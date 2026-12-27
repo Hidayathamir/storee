@@ -18,6 +18,13 @@ func (h *OtelHook) Levels() []logrus.Level {
 }
 
 func (h *OtelHook) Fire(entry *logrus.Entry) error {
+	for key := range entry.Data {
+		switch key {
+		case "source", "fields", "err", "topic", "partition", "offset", "consumer_group", "attempt", "rows", "elapsed", "outbox_id", "next_attempt_at", "service", "event":
+		default:
+			delete(entry.Data, key)
+		}
+	}
 	ctx := entry.Context
 	if ctx == nil {
 		return nil

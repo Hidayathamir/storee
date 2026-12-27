@@ -37,25 +37,25 @@ func NewDatabase(cfg *config.Config) *gorm.DB {
 		if err == nil {
 			break
 		}
-		logkit.Logger.Warnf("database connection attempt %d/%d failed: %v", attempt, maxAttempts, err)
+		logkit.Logger.Warnf("database connection attempt %d/%d failed", attempt, maxAttempts)
 		time.Sleep(1 * time.Second)
 	}
 	if err != nil {
-		logkit.Logger.Panicf("failed to connect database: %v", err)
+		logkit.Logger.Panic("failed to connect database")
 	}
 
 	connection, err := db.DB()
 	if err != nil {
-		logkit.Logger.Panicf("failed to connect database: %v", err)
+		logkit.Logger.Panic("failed to connect database")
 	}
 
 	for attempt := 1; attempt <= maxAttempts; attempt++ {
 		if pingErr := connection.Ping(); pingErr == nil {
 			break
 		} else if attempt == maxAttempts {
-			logkit.Logger.Panicf("failed to connect database: %v", pingErr)
+			logkit.Logger.Panic("failed to connect database")
 		} else {
-			logkit.Logger.Warnf("database ping attempt %d/%d failed: %v", attempt, maxAttempts, pingErr)
+			logkit.Logger.Warnf("database ping attempt %d/%d failed", attempt, maxAttempts)
 			time.Sleep(1 * time.Second)
 		}
 	}
@@ -74,27 +74,27 @@ func (l *gormLogger) LogMode(level logger.LogLevel) logger.Interface {
 }
 
 func (l *gormLogger) Info(ctx context.Context, msg string, data ...any) {
-	logkit.Logger.WithContext(ctx).Debugf(msg, data...)
+	logkit.Logger.WithContext(ctx).Debug("database operation")
 }
 
 func (l *gormLogger) Warn(ctx context.Context, msg string, data ...any) {
-	logkit.Logger.WithContext(ctx).Warnf(msg, data...)
+	logkit.Logger.WithContext(ctx).Warn("database warning")
 }
 
 func (l *gormLogger) Error(ctx context.Context, msg string, data ...any) {
-	logkit.Logger.WithContext(ctx).Errorf(msg, data...)
+	logkit.Logger.WithContext(ctx).Error("database error")
 }
 
 func (l *gormLogger) Trace(ctx context.Context, begin time.Time, fc func() (string, int64), err error) {
-	sql, rows := fc()
+	_, rows := fc()
 	entry := logkit.Logger.WithContext(ctx).WithFields(logrus.Fields{
 		"elapsed": time.Since(begin),
 		"rows":    rows,
 	})
 
 	if err != nil {
-		entry.Error(sql)
+		entry.Error("database query failed")
 	} else {
-		entry.Debug(sql)
+		entry.Debug("database query")
 	}
 }

@@ -13,8 +13,15 @@ func LogMw(ctx context.Context, fields logrus.Fields, err error) {
 
 	fileLine, funcName := caller.Info(caller.WithSkip(1))
 
+	safe := logrus.Fields{}
+	for _, key := range []string{"id", "user_id", "image_id", "count", "total", "limit", "offset"} {
+		switch value := fields[key].(type) {
+		case int, int32, int64, uint, uint32, uint64:
+			safe[key] = value
+		}
+	}
 	Logger.WithContext(ctx).WithFields(logrus.Fields{
-		"fields": LimitJSON(fields),
+		"fields": safe,
 		"err":    errMsg,
 		"source": fileLine,
 	}).Log(level, funcName)
@@ -25,7 +32,7 @@ func GetLevelAndErrMsg(err error) (logrus.Level, string) {
 	errMsg := ""
 	if err != nil {
 		level = logrus.ErrorLevel
-		errMsg = err.Error()
+		errMsg = "operation failed"
 	}
 	return level, errMsg
 }

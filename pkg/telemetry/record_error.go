@@ -1,6 +1,8 @@
 package telemetry
 
 import (
+	"fmt"
+
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
 )
@@ -10,6 +12,7 @@ func RecordError(span trace.Span, err error) {
 		return
 	}
 
-	span.RecordError(err)
-	span.SetStatus(codes.Error, err.Error())
+	safe := fmt.Errorf("operation failed (%T)", err)
+	span.RecordError(safe)
+	span.SetStatus(codes.Error, safe.Error())
 }
