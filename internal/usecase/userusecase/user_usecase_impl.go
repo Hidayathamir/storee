@@ -15,6 +15,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/converter"
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/entity"
+	"github.com/Hidayathamir/storee/pkg/constant/column"
 	"github.com/Hidayathamir/storee/pkg/constant/s3key"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/Hidayathamir/storee/pkg/logkit"
@@ -365,10 +366,14 @@ func (u *UserUsecaseImpl) Logout(ctx context.Context, req dto.LogoutUserRequest)
 		return errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Logout")
 	}
 
+	expected := user.TokenVersion
 	user.TokenVersion++
+	user.ExpectedTokenVersion = &expected
+	user.UpdateFields = []string{column.TokenVersion.Str()}
 
 	err = u.UserRepository.Update(ctx, u.DB, &user)
-	if err != nil {
+	// The reason a conflict is a success is because the version already moved, so the tokens from before are revoked.
+	if err != nil && errkit.GetHTTPError(err).HTTPCode != http.StatusConflict {
 		return errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Logout")
 	}
 
@@ -401,6 +406,16 @@ func (u *UserUsecaseImpl) Update(ctx context.Context, req dto.UpdateUserRequest)
 	}
 
 	var password string
+	fields := make([]string, 0, 5)
+	if req.Name != "" {
+		fields = append(fields, column.Name.Str())
+	}
+	if req.AvatarURL != nil {
+		fields = append(fields, column.AvatarURL.Str())
+	}
+	if req.Bio != nil {
+		fields = append(fields, column.Bio.Str())
+	}
 	if req.Password != "" {
 		if req.CurrentPassword == "" {
 			err := errors.New("current password is required to change password")
@@ -418,10 +433,14 @@ func (u *UserUsecaseImpl) Update(ctx context.Context, req dto.UpdateUserRequest)
 			return dto.UserResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Update")
 		}
 		password = string(hashedPassword)
+		expected := user.TokenVersion
+		user.ExpectedTokenVersion = &expected
 		user.TokenVersion++
+		fields = append(fields, column.Password.Str(), column.TokenVersion.Str())
 	}
 
 	converter.DtoUpdateUserRequestToEntityUser(req, &user, password)
+	user.UpdateFields = fields
 
 	err = u.UserRepository.Update(ctx, u.DB, &user)
 	if err != nil {
@@ -478,6 +497,7 @@ func (u *UserUsecaseImpl) UploadAvatar(ctx context.Context, req dto.UploadAvatar
 	}
 
 	user.AvatarURL = url
+	user.UpdateFields = []string{column.AvatarURL.Str()}
 	if err := u.UserRepository.Update(ctx, u.DB, &user); err != nil {
 		return dto.UserResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).UploadAvatar")
 	}
@@ -562,6 +582,7 @@ func (u *UserUsecaseImpl) VerifyEmail(ctx context.Context, req dto.VerifyEmailRe
 
 	now := time.Now()
 	user.EmailVerifiedAt = &now
+	user.UpdateFields = []string{column.EmailVerifiedAt.Str()}
 	err = u.UserRepository.Update(ctx, u.DB, &user)
 	if err != nil {
 		return errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).VerifyEmail")

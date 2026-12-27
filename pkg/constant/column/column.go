@@ -143,4 +143,5 @@ const (
 	AttemptCount       Column = "attempt_count"
 	NextAttemptAt      Column = "next_attempt_at"
 	LastError          Column = "last_error"
+	TokenVersion       Column = "token_version"
 )

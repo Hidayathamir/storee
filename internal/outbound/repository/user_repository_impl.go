@@ -24,8 +24,19 @@ func (r *UserRepositoryImpl) Create(ctx context.Context, db *gorm.DB, user *enti
 }
 
 func (r *UserRepositoryImpl) Update(ctx context.Context, db *gorm.DB, user *entity.User) error {
-	err := db.WithContext(ctx).Save(user).Error
-	if err != nil {
+	if len(user.UpdateFields) == 0 {
+		return nil
+	}
+	query := db.WithContext(ctx).Model(&entity.User{}).Where(column.ID.Eq(user.ID))
+	if user.ExpectedTokenVersion != nil {
+		query = query.Where(column.TokenVersion.Eq(*user.ExpectedTokenVersion))
+	}
+	result := query.Select(user.UpdateFields).Updates(user)
+	if result.Error != nil {
+		return errkit.AddFuncName(result.Error, "repository.(*UserRepositoryImpl).Update")
+	}
+	if result.RowsAffected == 0 {
+		err := errkit.SetCode(errors.New("user was modified concurrently"), http.StatusConflict)
 		return errkit.AddFuncName(err, "repository.(*UserRepositoryImpl).Update")
 	}
 	return nil
