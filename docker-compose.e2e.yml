@@ -1,0 +1,39 @@
+x-test-env: &test-env
+  DATABASE_NAME: e2e_${E2E_RUN_ID:?run scripts/dev/e2e.sh}
+  DATABASE_PASSWORD: ${E2E_RUN_ID}
+  REDIS_PASSWORD: ${E2E_RUN_ID}
+  APP_ENV: development
+  AUTH_ENFORCE_EMAIL_VERIFICATION: "false"
+  AWS_EXTERNAL_ENDPOINT: http://127.0.0.1:33001
+
+services:
+  webserver:
+    environment: *test-env
+  workerconsumer:
+    environment: *test-env
+  workerproducer:
+    environment: *test-env
+  workeridempotencycleaner:
+    environment: *test-env
+  workerorderexpiry:
+    environment: *test-env
+  migrate:
+    environment: *test-env
+  postgres:
+    environment:
+      POSTGRES_DB: e2e_${E2E_RUN_ID}
+      POSTGRES_PASSWORD: ${E2E_RUN_ID}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d e2e_${E2E_RUN_ID}"]
+    ports: ["127.0.0.1:35432:5432"]
+  redis:
+    command: ["redis-server", "--requirepass", "${E2E_RUN_ID}"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${E2E_RUN_ID}", "ping"]
+    ports: ["127.0.0.1:36379:6379"]
+  elasticsearch:
+    ports: ["127.0.0.1:39200:9200"]
+  kafka:
+    ports: ["127.0.0.1:39093:9093"]
+  mailpit:
+    ports: ["127.0.0.1:38025:8025"]

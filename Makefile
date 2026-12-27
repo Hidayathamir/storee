@@ -45,13 +45,8 @@ go-test:
 	mkdir -p logs
 	go test -count=1 -v ./internal/... > logs/go_test.jsonl 2>&1
 
-go-e2e-test:
-	mkdir -p logs
-	E2E_KAFKA_BOOTSTRAP="$${E2E_KAFKA_BOOTSTRAP:-127.0.0.1:$${KAFKA_HOST_PORT:-29093}}" go test -count=1 -v ./test/e2etest/... > logs/go_e2e_test.jsonl 2>&1
-
-# Clean infra + migrate + seed + run-all + the e2e suite, in one shot.
-e2e-full:
-	scripts/dev/e2e.sh
+go-e2e-test e2e-full:
+	bash scripts/dev/e2e.sh
 
 # Wipe volumes, migrate, seed, and start everything. One command, every run.
 fresh:
@@ -72,14 +67,12 @@ seed:
 docker-compose-up:
 	$(COMPOSE) up -d
 
-docker-compose-up-clean:
-	$(COMPOSE) down -v && $(COMPOSE) up -d
+docker-compose-up-clean docker-compose-down-clean:
+	@echo "Refusing volume reset. Use E2E_DISPOSABLE=1 make e2e-full for a fresh isolated test project." >&2
+	@exit 1
 
 docker-compose-down:
 	$(COMPOSE) down
-
-docker-compose-down-clean:
-	$(COMPOSE) down -v
 
 #################################### 
 

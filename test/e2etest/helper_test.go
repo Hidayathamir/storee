@@ -1,7 +1,6 @@
 package e2etest
 
 import (
-	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -157,7 +156,6 @@ func ClearAll() {
 	ClearCategories()
 	ClearAddresses()
 	ClearUsers()
-	redisClient.FlushAll(context.Background())
 }
 
 // WaitForAsyncEventsToDrain blocks until the outbox has been published and the

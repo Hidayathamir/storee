@@ -52,7 +52,7 @@ func searchProducts(t *testing.T, token, query string) dto.SearchProductsRespons
 
 func TestProductSearchFlow(t *testing.T) {
 	ClearAll()
-	ClearSearchIndex()
+	ClearSearchIndex(t)
 
 	token := registerAndLoginDefaultUser(t)
 
@@ -132,21 +132,15 @@ func containsID(ids []int64, want int64) bool {
 	return false
 }
 
-func ClearSearchIndex() {
+func ClearSearchIndex(t *testing.T) {
+	t.Helper()
 	for _, index := range []string{"products", "products-v2"} {
-		clearSearchIndex(index)
+		req, err := http.NewRequest(http.MethodPost, "http://127.0.0.1:39200/"+index+"/_delete_by_query?refresh=true&conflicts=proceed", strings.NewReader(`{"query":{"match_all":{}}}`))
+		require.NoError(t, err)
+		req.Header.Set("Content-Type", "application/json")
+		res, err := http.DefaultClient.Do(req)
+		require.NoError(t, err)
+		require.NoError(t, res.Body.Close())
+		require.Contains(t, []int{http.StatusOK, http.StatusNotFound}, res.StatusCode, "cannot clear index %s", index)
 	}
-}
-
-func clearSearchIndex(index string) {
-	req, err := http.NewRequest(http.MethodDelete, "http://127.0.0.1:9200/"+index, nil)
-	if err != nil {
-		return
-	}
-	res, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return
-	}
-	defer func() { _ = res.Body.Close() }()
-	_, _ = io.ReadAll(res.Body)
 }
