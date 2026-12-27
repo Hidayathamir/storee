@@ -1,4 +1,6 @@
 x-app-env: &app-env
+  APP_ENV: ${APP_ENV:-production}
+  AUTH_ENFORCE_EMAIL_VERIFICATION: ${AUTH_ENFORCE_EMAIL_VERIFICATION:-false}
   # Any config key can be set here as KEY_WITH_UNDERSCORES (Viper AutomaticEnv).
   RATELIMIT_ENABLED: ${RATELIMIT_ENABLED:-false}
   DATABASE_HOST: postgres
@@ -52,6 +54,10 @@ services:
 
   webserver:
     <<: *app-service
+    environment:
+      <<: *app-env
+      AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:-}
+      AUTH_JWT_ISSUER: ${AUTH_JWT_ISSUER:-}
     command: ["/app/bin/webserver"]
     ports:
       - "${APP_PORT:-23001}:3000"

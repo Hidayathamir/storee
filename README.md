@@ -7,11 +7,13 @@ Architecture, conventions, and how to run the project: [AGENTS.md](AGENTS.md).
 Needs Docker only. One host port:
 
 ```bash
-make run-all   # build + start the full stack
+APP_ENV=development make run-all   # local development
 # open http://localhost:23001 (APP_PORT to change)
 ```
 
-Use `DEV_INFRA=1 make run-all` to publish development services on loopback. Use the same flag with `make stop-all`. Live tests require `E2E_DISPOSABLE=1 make e2e-full` and use separate stores.
+Compose defaults to production. Supply a random `AUTH_JWT_SECRET` of at least 32 bytes, shared by API replicas. Set `AUTH_ENFORCE_EMAIL_VERIFICATION=true` to require verification. Only explicit development mode enables the local signing fallback in Compose.
+
+Use `APP_ENV=development DEV_INFRA=1 make run-all` to publish development services on loopback. Use the same flag with `make stop-all`. Live tests require `E2E_DISPOSABLE=1 make e2e-full` and use separate stores.
 
 ## Frontend / CORS
 

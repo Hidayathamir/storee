@@ -8,7 +8,10 @@ x-test-env: &test-env
 
 services:
   webserver:
-    environment: *test-env
+    environment:
+      <<: *test-env
+      AUTH_JWT_SECRET: ""
+      AUTH_JWT_ISSUER: ""
   workerconsumer:
     environment: *test-env
   workerproducer:
