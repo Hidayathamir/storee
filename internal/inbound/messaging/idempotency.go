@@ -2,6 +2,7 @@ package messaging
 
 import (
 	"context"
+	"strings"
 
 	"github.com/Hidayathamir/storee/internal/usecase/idempotencyusecase"
 	"github.com/Hidayathamir/storee/pkg/logkit"
@@ -20,9 +21,13 @@ func idempotencyKey(record *kgo.Record) string {
 
 // idempotencyMeta builds the de-dup identity of one record for RunDedupeTx.
 func idempotencyMeta(record *kgo.Record, consumerGroup, key string) idempotencyusecase.Meta {
+	group := consumerGroup
+	if target := strings.TrimSpace(recordHeader(record, "x-consumer-group")); target != "" {
+		group = logicalConsumerGroup(target)
+	}
 	return idempotencyusecase.Meta{
 		Key:           key,
-		ConsumerGroup: consumerGroup,
+		ConsumerGroup: group,
 		Topic:         record.Topic,
 		Partition:     record.Partition,
 		Offset:        record.Offset,
@@ -82,10 +87,11 @@ func IdempotencyHandlerSinglePostInsert(usecase idempotencyusecase.IdempotencyUs
 			return err
 		}
 
-		if _, err := usecase.InsertIfNotExists(ctx, key, consumerGroup, record.Topic, record.Partition, record.Offset); err != nil {
+		group := recordConsumerGroup(record, consumerGroup)
+		if _, err := usecase.InsertIfNotExists(ctx, key, group, record.Topic, record.Partition, record.Offset); err != nil {
 			logkit.Logger.WithContext(ctx).WithError(err).WithFields(logrus.Fields{
 				"idempotency_key": key,
-				"consumer_group":  consumerGroup,
+				"consumer_group":  group,
 				"topic":           record.Topic,
 				"partition":       record.Partition,
 				"offset":          record.Offset,

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"runtime/debug"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -148,15 +149,50 @@ func rewindOffsets(client ConsumerClient, consumeTopic string, offsets map[int32
 	client.SetOffsets(map[string]map[int32]kgo.EpochOffset{consumeTopic: offsets})
 }
 
-func produceToRetry(ctx context.Context, producer Producer, _topic topic.Topic, record *kgo.Record, retryCount int) error {
+func logicalConsumerGroup(group string) string {
+	return strings.TrimSuffix(group, ".retry")
+}
+
+func recordHeader(record *kgo.Record, key string) string {
+	for _, h := range record.Headers {
+		if h.Key == key {
+			return string(h.Value)
+		}
+	}
+	return ""
+}
+
+func recordConsumerGroup(record *kgo.Record, fallback string) string {
+	if target := strings.TrimSpace(recordHeader(record, "x-consumer-group")); target != "" {
+		return logicalConsumerGroup(target)
+	}
+	return logicalConsumerGroup(fallback)
+}
+
+func setRecordHeader(record *kgo.Record, key, value string) {
+	for i := range record.Headers {
+		if record.Headers[i].Key == key {
+			record.Headers[i].Value = []byte(value)
+			return
+		}
+	}
+	record.Headers = append(record.Headers, kgo.RecordHeader{Key: key, Value: []byte(value)})
+}
+
+func produceToRetry(ctx context.Context, producer Producer, _topic topic.Topic, record *kgo.Record, retryCount int, consumerGroup string) error {
+	target := logicalConsumerGroup(consumerGroup)
 	record.Topic = _topic.Retry()
 
-	filtered := make([]kgo.RecordHeader, 0, len(record.Headers))
+	filtered := make([]kgo.RecordHeader, 0, len(record.Headers)+2)
 	for _, h := range record.Headers {
-		if h.Key != "x-retry-count" {
+		if h.Key != "x-retry-count" && h.Key != "x-consumer-group" {
 			filtered = append(filtered, h)
 		}
 	}
+	filtered = append(filtered, kgo.RecordHeader{
+		Key:   "x-consumer-group",
+		Value: []byte(target),
+	})
 	filtered = append(filtered, kgo.RecordHeader{
 		Key:   "x-retry-count",
 		Value: []byte(strconv.Itoa(retryCount)),
@@ -174,8 +210,9 @@ func produceToRetry(ctx context.Context, producer Producer, _topic topic.Topic, 
 	return nil
 }
 
-func produceToDLQ(ctx context.Context, producer Producer, _topic topic.Topic, record *kgo.Record) error {
+func produceToDLQ(ctx context.Context, producer Producer, _topic topic.Topic, record *kgo.Record, consumerGroup string) error {
 	record.Topic = _topic.DLQ()
+	setRecordHeader(record, "x-consumer-group", logicalConsumerGroup(consumerGroup))
 
 	result := producer.ProduceSync(ctx, record)
 	if err := result.FirstErr(); err != nil {
@@ -238,7 +275,7 @@ func consumeEventBatch(ctx context.Context, producer Producer, client ConsumerCl
 			if err != nil {
 				localLogger.WithError(err).Error("handler got error processing message")
 				for _, record := range records {
-					if perr := produceToRetry(ctx, producer, _topic, record, 1); perr != nil {
+					if perr := produceToRetry(ctx, producer, _topic, record, 1, consumerGroup); perr != nil {
 						publishErr = perr
 						break
 					}
@@ -314,6 +351,15 @@ func consumeEventSingle(ctx context.Context, producer Producer, client ConsumerC
 		records := fetches.Records()
 		if len(records) > 0 {
 			record := records[0]
+			if enforceMaxRetries {
+				if target := recordHeader(record, "x-consumer-group"); target != "" && logicalConsumerGroup(target) != logicalConsumerGroup(consumerGroup) {
+					err := client.CommitUncommittedOffsets(ctx)
+					if err != nil {
+						localLogger.WithError(err).Error("client error commit")
+					}
+					continue
+				}
+			}
 			snapshot := snapshotOffset(record)
 			publishErr := error(nil)
 			err := callHandler(ctx, func() error {
@@ -323,11 +369,11 @@ func consumeEventSingle(ctx context.Context, producer Producer, client ConsumerC
 				localLogger.WithError(err).Error("handler got error processing message")
 
 				if errkit.IsNonRetryable(err) {
-					publishErr = produceToDLQ(ctx, producer, _topic, record)
+					publishErr = produceToDLQ(ctx, producer, _topic, record, consumerGroup)
 				} else if enforceMaxRetries && parseRetryCount(record) >= maxRetries {
-					publishErr = produceToDLQ(ctx, producer, _topic, record)
+					publishErr = produceToDLQ(ctx, producer, _topic, record, consumerGroup)
 				} else {
-					publishErr = produceToRetry(ctx, producer, _topic, record, parseRetryCount(record)+1)
+					publishErr = produceToRetry(ctx, producer, _topic, record, parseRetryCount(record)+1, consumerGroup)
 				}
 			}
 
