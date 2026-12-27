@@ -47,7 +47,9 @@ func (r *VoucherRepositoryImpl) Delete(ctx context.Context, db *gorm.DB, voucher
 func (r *VoucherRepositoryImpl) FindByID(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, id int64) error {
 	err := db.WithContext(ctx).Where(column.ID.Eq(id)).Take(voucher).Error
 	if err != nil {
-		err = errkit.SetCode(err, http.StatusNotFound)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
 		return errkit.AddFuncName(err, "repository.(*VoucherRepositoryImpl).FindByID")
 	}
 	return nil
@@ -56,7 +58,9 @@ func (r *VoucherRepositoryImpl) FindByID(ctx context.Context, db *gorm.DB, vouch
 func (r *VoucherRepositoryImpl) FindByIDForUpdate(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, id int64) error {
 	err := db.WithContext(ctx).Clauses(lockForUpdate()).Where(column.ID.Eq(id)).Take(voucher).Error
 	if err != nil {
-		err = errkit.SetCode(err, http.StatusNotFound)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
 		return errkit.AddFuncName(err, "repository.(*VoucherRepositoryImpl).FindByIDForUpdate")
 	}
 	return nil
@@ -65,7 +69,9 @@ func (r *VoucherRepositoryImpl) FindByIDForUpdate(ctx context.Context, db *gorm.
 func (r *VoucherRepositoryImpl) FindByCodeForUpdate(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, code string) error {
 	err := db.WithContext(ctx).Clauses(lockForUpdate()).Where(column.Code.Eq(code)).Take(voucher).Error
 	if err != nil {
-		err = errkit.SetCode(err, http.StatusNotFound)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
 		return errkit.AddFuncName(err, "repository.(*VoucherRepositoryImpl).FindByCodeForUpdate")
 	}
 	return nil
@@ -74,7 +80,9 @@ func (r *VoucherRepositoryImpl) FindByCodeForUpdate(ctx context.Context, db *gor
 func (r *VoucherRepositoryImpl) FindByCode(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, code string) error {
 	err := db.WithContext(ctx).Where(column.Code.Eq(code)).Take(voucher).Error
 	if err != nil {
-		err = errkit.SetCode(err, http.StatusNotFound)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
 		return errkit.AddFuncName(err, "repository.(*VoucherRepositoryImpl).FindByCode")
 	}
 	return nil

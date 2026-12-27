@@ -52,7 +52,9 @@ func (r *FlashSaleRepositoryImpl) FindByID(ctx context.Context, db *gorm.DB, sal
 		Where(column.ID.Eq(id)).
 		Take(sale).Error
 	if err != nil {
-		err = errkit.SetCode(err, http.StatusNotFound)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
 		return errkit.AddFuncName(err, "repository.(*FlashSaleRepositoryImpl).FindByID")
 	}
 	return nil
@@ -66,7 +68,9 @@ func (r *FlashSaleRepositoryImpl) FindByIDForUpdate(ctx context.Context, db *gor
 		Where(column.ID.Eq(id)).
 		Take(sale).Error
 	if err != nil {
-		err = errkit.SetCode(err, http.StatusNotFound)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
 		return errkit.AddFuncName(err, "repository.(*FlashSaleRepositoryImpl).FindByIDForUpdate")
 	}
 	return nil

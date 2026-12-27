@@ -476,7 +476,7 @@ func TestUserUsecaseImpl_Login_Fail_FindByUsername(t *testing.T) {
 
 	require.Equal(t, dto.UserLoginResponse{}, res)
 	require.NotNil(t, err)
-	assert.Equal(t, http.StatusUnauthorized, errkit.GetHTTPError(err).HTTPCode)
+	assert.Equal(t, http.StatusInternalServerError, errkit.GetHTTPError(err).HTTPCode)
 }
 
 func TestUserUsecaseImpl_Login_Fail_CompareHashAndPassword(t *testing.T) {

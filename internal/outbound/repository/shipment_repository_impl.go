@@ -31,7 +31,9 @@ func (r *ShipmentRepositoryImpl) FindByOrderID(ctx context.Context, db *gorm.DB,
 		Where(column.OrderID.Eq(orderID)).
 		Take(shipment).Error
 	if err != nil {
-		err = errkit.SetCode(err, http.StatusNotFound)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
 		return errkit.AddFuncName(err, "repository.(*ShipmentRepositoryImpl).FindByOrderID")
 	}
 	return nil
@@ -42,7 +44,9 @@ func (r *ShipmentRepositoryImpl) FindByOrderIDForUpdate(ctx context.Context, db 
 		Where(column.OrderID.Eq(orderID)).
 		Take(shipment).Error
 	if err != nil {
-		err = errkit.SetCode(err, http.StatusNotFound)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
 		return errkit.AddFuncName(err, "repository.(*ShipmentRepositoryImpl).FindByOrderIDForUpdate")
 	}
 	return nil

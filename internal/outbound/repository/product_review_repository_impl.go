@@ -76,7 +76,9 @@ func (r *ProductReviewRepositoryImpl) FindByIDAndUserID(ctx context.Context, db 
 		Where(column.UserID.Eq(userID)).
 		Take(review).Error
 	if err != nil {
-		err = errkit.SetCode(err, http.StatusNotFound)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
 		return errkit.AddFuncName(err, "repository.(*ProductReviewRepositoryImpl).FindByIDAndUserID")
 	}
 	return nil

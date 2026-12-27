@@ -144,4 +144,8 @@ const (
 	NextAttemptAt      Column = "next_attempt_at"
 	LastError          Column = "last_error"
 	TokenVersion       Column = "token_version"
+	Password           Column = "password"
+	AvatarURL          Column = "avatar_url"
+	Bio                Column = "bio"
+	EmailVerifiedAt    Column = "email_verified_at"
 )

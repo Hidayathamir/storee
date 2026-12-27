@@ -14,6 +14,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/inbound/http/response"
 	"github.com/Hidayathamir/storee/internal/mock"
 	"github.com/Hidayathamir/storee/pkg/ctx/ctxuserauth"
+	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/gofiber/fiber/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -150,7 +151,7 @@ func TestAuth_MalformedHeader_YieldsUnauthorizedNotInternal(t *testing.T) {
 func TestAuth_BadToken_YieldsUnauthorizedMessage(t *testing.T) {
 	usecase := &mock.UserUsecaseMock{}
 	usecase.VerifyFunc = func(_ context.Context, _ dto.VerifyUserRequest) (dto.UserAuth, error) {
-		return dto.UserAuth{}, assert.AnError
+		return dto.UserAuth{}, errkit.SetCode(assert.AnError, http.StatusUnauthorized)
 	}
 
 	app := fiber.New(fiber.Config{

@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
 	"github.com/Hidayathamir/storee/internal/entity"
@@ -37,7 +38,9 @@ func (r *AddressRepositoryImpl) Delete(ctx context.Context, db *gorm.DB, address
 func (r *AddressRepositoryImpl) FindByID(ctx context.Context, db *gorm.DB, address *entity.Address, id int64, userID int64) error {
 	err := db.WithContext(ctx).Where(column.ID.Eq(id)).Where(column.UserID.Eq(userID)).Take(address).Error
 	if err != nil {
-		err = errkit.SetCode(err, http.StatusNotFound)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
 		return errkit.AddFuncName(err, "repository.(*AddressRepositoryImpl).FindByID")
 	}
 	return nil

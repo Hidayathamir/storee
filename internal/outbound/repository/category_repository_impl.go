@@ -44,7 +44,9 @@ func (r *CategoryRepositoryImpl) Delete(ctx context.Context, db *gorm.DB, catego
 func (r *CategoryRepositoryImpl) FindByID(ctx context.Context, db *gorm.DB, category *entity.Category, id int64) error {
 	err := db.WithContext(ctx).Where(column.ID.Eq(id)).Take(category).Error
 	if err != nil {
-		err = errkit.SetCode(err, http.StatusNotFound)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
 		return errkit.AddFuncName(err, "repository.(*CategoryRepositoryImpl).FindByID")
 	}
 	return nil

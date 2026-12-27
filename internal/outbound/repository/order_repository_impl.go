@@ -128,7 +128,9 @@ func (r *OrderRepositoryImpl) FindByID(ctx context.Context, db *gorm.DB, order *
 		Where(column.UserID.Eq(userID)).
 		Take(order).Error
 	if err != nil {
-		err = errkit.SetCode(err, http.StatusNotFound)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
 		return errkit.AddFuncName(err, "repository.(*OrderRepositoryImpl).FindByID")
 	}
 	return nil
@@ -139,7 +141,9 @@ func (r *OrderRepositoryImpl) FindByIDForUpdate(ctx context.Context, db *gorm.DB
 		Where(column.ID.Eq(id)).
 		Take(order).Error
 	if err != nil {
-		err = errkit.SetCode(err, http.StatusNotFound)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
 		return errkit.AddFuncName(err, "repository.(*OrderRepositoryImpl).FindByIDForUpdate")
 	}
 	return nil

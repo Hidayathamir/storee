@@ -72,7 +72,9 @@ func (r *ProductVariantRepositoryImpl) FindByID(ctx context.Context, db *gorm.DB
 		return db.Order(column.ID.Str())
 	}).Where(column.ID.Eq(id)).Take(variant).Error
 	if err != nil {
-		err = errkit.SetCode(err, http.StatusNotFound)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
 		return errkit.AddFuncName(err, "repository.(*ProductVariantRepositoryImpl).FindByID")
 	}
 	return nil
@@ -83,7 +85,9 @@ func (r *ProductVariantRepositoryImpl) FindByIDForUpdate(ctx context.Context, db
 		return db.Order(column.ID.Str())
 	}).Where(column.ID.Eq(id)).Take(variant).Error
 	if err != nil {
-		err = errkit.SetCode(err, http.StatusNotFound)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
 		return errkit.AddFuncName(err, "repository.(*ProductVariantRepositoryImpl).FindByIDForUpdate")
 	}
 	return nil

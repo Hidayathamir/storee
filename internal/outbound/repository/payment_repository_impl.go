@@ -28,7 +28,9 @@ func (r *PaymentRepositoryImpl) FindByIDForUpdate(ctx context.Context, db *gorm.
 		Where(column.ID.Eq(id)).
 		Take(payment).Error
 	if err != nil {
-		err = errkit.SetCode(err, http.StatusNotFound)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
 		return errkit.AddFuncName(err, "repository.(*PaymentRepositoryImpl).FindByIDForUpdate")
 	}
 	return nil
@@ -40,7 +42,9 @@ func (r *PaymentRepositoryImpl) FindPendingByOrderID(ctx context.Context, db *go
 		Where(column.Status.Eq(entity.PaymentStatusPending)).
 		Take(payment).Error
 	if err != nil {
-		err = errkit.SetCode(err, http.StatusNotFound)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
 		return errkit.AddFuncName(err, "repository.(*PaymentRepositoryImpl).FindPendingByOrderID")
 	}
 	return nil
