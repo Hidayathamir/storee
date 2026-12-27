@@ -214,17 +214,10 @@ func consumeEventBatch(ctx context.Context, producer Producer, client ConsumerCl
 	for {
 		const maxPollRecords = 0
 		fetches := client.PollRecords(ctx, maxPollRecords)
-
-		if errs := fetches.Errors(); len(errs) > 0 {
-			backoff.wait(ctx, localLogger, errs)
-
-			if ctx.Err() != nil {
-				localLogger.WithError(ctx.Err()).Info("context cancelled, stopping consumer")
-				break
-			}
-			continue
+		errs := fetches.Errors()
+		if len(errs) == 0 {
+			backoff.reset()
 		}
-		backoff.reset()
 
 		records := fetches.Records()
 		if len(records) > 0 {
@@ -269,9 +262,15 @@ func consumeEventBatch(ctx context.Context, producer Producer, client ConsumerCl
 			}
 		}
 
+		if len(errs) > 0 {
+			backoff.wait(ctx, localLogger, errs)
+		}
 		if ctx.Err() != nil {
 			localLogger.WithError(ctx.Err()).Info("context cancelled, stopping consumer")
 			break
+		}
+		if len(errs) > 0 {
+			continue
 		}
 	}
 
@@ -307,16 +306,10 @@ func consumeEventSingle(ctx context.Context, producer Producer, client ConsumerC
 	for {
 		const maxPollRecords = 1
 		fetches := client.PollRecords(ctx, maxPollRecords)
-		if errs := fetches.Errors(); len(errs) > 0 {
-			backoff.wait(ctx, localLogger, errs)
-
-			if ctx.Err() != nil {
-				localLogger.WithError(ctx.Err()).Info("context cancelled, stopping consumer")
-				break
-			}
-			continue
+		errs := fetches.Errors()
+		if len(errs) == 0 {
+			backoff.reset()
 		}
-		backoff.reset()
 
 		records := fetches.Records()
 		if len(records) > 0 {
@@ -355,9 +348,15 @@ func consumeEventSingle(ctx context.Context, producer Producer, client ConsumerC
 			}
 		}
 
+		if len(errs) > 0 {
+			backoff.wait(ctx, localLogger, errs)
+		}
 		if ctx.Err() != nil {
 			localLogger.WithError(ctx.Err()).Info("context cancelled, stopping consumer")
 			break
+		}
+		if len(errs) > 0 {
+			continue
 		}
 	}
 
