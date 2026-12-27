@@ -157,7 +157,7 @@ func (c *Config) GetAWSBaseEndpoint() string {
 func parseHTTPURL(value string, label string) *url.URL {
 	parsed, err := url.Parse(value)
 	if err != nil || !isHTTPorHTTPS(parsed.Scheme) || parsed.Hostname() == "" || parsed.User != nil || parsed.RawQuery != "" || parsed.ForceQuery || parsed.Fragment != "" || strings.ContainsAny(value, "?#") || strings.ContainsAny(value, " \t\r\n") || !validParsedPort(parsed) {
-		panic("invalid " + label + " " + value + ": want http(s)://host[/path] with no query, fragment, whitespace, or credentials")
+		panic("invalid " + label + ": want http(s)://host[/path] with no query, fragment, whitespace, or credentials")
 	}
 	return parsed
 }
@@ -182,11 +182,11 @@ func normalizeExternalOrigin(value string) string {
 		value = trimmed
 	}
 	if value == "" {
-		panic("invalid external endpoint: origin is empty after trimming")
+		panic("invalid aws.external_endpoint: origin is empty after trimming")
 	}
-	parsed := parseHTTPURL(value, "external endpoint")
+	parsed := parseHTTPURL(value, "aws.external_endpoint")
 	if parsed.Path != "" {
-		panic("invalid external endpoint " + value + ": want http(s)://host origin with no path")
+		panic("invalid aws.external_endpoint: want http(s)://host origin with no path")
 	}
 	return canonicalURL(parsed)
 }

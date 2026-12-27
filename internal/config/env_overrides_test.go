@@ -1,12 +1,32 @@
 package config_test
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 
 	"github.com/Hidayathamir/storee/internal/config"
 )
+
+func TestRejectedURLsOmitInput(t *testing.T) {
+	for key, label := range map[string]string{
+		"EMAIL_VERIFICATION_URL": "email.verification_url",
+		"AWS_EXTERNAL_ENDPOINT":  "aws.external_endpoint",
+	} {
+		for _, value := range []string{"https://canary@example.com", "https://example.com/?canary", "https://example.com/#canary"} {
+			t.Run(key, func(t *testing.T) {
+				t.Setenv(key, value)
+				defer func() {
+					message := fmt.Sprint(recover())
+					assert.Contains(t, message, label)
+					assert.NotContains(t, message, "canary")
+				}()
+				config.NewConfig()
+			})
+		}
+	}
+}
 
 func TestConfig_EnvOverridesDockerHosts(t *testing.T) {
 	t.Setenv("DATABASE_HOST", "postgres")
