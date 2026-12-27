@@ -1,6 +1,7 @@
 package response
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/Hidayathamir/storee/internal/config"
@@ -42,6 +43,23 @@ func NewErrorHandler(cfg *config.Config) func(*fiber.Ctx, error) error {
 	return func(ctx *fiber.Ctx, err error) error {
 		if err == nil {
 			return ctx.Status(http.StatusInternalServerError).SendString("something wrong")
+		}
+
+		var fiberErr *fiber.Error
+		if errors.As(err, &fiberErr) {
+			status := fiberErr.Code
+			if status < http.StatusBadRequest || status > 599 {
+				status = http.StatusInternalServerError
+			}
+			message := http.StatusText(status)
+			if message == "" {
+				message = "request failed"
+			}
+			res := WebResponse[any]{ErrorMessage: message}
+			if cfg.GetWebExposeErrorDetail() {
+				res.ErrorDetail = fiberErr.Message
+			}
+			return ctx.Status(status).JSON(res)
 		}
 
 		httpErr := errkit.GetHTTPError(err)

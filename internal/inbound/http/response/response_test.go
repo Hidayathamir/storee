@@ -54,6 +54,19 @@ func TestErrorHandlerHidesDetailOn4xx(t *testing.T) {
 	assert.NotContains(t, string(body), "user 42 not found")
 }
 
+func TestErrorHandlerTranslatesFiberErrors(t *testing.T) {
+	cfg := config.NewConfig()
+	cfg.SetWebExposeErrorDetail(false)
+	app := newErrorApp(cfg, fiber.NewError(fiber.StatusUnauthorized, "canary upgrade detail"))
+	res, err := app.Test(httptest.NewRequest(fiber.MethodGet, "/", nil))
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusUnauthorized, res.StatusCode)
+	body, err := io.ReadAll(res.Body)
+	require.NoError(t, err)
+	assert.NotContains(t, string(body), "canary")
+	assert.Contains(t, string(body), "Unauthorized")
+}
+
 func TestErrorHandlerShowsDetailOn5xxWhenEnabled(t *testing.T) {
 	cfg := config.NewConfig()
 	cfg.SetWebExposeErrorDetail(true)
