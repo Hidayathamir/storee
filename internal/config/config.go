@@ -365,7 +365,14 @@ func (c *Config) GetKafkaProducerEnabled() bool {
 }
 
 func (c *Config) GetOutboxPollIntervalSeconds() int {
-	return c.GetInt(OutboxPollIntervalSeconds)
+	v := c.GetInt(OutboxPollIntervalSeconds)
+	if v <= 0 {
+		return 5
+	}
+	if v > 3600 {
+		return 3600
+	}
+	return v
 }
 
 func (c *Config) GetOutboxBatchSize() int {
