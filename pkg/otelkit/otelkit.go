@@ -2,6 +2,8 @@ package otelkit
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/Hidayathamir/storee/pkg/errkit"
@@ -18,8 +20,12 @@ const (
 )
 
 func ValidateAbleToExportSpan() {
-	tracer := otel.Tracer("manual-validation-web")
-	_, span := tracer.Start(context.Background(), "startup-check-web")
+	role := filepath.Base(os.Args[0])
+	if role == "" || role == "." || role == "/" {
+		role = "app"
+	}
+	tracer := otel.Tracer("manual-validation-" + role)
+	_, span := tracer.Start(context.Background(), "startup-check-"+role)
 	span.SetAttributes(attribute.String("check", "success"))
 	span.End()
 

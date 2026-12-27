@@ -3,6 +3,8 @@ package telemetry
 import (
 	"context"
 	"fmt"
+	"os"
+	"path/filepath"
 
 	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/pkg/errkit"
@@ -16,6 +18,14 @@ import (
 )
 
 var tracer trace.Tracer = otel.Tracer(instrumentationScope)
+
+func telemetryServiceName(cfg *config.Config) string {
+	role := filepath.Base(os.Args[0])
+	if role == "" || role == "." || role == "/" {
+		role = "app"
+	}
+	return cfg.GetAppName() + "-" + role
+}
 
 func InitTraceProvider(cfg *config.Config) Stop {
 	exporter := newSpanExporter(cfg)

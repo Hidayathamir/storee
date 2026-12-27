@@ -24,14 +24,14 @@ func InitLogProvider(cfg *config.Config) Stop {
 		sdklog.WithResource(
 			resource.NewWithAttributes(
 				semconv.SchemaURL,
-				semconv.ServiceNameKey.String(cfg.GetAppName()),
+				semconv.ServiceNameKey.String(telemetryServiceName(cfg)),
 			),
 		),
 	)
 
 	otel.SetLoggerProvider(lp)
 
-	logger = lp.Logger(cfg.GetAppName())
+	logger = lp.Logger(telemetryServiceName(cfg))
 
 	stop := func() {
 		err := lp.ForceFlush(context.Background())
