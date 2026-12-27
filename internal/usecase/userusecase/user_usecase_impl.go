@@ -206,7 +206,12 @@ func (u *UserUsecaseImpl) signAccessToken(_ context.Context, user entity.User) (
 		return "", errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).signAccessToken")
 	}
 
-	issuer := u.Config.GetAuthJWTIssuer()
+	issuer := strings.TrimSpace(u.Config.GetAuthJWTIssuer())
+	if issuer == "" {
+		err := fmt.Errorf("jwt issuer is not configured")
+		err = errkit.SetCode(err, http.StatusInternalServerError)
+		return "", errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).signAccessToken")
+	}
 	now := time.Now()
 	claims := accessTokenClaims{
 		Ver: user.TokenVersion,
@@ -243,12 +248,18 @@ func (u *UserUsecaseImpl) parseAccessToken(_ context.Context, tokenString string
 	}
 
 	claims := &accessTokenClaims{}
+	issuer := strings.TrimSpace(u.Config.GetAuthJWTIssuer())
+	if issuer == "" {
+		err := fmt.Errorf("jwt issuer is not configured")
+		err = errkit.SetCode(err, http.StatusInternalServerError)
+		return 0, 0, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).parseAccessToken")
+	}
 	token, err := jwt.ParseWithClaims(tokenString, claims, func(t *jwt.Token) (any, error) {
-		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
-			return nil, fmt.Errorf("unexpected signing method: %v", t.Header["alg"])
+		if t.Method.Alg() != jwt.SigningMethodHS256.Alg() {
+			return nil, fmt.Errorf("unexpected signing method")
 		}
 		return []byte(secret), nil
-	})
+	}, jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}), jwt.WithIssuer(issuer), jwt.WithExpirationRequired(), jwt.WithIssuedAt())
 	if err != nil {
 		err = errkit.SetCode(err, http.StatusUnauthorized)
 		return 0, 0, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).parseAccessToken")
@@ -267,7 +278,8 @@ func (u *UserUsecaseImpl) parseAccessToken(_ context.Context, tokenString string
 	}
 
 	userID, err := strconv.ParseInt(claims.Subject, 10, 64)
-	if err != nil {
+	if err != nil || userID <= 0 {
+		err := fmt.Errorf("token subject is invalid")
 		err = errkit.SetCode(err, http.StatusUnauthorized)
 		return 0, 0, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).parseAccessToken")
 	}
