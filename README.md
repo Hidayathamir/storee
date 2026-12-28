@@ -28,3 +28,19 @@ Use `APP_ENV=development DEV_INFRA=1 make run-all` to publish development servic
 - The same allow-list guards the presigned image proxy (`/image/...`).
 - Host-run note: without the image proxy, presigned uploads go straight to MinIO, whose bucket must allow the same origin/methods (`PUT`, `GET`) or the browser blocks them.
 - A browser frontend on another port (e.g. Vite on `:5173`) can call `http://localhost:23001/api/...` directly. No proxy needed.
+
+## Who can do what
+
+| Action | Buyer | Seller | Admin |
+| :--- | :--- | :--- | :--- |
+| Change a product, variant or image | no | own | all |
+| Create or change vouchers and flash sales | no | own shop only | platform and all shops |
+| Ship a paid order | no | when it holds an own item | all |
+| Manage categories, rebuild the search index | no | no | yes |
+| See draft products | no | own, with `seller_id` in the list and search | all |
+
+- A shop voucher discounts only the items of that shop. A platform voucher discounts the whole cart.
+- `per_user_limit` (1 to 5, default 1) limits how often one buyer can use a voucher. A cancelled order gives the use back.
+- Vouchers and flash sales from before this rule belong to the platform. Those vouchers have no limit per buyer.
+- There is no API to make an admin. Run this on the database: `update users set is_admin = true where username = '<name>';`
+- The seed user `admin_storee` is an admin. Use it for development only.

@@ -21,6 +21,7 @@ type User struct {
 	VerificationSentAt         *time.Time     `gorm:"column:verification_sent_at"`
 	AvatarURL                  string         `gorm:"column:avatar_url"`
 	Bio                        string         `gorm:"column:bio"`
+	IsAdmin                    bool           `gorm:"column:is_admin"`
 	TokenVersion               int64          `gorm:"column:token_version"`
 	CreatedAt                  time.Time      `gorm:"column:created_at;autoCreateTime"`
 	UpdatedAt                  time.Time      `gorm:"column:updated_at;autoUpdateTime"`

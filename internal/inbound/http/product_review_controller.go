@@ -179,7 +179,7 @@ func (c *ProductReviewController) ListByProduct(ctx *fiber.Ctx) error {
 		ProductID: productID,
 		Cursor:    ctx.Query("cursor"),
 		Limit:     ctx.QueryInt("limit", 0),
-		IsOwner:   ctxuserauth.Get(ctx.UserContext()) != nil,
+		Actor:     ctxuserauth.Actor(ctx.UserContext()),
 	}
 
 	res, err := c.Usecase.ListByProduct(ctx.UserContext(), req)
@@ -208,7 +208,7 @@ func (c *ProductReviewController) GetSummary(ctx *fiber.Ctx) error {
 		return err
 	}
 
-	res, err := c.Usecase.GetSummary(ctx.UserContext(), dto.GetProductReviewSummaryRequest{ProductID: productID, IsOwner: ctxuserauth.Get(ctx.UserContext()) != nil})
+	res, err := c.Usecase.GetSummary(ctx.UserContext(), dto.GetProductReviewSummaryRequest{ProductID: productID, Actor: ctxuserauth.Actor(ctx.UserContext())})
 	if err != nil {
 		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
 		return errkit.AddFuncName(err, "http.(*ProductReviewController).GetSummary")

@@ -11,6 +11,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/dependency_injection"
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/inbound/http"
+	"github.com/Hidayathamir/storee/internal/inbound/http/middleware"
 	"github.com/Hidayathamir/storee/internal/inbound/http/response"
 	"github.com/Hidayathamir/storee/internal/inbound/http/route"
 	"github.com/Hidayathamir/storee/internal/mock"
@@ -30,7 +31,7 @@ func newCategoryRouteApp(t *testing.T, usecase *mock.CategoryUsecaseMock) *fiber
 	t.Helper()
 
 	authMiddleware := func(ctx *fiber.Ctx) error {
-		auth := &dto.UserAuth{ID: 1, Username: "alice"}
+		auth := &dto.UserAuth{ID: 1, Username: "alice", IsAdmin: ctx.Get("X-Test-Role") != "seller"}
 		ctx.SetUserContext(ctxuserauth.Set(ctx.UserContext(), auth))
 		return ctx.Next()
 	}
@@ -47,6 +48,7 @@ func newCategoryRouteApp(t *testing.T, usecase *mock.CategoryUsecaseMock) *fiber
 	}
 	middlewares := &dependency_injection.Middlewares{
 		AuthMiddleware:           authMiddleware,
+		AdminMiddleware:          middleware.NewAdmin(),
 		OptionalAuthMiddleware:   passThrough,
 		CORSMiddleware:           passThrough,
 		TraceIDMiddleware:        passThrough,
@@ -158,4 +160,20 @@ func TestCategoryRoutes_GuestTree200(t *testing.T) {
 	require.NoError(t, err)
 	defer func() { _ = res.Body.Close() }()
 	require.Equal(t, fiber.StatusOK, res.StatusCode)
+}
+
+func TestCategoryRoutes_WritesNeedAnAdmin(t *testing.T) {
+	app := newCategoryRouteApp(t, &mock.CategoryUsecaseMock{})
+	for method, path := range map[string]string{
+		fiber.MethodPost:   "/api/categories",
+		fiber.MethodPut:    "/api/categories/1",
+		fiber.MethodDelete: "/api/categories/1",
+	} {
+		req := httptest.NewRequest(method, path, nil)
+		req.Header.Set("X-Test-Role", "seller")
+		res, err := app.Test(req)
+		require.NoError(t, err)
+		require.NoError(t, res.Body.Close())
+		require.Equal(t, fiber.StatusForbidden, res.StatusCode, method)
+	}
 }

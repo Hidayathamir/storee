@@ -37,7 +37,7 @@ type ListProductReviewsRequest struct {
 	ProductID int64  `json:"-"      validate:"required"`
 	Cursor    string `json:"cursor"`
 	Limit     int    `json:"limit"  validate:"min=0"`
-	IsOwner   bool   `json:"-"`
+	Actor     Actor  `json:"-"`
 }
 
 type ListProductReviewsResponse struct {
@@ -54,5 +54,5 @@ type ProductReviewSummaryResponse struct {
 
 type GetProductReviewSummaryRequest struct {
 	ProductID int64 `json:"-" validate:"required"`
-	IsOwner   bool  `json:"-"`
+	Actor     Actor `json:"-"`
 }

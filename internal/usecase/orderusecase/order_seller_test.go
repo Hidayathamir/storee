@@ -20,6 +20,7 @@ func TestOrderUsecaseImpl_Create_StampsSellerPerItem(t *testing.T) {
 	stubVariantLocked(t, f, map[int64]int64{42: 12, 43: 3})
 
 	f.Product.FindByIDForUpdateFunc = func(_ context.Context, _ *gorm.DB, product *entity.Product, id int64) error {
+		product.Status = entity.ProductStatusActive
 		product.ID = id
 		if id == 7 {
 			product.Name = "Phone X"

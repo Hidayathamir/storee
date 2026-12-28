@@ -18,6 +18,7 @@ import (
 func validCreateFlashSaleRequest() dto.CreateFlashSaleRequest {
 	now := time.Now()
 	return dto.CreateFlashSaleRequest{
+		Actor:    dto.Actor{UserID: 1, IsAdmin: true},
 		Name:     "Midnight Sale",
 		StartsAt: now.Add(-time.Hour),
 		EndsAt:   now.Add(2 * time.Hour),
@@ -125,7 +126,8 @@ func TestFlashSaleUsecaseImpl_Update_Success(t *testing.T) {
 
 	now := time.Now()
 	res, err := f.Usecase.Update(context.Background(), dto.UpdateFlashSaleRequest{
-		ID: 3, Name: "New Name", StartsAt: now, EndsAt: now.Add(3 * time.Hour),
+		Actor: dto.Actor{UserID: 1, IsAdmin: true},
+		ID:    3, Name: "New Name", StartsAt: now, EndsAt: now.Add(3 * time.Hour),
 	})
 
 	require.NoError(t, err)
@@ -144,14 +146,14 @@ func TestFlashSaleUsecaseImpl_Delete_Success(t *testing.T) {
 		return nil
 	}
 
-	err := f.Usecase.Delete(context.Background(), dto.DeleteFlashSaleRequest{ID: 3})
+	err := f.Usecase.Delete(context.Background(), dto.DeleteFlashSaleRequest{Actor: dto.Actor{UserID: 1, IsAdmin: true}, ID: 3})
 
 	require.NoError(t, err)
 }
 
 func TestFlashSaleUsecaseImpl_List_Success(t *testing.T) {
 	f := newFlashUsecase(t)
-	f.Flash.FindPageFunc = func(ctx context.Context, db *gorm.DB, saleList *entity.FlashSaleList, cursor pagination.Cursor, hasCursor bool, limit int) error {
+	f.Flash.FindPageFunc = func(ctx context.Context, db *gorm.DB, saleList *entity.FlashSaleList, _ *int64, cursor pagination.Cursor, hasCursor bool, limit int) error {
 		require.Equal(t, 21, limit)
 		*saleList = entity.FlashSaleList{
 			{ID: 3, Name: "Midnight Sale", Variants: []entity.FlashSaleVariant{{ID: 9, VariantID: 42, FlashPrice: 100000}}},
@@ -165,4 +167,42 @@ func TestFlashSaleUsecaseImpl_List_Success(t *testing.T) {
 	require.Len(t, res.Items, 1)
 	require.Equal(t, "Midnight Sale", res.Items[0].Name)
 	require.False(t, res.HasMore)
+}
+
+func TestFlashSaleUsecaseImpl_SellerOwnsTheSale(t *testing.T) {
+	for userID, allowed := range map[int64]bool{7: true, 8: false} {
+		f := newFlashUsecase(t)
+		f.DB.ExpectBegin()
+		if allowed {
+			f.DB.ExpectCommit()
+		} else {
+			f.DB.ExpectRollback()
+		}
+		f.Variant.FindByIDFunc = func(_ context.Context, _ *gorm.DB, variant *entity.ProductVariant, id int64) error {
+			*variant = entity.ProductVariant{ID: id, ProductID: 5, Price: 150000, Stock: 20}
+			return nil
+		}
+		f.Flash.CreateFunc = func(_ context.Context, _ *gorm.DB, sale *entity.FlashSale) error {
+			require.Equal(t, &userID, sale.SellerID)
+			return nil
+		}
+		f.Flash.FindByIDFunc = func(_ context.Context, _ *gorm.DB, sale *entity.FlashSale, _ int64) error {
+			*sale = entity.FlashSale{ID: 3, SellerID: new(int64(7))}
+			return nil
+		}
+		f.Flash.DeleteFunc = func(context.Context, *gorm.DB, *entity.FlashSale) error { return nil }
+
+		req := validCreateFlashSaleRequest()
+		req.Actor = dto.Actor{UserID: userID}
+		_, createErr := f.Usecase.Create(context.Background(), req)
+		deleteErr := f.Usecase.Delete(context.Background(), dto.DeleteFlashSaleRequest{Actor: req.Actor, ID: 3})
+		for _, err := range []error{createErr, deleteErr} {
+			if allowed {
+				require.NoError(t, err)
+			} else {
+				require.Equal(t, http.StatusForbidden, errkit.GetHTTPError(err).HTTPCode)
+			}
+		}
+		require.NoError(t, f.DB.ExpectationsWereMet())
+	}
 }

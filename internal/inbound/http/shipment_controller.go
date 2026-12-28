@@ -55,6 +55,7 @@ func (c *ShipmentController) Create(ctx *fiber.Ctx) error {
 		return errkit.AddFuncName(err, "http.(*ShipmentController).Create")
 	}
 	req.OrderID = orderID
+	req.Actor = ctxuserauth.Actor(ctx.UserContext())
 
 	res, err := c.Usecase.Create(ctx.UserContext(), req)
 	if err != nil {

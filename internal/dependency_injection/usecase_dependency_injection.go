@@ -85,7 +85,7 @@ func SetupUsecases(
 	voucherUsecase = voucherusecase.NewVoucherUsecaseMwLogger(voucherUsecase)
 
 	var flashSaleUsecase flashsaleusecase.FlashSaleUsecase
-	flashSaleUsecase = flashsaleusecase.NewFlashSaleUsecase(cfg, db, repositories.FlashSaleRepository, repositories.ProductVariantRepository)
+	flashSaleUsecase = flashsaleusecase.NewFlashSaleUsecase(cfg, db, repositories.FlashSaleRepository, repositories.ProductVariantRepository, repositories.ProductRepository)
 	flashSaleUsecase = flashsaleusecase.NewFlashSaleUsecaseMwLogger(flashSaleUsecase)
 
 	var orderUsecase orderusecase.OrderUsecase

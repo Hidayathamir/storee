@@ -29,6 +29,9 @@ func (u *ProductVariantUsecaseImpl) Create(ctx context.Context, req dto.CreatePr
 	if err := u.ProductRepository.FindByID(ctx, u.DB, &product, req.ProductID); err != nil {
 		return dto.ProductVariantResponse{}, errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).Create")
 	}
+	if err := req.Actor.Authorize(product.SellerID); err != nil {
+		return dto.ProductVariantResponse{}, errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).Create")
+	}
 
 	variant := entity.ProductVariant{}
 	converter.DtoCreateProductVariantRequestToEntityProductVariant(req, &variant)
@@ -73,6 +76,13 @@ func (u *ProductVariantUsecaseImpl) Update(ctx context.Context, req dto.UpdatePr
 	err = u.DB.Transaction(func(tx *gorm.DB) error {
 		variant := entity.ProductVariant{}
 		if err := u.ProductVariantRepository.FindByIDForUpdate(ctx, tx, &variant, req.ID); err != nil {
+			return errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).Update")
+		}
+		product := entity.Product{}
+		if err := u.ProductRepository.FindByID(ctx, tx, &product, variant.ProductID); err != nil {
+			return errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).Update")
+		}
+		if err := req.Actor.Authorize(product.SellerID); err != nil {
 			return errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).Update")
 		}
 
@@ -127,6 +137,13 @@ func (u *ProductVariantUsecaseImpl) Delete(ctx context.Context, req dto.DeletePr
 	if err != nil {
 		return errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).Delete")
 	}
+	product := entity.Product{}
+	if err := u.ProductRepository.FindByID(ctx, u.DB, &product, variant.ProductID); err != nil {
+		return errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).Delete")
+	}
+	if err := req.Actor.Authorize(product.SellerID); err != nil {
+		return errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).Delete")
+	}
 
 	err = u.DB.Transaction(func(tx *gorm.DB) error {
 		if err := u.ProductVariantRepository.Delete(ctx, tx, &variant); err != nil {
@@ -152,6 +169,10 @@ func (u *ProductVariantUsecaseImpl) ListByProduct(ctx context.Context, req dto.L
 
 	product := entity.Product{}
 	if err := u.ProductRepository.FindByID(ctx, u.DB, &product, req.ProductID); err != nil {
+		return dto.ListProductVariantsResponse{}, errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).ListByProduct")
+	}
+	if product.Status != entity.ProductStatusActive && !req.Actor.Manages(product.SellerID) {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("product not found"), http.StatusNotFound), "product not found")
 		return dto.ListProductVariantsResponse{}, errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).ListByProduct")
 	}
 

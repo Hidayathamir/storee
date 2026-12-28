@@ -41,7 +41,7 @@ func TestProductVariantFlow(t *testing.T) {
 
 	token := registerAndLoginDefaultUser(t)
 
-	status, data := doProductRequest(t, token, http.MethodPost, "/api/categories", categoryRequest("Electronics", "electronics", nil))
+	status, data := doProductRequest(t, adminToken(t), http.MethodPost, "/api/categories", categoryRequest("Electronics", "electronics", nil))
 	require.Equal(t, http.StatusOK, status, string(data))
 	categoryBody := &response.WebResponse[dto.CategoryResponse]{}
 	require.NoError(t, json.Unmarshal(data, categoryBody))

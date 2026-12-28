@@ -36,6 +36,7 @@ func EntityUserToDtoUserResponse(user entity.User, res *dto.UserResponse) {
 	res.Name = user.Name
 	res.AvatarURL = user.AvatarURL
 	res.Bio = user.Bio
+	res.IsAdmin = user.IsAdmin
 	res.Email = user.Email
 	res.EmailVerifiedAt = user.EmailVerifiedAt
 	res.CreatedAt = user.CreatedAt
@@ -48,6 +49,7 @@ func DtoUserAuthToDtoUserResponse(userAuth dto.UserAuth, res *dto.UserResponse) 
 	res.Name = userAuth.Name
 	res.AvatarURL = userAuth.AvatarURL
 	res.Bio = userAuth.Bio
+	res.IsAdmin = userAuth.IsAdmin
 	res.Email = userAuth.Email
 	res.EmailVerifiedAt = userAuth.EmailVerifiedAt
 	res.CreatedAt = userAuth.CreatedAt
@@ -69,6 +71,7 @@ func EntityUserToDtoUserAuth(user entity.User, userAuth *dto.UserAuth) {
 	userAuth.Name = user.Name
 	userAuth.AvatarURL = user.AvatarURL
 	userAuth.Bio = user.Bio
+	userAuth.IsAdmin = user.IsAdmin
 	userAuth.Email = user.Email
 	userAuth.EmailVerifiedAt = user.EmailVerifiedAt
 	userAuth.TokenVersion = user.TokenVersion

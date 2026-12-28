@@ -106,6 +106,9 @@ func (u *ProductUsecaseImpl) Update(ctx context.Context, req dto.UpdateProductRe
 		if err := u.ProductRepository.FindByIDForUpdate(ctx, tx, &product, req.ID); err != nil {
 			return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Update")
 		}
+		if err := req.Actor.Authorize(product.SellerID); err != nil {
+			return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Update")
+		}
 
 		converter.DtoUpdateProductRequestToEntityProduct(req, &product)
 
@@ -153,6 +156,9 @@ func (u *ProductUsecaseImpl) Delete(ctx context.Context, req dto.DeleteProductRe
 		if err := u.ProductRepository.FindByID(ctx, tx, &product, req.ID); err != nil {
 			return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Delete")
 		}
+		if err := req.Actor.Authorize(product.SellerID); err != nil {
+			return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Delete")
+		}
 		if err := u.ProductVariantRepository.DeleteByProductID(ctx, tx, product.ID); err != nil {
 			return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Delete")
 		}
@@ -183,7 +189,7 @@ func (u *ProductUsecaseImpl) GetByID(ctx context.Context, req dto.GetProductRequ
 		return dto.ProductResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).GetByID")
 	}
 
-	if product.Status != entity.ProductStatusActive && !req.IsOwner {
+	if product.Status != entity.ProductStatusActive && !req.Actor.Manages(product.SellerID) {
 		err = errkit.SetMessage(errkit.SetCode(errors.New("product not found"), http.StatusNotFound), "product not found")
 		return dto.ProductResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).GetByID")
 	}
@@ -298,6 +304,9 @@ func (u *ProductUsecaseImpl) UploadImage(ctx context.Context, req dto.UploadProd
 	if err := u.ProductRepository.FindByID(ctx, u.DB, &existing, req.ProductID); err != nil {
 		return dto.ProductResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).UploadImage")
 	}
+	if err := req.Actor.Authorize(existing.SellerID); err != nil {
+		return dto.ProductResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).UploadImage")
+	}
 	if len(existing.Images) >= dto.MaxProductImages {
 		err = errkit.SetMessage(errkit.SetCode(errors.New("product images exceed limit"), http.StatusBadRequest), "product images exceed limit")
 		return dto.ProductResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).UploadImage")
@@ -378,10 +387,7 @@ func (u *ProductUsecaseImpl) DeleteImage(ctx context.Context, req dto.DeleteProd
 			return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).DeleteImage")
 		}
 
-		// The reason a seller mismatch is 403 here is because the product exists
-		// and the caller is authenticated; only ownership fails.
-		if product.SellerID == nil || *product.SellerID != req.SellerID {
-			err := errkit.SetMessage(errkit.SetCode(errors.New("only the seller may delete product images"), http.StatusForbidden), "only the seller may delete product images")
+		if err := req.Actor.Authorize(product.SellerID); err != nil {
 			return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).DeleteImage")
 		}
 

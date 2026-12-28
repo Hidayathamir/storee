@@ -77,6 +77,7 @@ func TestProductRoutes_CreateListGetUpdateDeleteUpload(t *testing.T) {
 	}
 	usecase.ListFunc = func(ctx context.Context, req dto.ListProductsRequest) (dto.ListProductsResponse, error) {
 		require.True(t, req.IsOwner)
+		require.Equal(t, int64(1), *req.SellerID)
 		require.Equal(t, "draft", req.Status)
 		require.Equal(t, int64(3), *req.CategoryID)
 		require.Equal(t, 2, req.Limit)
@@ -88,18 +89,21 @@ func TestProductRoutes_CreateListGetUpdateDeleteUpload(t *testing.T) {
 	}
 	usecase.GetByIDFunc = func(ctx context.Context, req dto.GetProductRequest) (dto.ProductResponse, error) {
 		require.Equal(t, int64(20), req.ID)
-		require.False(t, req.IsOwner)
+		require.Equal(t, dto.Actor{}, req.Actor)
 		return dto.ProductResponse{ID: 20, Name: "Phone X"}, nil
 	}
 	usecase.UpdateFunc = func(ctx context.Context, req dto.UpdateProductRequest) (dto.ProductResponse, error) {
+		require.Equal(t, dto.Actor{UserID: 1}, req.Actor)
 		require.Equal(t, int64(20), req.ID)
 		return dto.ProductResponse{ID: req.ID, Name: req.Name, Slug: req.Slug, Status: "active"}, nil
 	}
 	usecase.DeleteFunc = func(ctx context.Context, req dto.DeleteProductRequest) error {
+		require.Equal(t, dto.Actor{UserID: 1}, req.Actor)
 		require.Equal(t, int64(20), req.ID)
 		return nil
 	}
 	usecase.UploadImageFunc = func(ctx context.Context, req dto.UploadProductImageRequest) (dto.ProductResponse, error) {
+		require.Equal(t, dto.Actor{UserID: 1}, req.Actor)
 		require.Equal(t, int64(20), req.ProductID)
 		require.Equal(t, "photo.jpg", req.Filename)
 		require.Equal(t, "image/jpeg", req.ContentType)
@@ -137,7 +141,7 @@ func TestProductRoutes_CreateListGetUpdateDeleteUpload(t *testing.T) {
 	assert.Equal(t, int64(20), created.Data.ID)
 	assert.Equal(t, "draft", created.Data.Status)
 
-	status, body = do(fiber.MethodGet, "/api/products?category_id=3&status=draft&limit=2", "", true)
+	status, body = do(fiber.MethodGet, "/api/products?category_id=3&seller_id=1&status=draft&limit=2", "", true)
 	require.Equal(t, fiber.StatusOK, status)
 	listed := &response.WebResponse[dto.ListProductsResponse]{}
 	require.NoError(t, json.Unmarshal(body, listed))
@@ -221,4 +225,24 @@ func TestProductRoutes_GuestListContainsSeller(t *testing.T) {
 	require.Equal(t, fiber.StatusOK, res.StatusCode)
 	assert.Contains(t, string(body), `"name":"Alice Store"`)
 	assert.Contains(t, string(body), `"username":"alice"`)
+}
+
+func TestProductRoutes_ListShowsDraftsOnlyForTheOwnShop(t *testing.T) {
+	for path, want := range map[string]bool{
+		"/api/products":             false,
+		"/api/products?seller_id=1": true,
+		"/api/products?seller_id=2": false,
+	} {
+		usecase := &mock.ProductUsecaseMock{}
+		usecase.ListFunc = func(_ context.Context, req dto.ListProductsRequest) (dto.ListProductsResponse, error) {
+			require.Equal(t, want, req.IsOwner, path)
+			return dto.ListProductsResponse{}, nil
+		}
+		req := httptest.NewRequest(fiber.MethodGet, path, nil)
+		req.Header.Set("Authorization", "Bearer token")
+		res, err := newProductRouteApp(t, usecase).Test(req)
+		require.NoError(t, err)
+		require.NoError(t, res.Body.Close())
+		require.Equal(t, fiber.StatusOK, res.StatusCode)
+	}
 }

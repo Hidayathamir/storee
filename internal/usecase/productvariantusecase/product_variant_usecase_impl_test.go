@@ -16,6 +16,7 @@ import (
 
 func validCreateVariantRequest() dto.CreateProductVariantRequest {
 	return dto.CreateProductVariantRequest{
+		Actor:     dto.Actor{UserID: 1, IsAdmin: true},
 		ProductID: 7,
 		SKU:       "PHONE-RED-M",
 		Price:     150000,
@@ -173,7 +174,8 @@ func TestProductVariantUsecaseImpl_Update_Success(t *testing.T) {
 	}
 
 	res, err := f.Usecase.Update(context.Background(), dto.UpdateProductVariantRequest{
-		ID: 42, SKU: "PHONE-RED-M", Price: 140000, Stock: new(int64(20)), ExpectedStock: new(int64(12)),
+		Actor: dto.Actor{UserID: 1, IsAdmin: true},
+		ID:    42, SKU: "PHONE-RED-M", Price: 140000, Stock: new(int64(20)), ExpectedStock: new(int64(12)),
 		Options: []dto.VariantOption{{Name: "color", Value: "red"}},
 	})
 
@@ -212,7 +214,7 @@ func TestProductVariantUsecaseImpl_Update_KeepsSoldStock(t *testing.T) {
 				require.Equal(t, int64(7), variant.Stock)
 				return nil
 			}
-			_, err := f.Usecase.Update(context.Background(), dto.UpdateProductVariantRequest{ID: 42, SKU: "SKU", Price: 5, Stock: tc.stock, ExpectedStock: tc.expected})
+			_, err := f.Usecase.Update(context.Background(), dto.UpdateProductVariantRequest{Actor: dto.Actor{UserID: 1, IsAdmin: true}, ID: 42, SKU: "SKU", Price: 5, Stock: tc.stock, ExpectedStock: tc.expected})
 			if tc.status == 0 {
 				require.NoError(t, err)
 				return
@@ -238,7 +240,7 @@ func TestProductVariantUsecaseImpl_Delete_Success(t *testing.T) {
 		return nil
 	}
 
-	err := f.Usecase.Delete(context.Background(), dto.DeleteProductVariantRequest{ID: 42})
+	err := f.Usecase.Delete(context.Background(), dto.DeleteProductVariantRequest{Actor: dto.Actor{UserID: 1, IsAdmin: true}, ID: 42})
 	require.NoError(t, err)
 }
 
@@ -255,7 +257,7 @@ func TestProductVariantUsecaseImpl_ListByProduct_Success(t *testing.T) {
 		return nil
 	}
 
-	res, err := f.Usecase.ListByProduct(context.Background(), dto.ListProductVariantsRequest{ProductID: 7})
+	res, err := f.Usecase.ListByProduct(context.Background(), dto.ListProductVariantsRequest{Actor: dto.Actor{UserID: 1, IsAdmin: true}, ProductID: 7})
 
 	require.NoError(t, err)
 	require.Len(t, res.Items, 2)
@@ -300,4 +302,31 @@ func TestProductVariantUsecaseImpl_DecrementStock_FailZeroQuantity(t *testing.T)
 
 	require.Error(t, err)
 	require.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
+}
+
+func TestProductVariantUsecaseImpl_OtherSellerIsRefused(t *testing.T) {
+	f := newVariantUsecase(t)
+	f.DB.ExpectBegin()
+	f.DB.ExpectRollback()
+	f.Product.FindByIDFunc = func(_ context.Context, _ *gorm.DB, product *entity.Product, id int64) error {
+		*product = entity.Product{ID: id, SellerID: new(int64(7)), Status: entity.ProductStatusDraft}
+		return nil
+	}
+	f.Variant.FindByIDFunc = func(_ context.Context, _ *gorm.DB, variant *entity.ProductVariant, id int64) error {
+		*variant = entity.ProductVariant{ID: id, ProductID: 5}
+		return nil
+	}
+	f.Variant.FindByIDForUpdateFunc = f.Variant.FindByIDFunc
+	actor := dto.Actor{UserID: 8}
+	ctx := context.Background()
+
+	_, createErr := f.Usecase.Create(ctx, dto.CreateProductVariantRequest{Actor: actor, ProductID: 5, SKU: "X"})
+	_, updateErr := f.Usecase.Update(ctx, dto.UpdateProductVariantRequest{Actor: actor, ID: 42, SKU: "X"})
+	deleteErr := f.Usecase.Delete(ctx, dto.DeleteProductVariantRequest{Actor: actor, ID: 42})
+	for _, err := range []error{createErr, updateErr, deleteErr} {
+		require.Equal(t, http.StatusForbidden, errkit.GetHTTPError(err).HTTPCode)
+	}
+	_, listErr := f.Usecase.ListByProduct(ctx, dto.ListProductVariantsRequest{Actor: actor, ProductID: 5})
+	require.Equal(t, http.StatusNotFound, errkit.GetHTTPError(listErr).HTTPCode, "a draft must look absent")
+	require.NoError(t, f.DB.ExpectationsWereMet())
 }

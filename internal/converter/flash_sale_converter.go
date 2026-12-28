@@ -6,6 +6,7 @@ import (
 )
 
 func DtoCreateFlashSaleRequestToEntityFlashSale(req dto.CreateFlashSaleRequest, sale *entity.FlashSale) {
+	sale.SellerID = req.Actor.OwnerID()
 	sale.Name = req.Name
 	sale.StartsAt = req.StartsAt
 	sale.EndsAt = req.EndsAt
@@ -38,6 +39,7 @@ func EntityFlashSaleVariantToDtoFlashSaleVariantResponse(link entity.FlashSaleVa
 
 func EntityFlashSaleToDtoFlashSaleResponse(sale entity.FlashSale, res *dto.FlashSaleResponse) {
 	res.ID = sale.ID
+	res.SellerID = sale.SellerID
 	res.Name = sale.Name
 	res.StartsAt = sale.StartsAt
 	res.EndsAt = sale.EndsAt

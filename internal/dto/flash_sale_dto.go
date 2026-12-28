@@ -21,6 +21,7 @@ type FlashSaleVariantResponse struct {
 
 type FlashSaleResponse struct {
 	ID        int64                      `json:"id"`
+	SellerID  *int64                     `json:"seller_id"`
 	Name      string                     `json:"name"`
 	StartsAt  time.Time                  `json:"starts_at"`
 	EndsAt    time.Time                  `json:"ends_at"`
@@ -30,6 +31,7 @@ type FlashSaleResponse struct {
 }
 
 type CreateFlashSaleRequest struct {
+	Actor    Actor                     `json:"-"`
 	Name     string                    `json:"name"      validate:"required,max=255"`
 	StartsAt time.Time                 `json:"starts_at" validate:"required"`
 	EndsAt   time.Time                 `json:"ends_at"   validate:"required"`
@@ -37,6 +39,7 @@ type CreateFlashSaleRequest struct {
 }
 
 type UpdateFlashSaleRequest struct {
+	Actor    Actor     `json:"-"`
 	ID       int64     `json:"-"         validate:"required"`
 	Name     string    `json:"name"      validate:"required,max=255"`
 	StartsAt time.Time `json:"starts_at" validate:"required"`
@@ -44,7 +47,8 @@ type UpdateFlashSaleRequest struct {
 }
 
 type DeleteFlashSaleRequest struct {
-	ID int64 `json:"-" validate:"required"`
+	Actor Actor `json:"-"`
+	ID    int64 `json:"-" validate:"required"`
 }
 
 type GetFlashSaleRequest struct {
@@ -52,8 +56,9 @@ type GetFlashSaleRequest struct {
 }
 
 type ListFlashSalesRequest struct {
-	Cursor string `json:"cursor"`
-	Limit  int    `json:"limit"  validate:"min=0"`
+	SellerID *int64 `json:"seller_id"`
+	Cursor   string `json:"cursor"`
+	Limit    int    `json:"limit"     validate:"min=0"`
 }
 
 type ListFlashSalesResponse struct {

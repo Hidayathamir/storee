@@ -49,6 +49,13 @@ func (u *FlashSaleUsecaseImpl) Create(ctx context.Context, req dto.CreateFlashSa
 			if err := u.ProductVariantRepository.FindByID(ctx, tx, &variant, v.VariantID); err != nil {
 				return errkit.AddFuncName(err, "flashsaleusecase.(*FlashSaleUsecaseImpl).Create")
 			}
+			product := entity.Product{}
+			if err := u.ProductRepository.FindByID(ctx, tx, &product, variant.ProductID); err != nil {
+				return errkit.AddFuncName(err, "flashsaleusecase.(*FlashSaleUsecaseImpl).Create")
+			}
+			if err := req.Actor.Authorize(product.SellerID); err != nil {
+				return errkit.AddFuncName(err, "flashsaleusecase.(*FlashSaleUsecaseImpl).Create")
+			}
 			if v.FlashPrice >= variant.Price {
 				err := errkit.SetMessage(errkit.SetCode(errors.New("flash price must be below regular price"), http.StatusBadRequest), "flash price must be below regular price")
 				return errkit.AddFuncName(err, "flashsaleusecase.(*FlashSaleUsecaseImpl).Create")
@@ -99,6 +106,9 @@ func (u *FlashSaleUsecaseImpl) Update(ctx context.Context, req dto.UpdateFlashSa
 		if err := u.FlashSaleRepository.FindByIDForUpdate(ctx, tx, &sale, req.ID); err != nil {
 			return errkit.AddFuncName(err, "flashsaleusecase.(*FlashSaleUsecaseImpl).Update")
 		}
+		if err := req.Actor.Authorize(sale.SellerID); err != nil {
+			return errkit.AddFuncName(err, "flashsaleusecase.(*FlashSaleUsecaseImpl).Update")
+		}
 		converter.DtoUpdateFlashSaleRequestToEntityFlashSale(req, &sale)
 		if err := u.FlashSaleRepository.Update(ctx, tx, &sale); err != nil {
 			return errkit.AddFuncName(err, "flashsaleusecase.(*FlashSaleUsecaseImpl).Update")
@@ -128,6 +138,9 @@ func (u *FlashSaleUsecaseImpl) Delete(ctx context.Context, req dto.DeleteFlashSa
 
 	sale := entity.FlashSale{}
 	if err := u.FlashSaleRepository.FindByID(ctx, u.DB, &sale, req.ID); err != nil {
+		return errkit.AddFuncName(err, "flashsaleusecase.(*FlashSaleUsecaseImpl).Delete")
+	}
+	if err := req.Actor.Authorize(sale.SellerID); err != nil {
 		return errkit.AddFuncName(err, "flashsaleusecase.(*FlashSaleUsecaseImpl).Delete")
 	}
 
@@ -176,7 +189,7 @@ func (u *FlashSaleUsecaseImpl) List(ctx context.Context, req dto.ListFlashSalesR
 	}
 
 	saleList := entity.FlashSaleList{}
-	if err := u.FlashSaleRepository.FindPage(ctx, u.DB, &saleList, cursor, hasCursor, limit+1); err != nil {
+	if err := u.FlashSaleRepository.FindPage(ctx, u.DB, &saleList, req.SellerID, cursor, hasCursor, limit+1); err != nil {
 		return dto.ListFlashSalesResponse{}, errkit.AddFuncName(err, "flashsaleusecase.(*FlashSaleUsecaseImpl).List")
 	}
 

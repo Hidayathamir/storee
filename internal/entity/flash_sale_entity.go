@@ -9,6 +9,7 @@ import (
 
 type FlashSale struct {
 	ID        int64              `gorm:"column:id;primaryKey"`
+	SellerID  *int64             `gorm:"column:seller_id"`
 	Name      string             `gorm:"column:name"`
 	StartsAt  time.Time          `gorm:"column:starts_at"`
 	EndsAt    time.Time          `gorm:"column:ends_at"`

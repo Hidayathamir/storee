@@ -33,7 +33,7 @@ func TestOrderFlow(t *testing.T) {
 	status, _ = doOrderRequest(t, token, http.MethodPost, "/api/orders", dto.CreateOrderRequest{AddressID: addressID})
 	require.Equal(t, http.StatusBadRequest, status)
 
-	status, data = doProductRequest(t, token, http.MethodPost, "/api/categories", categoryRequest("Electronics", "electronics", nil))
+	status, data = doProductRequest(t, adminToken(t), http.MethodPost, "/api/categories", categoryRequest("Electronics", "electronics", nil))
 	require.Equal(t, http.StatusOK, status, string(data))
 	categoryBody := &response.WebResponse[dto.CategoryResponse]{}
 	require.NoError(t, json.Unmarshal(data, categoryBody))

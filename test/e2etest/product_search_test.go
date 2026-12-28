@@ -57,7 +57,7 @@ func TestProductSearchFlow(t *testing.T) {
 
 	token := registerAndLoginDefaultUser(t)
 
-	status, data := doProductRequest(t, token, http.MethodPost, "/api/categories", categoryRequest("Phones", "phones-search", nil))
+	status, data := doProductRequest(t, adminToken(t), http.MethodPost, "/api/categories", categoryRequest("Phones", "phones-search", nil))
 	require.Equal(t, http.StatusOK, status, string(data))
 	categoryBody := &response.WebResponse[dto.CategoryResponse]{}
 	require.NoError(t, json.Unmarshal(data, categoryBody))
@@ -76,7 +76,7 @@ func TestProductSearchFlow(t *testing.T) {
 	WaitForAsyncEventsToDrain()
 	guestDraft := searchProducts(t, "", "?q=zebra")
 	require.NotContains(t, searchIDs(guestDraft.Items), draftID)
-	ownerDraft := searchProducts(t, token, "?q=zebra")
+	ownerDraft := searchProducts(t, token, fmt.Sprintf("?q=zebra&seller_id=%d", GetFirstUser(t).ID))
 	require.Contains(t, searchIDs(ownerDraft.Items), draftID)
 
 	// Activate and search by name/description/category.
@@ -91,7 +91,7 @@ func TestProductSearchFlow(t *testing.T) {
 	require.GreaterOrEqual(t, guestActive.Total, int64(1))
 
 	// Reindex rebuilds from the database (covers pre-existing rows).
-	status, data = doProductRequest(t, token, http.MethodPost, "/api/products/_reindex", nil)
+	status, data = doProductRequest(t, adminToken(t), http.MethodPost, "/api/products/_reindex", nil)
 	require.Equal(t, http.StatusOK, status, string(data))
 	reindexed := &response.WebResponse[dto.ReindexProductsResponse]{}
 	require.NoError(t, json.Unmarshal(data, reindexed))

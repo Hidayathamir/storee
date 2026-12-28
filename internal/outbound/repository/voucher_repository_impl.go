@@ -88,11 +88,15 @@ func (r *VoucherRepositoryImpl) FindByCode(ctx context.Context, db *gorm.DB, vou
 	return nil
 }
 
-func (r *VoucherRepositoryImpl) FindPage(ctx context.Context, db *gorm.DB, voucherList *entity.VoucherList, cursor pagination.Cursor, hasCursor bool, limit int) error {
+func (r *VoucherRepositoryImpl) FindPage(ctx context.Context, db *gorm.DB, voucherList *entity.VoucherList, sellerID *int64, cursor pagination.Cursor, hasCursor bool, limit int) error {
 	query := db.WithContext(ctx).Table(table.Voucher).
 		Order(column.CreatedAt.Desc()).
 		Order(column.ID.Desc()).
 		Limit(limit)
+	if sellerID != nil {
+		sellerQuery, sellerArg := column.SellerID.Eq(*sellerID)
+		query = query.Where(sellerQuery, sellerArg)
+	}
 	if hasCursor {
 		q, cAt, cID := column.KeysetBefore(cursor.CreatedAt, cursor.ID)
 		query = query.Where(q, cAt, cID)
@@ -136,6 +140,23 @@ func (r *VoucherRepositoryImpl) Release(ctx context.Context, db *gorm.DB, vouche
 		Update(column.UsedCount.Str(), gorm.Expr(column.UsedCount.Str()+" - 1"))
 	if res.Error != nil {
 		return errkit.AddFuncName(res.Error, "repository.(*VoucherRepositoryImpl).Release")
+	}
+	return nil
+}
+
+// CountUserRedemptions counts the orders of one user that hold the voucher. A
+// cancelled order gave its redemption back, so it does not count.
+func (r *VoucherRepositoryImpl) CountUserRedemptions(ctx context.Context, db *gorm.DB, count *int64, voucherID int64, userID int64) error {
+	voucherQuery, voucherArg := column.VoucherID.Eq(voucherID)
+	userQuery, userArg := column.UserID.Eq(userID)
+	statusQuery, statusArg := column.Status.NotIn([]string{entity.OrderStatusCancelled})
+	err := db.WithContext(ctx).Table(table.Order).
+		Where(voucherQuery, voucherArg).
+		Where(userQuery, userArg).
+		Where(statusQuery, statusArg).
+		Count(count).Error
+	if err != nil {
+		return errkit.AddFuncName(err, "repository.(*VoucherRepositoryImpl).CountUserRedemptions")
 	}
 	return nil
 }

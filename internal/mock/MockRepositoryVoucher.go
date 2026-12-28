@@ -23,6 +23,9 @@ var _ repository.VoucherRepository = &VoucherRepositoryMock{}
 //
 //		// make and configure a mocked repository.VoucherRepository
 //		mockedVoucherRepository := &VoucherRepositoryMock{
+//			CountUserRedemptionsFunc: func(ctx context.Context, db *gorm.DB, count *int64, voucherID int64, userID int64) error {
+//				panic("mock out the CountUserRedemptions method")
+//			},
 //			CreateFunc: func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher) error {
 //				panic("mock out the Create method")
 //			},
@@ -41,7 +44,7 @@ var _ repository.VoucherRepository = &VoucherRepositoryMock{}
 //			FindByIDForUpdateFunc: func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, id int64) error {
 //				panic("mock out the FindByIDForUpdate method")
 //			},
-//			FindPageFunc: func(ctx context.Context, db *gorm.DB, voucherList *entity.VoucherList, cursor pagination.Cursor, hasCursor bool, limit int) error {
+//			FindPageFunc: func(ctx context.Context, db *gorm.DB, voucherList *entity.VoucherList, sellerID *int64, cursor pagination.Cursor, hasCursor bool, limit int) error {
 //				panic("mock out the FindPage method")
 //			},
 //			RedeemFunc: func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, now time.Time) error {
@@ -60,6 +63,9 @@ var _ repository.VoucherRepository = &VoucherRepositoryMock{}
 //
 //	}
 type VoucherRepositoryMock struct {
+	// CountUserRedemptionsFunc mocks the CountUserRedemptions method.
+	CountUserRedemptionsFunc func(ctx context.Context, db *gorm.DB, count *int64, voucherID int64, userID int64) error
+
 	// CreateFunc mocks the Create method.
 	CreateFunc func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher) error
 
@@ -79,7 +85,7 @@ type VoucherRepositoryMock struct {
 	FindByIDForUpdateFunc func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, id int64) error
 
 	// FindPageFunc mocks the FindPage method.
-	FindPageFunc func(ctx context.Context, db *gorm.DB, voucherList *entity.VoucherList, cursor pagination.Cursor, hasCursor bool, limit int) error
+	FindPageFunc func(ctx context.Context, db *gorm.DB, voucherList *entity.VoucherList, sellerID *int64, cursor pagination.Cursor, hasCursor bool, limit int) error
 
 	// RedeemFunc mocks the Redeem method.
 	RedeemFunc func(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, now time.Time) error
@@ -92,6 +98,19 @@ type VoucherRepositoryMock struct {
 
 	// calls tracks calls to the methods.
 	calls struct {
+		// CountUserRedemptions holds details about calls to the CountUserRedemptions method.
+		CountUserRedemptions []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// Count is the count argument value.
+			Count *int64
+			// VoucherID is the voucherID argument value.
+			VoucherID int64
+			// UserID is the userID argument value.
+			UserID int64
+		}
 		// Create holds details about calls to the Create method.
 		Create []struct {
 			// Ctx is the ctx argument value.
@@ -162,6 +181,8 @@ type VoucherRepositoryMock struct {
 			Db *gorm.DB
 			// VoucherList is the voucherList argument value.
 			VoucherList *entity.VoucherList
+			// SellerID is the sellerID argument value.
+			SellerID *int64
 			// Cursor is the cursor argument value.
 			Cursor pagination.Cursor
 			// HasCursor is the hasCursor argument value.
@@ -199,16 +220,65 @@ type VoucherRepositoryMock struct {
 			Voucher *entity.Voucher
 		}
 	}
-	lockCreate              sync.RWMutex
-	lockDelete              sync.RWMutex
-	lockFindByCode          sync.RWMutex
-	lockFindByCodeForUpdate sync.RWMutex
-	lockFindByID            sync.RWMutex
-	lockFindByIDForUpdate   sync.RWMutex
-	lockFindPage            sync.RWMutex
-	lockRedeem              sync.RWMutex
-	lockRelease             sync.RWMutex
-	lockUpdate              sync.RWMutex
+	lockCountUserRedemptions sync.RWMutex
+	lockCreate               sync.RWMutex
+	lockDelete               sync.RWMutex
+	lockFindByCode           sync.RWMutex
+	lockFindByCodeForUpdate  sync.RWMutex
+	lockFindByID             sync.RWMutex
+	lockFindByIDForUpdate    sync.RWMutex
+	lockFindPage             sync.RWMutex
+	lockRedeem               sync.RWMutex
+	lockRelease              sync.RWMutex
+	lockUpdate               sync.RWMutex
+}
+
+// CountUserRedemptions calls CountUserRedemptionsFunc.
+func (mock *VoucherRepositoryMock) CountUserRedemptions(ctx context.Context, db *gorm.DB, count *int64, voucherID int64, userID int64) error {
+	if mock.CountUserRedemptionsFunc == nil {
+		panic("VoucherRepositoryMock.CountUserRedemptionsFunc: method is nil but VoucherRepository.CountUserRedemptions was just called")
+	}
+	callInfo := struct {
+		Ctx       context.Context
+		Db        *gorm.DB
+		Count     *int64
+		VoucherID int64
+		UserID    int64
+	}{
+		Ctx:       ctx,
+		Db:        db,
+		Count:     count,
+		VoucherID: voucherID,
+		UserID:    userID,
+	}
+	mock.lockCountUserRedemptions.Lock()
+	mock.calls.CountUserRedemptions = append(mock.calls.CountUserRedemptions, callInfo)
+	mock.lockCountUserRedemptions.Unlock()
+	return mock.CountUserRedemptionsFunc(ctx, db, count, voucherID, userID)
+}
+
+// CountUserRedemptionsCalls gets all the calls that were made to CountUserRedemptions.
+// Check the length with:
+//
+//	len(mockedVoucherRepository.CountUserRedemptionsCalls())
+func (mock *VoucherRepositoryMock) CountUserRedemptionsCalls() []struct {
+	Ctx       context.Context
+	Db        *gorm.DB
+	Count     *int64
+	VoucherID int64
+	UserID    int64
+} {
+	var calls []struct {
+		Ctx       context.Context
+		Db        *gorm.DB
+		Count     *int64
+		VoucherID int64
+		UserID    int64
+	}
+	mock.lockCountUserRedemptions.RLock()
+	calls = mock.calls.CountUserRedemptions
+	mock.lockCountUserRedemptions.RUnlock()
+	return calls
 }
 
 // Create calls CreateFunc.
@@ -468,7 +538,7 @@ func (mock *VoucherRepositoryMock) FindByIDForUpdateCalls() []struct {
 }
 
 // FindPage calls FindPageFunc.
-func (mock *VoucherRepositoryMock) FindPage(ctx context.Context, db *gorm.DB, voucherList *entity.VoucherList, cursor pagination.Cursor, hasCursor bool, limit int) error {
+func (mock *VoucherRepositoryMock) FindPage(ctx context.Context, db *gorm.DB, voucherList *entity.VoucherList, sellerID *int64, cursor pagination.Cursor, hasCursor bool, limit int) error {
 	if mock.FindPageFunc == nil {
 		panic("VoucherRepositoryMock.FindPageFunc: method is nil but VoucherRepository.FindPage was just called")
 	}
@@ -476,6 +546,7 @@ func (mock *VoucherRepositoryMock) FindPage(ctx context.Context, db *gorm.DB, vo
 		Ctx         context.Context
 		Db          *gorm.DB
 		VoucherList *entity.VoucherList
+		SellerID    *int64
 		Cursor      pagination.Cursor
 		HasCursor   bool
 		Limit       int
@@ -483,6 +554,7 @@ func (mock *VoucherRepositoryMock) FindPage(ctx context.Context, db *gorm.DB, vo
 		Ctx:         ctx,
 		Db:          db,
 		VoucherList: voucherList,
+		SellerID:    sellerID,
 		Cursor:      cursor,
 		HasCursor:   hasCursor,
 		Limit:       limit,
@@ -490,7 +562,7 @@ func (mock *VoucherRepositoryMock) FindPage(ctx context.Context, db *gorm.DB, vo
 	mock.lockFindPage.Lock()
 	mock.calls.FindPage = append(mock.calls.FindPage, callInfo)
 	mock.lockFindPage.Unlock()
-	return mock.FindPageFunc(ctx, db, voucherList, cursor, hasCursor, limit)
+	return mock.FindPageFunc(ctx, db, voucherList, sellerID, cursor, hasCursor, limit)
 }
 
 // FindPageCalls gets all the calls that were made to FindPage.
@@ -501,6 +573,7 @@ func (mock *VoucherRepositoryMock) FindPageCalls() []struct {
 	Ctx         context.Context
 	Db          *gorm.DB
 	VoucherList *entity.VoucherList
+	SellerID    *int64
 	Cursor      pagination.Cursor
 	HasCursor   bool
 	Limit       int
@@ -509,6 +582,7 @@ func (mock *VoucherRepositoryMock) FindPageCalls() []struct {
 		Ctx         context.Context
 		Db          *gorm.DB
 		VoucherList *entity.VoucherList
+		SellerID    *int64
 		Cursor      pagination.Cursor
 		HasCursor   bool
 		Limit       int

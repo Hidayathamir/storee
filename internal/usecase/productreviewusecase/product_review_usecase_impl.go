@@ -137,7 +137,7 @@ func (u *ProductReviewUsecaseImpl) ListByProduct(ctx context.Context, req dto.Li
 		return dto.ListProductReviewsResponse{}, errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).ListByProduct")
 	}
 
-	if err := u.ensureProductVisible(ctx, req.ProductID, req.IsOwner, "productreviewusecase.(*ProductReviewUsecaseImpl).ListByProduct"); err != nil {
+	if err := u.ensureProductVisible(ctx, req.ProductID, req.Actor, "productreviewusecase.(*ProductReviewUsecaseImpl).ListByProduct"); err != nil {
 		return dto.ListProductReviewsResponse{}, err
 	}
 
@@ -189,7 +189,7 @@ func (u *ProductReviewUsecaseImpl) GetSummary(ctx context.Context, req dto.GetPr
 		return dto.ProductReviewSummaryResponse{}, errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).GetSummary")
 	}
 
-	if err := u.ensureProductVisible(ctx, req.ProductID, req.IsOwner, "productreviewusecase.(*ProductReviewUsecaseImpl).GetSummary"); err != nil {
+	if err := u.ensureProductVisible(ctx, req.ProductID, req.Actor, "productreviewusecase.(*ProductReviewUsecaseImpl).GetSummary"); err != nil {
 		return dto.ProductReviewSummaryResponse{}, err
 	}
 
@@ -205,13 +205,13 @@ func (u *ProductReviewUsecaseImpl) GetSummary(ctx context.Context, req dto.GetPr
 	}, nil
 }
 
-func (u *ProductReviewUsecaseImpl) ensureProductVisible(ctx context.Context, productID int64, isOwner bool, caller string) error {
+func (u *ProductReviewUsecaseImpl) ensureProductVisible(ctx context.Context, productID int64, actor dto.Actor, caller string) error {
 	product := entity.Product{}
 	err := u.ProductRepository.FindByID(ctx, u.DB, &product, productID)
 	if err != nil {
 		return errkit.AddFuncName(err, caller)
 	}
-	if product.Status != entity.ProductStatusActive && !isOwner {
+	if product.Status != entity.ProductStatusActive && !actor.Manages(product.SellerID) {
 		err := errkit.SetMessage(errkit.SetCode(errors.New("product not found"), http.StatusNotFound), "product not found")
 		return errkit.AddFuncName(err, caller)
 	}

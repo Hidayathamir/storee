@@ -38,6 +38,14 @@ func (u *CartUsecaseImpl) AddItem(ctx context.Context, req dto.AddCartItemReques
 		if err := u.ProductVariantRepository.FindByIDForUpdate(ctx, tx, &variant, req.VariantID); err != nil {
 			return errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).AddItem")
 		}
+		live := entity.CartItemList{{VariantID: variant.ID}}
+		if err := u.CartRepository.AttachLiveData(ctx, tx, &live); err != nil {
+			return errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).AddItem")
+		}
+		if live[0].Variant == nil {
+			err := errkit.SetMessage(errkit.SetCode(errors.New("product not found"), http.StatusNotFound), "product not found")
+			return errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).AddItem")
+		}
 		if quantity > variant.Stock {
 			err := errkit.SetMessage(errkit.SetCode(errors.New("insufficient stock"), http.StatusConflict), "insufficient stock")
 			return errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).AddItem")
@@ -107,6 +115,14 @@ func (u *CartUsecaseImpl) UpdateItem(ctx context.Context, req dto.UpdateCartItem
 
 	variant := entity.ProductVariant{}
 	if err := u.ProductVariantRepository.FindByID(ctx, u.DB, &variant, item.VariantID); err != nil {
+		return dto.CartItemResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).UpdateItem")
+	}
+	live := entity.CartItemList{{VariantID: variant.ID}}
+	if err := u.CartRepository.AttachLiveData(ctx, u.DB, &live); err != nil {
+		return dto.CartItemResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).UpdateItem")
+	}
+	if live[0].Variant == nil {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("product not found"), http.StatusNotFound), "product not found")
 		return dto.CartItemResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).UpdateItem")
 	}
 	if req.Quantity > variant.Stock {
@@ -244,6 +260,7 @@ func (u *CartUsecaseImpl) Preview(ctx context.Context, req dto.CartPreviewReques
 	}
 
 	var subtotal int64
+	sellerSubtotals := map[int64]int64{}
 	for _, item := range items {
 		if item.Variant == nil {
 			err := errkit.SetMessage(errkit.SetCode(errors.New("cart item unavailable"), http.StatusConflict), "cart item unavailable")
@@ -262,6 +279,9 @@ func (u *CartUsecaseImpl) Preview(ctx context.Context, req dto.CartPreviewReques
 			return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
 		}
 		subtotal += rowSubtotal
+		if product := item.Variant.Product; product != nil && product.SellerID != nil {
+			sellerSubtotals[*product.SellerID] += rowSubtotal
+		}
 	}
 
 	discount := int64(0)
@@ -279,11 +299,26 @@ func (u *CartUsecaseImpl) Preview(ctx context.Context, req dto.CartPreviewReques
 			err := errkit.SetMessage(errkit.SetCode(errors.New("voucher exhausted"), http.StatusConflict), "voucher exhausted")
 			return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
 		}
-		if subtotal < voucher.MinSpend {
+		if voucher.PerUserLimit > 0 {
+			var used int64
+			if err := u.VoucherRepository.CountUserRedemptions(ctx, u.DB, &used, voucher.ID, req.UserID); err != nil {
+				return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
+			}
+			if used >= voucher.PerUserLimit {
+				err := errkit.SetMessage(errkit.SetCode(errors.New("voucher already used"), http.StatusConflict), "voucher already used")
+				return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
+			}
+		}
+		eligible, ok := voucher.EligibleSubtotal(subtotal, sellerSubtotals)
+		if !ok {
+			err := errkit.SetMessage(errkit.SetCode(errors.New("voucher is for another shop"), http.StatusBadRequest), "voucher is for another shop")
+			return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
+		}
+		if eligible < voucher.MinSpend {
 			err := errkit.SetMessage(errkit.SetCode(errors.New("voucher minimum spend not met"), http.StatusBadRequest), "voucher minimum spend not met")
 			return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
 		}
-		discount = voucherDiscount(voucher.DiscountType, voucher.DiscountValue, subtotal)
+		discount = voucherDiscount(voucher.DiscountType, voucher.DiscountValue, eligible)
 	}
 
 	return dto.CartPreviewResponse{

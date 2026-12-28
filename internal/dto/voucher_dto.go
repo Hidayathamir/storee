@@ -4,11 +4,13 @@ import "time"
 
 type VoucherResponse struct {
 	ID            int64     `json:"id"`
+	SellerID      *int64    `json:"seller_id"`
 	Code          string    `json:"code"`
 	DiscountType  string    `json:"discount_type"`
 	DiscountValue int64     `json:"discount_value"`
 	MinSpend      int64     `json:"min_spend"`
 	UsageLimit    int64     `json:"usage_limit"`
+	PerUserLimit  int64     `json:"per_user_limit"`
 	UsedCount     int64     `json:"used_count"`
 	ExpiresAt     time.Time `json:"expires_at"`
 	CreatedAt     time.Time `json:"created_at"`
@@ -16,26 +18,31 @@ type VoucherResponse struct {
 }
 
 type CreateVoucherRequest struct {
+	Actor         Actor     `json:"-"`
 	Code          string    `json:"code"           validate:"required,max=100"`
 	DiscountType  string    `json:"discount_type"  validate:"required,oneof=amount percent"`
 	DiscountValue int64     `json:"discount_value" validate:"required,min=1,max=9223372036854775807"`
 	MinSpend      int64     `json:"min_spend"      validate:"min=0,max=9223372036854775807"`
 	UsageLimit    int64     `json:"usage_limit"    validate:"min=0,max=9223372036854775807"`
+	PerUserLimit  *int64    `json:"per_user_limit" validate:"omitempty,min=1,max=5"`
 	ExpiresAt     time.Time `json:"expires_at"     validate:"required"`
 }
 
 type UpdateVoucherRequest struct {
+	Actor         Actor     `json:"-"`
 	ID            int64     `json:"-"              validate:"required"`
 	Code          string    `json:"code"           validate:"required,max=100"`
 	DiscountType  string    `json:"discount_type"  validate:"required,oneof=amount percent"`
 	DiscountValue int64     `json:"discount_value" validate:"required,min=1,max=9223372036854775807"`
 	MinSpend      int64     `json:"min_spend"      validate:"min=0,max=9223372036854775807"`
 	UsageLimit    int64     `json:"usage_limit"    validate:"min=0,max=9223372036854775807"`
+	PerUserLimit  *int64    `json:"per_user_limit" validate:"omitempty,min=1,max=5"`
 	ExpiresAt     time.Time `json:"expires_at"     validate:"required"`
 }
 
 type DeleteVoucherRequest struct {
-	ID int64 `json:"-" validate:"required"`
+	Actor Actor `json:"-"`
+	ID    int64 `json:"-" validate:"required"`
 }
 
 type GetVoucherRequest struct {
@@ -43,8 +50,9 @@ type GetVoucherRequest struct {
 }
 
 type ListVouchersRequest struct {
-	Cursor string `json:"cursor"`
-	Limit  int    `json:"limit"  validate:"min=0"`
+	SellerID *int64 `json:"seller_id"`
+	Cursor   string `json:"cursor"`
+	Limit    int    `json:"limit"     validate:"min=0"`
 }
 
 type ListVouchersResponse struct {

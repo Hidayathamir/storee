@@ -88,6 +88,7 @@ type Middlewares struct {
 	AuthMiddleware           fiber.Handler
 	CORSMiddleware           fiber.Handler
 	OptionalAuthMiddleware   fiber.Handler
+	AdminMiddleware          fiber.Handler
 	TraceIDMiddleware        fiber.Handler
 	OtelFiberMiddleware      fiber.Handler
 	RecoverMiddleware        fiber.Handler
@@ -109,6 +110,7 @@ func SetupMiddlewares(cfg *config.Config, redisClient *redis.Client, usecases *U
 		AuthMiddleware:           authMiddleware,
 		CORSMiddleware:           corsMiddleware,
 		OptionalAuthMiddleware:   optionalAuthMiddleware,
+		AdminMiddleware:          middleware.NewAdmin(),
 		TraceIDMiddleware:        traceIDMiddleware,
 		OtelFiberMiddleware:      otelFiberMiddleware,
 		RecoverMiddleware:        recoverMiddleware,

@@ -1,11 +1,13 @@
 package flashsaleusecase_test
 
 import (
+	"context"
 	"database/sql"
 	"testing"
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/Hidayathamir/storee/internal/config"
+	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/internal/mock"
 	"github.com/Hidayathamir/storee/internal/usecase/flashsaleusecase"
 	"github.com/stretchr/testify/require"
@@ -32,6 +34,7 @@ type flashFakes struct {
 	Usecase *flashsaleusecase.FlashSaleUsecaseImpl
 	Flash   *mock.FlashSaleRepositoryMock
 	Variant *mock.ProductVariantRepositoryMock
+	Product *mock.ProductRepositoryMock
 	DB      sqlmock.Sqlmock
 }
 
@@ -42,14 +45,21 @@ func newFlashUsecase(t *testing.T) flashFakes {
 	flashRepo := &mock.FlashSaleRepositoryMock{}
 	variantRepo := &mock.ProductVariantRepositoryMock{}
 
+	productRepo := &mock.ProductRepositoryMock{}
+	productRepo.FindByIDFunc = func(_ context.Context, _ *gorm.DB, product *entity.Product, id int64) error {
+		*product = entity.Product{ID: id, SellerID: new(int64(7))}
+		return nil
+	}
+
 	u := &flashsaleusecase.FlashSaleUsecaseImpl{
 		Config:                   config.NewConfig(),
 		DB:                       gormDB,
 		FlashSaleRepository:      flashRepo,
 		ProductVariantRepository: variantRepo,
+		ProductRepository:        productRepo,
 	}
 
-	return flashFakes{Usecase: u, Flash: flashRepo, Variant: variantRepo, DB: sqlMockDB}
+	return flashFakes{Usecase: u, Flash: flashRepo, Variant: variantRepo, Product: productRepo, DB: sqlMockDB}
 }
 
 func stubBeginCommit(f flashFakes) {

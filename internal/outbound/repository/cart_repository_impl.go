@@ -147,6 +147,10 @@ func (r *CartRepositoryImpl) AttachLiveData(ctx context.Context, db *gorm.DB, it
 	}
 	variantByID := make(map[int64]*entity.ProductVariant, len(variantList))
 	for i := range variantList {
+		// The reason a draft product hides its variant is because buyers may only see and buy active products.
+		if variantList[i].Product == nil || variantList[i].Product.Status != entity.ProductStatusActive {
+			continue
+		}
 		variantByID[variantList[i].ID] = &variantList[i]
 	}
 	for i := range *itemList {

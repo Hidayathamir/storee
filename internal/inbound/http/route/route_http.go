@@ -120,9 +120,9 @@ func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Contr
 
 	categories := router.Group("/categories")
 	{
-		categories.Post("", middlewares.AuthMiddleware, controllers.CategoryController.Create)
-		categories.Put("/:id", middlewares.AuthMiddleware, controllers.CategoryController.Update)
-		categories.Delete("/:id", middlewares.AuthMiddleware, controllers.CategoryController.Delete)
+		categories.Post("", middlewares.AuthMiddleware, middlewares.AdminMiddleware, controllers.CategoryController.Create)
+		categories.Put("/:id", middlewares.AuthMiddleware, middlewares.AdminMiddleware, controllers.CategoryController.Update)
+		categories.Delete("/:id", middlewares.AuthMiddleware, middlewares.AdminMiddleware, controllers.CategoryController.Delete)
 	}
 
 	products := router.Group("/products")
@@ -136,7 +136,7 @@ func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Contr
 		products.Post("/:id/wishlist", middlewares.AuthMiddleware, controllers.WishlistController.Add)
 		products.Delete("/:id/wishlist", middlewares.AuthMiddleware, controllers.WishlistController.Remove)
 		products.Get("/:id/wishlist/status", middlewares.AuthMiddleware, controllers.WishlistController.GetStatus)
-		products.Post("/_reindex", middlewares.AuthMiddleware, controllers.ProductSearchController.Reindex)
+		products.Post("/_reindex", middlewares.AuthMiddleware, middlewares.AdminMiddleware, controllers.ProductSearchController.Reindex)
 		products.Put("/:id/reviews/:review_id", middlewares.AuthMiddleware, controllers.ProductReviewController.Update)
 		products.Delete("/:id/reviews/:review_id", middlewares.AuthMiddleware, controllers.ProductReviewController.Delete)
 		products.Post("/:id/variants", middlewares.AuthMiddleware, controllers.ProductVariantController.Create)

@@ -446,6 +446,12 @@
                 "summary": "List flash sales",
                 "parameters": [
                     {
+                        "type": "integer",
+                        "description": "Seller ID filter",
+                        "name": "seller_id",
+                        "in": "query"
+                    },
+                    {
                         "type": "string",
                         "description": "Cursor from previous page",
                         "name": "cursor",
@@ -2214,6 +2220,12 @@
                 "summary": "List vouchers",
                 "parameters": [
                     {
+                        "type": "integer",
+                        "description": "Seller ID filter",
+                        "name": "seller_id",
+                        "in": "query"
+                    },
+                    {
                         "type": "string",
                         "description": "Cursor from previous page",
                         "name": "cursor",
@@ -2884,6 +2896,11 @@
                     "maximum": 9223372036854776000,
                     "minimum": 0
                 },
+                "per_user_limit": {
+                    "type": "integer",
+                    "maximum": 5,
+                    "minimum": 1
+                },
                 "usage_limit": {
                     "type": "integer",
                     "maximum": 9223372036854776000,
@@ -2918,6 +2935,9 @@
                 },
                 "name": {
                     "type": "string"
+                },
+                "seller_id": {
+                    "type": "integer"
                 },
                 "starts_at": {
                     "type": "string"
@@ -3955,6 +3975,11 @@
                     "maximum": 9223372036854776000,
                     "minimum": 0
                 },
+                "per_user_limit": {
+                    "type": "integer",
+                    "maximum": 5,
+                    "minimum": 1
+                },
                 "usage_limit": {
                     "type": "integer",
                     "maximum": 9223372036854776000,
@@ -4012,6 +4037,9 @@
                 "id": {
                     "type": "integer"
                 },
+                "is_admin": {
+                    "type": "boolean"
+                },
                 "is_seller": {
                     "type": "boolean"
                 },
@@ -4065,6 +4093,12 @@
                     "type": "integer"
                 },
                 "min_spend": {
+                    "type": "integer"
+                },
+                "per_user_limit": {
+                    "type": "integer"
+                },
+                "seller_id": {
                     "type": "integer"
                 },
                 "updated_at": {

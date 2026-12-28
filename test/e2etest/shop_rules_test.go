@@ -38,7 +38,7 @@ func seedShop(t *testing.T) (token string, addressID, productID int64) {
 	ClearFlashSales()
 	token = registerAndLoginDefaultUser(t)
 	addressID = createdID(t, token, "/api/addresses", addressRequest("Alice", "home", true))
-	categoryID := createdID(t, token, "/api/categories", categoryRequest("Rules", "rules", nil))
+	categoryID := createdID(t, adminToken(t), "/api/categories", categoryRequest("Rules", "rules", nil))
 	productID = createdID(t, token, "/api/products", dto.CreateProductRequest{
 		Name: "Quokka Lamp", Slug: "quokka-lamp", Description: "lamp", CategoryID: categoryID, Status: "active",
 	})
@@ -118,7 +118,7 @@ func TestBuyerCanRemoveDeletedVariantAndCheckOut(t *testing.T) {
 // B: cart X holds 1 and 4, cart Y holds 2 and 3, so their product order differs.
 func TestCrossedCheckoutsDoNotDeadlock(t *testing.T) {
 	tokenX, addressX, productA := seedShop(t)
-	categoryID := createdID(t, tokenX, "/api/categories", categoryRequest("Second", "second", nil))
+	categoryID := createdID(t, adminToken(t), "/api/categories", categoryRequest("Second", "second", nil))
 	productB := createdID(t, tokenX, "/api/products", dto.CreateProductRequest{Name: "B", Slug: "b", Description: "b", CategoryID: categoryID, Status: "active"})
 	variants := make([]int64, 0, 4)
 	for i, productID := range []int64{productA, productB, productA, productB} {

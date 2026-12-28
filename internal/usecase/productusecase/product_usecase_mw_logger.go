@@ -109,7 +109,7 @@ func (u *ProductUsecaseMwLogger) DeleteImage(ctx context.Context, req dto.Delete
 
 	fields := logrus.Fields{
 		"product_id": req.ProductID,
-		"seller_id":  req.SellerID,
+		"seller_id":  req.Actor.UserID,
 		"image_id":   req.ImageID,
 		"image_url":  req.ImageURL,
 		"selector":   req.Selector,

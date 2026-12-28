@@ -20,7 +20,16 @@ set password = '$2b$10$xob6seN/wqE0ZqTH6cCK6.OTHAP1Yf9ZzaJTYiYqSmpPHd.g8sDPi',
 where username in ('rizky_pratama', 'siti_rahma', 'andi_wijaya', 'budi_santoso', 'dewi_lestari',
                    'agus_prasetyo', 'rina_marlina', 'joko_susilo', 'maya_putri', 'fajar_ramadhan');
 
+-- Admin platform untuk kategori, voucher platform, dan flash sale platform.
+insert into users (username, password, name, email, email_verified_at, avatar_url, bio, is_admin)
+values ('admin_storee', '$2b$10$xob6seN/wqE0ZqTH6cCK6.OTHAP1Yf9ZzaJTYiYqSmpPHd.g8sDPi', 'Admin Storee', 'admin.storee@example.com', now(), '', 'Admin platform.', true)
+on conflict do nothing;
+update users
+set password = '$2b$10$xob6seN/wqE0ZqTH6cCK6.OTHAP1Yf9ZzaJTYiYqSmpPHd.g8sDPi', is_admin = true
+where username = 'admin_storee';
+
 -- +migrate Down
+delete from users where username = 'admin_storee';
 delete from users
 where username in ('rizky_pratama', 'siti_rahma', 'andi_wijaya', 'budi_santoso', 'dewi_lestari',
                    'agus_prasetyo', 'rina_marlina', 'joko_susilo', 'maya_putri', 'fajar_ramadhan');

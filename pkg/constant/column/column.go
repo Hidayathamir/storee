@@ -83,6 +83,8 @@ const (
 	ParentID                   Column = "parent_id"
 	CategoryID                 Column = "category_id"
 	SellerID                   Column = "seller_id"
+	IsAdmin                    Column = "is_admin"
+	PerUserLimit               Column = "per_user_limit"
 	Description                Column = "description"
 	ImageURL                   Column = "image_url"
 	Position                   Column = "position"

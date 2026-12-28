@@ -130,12 +130,12 @@ func (r *VoucherRepositoryMwLogger) FindByCodeForUpdate(ctx context.Context, db 
 	return err
 }
 
-func (r *VoucherRepositoryMwLogger) FindPage(ctx context.Context, db *gorm.DB, voucherList *entity.VoucherList, cursor pagination.Cursor, hasCursor bool, limit int) error {
+func (r *VoucherRepositoryMwLogger) FindPage(ctx context.Context, db *gorm.DB, voucherList *entity.VoucherList, sellerID *int64, cursor pagination.Cursor, hasCursor bool, limit int) error {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()
 
 	err := retrykit.DBRetry(ctx, func() error {
-		return r.Next.FindPage(ctx, db, voucherList, cursor, hasCursor, limit)
+		return r.Next.FindPage(ctx, db, voucherList, sellerID, cursor, hasCursor, limit)
 	})
 	telemetry.RecordError(span, err)
 
@@ -195,5 +195,24 @@ func (r *VoucherRepositoryMwLogger) Release(ctx context.Context, db *gorm.DB, vo
 		"voucher_id": voucherID,
 	}
 	logkit.LogMw(ctx, fields, err)
+	return err
+}
+
+func (r *VoucherRepositoryMwLogger) CountUserRedemptions(ctx context.Context, db *gorm.DB, count *int64, voucherID int64, userID int64) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.CountUserRedemptions(ctx, db, count, voucherID, userID)
+	})
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"count":      *count,
+		"voucher_id": voucherID,
+		"user_id":    userID,
+	}
+	logkit.LogMw(ctx, fields, err)
+
 	return err
 }
