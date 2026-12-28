@@ -11,6 +11,7 @@ import (
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/sdk/trace"
 )
 
 func TestExportRecoversWithoutRestart(t *testing.T) {
@@ -23,7 +24,14 @@ func TestExportRecoversWithoutRestart(t *testing.T) {
 	t.Cleanup(func() { stopLogs(); stopTraces() })
 	otelkit.ValidateAbleToExportSpan()
 	require.Less(t, time.Since(started), time.Second, "startup must not wait for the collector")
-	time.Sleep(2 * time.Second)
+	_, lost := otel.Tracer("test").Start(context.Background(), "during outage")
+	lost.End()
+	telemetry.EmitLogEntry(&logrus.Entry{Context: context.Background(), Level: logrus.InfoLevel, Message: "during outage"})
+	provider, ok := otel.GetTracerProvider().(*trace.TracerProvider)
+	require.True(t, ok)
+	outage, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	require.Error(t, provider.ForceFlush(outage), "the export must fail before it can recover")
 
 	received := serveCollector(t, address)
 	_, span := otel.Tracer("test").Start(context.Background(), "after outage")
