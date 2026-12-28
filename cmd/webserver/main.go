@@ -33,6 +33,11 @@ func main() {
 		os.Exit(1)
 	}
 
+	if err := cfg.ValidateVerificationDelivery(); err != nil {
+		fmt.Fprintf(os.Stderr, "refusing to start: %v\n", err)
+		os.Exit(1)
+	}
+
 	if cfg.UsesDerivedDevelopmentSecret() {
 		fmt.Fprintln(os.Stderr, "auth.jwt.secret is not set: using the derived development key; set AUTH_JWT_SECRET for a deployment")
 	}

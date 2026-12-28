@@ -9,6 +9,20 @@ import (
 	"github.com/Hidayathamir/storee/internal/config"
 )
 
+func TestVerificationDeliveryRequired(t *testing.T) {
+	cfg := config.NewConfig()
+	cfg.SetAuthEnforceEmailVerification(true)
+	cfg.Set(config.KafkaProducerEnabled, true)
+	assert.NoError(t, cfg.ValidateVerificationDelivery())
+	cfg.Set(config.KafkaProducerEnabled, false)
+	assert.Error(t, cfg.ValidateVerificationDelivery())
+	cfg.Set(config.KafkaProducerEnabled, true)
+	cfg.Set(config.EmailSMTPPort, 0)
+	assert.Error(t, cfg.ValidateVerificationDelivery())
+	cfg.SetAuthEnforceEmailVerification(false)
+	assert.NoError(t, cfg.ValidateVerificationDelivery())
+}
+
 func TestRejectedURLsOmitInput(t *testing.T) {
 	for key, label := range map[string]string{
 		"EMAIL_VERIFICATION_URL": "email.verification_url",

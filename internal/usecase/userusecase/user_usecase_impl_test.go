@@ -2,6 +2,7 @@ package userusecase_test
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"

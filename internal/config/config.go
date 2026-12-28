@@ -89,6 +89,18 @@ func (c *Config) GetAppName() string {
 	return c.GetString(AppName)
 }
 
+// ValidateVerificationDelivery checks that required verification can enqueue and send mail.
+func (c *Config) ValidateVerificationDelivery() error {
+	if !c.GetAuthEnforceEmailVerification() {
+		return nil
+	}
+	if !c.GetKafkaProducerEnabled() || strings.TrimSpace(c.GetEmailSMTPHost()) == "" ||
+		c.GetEmailSMTPPort() <= 0 || c.GetEmailSMTPPort() > 65535 || strings.TrimSpace(c.GetEmailFrom()) == "" {
+		return fmt.Errorf("email verification requires kafka.producer.enabled and valid email delivery settings")
+	}
+	return nil
+}
+
 func (c *Config) GetAuthEnforceEmailVerification() bool {
 	return c.GetBool(AuthEnforceEmailVerification)
 }

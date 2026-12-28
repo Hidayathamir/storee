@@ -18,12 +18,20 @@ import (
 func TestLookupFailureClassification(t *testing.T) {
 	ctx := context.Background()
 	users := repository.NewUserRepositoryMwLogger(repository.NewUserRepository(nil))
-	images := repository.NewImageRepositoryMwLogger(repository.NewImageRepository(nil))
+	orders := repository.NewOrderRepositoryMwLogger(repository.NewOrderRepository(nil))
+	payments := repository.NewPaymentRepositoryMwLogger(repository.NewPaymentRepository(nil))
+	vouchers := repository.NewVoucherRepositoryMwLogger(repository.NewVoucherRepository(nil))
+	categories := repository.NewCategoryRepositoryMwLogger(repository.NewCategoryRepository(nil))
+	addresses := repository.NewAddressRepositoryMwLogger(repository.NewAddressRepository(nil))
 	for name, lookup := range map[string]func(*gorm.DB) error{
-		"image": func(db *gorm.DB) error { return images.FindByID(ctx, db, &entity.Image{}, 1) },
-		"user":  func(db *gorm.DB) error { return users.FindByID(ctx, db, &entity.User{}, 1) },
-		"name":  func(db *gorm.DB) error { return users.FindByUsername(ctx, db, &entity.User{}, "fixture") },
-		"token": func(db *gorm.DB) error { return users.FindByVerificationToken(ctx, db, &entity.User{}, "fixture") },
+		"order":    func(db *gorm.DB) error { return orders.FindByIDForUpdate(ctx, db, &entity.Order{}, 1) },
+		"payment":  func(db *gorm.DB) error { return payments.FindByIDForUpdate(ctx, db, &entity.Payment{}, 1) },
+		"voucher":  func(db *gorm.DB) error { return vouchers.FindByCodeForUpdate(ctx, db, &entity.Voucher{}, "fixture") },
+		"category": func(db *gorm.DB) error { return categories.FindByID(ctx, db, &entity.Category{}, 1) },
+		"address":  func(db *gorm.DB) error { return addresses.FindByID(ctx, db, &entity.Address{}, 1, 1) },
+		"user":     func(db *gorm.DB) error { return users.FindByID(ctx, db, &entity.User{}, 1) },
+		"name":     func(db *gorm.DB) error { return users.FindByUsername(ctx, db, &entity.User{}, "fixture") },
+		"token":    func(db *gorm.DB) error { return users.FindByVerificationToken(ctx, db, &entity.User{}, "fixture") },
 	} {
 		t.Run(name, func(t *testing.T) {
 			db, mock := newFakeDB(t)

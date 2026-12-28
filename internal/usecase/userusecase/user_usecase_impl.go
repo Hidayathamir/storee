@@ -577,6 +577,51 @@ func (u *UserUsecaseImpl) Verify(ctx context.Context, req dto.VerifyUserRequest)
 	return userAuth, nil
 }
 
+func (u *UserUsecaseImpl) ResendVerification(ctx context.Context, req dto.ResendVerificationRequest) error {
+	const site = "userusecase.(*UserUsecaseImpl).ResendVerification"
+	if err := validatorkit.Validate.Struct(&req); err != nil {
+		return errkit.AddFuncName(errkit.SetCode(err, http.StatusBadRequest), site)
+	}
+	if !u.Config.GetKafkaProducerEnabled() {
+		return errkit.AddFuncName(errkit.SetCode(errors.New("email delivery disabled"), http.StatusServiceUnavailable), site)
+	}
+	err := u.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var user entity.User
+		err := u.UserRepository.FindByEmailForUpdate(ctx, tx, &user, req.Email)
+		if err != nil {
+			if errkit.GetHTTPError(err).HTTPCode == http.StatusNotFound {
+				return nil
+			}
+			return errkit.AddFuncName(err, site)
+		}
+		now := time.Now()
+		if user.IsEmailVerified() || (user.VerificationTokenExpiresAt != nil &&
+			user.VerificationTokenExpiresAt.After(now.Add(verificationTokenTTL-time.Minute))) {
+			return nil
+		}
+		token, err := generateVerificationToken()
+		if err != nil {
+			return errkit.AddFuncName(err, site)
+		}
+		expires := now.Add(verificationTokenTTL)
+		user.VerificationToken = token
+		user.VerificationTokenExpiresAt = &expires
+		user.UpdateFields = []string{column.VerificationToken.Str(), column.VerificationTokenExpiresAt.Str()}
+		if err := u.UserRepository.Update(ctx, tx, &user); err != nil {
+			return errkit.AddFuncName(err, site)
+		}
+		event := dto.EmailVerificationEvent{UserID: user.ID, Email: user.Email, Name: user.Name, Token: token}
+		if err := u.EmailProducer.SendVerificationEmail(ctx, tx, &event); err != nil {
+			return errkit.AddFuncName(err, site)
+		}
+		return nil
+	})
+	if err != nil {
+		return errkit.AddFuncName(err, site)
+	}
+	return nil
+}
+
 func (u *UserUsecaseImpl) VerifyEmail(ctx context.Context, req dto.VerifyEmailRequest) error {
 	err := validatorkit.Validate.Struct(&req)
 	if err != nil {
@@ -602,6 +647,7 @@ func (u *UserUsecaseImpl) VerifyEmail(ctx context.Context, req dto.VerifyEmailRe
 
 	now := time.Now()
 	user.EmailVerifiedAt = &now
+	user.ExpectedVerificationToken = &req.Token
 	user.UpdateFields = []string{column.EmailVerifiedAt.Str()}
 	err = u.UserRepository.Update(ctx, u.DB, &user)
 	if err != nil {

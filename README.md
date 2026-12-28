@@ -13,6 +13,8 @@ APP_ENV=development make run-all   # local development
 
 Compose defaults to production. Supply a random `AUTH_JWT_SECRET` of at least 32 bytes, shared by API replicas. Set `AUTH_ENFORCE_EMAIL_VERIFICATION=true` to require verification. Only explicit development mode enables the local signing fallback in Compose.
 
+To replace an expired link, send `POST /api/users/_resend_verification` with `{"email":"user@example.org"}`. A valid request returns `202` for unknown, verified and unverified addresses. An unverified account can receive one new link per minute. The new link expires after 24 hours and replaces the previous link. Keep the producer and email consumer running.
+
 Use `APP_ENV=development DEV_INFRA=1 make run-all` to publish development services on loopback. Use the same flag with `make stop-all`. Live tests require `E2E_DISPOSABLE=1 make e2e-full` and use separate stores.
 
 ## Frontend / CORS

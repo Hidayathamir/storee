@@ -180,6 +180,26 @@ func (c *UserController) Logout(ctx *fiber.Ctx) error {
 	return response.Data(ctx, http.StatusOK, "ok")
 }
 
+// ResendVerification godoc
+//
+//	@Summary	Request another email verification link
+//	@Tags		users
+//	@Param		request	body		dto.ResendVerificationRequest	true	"Email address"
+//	@Success	202		{object}	response.WebResponse[string]
+//	@Router		/api/users/_resend_verification [post]
+func (c *UserController) ResendVerification(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+	var req dto.ResendVerificationRequest
+	if err := ctx.BodyParser(&req); err != nil {
+		return errkit.AddFuncName(errkit.SetCode(err, http.StatusBadRequest), "http.(*UserController).ResendVerification")
+	}
+	if err := c.Usecase.ResendVerification(ctx.UserContext(), req); err != nil {
+		return errkit.AddFuncName(err, "http.(*UserController).ResendVerification")
+	}
+	return response.Data(ctx, http.StatusAccepted, "ok")
+}
+
 // VerifyEmail godoc
 //
 //	@Summary		Verify email

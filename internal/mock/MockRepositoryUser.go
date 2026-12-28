@@ -27,6 +27,9 @@ var _ repository.UserRepository = &UserRepositoryMock{}
 //			CreateFunc: func(ctx context.Context, db *gorm.DB, user *entity.User) error {
 //				panic("mock out the Create method")
 //			},
+//			FindByEmailForUpdateFunc: func(ctx context.Context, db *gorm.DB, user *entity.User, email string) error {
+//				panic("mock out the FindByEmailForUpdate method")
+//			},
 //			FindByIDFunc: func(ctx context.Context, db *gorm.DB, user *entity.User, id int64) error {
 //				panic("mock out the FindByID method")
 //			},
@@ -57,6 +60,9 @@ type UserRepositoryMock struct {
 
 	// CreateFunc mocks the Create method.
 	CreateFunc func(ctx context.Context, db *gorm.DB, user *entity.User) error
+
+	// FindByEmailForUpdateFunc mocks the FindByEmailForUpdate method.
+	FindByEmailForUpdateFunc func(ctx context.Context, db *gorm.DB, user *entity.User, email string) error
 
 	// FindByIDFunc mocks the FindByID method.
 	FindByIDFunc func(ctx context.Context, db *gorm.DB, user *entity.User, id int64) error
@@ -95,6 +101,17 @@ type UserRepositoryMock struct {
 			Db *gorm.DB
 			// User is the user argument value.
 			User *entity.User
+		}
+		// FindByEmailForUpdate holds details about calls to the FindByEmailForUpdate method.
+		FindByEmailForUpdate []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// User is the user argument value.
+			User *entity.User
+			// Email is the email argument value.
+			Email string
 		}
 		// FindByID holds details about calls to the FindByID method.
 		FindByID []struct {
@@ -163,6 +180,7 @@ type UserRepositoryMock struct {
 	}
 	lockCountByUsername         sync.RWMutex
 	lockCreate                  sync.RWMutex
+	lockFindByEmailForUpdate    sync.RWMutex
 	lockFindByID                sync.RWMutex
 	lockFindByIDs               sync.RWMutex
 	lockFindByUsername          sync.RWMutex
@@ -248,6 +266,50 @@ func (mock *UserRepositoryMock) CreateCalls() []struct {
 	mock.lockCreate.RLock()
 	calls = mock.calls.Create
 	mock.lockCreate.RUnlock()
+	return calls
+}
+
+// FindByEmailForUpdate calls FindByEmailForUpdateFunc.
+func (mock *UserRepositoryMock) FindByEmailForUpdate(ctx context.Context, db *gorm.DB, user *entity.User, email string) error {
+	if mock.FindByEmailForUpdateFunc == nil {
+		panic("UserRepositoryMock.FindByEmailForUpdateFunc: method is nil but UserRepository.FindByEmailForUpdate was just called")
+	}
+	callInfo := struct {
+		Ctx   context.Context
+		Db    *gorm.DB
+		User  *entity.User
+		Email string
+	}{
+		Ctx:   ctx,
+		Db:    db,
+		User:  user,
+		Email: email,
+	}
+	mock.lockFindByEmailForUpdate.Lock()
+	mock.calls.FindByEmailForUpdate = append(mock.calls.FindByEmailForUpdate, callInfo)
+	mock.lockFindByEmailForUpdate.Unlock()
+	return mock.FindByEmailForUpdateFunc(ctx, db, user, email)
+}
+
+// FindByEmailForUpdateCalls gets all the calls that were made to FindByEmailForUpdate.
+// Check the length with:
+//
+//	len(mockedUserRepository.FindByEmailForUpdateCalls())
+func (mock *UserRepositoryMock) FindByEmailForUpdateCalls() []struct {
+	Ctx   context.Context
+	Db    *gorm.DB
+	User  *entity.User
+	Email string
+} {
+	var calls []struct {
+		Ctx   context.Context
+		Db    *gorm.DB
+		User  *entity.User
+		Email string
+	}
+	mock.lockFindByEmailForUpdate.RLock()
+	calls = mock.calls.FindByEmailForUpdate
+	mock.lockFindByEmailForUpdate.RUnlock()
 	return calls
 }
 

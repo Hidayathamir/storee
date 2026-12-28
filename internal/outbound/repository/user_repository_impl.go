@@ -10,6 +10,7 @@ import (
 	"github.com/Hidayathamir/storee/pkg/constant/column"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 func (r *UserRepositoryImpl) Create(ctx context.Context, db *gorm.DB, user *entity.User) error {
@@ -28,6 +29,9 @@ func (r *UserRepositoryImpl) Update(ctx context.Context, db *gorm.DB, user *enti
 		return nil
 	}
 	query := db.WithContext(ctx).Model(&entity.User{}).Where(column.ID.Eq(user.ID))
+	if user.ExpectedVerificationToken != nil {
+		query = query.Where(column.VerificationToken.Eq(*user.ExpectedVerificationToken))
+	}
 	if user.ExpectedTokenVersion != nil {
 		query = query.Where(column.TokenVersion.Eq(*user.ExpectedTokenVersion))
 	}
@@ -77,6 +81,17 @@ func (r *UserRepositoryImpl) FindByUsername(ctx context.Context, db *gorm.DB, us
 			err = errkit.SetCode(err, http.StatusNotFound)
 		}
 		return errkit.AddFuncName(err, "repository.(*UserRepositoryImpl).FindByUsername")
+	}
+	return nil
+}
+
+func (r *UserRepositoryImpl) FindByEmailForUpdate(ctx context.Context, db *gorm.DB, user *entity.User, email string) error {
+	err := db.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).Where(column.Email.Eq(email)).Take(user).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
+		return errkit.AddFuncName(err, "repository.(*UserRepositoryImpl).FindByEmailForUpdate")
 	}
 	return nil
 }

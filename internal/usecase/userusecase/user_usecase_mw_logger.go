@@ -40,6 +40,15 @@ func (u *UserUsecaseMwLogger) Create(ctx context.Context, req dto.RegisterUserRe
 	return res, err
 }
 
+func (u *UserUsecaseMwLogger) ResendVerification(ctx context.Context, req dto.ResendVerificationRequest) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+	err := u.Next.ResendVerification(ctx, req)
+	telemetry.RecordError(span, err)
+	logkit.LogMw(ctx, logrus.Fields{}, err)
+	return err
+}
+
 func (u *UserUsecaseMwLogger) VerifyEmail(ctx context.Context, req dto.VerifyEmailRequest) error {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()

@@ -19,6 +19,7 @@ type UserUsecase interface {
 	Verify(ctx context.Context, req dto.VerifyUserRequest) (dto.UserAuth, error)
 	Create(ctx context.Context, req dto.RegisterUserRequest) (dto.UserResponse, error)
 	VerifyEmail(ctx context.Context, req dto.VerifyEmailRequest) error
+	ResendVerification(ctx context.Context, req dto.ResendVerificationRequest) error
 	SendEmailVerification(ctx context.Context, req dto.EmailVerificationEvent) error
 	Login(ctx context.Context, req dto.LoginUserRequest) (dto.UserLoginResponse, error)
 	Logout(ctx context.Context, req dto.LogoutUserRequest) error
