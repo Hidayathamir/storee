@@ -193,7 +193,7 @@ func TestOrderUsecaseImpl_Create_Fail_SoftDeletedVariant(t *testing.T) {
 	require.NoError(t, f.DB.ExpectationsWereMet())
 }
 
-// Variants 1..4 belong to products 9, 8, 8 and 9. Locking products in variant
+// TestOrderUsecaseImpl_Create_LocksProductsInIDOrder uses variants 1..4 of products 9, 8, 8 and 9. Locking products in variant
 // order would take 9 before 8 here, and 8 before 9 for a cart with only 2 and 4.
 func TestOrderUsecaseImpl_Create_LocksProductsInIDOrder(t *testing.T) {
 	f := newOrderUsecase(t)
