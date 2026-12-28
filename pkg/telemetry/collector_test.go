@@ -122,7 +122,7 @@ func TestEachRoleHasItsOwnIdentity(t *testing.T) {
 	require.NotEmpty(t, app)
 
 	carrier := propagation.MapCarrier{}
-	roles := []string{"webserver", "workerproducer", "workerconsumer", "workeridempotencycleaner"}
+	roles := []string{"webserver", "workerproducer", "workerconsumer", "workeridempotencycleaner", "workerorderexpiry"}
 	for _, role := range roles {
 		asRole(t, role)
 		stopTraces, stopLogs := telemetry.InitTraceProvider(cfg), telemetry.InitLogProvider(cfg)

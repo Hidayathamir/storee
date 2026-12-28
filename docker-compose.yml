@@ -119,6 +119,7 @@ services:
   workerorderexpiry:
     <<: *app-service
     command: ["/app/bin/workerorderexpiry"]
+    stop_grace_period: 30s
     depends_on:
       migrate:
         condition: service_completed_successfully
