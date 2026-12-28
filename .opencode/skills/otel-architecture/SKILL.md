@@ -79,8 +79,8 @@ sequenceDiagram
     main->>logkit: JSON formatter + add OtelHook
     main->>trace: build TracerProvider (AlwaysSample, Batcher, resource)
     trace-->>main: returns Stop (ForceFlush + Shutdown)
-    main->>otelkit: emit "startup-check" span, ForceFlush
-    otelkit-->>main: panic if export fails (collector not ready)
+    main->>otelkit: start the background export probe
+    otelkit-->>main: returns at once; the probe logs success or failure
     main->>logs: build LoggerProvider (BatchProcessor, resource)
     logs-->>main: returns Stop
     main->>main: defer stopTrace + stopLog
@@ -92,7 +92,7 @@ Boot code (`cmd/webserver/main.go`):
 stopTraceProvider := telemetry.InitTraceProvider(cfg)
 defer stopTraceProvider()
 
-otelkit.ValidateAbleToExportSpan()   // fail fast if collector is down
+otelkit.ValidateAbleToExportSpan()   // background probe; startup continues if the collector is down
 
 stopLogProvider := telemetry.InitLogProvider(cfg)
 defer stopLogProvider()
@@ -103,7 +103,7 @@ defer stopLogProvider()
 - `sdktrace.NewTracerProvider` with `AlwaysSample`, batch exporter, resource carrying `service.name` = `<app.name>-<binary name>` and `service.namespace` = `app.name` from config.
 - Sets the **global propagator**: `TraceContext` (W3C `traceparent`) + `Baggage` → `otel.SetTextMapPropagator`.
 - Exporter: `otlptracegrpc` with `WithInsecure()` to `telemetry.otlp.endpoint`.
-- `otelkit.ValidateAbleToExportSpan()` sends a throwaway span and `ForceFlush`es with a 5s timeout — a hard startup gate on collector availability.
+- `otelkit.ValidateAbleToExportSpan()` sends a throwaway span from the background and retries the flush for a limited time. It only logs the result: the service starts and keeps working without a collector, and later exports resume when the collector returns.
 
 The log provider mirrors this with `sdklog.NewLoggerProvider` + `NewBatchProcessor`.
 
