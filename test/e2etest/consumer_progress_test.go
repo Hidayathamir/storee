@@ -27,8 +27,9 @@ func consumerReport() (string, error) {
 
 func stalledGroup(report string) string {
 	expected := map[string]string{
-		consumergroup.EmailVerificationSend: topic.EmailVerification.Primary,
-		consumergroup.OrderStatusSend:       topic.OrderStatus.Primary,
+		consumergroup.EmailVerificationSend:    topic.EmailVerification.Primary,
+		consumergroup.OrderStatusSend:          topic.OrderStatus.Primary,
+		consumergroup.ProductChangedSyncSearch: topic.ProductChanged.Primary,
 	}
 	seen := map[string]bool{}
 	for _, line := range strings.Split(report, "\n") {

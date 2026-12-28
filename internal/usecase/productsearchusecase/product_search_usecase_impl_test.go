@@ -3,10 +3,12 @@ package productsearchusecase_test
 import (
 	"context"
 	"errors"
+	"net/http"
 	"testing"
 
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/entity"
+	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/Hidayathamir/storee/pkg/pagination"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
@@ -119,14 +121,26 @@ func TestProductSearchUsecaseImpl_Reindex_DeletesStaleDocs(t *testing.T) {
 		*productList = entity.ProductList{}
 		return nil
 	}
+	f.Product.FindByIDFunc = func(_ context.Context, _ *gorm.DB, product *entity.Product, id int64) error {
+		if id == 99 {
+			return errkit.SetCode(gorm.ErrRecordNotFound, http.StatusNotFound)
+		}
+		product.ID = id
+		return nil
+	}
+	f.Product.AttachMinPricesFunc = func(context.Context, *gorm.DB, *entity.ProductList) error { return nil }
+	var indexed []int64
 	f.Indexer.IndexProductFunc = func(ctx context.Context, doc dto.ProductSearchDocument) error {
+		indexed = append(indexed, doc.ID)
 		return nil
 	}
 	f.Indexer.SearchProductsFunc = func(ctx context.Context, req dto.SearchProductsRequest) (dto.SearchProductsResult, error) {
-		return dto.SearchProductsResult{IDs: []int64{1, 99}, Total: 2}, nil
+		require.True(t, req.IsOwner, "drafts must be scanned too")
+		return dto.SearchProductsResult{IDs: []int64{1, 50, 99}, Total: 3}, nil
 	}
 	var deleted []int64
-	f.Indexer.DeleteProductFunc = func(ctx context.Context, id int64) error {
+	f.Indexer.DeleteProductFunc = func(ctx context.Context, id int64, version int64) error {
+		require.Positive(t, version)
 		deleted = append(deleted, id)
 		return nil
 	}
@@ -135,7 +149,43 @@ func TestProductSearchUsecaseImpl_Reindex_DeletesStaleDocs(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Equal(t, int64(1), res.Indexed)
+	require.Equal(t, []int64{1, 50}, indexed, "a product created during the reindex must stay")
 	require.Equal(t, []int64{99}, deleted, "only ids absent from the database must be deleted")
+}
+
+func TestProductSearchUsecaseImpl_SyncProduct(t *testing.T) {
+	price := int64(500)
+	f := newProductSearchUsecase(t)
+	f.Product.FindByIDFunc = func(_ context.Context, _ *gorm.DB, product *entity.Product, id int64) error {
+		*product = entity.Product{ID: id, Variants: []entity.ProductVariant{{Stock: 0}}}
+		return nil
+	}
+	f.Product.AttachMinPricesFunc = func(_ context.Context, _ *gorm.DB, list *entity.ProductList) error {
+		(*list)[0].MinPrice = &price
+		return nil
+	}
+	f.Review.AttachReviewStatsFunc = func(_ context.Context, _ *gorm.DB, list *entity.ProductList) error {
+		(*list)[0].ReviewStats = &entity.ProductReviewStats{AverageRating: 4.5, ReviewCount: 2}
+		return nil
+	}
+	var doc dto.ProductSearchDocument
+	f.Indexer.IndexProductFunc = func(_ context.Context, got dto.ProductSearchDocument) error {
+		doc = got
+		return nil
+	}
+
+	require.NoError(t, f.Usecase.SyncProduct(context.Background(), dto.ProductChangedEvent{ProductID: 7}))
+	require.Equal(t, int64(7), doc.ID)
+	require.Equal(t, price, *doc.Price)
+	require.InDelta(t, 4.5, doc.AverageRating, 0)
+	require.False(t, doc.InStock)
+	require.Positive(t, doc.Version)
+
+	f.Indexer.IndexProductFunc = func(context.Context, dto.ProductSearchDocument) error { return errors.New("es down") }
+	err := f.Usecase.SyncProduct(context.Background(), dto.ProductChangedEvent{ProductID: 7})
+	require.Error(t, err)
+	require.False(t, errkit.IsNonRetryable(err), "a search outage must be retried")
+	require.True(t, errkit.IsNonRetryable(f.Usecase.SyncProduct(context.Background(), dto.ProductChangedEvent{})))
 }
 
 func TestProductSearchUsecaseImpl_Reindex_SwallowsIndexerError(t *testing.T) {

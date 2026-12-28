@@ -36,6 +36,7 @@ type OrderUsecaseImpl struct {
 	FlashSaleRepository      repository.FlashSaleRepository
 	PaymentRepository        repository.PaymentRepository
 	OrderStatusProducer      messaging.OrderStatusProducer
+	ProductChangedProducer   messaging.ProductChangedProducer
 }
 
 func NewOrderUsecase(
@@ -50,6 +51,7 @@ func NewOrderUsecase(
 	FlashSaleRepository repository.FlashSaleRepository,
 	PaymentRepository repository.PaymentRepository,
 	OrderStatusProducer messaging.OrderStatusProducer,
+	ProductChangedProducer messaging.ProductChangedProducer,
 ) *OrderUsecaseImpl {
 	return &OrderUsecaseImpl{
 		Config: Cfg,
@@ -64,5 +66,6 @@ func NewOrderUsecase(
 		FlashSaleRepository:      FlashSaleRepository,
 		PaymentRepository:        PaymentRepository,
 		OrderStatusProducer:      OrderStatusProducer,
+		ProductChangedProducer:   ProductChangedProducer,
 	}
 }

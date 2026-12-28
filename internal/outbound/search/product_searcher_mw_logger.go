@@ -50,12 +50,12 @@ func (s *ProductSearcherMwLogger) SearchProducts(ctx context.Context, req dto.Se
 	return result, err
 }
 
-func (s *ProductSearcherMwLogger) DeleteProduct(ctx context.Context, id int64) error {
+func (s *ProductSearcherMwLogger) DeleteProduct(ctx context.Context, id int64, version int64) error {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()
 
 	err := retrykit.SearchRetry(ctx, func() error {
-		return s.Next.DeleteProduct(ctx, id)
+		return s.Next.DeleteProduct(ctx, id, version)
 	})
 	telemetry.RecordError(span, err)
 

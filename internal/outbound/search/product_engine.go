@@ -94,6 +94,8 @@ func (s *productEngine) IndexProduct(ctx context.Context, doc dto.ProductSearchD
 		productIndexName,
 		bytes.NewReader(body),
 		s.ES.Index.WithDocumentID(strconv.FormatInt(doc.ID, 10)),
+		s.ES.Index.WithVersion(int(doc.Version)),
+		s.ES.Index.WithVersionType("external_gte"),
 		s.ES.Index.WithRefresh("true"),
 		s.ES.Index.WithContext(ctx),
 	)
@@ -101,16 +103,19 @@ func (s *productEngine) IndexProduct(ctx context.Context, doc dto.ProductSearchD
 		return errkit.AddFuncName(err, "search.(*productEngine).IndexProduct")
 	}
 	defer func() { _ = res.Body.Close() }()
-	if res.IsError() {
+	// The reason a conflict is a success is because search already has a newer entry.
+	if res.IsError() && res.StatusCode != http.StatusConflict {
 		return errkit.AddFuncName(fmt.Errorf("elasticsearch index failed: status %d", res.StatusCode), "search.(*productEngine).IndexProduct")
 	}
 	return nil
 }
 
-func (s *productEngine) DeleteProduct(ctx context.Context, id int64) error {
+func (s *productEngine) DeleteProduct(ctx context.Context, id int64, version int64) error {
 	res, err := s.ES.Delete(
 		productIndexName,
 		strconv.FormatInt(id, 10),
+		s.ES.Delete.WithVersion(int(version)),
+		s.ES.Delete.WithVersionType("external_gte"),
 		s.ES.Delete.WithRefresh("true"),
 		s.ES.Delete.WithContext(ctx),
 	)
@@ -118,7 +123,7 @@ func (s *productEngine) DeleteProduct(ctx context.Context, id int64) error {
 		return errkit.AddFuncName(err, "search.(*productEngine).DeleteProduct")
 	}
 	defer func() { _ = res.Body.Close() }()
-	if res.IsError() && res.StatusCode != http.StatusNotFound {
+	if res.IsError() && res.StatusCode != http.StatusNotFound && res.StatusCode != http.StatusConflict {
 		return errkit.AddFuncName(fmt.Errorf("elasticsearch delete failed: status %d", res.StatusCode), "search.(*productEngine).DeleteProduct")
 	}
 	return nil
@@ -247,7 +252,13 @@ func buildFilters(req dto.SearchProductsRequest) []any {
 	return filter
 }
 
+// buildSort ends every order with the id, so equal products keep one order and
+// cannot repeat or vanish between pages.
 func buildSort(req dto.SearchProductsRequest) []any {
+	return append(sortFields(req), map[string]any{"id": map[string]any{"order": "desc"}})
+}
+
+func sortFields(req dto.SearchProductsRequest) []any {
 	switch req.Sort {
 	// The reason price sorts lead with price itself is because an in_stock
 	// pre-sort buckets out-of-stock products last, so prices jump back up

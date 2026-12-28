@@ -55,7 +55,7 @@ func newProductSearchUsecase(t *testing.T) productSearchFakes {
 	indexer.SearchProductsFunc = func(ctx context.Context, req dto.SearchProductsRequest) (dto.SearchProductsResult, error) {
 		return dto.SearchProductsResult{}, nil
 	}
-	indexer.DeleteProductFunc = func(ctx context.Context, id int64) error {
+	indexer.DeleteProductFunc = func(ctx context.Context, id int64, version int64) error {
 		return nil
 	}
 

@@ -2517,6 +2517,9 @@ const docTemplate = `{
                 "subtotal": {
                     "type": "integer"
                 },
+                "unavailable": {
+                    "type": "boolean"
+                },
                 "updated_at": {
                     "type": "string"
                 },
@@ -3876,6 +3879,10 @@ const docTemplate = `{
                 "sku"
             ],
             "properties": {
+                "expected_stock": {
+                    "type": "integer",
+                    "minimum": 0
+                },
                 "options": {
                     "type": "array",
                     "maxItems": 10,

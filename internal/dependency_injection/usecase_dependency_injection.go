@@ -69,11 +69,11 @@ func SetupUsecases(
 	categoryUsecase = categoryusecase.NewCategoryUsecaseMwLogger(categoryUsecase)
 
 	var productUsecase productusecase.ProductUsecase
-	productUsecase = productusecase.NewProductUsecase(cfg, db, repositories.ProductRepository, repositories.CategoryRepository, repositories.ProductVariantRepository, repositories.ProductReviewRepository, repositories.FlashSaleRepository, storages.ProductStorage, searches.ProductWriter)
+	productUsecase = productusecase.NewProductUsecase(cfg, db, repositories.ProductRepository, repositories.CategoryRepository, repositories.ProductVariantRepository, repositories.ProductReviewRepository, repositories.FlashSaleRepository, storages.ProductStorage, messagings.ProductChangedProducer)
 	productUsecase = productusecase.NewProductUsecaseMwLogger(productUsecase)
 
 	var productVariantUsecase productvariantusecase.ProductVariantUsecase
-	productVariantUsecase = productvariantusecase.NewProductVariantUsecase(cfg, db, repositories.ProductVariantRepository, repositories.ProductRepository, repositories.FlashSaleRepository, searches.VariantProductWriter)
+	productVariantUsecase = productvariantusecase.NewProductVariantUsecase(cfg, db, repositories.ProductVariantRepository, repositories.ProductRepository, repositories.FlashSaleRepository, messagings.ProductChangedProducer)
 	productVariantUsecase = productvariantusecase.NewProductVariantUsecaseMwLogger(productVariantUsecase)
 
 	var cartUsecase cartusecase.CartUsecase
@@ -89,7 +89,7 @@ func SetupUsecases(
 	flashSaleUsecase = flashsaleusecase.NewFlashSaleUsecaseMwLogger(flashSaleUsecase)
 
 	var orderUsecase orderusecase.OrderUsecase
-	orderUsecase = orderusecase.NewOrderUsecase(cfg, db, repositories.OrderRepository, repositories.CartRepository, repositories.AddressRepository, repositories.ProductVariantRepository, repositories.ProductRepository, repositories.VoucherRepository, repositories.FlashSaleRepository, repositories.PaymentRepository, messagings.OrderStatusProducer)
+	orderUsecase = orderusecase.NewOrderUsecase(cfg, db, repositories.OrderRepository, repositories.CartRepository, repositories.AddressRepository, repositories.ProductVariantRepository, repositories.ProductRepository, repositories.VoucherRepository, repositories.FlashSaleRepository, repositories.PaymentRepository, messagings.OrderStatusProducer, messagings.ProductChangedProducer)
 	orderUsecase = orderusecase.NewOrderUsecaseMwLogger(orderUsecase)
 
 	var paymentUsecase paymentusecase.PaymentUsecase
@@ -101,7 +101,7 @@ func SetupUsecases(
 	shipmentUsecase = shipmentusecase.NewShipmentUsecaseMwLogger(shipmentUsecase)
 
 	var productReviewUsecase productreviewusecase.ProductReviewUsecase
-	productReviewUsecase = productreviewusecase.NewProductReviewUsecase(cfg, db, repositories.ProductReviewRepository, repositories.ProductRepository)
+	productReviewUsecase = productreviewusecase.NewProductReviewUsecase(cfg, db, repositories.ProductReviewRepository, repositories.ProductRepository, messagings.ProductChangedProducer)
 	productReviewUsecase = productreviewusecase.NewProductReviewUsecaseMwLogger(productReviewUsecase)
 
 	var productSearchUsecase productsearchusecase.ProductSearchUsecase

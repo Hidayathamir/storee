@@ -68,6 +68,8 @@ definitions:
         type: integer
       subtotal:
         type: integer
+      unavailable:
+        type: boolean
       updated_at:
         type: string
       variant_id:
@@ -989,6 +991,9 @@ definitions:
     type: object
   github_com_Hidayathamir_storee_internal_dto.UpdateProductVariantRequest:
     properties:
+      expected_stock:
+        minimum: 0
+        type: integer
       options:
         items:
           $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.VariantOption'

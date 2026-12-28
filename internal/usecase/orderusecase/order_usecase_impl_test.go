@@ -138,6 +138,9 @@ func TestOrderUsecaseImpl_Create_Success_SnapshotsAndDecrements(t *testing.T) {
 	require.Equal(t, int64(1), decremented[43])
 	require.True(t, cleared)
 	require.NoError(t, f.DB.ExpectationsWereMet())
+	changed := f.Changed.SendProductChangedCalls()
+	require.Len(t, changed, 2, "a sale changes the stock that search shows")
+	require.Equal(t, []int64{7, 8}, []int64{changed[0].Event.ProductID, changed[1].Event.ProductID})
 }
 
 func TestOrderUsecaseImpl_Create_Fail_EmptyCartNoRow(t *testing.T) {

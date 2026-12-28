@@ -5,8 +5,8 @@ import (
 
 	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/outbound/messaging"
 	"github.com/Hidayathamir/storee/internal/outbound/repository"
-	"github.com/Hidayathamir/storee/internal/outbound/search"
 	"github.com/Hidayathamir/storee/internal/outbound/storage"
 	"gorm.io/gorm"
 )
@@ -35,7 +35,7 @@ type ProductUsecaseImpl struct {
 	ProductReviewRepository  repository.ProductReviewRepository
 	FlashSaleRepository      repository.FlashSaleRepository
 	ProductStorage           storage.ProductStorage
-	ProductWriter            search.ProductWriter
+	ProductChangedProducer   messaging.ProductChangedProducer
 }
 
 func NewProductUsecase(
@@ -47,7 +47,7 @@ func NewProductUsecase(
 	ProductReviewRepository repository.ProductReviewRepository,
 	FlashSaleRepository repository.FlashSaleRepository,
 	ProductStorage storage.ProductStorage,
-	ProductWriter search.ProductWriter,
+	ProductChangedProducer messaging.ProductChangedProducer,
 ) *ProductUsecaseImpl {
 	return &ProductUsecaseImpl{
 		Config: Cfg,
@@ -59,6 +59,6 @@ func NewProductUsecase(
 		ProductReviewRepository:  ProductReviewRepository,
 		FlashSaleRepository:      FlashSaleRepository,
 		ProductStorage:           ProductStorage,
-		ProductWriter:            ProductWriter,
+		ProductChangedProducer:   ProductChangedProducer,
 	}
 }

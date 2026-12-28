@@ -26,6 +26,9 @@ var _ productsearchusecase.ProductSearchUsecase = &ProductSearchUsecaseMock{}
 //			SearchFunc: func(ctx context.Context, req dto.SearchProductsRequest) (dto.SearchProductsResponse, error) {
 //				panic("mock out the Search method")
 //			},
+//			SyncProductFunc: func(ctx context.Context, event dto.ProductChangedEvent) error {
+//				panic("mock out the SyncProduct method")
+//			},
 //		}
 //
 //		// use mockedProductSearchUsecase in code that requires productsearchusecase.ProductSearchUsecase
@@ -38,6 +41,9 @@ type ProductSearchUsecaseMock struct {
 
 	// SearchFunc mocks the Search method.
 	SearchFunc func(ctx context.Context, req dto.SearchProductsRequest) (dto.SearchProductsResponse, error)
+
+	// SyncProductFunc mocks the SyncProduct method.
+	SyncProductFunc func(ctx context.Context, event dto.ProductChangedEvent) error
 
 	// calls tracks calls to the methods.
 	calls struct {
@@ -53,9 +59,17 @@ type ProductSearchUsecaseMock struct {
 			// Req is the req argument value.
 			Req dto.SearchProductsRequest
 		}
+		// SyncProduct holds details about calls to the SyncProduct method.
+		SyncProduct []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Event is the event argument value.
+			Event dto.ProductChangedEvent
+		}
 	}
-	lockReindex sync.RWMutex
-	lockSearch  sync.RWMutex
+	lockReindex     sync.RWMutex
+	lockSearch      sync.RWMutex
+	lockSyncProduct sync.RWMutex
 }
 
 // Reindex calls ReindexFunc.
@@ -123,5 +137,41 @@ func (mock *ProductSearchUsecaseMock) SearchCalls() []struct {
 	mock.lockSearch.RLock()
 	calls = mock.calls.Search
 	mock.lockSearch.RUnlock()
+	return calls
+}
+
+// SyncProduct calls SyncProductFunc.
+func (mock *ProductSearchUsecaseMock) SyncProduct(ctx context.Context, event dto.ProductChangedEvent) error {
+	if mock.SyncProductFunc == nil {
+		panic("ProductSearchUsecaseMock.SyncProductFunc: method is nil but ProductSearchUsecase.SyncProduct was just called")
+	}
+	callInfo := struct {
+		Ctx   context.Context
+		Event dto.ProductChangedEvent
+	}{
+		Ctx:   ctx,
+		Event: event,
+	}
+	mock.lockSyncProduct.Lock()
+	mock.calls.SyncProduct = append(mock.calls.SyncProduct, callInfo)
+	mock.lockSyncProduct.Unlock()
+	return mock.SyncProductFunc(ctx, event)
+}
+
+// SyncProductCalls gets all the calls that were made to SyncProduct.
+// Check the length with:
+//
+//	len(mockedProductSearchUsecase.SyncProductCalls())
+func (mock *ProductSearchUsecaseMock) SyncProductCalls() []struct {
+	Ctx   context.Context
+	Event dto.ProductChangedEvent
+} {
+	var calls []struct {
+		Ctx   context.Context
+		Event dto.ProductChangedEvent
+	}
+	mock.lockSyncProduct.RLock()
+	calls = mock.calls.SyncProduct
+	mock.lockSyncProduct.RUnlock()
 	return calls
 }

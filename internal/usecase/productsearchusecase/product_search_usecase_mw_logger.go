@@ -37,6 +37,18 @@ func (u *ProductSearchUsecaseMwLogger) Search(ctx context.Context, req dto.Searc
 	return res, err
 }
 
+func (u *ProductSearchUsecaseMwLogger) SyncProduct(ctx context.Context, event dto.ProductChangedEvent) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := u.Next.SyncProduct(ctx, event)
+	telemetry.RecordError(span, err)
+
+	logkit.LogMw(ctx, logrus.Fields{"product_id": event.ProductID}, err)
+
+	return err
+}
+
 func (u *ProductSearchUsecaseMwLogger) Reindex(ctx context.Context) (dto.ReindexProductsResponse, error) {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()

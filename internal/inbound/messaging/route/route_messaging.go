@@ -40,4 +40,18 @@ func Setup(ctx context.Context, cfg *config.Config, producer *kgo.Client, consum
 		handler := messaging.IdempotencyHandlerSingle(usecases.IdempotencyUsecase, consumerGroup, consumers.OrderStatusConsumer.SendOrderStatus)
 		messaging.ConsumeEventRetry(ctx, cfg, producer, consumerGroup, _topic, handler)
 	})
+
+	wg.Go(func() {
+		consumerGroup := consumergroup.ProductChangedSyncSearch
+		_topic := topic.ProductChanged
+		handler := messaging.IdempotencyHandlerSinglePostInsert(usecases.IdempotencyUsecase, consumerGroup, consumers.ProductChangedConsumer.SyncProductSearch)
+		messaging.ConsumeEventSingle(ctx, cfg, producer, consumerGroup, _topic, handler)
+	})
+
+	wg.Go(func() {
+		consumerGroup := consumergroup.ProductChangedSyncSearchRetry
+		_topic := topic.ProductChanged
+		handler := messaging.IdempotencyHandlerSinglePostInsert(usecases.IdempotencyUsecase, consumerGroup, consumers.ProductChangedConsumer.SyncProductSearch)
+		messaging.ConsumeEventRetry(ctx, cfg, producer, consumerGroup, _topic, handler)
+	})
 }

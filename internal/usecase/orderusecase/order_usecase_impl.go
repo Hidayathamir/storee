@@ -162,6 +162,10 @@ func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderReques
 			}
 		}
 
+		if err := u.sendProductsChanged(ctx, tx, orderItems); err != nil {
+			return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
+		}
+
 		if err := u.CartRepository.ClearItemsByCartID(ctx, tx, &itemList); err != nil {
 			return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
 		}
@@ -176,6 +180,21 @@ func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderReques
 	res := dto.OrderResponse{}
 	converter.EntityOrderToDtoOrderResponse(order, &res)
 	return res, nil
+}
+
+// sendProductsChanged tells search that the stock of the ordered products moved.
+func (u *OrderUsecaseImpl) sendProductsChanged(ctx context.Context, tx *gorm.DB, itemList entity.OrderItemList) error {
+	seen := make(map[int64]bool, len(itemList))
+	for _, item := range itemList {
+		if seen[item.ProductID] {
+			continue
+		}
+		seen[item.ProductID] = true
+		if err := u.ProductChangedProducer.SendProductChanged(ctx, tx, &dto.ProductChangedEvent{ProductID: item.ProductID}); err != nil {
+			return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).sendProductsChanged")
+		}
+	}
+	return nil
 }
 
 // unavailableItem turns a missing row into the conflict a buyer can act on.
@@ -547,6 +566,10 @@ func (u *OrderUsecaseImpl) cancelOrderTx(ctx context.Context, tx *gorm.DB, order
 	// against a racing Confirm. Confirm's cancelled branch fails the payment
 	// lazily, and Pay refuses cancelled orders, so no new payable row can
 	// appear meanwhile.
+
+	if err := u.sendProductsChanged(ctx, tx, itemList); err != nil {
+		return errkit.AddFuncName(err, caller)
+	}
 
 	event := dto.OrderStatusEvent{UserID: order.UserID, OrderID: order.ID, Status: entity.OrderStatusCancelled}
 	if err := u.OrderStatusProducer.SendOrderStatus(ctx, tx, &event); err != nil {

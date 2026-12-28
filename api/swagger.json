@@ -2507,6 +2507,9 @@
                 "subtotal": {
                     "type": "integer"
                 },
+                "unavailable": {
+                    "type": "boolean"
+                },
                 "updated_at": {
                     "type": "string"
                 },
@@ -3866,6 +3869,10 @@
                 "sku"
             ],
             "properties": {
+                "expected_stock": {
+                    "type": "integer",
+                    "minimum": 0
+                },
                 "options": {
                     "type": "array",
                     "maxItems": 10,

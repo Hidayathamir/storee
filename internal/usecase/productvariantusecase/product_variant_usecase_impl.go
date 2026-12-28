@@ -10,7 +10,6 @@ import (
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/errkit"
-	"github.com/Hidayathamir/storee/pkg/logkit"
 	"github.com/Hidayathamir/storee/pkg/validatorkit"
 	"gorm.io/gorm"
 )
@@ -34,7 +33,16 @@ func (u *ProductVariantUsecaseImpl) Create(ctx context.Context, req dto.CreatePr
 	variant := entity.ProductVariant{}
 	converter.DtoCreateProductVariantRequestToEntityProductVariant(req, &variant)
 
-	if err := u.ProductVariantRepository.Create(ctx, u.DB, &variant); err != nil {
+	err = u.DB.Transaction(func(tx *gorm.DB) error {
+		if err := u.ProductVariantRepository.Create(ctx, tx, &variant); err != nil {
+			return errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).Create")
+		}
+		if err := u.ProductChangedProducer.SendProductChanged(ctx, tx, &dto.ProductChangedEvent{ProductID: req.ProductID}); err != nil {
+			return errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).Create")
+		}
+		return nil
+	})
+	if err != nil {
 		return dto.ProductVariantResponse{}, errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).Create")
 	}
 
@@ -46,33 +54,9 @@ func (u *ProductVariantUsecaseImpl) Create(ctx context.Context, req dto.CreatePr
 		return dto.ProductVariantResponse{}, errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).Create")
 	}
 
-	u.indexProduct(ctx, created.ProductID)
-
 	res := dto.ProductVariantResponse{}
 	converter.EntityProductVariantToDtoProductVariantResponse(created, &res)
 	return res, nil
-}
-
-// The reason every variant mutation reindexes its product is because the search document carries min price, total stock and in_stock derived from variants, so a variant created after the product would leave a priceless, stockless document that sorts last under price sorts and breaks monotonic order.
-func (u *ProductVariantUsecaseImpl) indexProduct(ctx context.Context, productID int64) {
-	if u.VariantProductWriter == nil {
-		return
-	}
-	product := entity.Product{}
-	if err := u.ProductRepository.FindByID(ctx, u.DB, &product, productID); err != nil {
-		logkit.Logger.WithContext(ctx).WithError(err).Warn("product variant search reindex load failed")
-		return
-	}
-	list := entity.ProductList{product}
-	if err := u.ProductRepository.AttachMinPrices(ctx, u.DB, &list); err != nil {
-		logkit.Logger.WithContext(ctx).WithError(err).Warn("product variant search reindex price failed")
-	} else {
-		product = list[0]
-	}
-	doc := converter.EntityProductToDtoProductSearchDocument(product)
-	if err := u.VariantProductWriter.IndexProduct(ctx, doc); err != nil {
-		logkit.Logger.WithContext(ctx).WithError(err).Warn("product variant search reindex failed")
-	}
 }
 
 func (u *ProductVariantUsecaseImpl) Update(ctx context.Context, req dto.UpdateProductVariantRequest) (dto.ProductVariantResponse, error) {
@@ -109,6 +93,9 @@ func (u *ProductVariantUsecaseImpl) Update(ctx context.Context, req dto.UpdatePr
 		if err := u.ProductVariantRepository.ReplaceOptions(ctx, tx, variant.ID, options); err != nil {
 			return errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).Update")
 		}
+		if err := u.ProductChangedProducer.SendProductChanged(ctx, tx, &dto.ProductChangedEvent{ProductID: variant.ProductID}); err != nil {
+			return errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).Update")
+		}
 		return nil
 	})
 	if err != nil {
@@ -122,8 +109,6 @@ func (u *ProductVariantUsecaseImpl) Update(ctx context.Context, req dto.UpdatePr
 	if err := u.attachFlash(ctx, &updated); err != nil {
 		return dto.ProductVariantResponse{}, errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).Update")
 	}
-
-	u.indexProduct(ctx, updated.ProductID)
 
 	res := dto.ProductVariantResponse{}
 	converter.EntityProductVariantToDtoProductVariantResponse(updated, &res)
@@ -143,12 +128,18 @@ func (u *ProductVariantUsecaseImpl) Delete(ctx context.Context, req dto.DeletePr
 		return errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).Delete")
 	}
 
-	err = u.ProductVariantRepository.Delete(ctx, u.DB, &variant)
+	err = u.DB.Transaction(func(tx *gorm.DB) error {
+		if err := u.ProductVariantRepository.Delete(ctx, tx, &variant); err != nil {
+			return errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).Delete")
+		}
+		if err := u.ProductChangedProducer.SendProductChanged(ctx, tx, &dto.ProductChangedEvent{ProductID: variant.ProductID}); err != nil {
+			return errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).Delete")
+		}
+		return nil
+	})
 	if err != nil {
 		return errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).Delete")
 	}
-
-	u.indexProduct(ctx, variant.ProductID)
 	return nil
 }
 

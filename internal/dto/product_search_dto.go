@@ -4,6 +4,7 @@ import "time"
 
 // ProductSearchDocument is the Elasticsearch representation of a product.
 type ProductSearchDocument struct {
+	Version       int64     `json:"-"`
 	ID            int64     `json:"id"`
 	Name          string    `json:"name"`
 	Slug          string    `json:"slug"`
@@ -20,6 +21,10 @@ type ProductSearchDocument struct {
 	CreatedAt     time.Time `json:"created_at"`
 }
 
+// MaxSearchOffset is the last offset that keeps offset plus the largest page
+// inside the Elasticsearch result window of 10,000 entries.
+const MaxSearchOffset = 9900
+
 // SearchProductsRequest carries the text query, strict filters, and sort for product search.
 type SearchProductsRequest struct {
 	Query      string   `json:"q"           validate:"max=255"`
@@ -31,7 +36,7 @@ type SearchProductsRequest struct {
 	InStock    bool     `json:"in_stock"`
 	Sort       string   `json:"sort"        validate:"omitempty,oneof=relevance price_asc price_desc newest rating"`
 	Limit      int      `json:"limit"       validate:"min=0"`
-	Offset     int      `json:"offset"      validate:"min=0"`
+	Offset     int      `json:"offset"      validate:"min=0,max=9900"`
 	IsOwner    bool     `json:"-"`
 }
 
@@ -83,4 +88,10 @@ type SearchProductsResponse struct {
 // ReindexProductsResponse reports how many products were re-indexed.
 type ReindexProductsResponse struct {
 	Indexed int64 `json:"indexed"`
+}
+
+// ProductChangedEvent says that something search shows about a product changed.
+// It carries no data, because the consumer reads the current state.
+type ProductChangedEvent struct {
+	ProductID int64 `json:"product_id" validate:"required"`
 }

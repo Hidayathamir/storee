@@ -54,13 +54,17 @@ func main() {
 	orderStatusProducer = messaging.NewOrderStatusProducer(cfg, outboxRepo)
 	orderStatusProducer = messaging.NewOrderStatusProducerMwLogger(orderStatusProducer)
 
+	var productChangedProducer messaging.ProductChangedProducer
+	productChangedProducer = messaging.NewProductChangedProducer(cfg, outboxRepo)
+	productChangedProducer = messaging.NewProductChangedProducerMwLogger(productChangedProducer)
+
 	var orderUsecase orderusecase.OrderUsecase
 	// The reason the Cart/Address/Product repos are nil is because
 	// ExpirePending/cancelOrderTx never reach them (Create/GetByID/List do,
 	// and the sweep never calls those); wiring them here would be dead
 	// weight. Keeping the invariant explicit guards against a future sweep
 	// path silently needing a repo that was never wired.
-	orderUsecase = orderusecase.NewOrderUsecase(cfg, db, orderRepo, nil, nil, variantRepo, nil, voucherRepo, flashRepo, paymentRepo, orderStatusProducer)
+	orderUsecase = orderusecase.NewOrderUsecase(cfg, db, orderRepo, nil, nil, variantRepo, nil, voucherRepo, flashRepo, paymentRepo, orderStatusProducer, productChangedProducer)
 	orderUsecase = orderusecase.NewOrderUsecaseMwLogger(orderUsecase)
 
 	stopTraceProvider := telemetry.InitTraceProvider(cfg)

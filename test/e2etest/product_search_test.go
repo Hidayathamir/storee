@@ -73,6 +73,7 @@ func TestProductSearchFlow(t *testing.T) {
 	require.NoError(t, json.Unmarshal(data, draft))
 	draftID := draft.Data.ID
 
+	WaitForAsyncEventsToDrain()
 	guestDraft := searchProducts(t, "", "?q=zebra")
 	require.NotContains(t, searchIDs(guestDraft.Items), draftID)
 	ownerDraft := searchProducts(t, token, "?q=zebra")
@@ -84,6 +85,7 @@ func TestProductSearchFlow(t *testing.T) {
 	})
 	require.Equal(t, http.StatusOK, status, string(data))
 
+	WaitForAsyncEventsToDrain()
 	guestActive := searchProducts(t, "", "?q=zebra&category_id="+fmt.Sprint(categoryID))
 	require.Contains(t, searchIDs(guestActive.Items), draftID)
 	require.GreaterOrEqual(t, guestActive.Total, int64(1))
@@ -105,15 +107,8 @@ func TestProductSearchFlow(t *testing.T) {
 	// Delete removes it from search (poll until gone).
 	status, data = doProductRequest(t, token, http.MethodDelete, fmt.Sprintf("/api/products/%d", draftID), nil)
 	require.Equal(t, http.StatusOK, status, string(data))
-	deadline := time.Now().Add(10 * time.Second)
-	for {
-		current := searchProducts(t, "", "?q=zebra")
-		if !containsID(searchIDs(current.Items), draftID) {
-			break
-		}
-		require.True(t, time.Now().Before(deadline), "product still in search after delete")
-		time.Sleep(500 * time.Millisecond)
-	}
+	WaitForAsyncEventsToDrain()
+	require.NotContains(t, searchIDs(searchProducts(t, "", "?q=zebra").Items), draftID)
 }
 
 func searchIDs(items []dto.ProductResponse) []int64 {

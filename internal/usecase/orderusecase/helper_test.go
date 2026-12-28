@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/entity"
 
 	"github.com/DATA-DOG/go-sqlmock"
@@ -33,6 +34,7 @@ func newFakeDB(t *testing.T) (gormDB *gorm.DB, sqlMockDB sqlmock.Sqlmock) {
 }
 
 type orderFakes struct {
+	Changed *mock.ProductChangedProducerMock
 	Usecase *orderusecase.OrderUsecaseImpl
 	Order   *mock.OrderRepositoryMock
 	Cart    *mock.CartRepositoryMock
@@ -59,7 +61,9 @@ func newOrderUsecase(t *testing.T) orderFakes {
 		return nil
 	}
 
+	changed := newChangedMock()
 	u := &orderusecase.OrderUsecaseImpl{
+		ProductChangedProducer:   changed,
 		Config:                   config.NewConfig(),
 		DB:                       gormDB,
 		OrderRepository:          orderRepo,
@@ -71,10 +75,16 @@ func newOrderUsecase(t *testing.T) orderFakes {
 		FlashSaleRepository:      flashRepo,
 	}
 
-	return orderFakes{Usecase: u, Order: orderRepo, Cart: cartRepo, Address: addressRepo, Variant: variantRepo, Product: productRepo, Voucher: voucherRepo, Flash: flashRepo, DB: sqlMockDB}
+	return orderFakes{Usecase: u, Changed: changed, Order: orderRepo, Cart: cartRepo, Address: addressRepo, Variant: variantRepo, Product: productRepo, Voucher: voucherRepo, Flash: flashRepo, DB: sqlMockDB}
 }
 
 func stubBeginCommit(f orderFakes) {
 	f.DB.ExpectBegin()
 	f.DB.ExpectCommit()
+}
+
+func newChangedMock() *mock.ProductChangedProducerMock {
+	return &mock.ProductChangedProducerMock{
+		SendProductChangedFunc: func(context.Context, *gorm.DB, *dto.ProductChangedEvent) error { return nil },
+	}
 }

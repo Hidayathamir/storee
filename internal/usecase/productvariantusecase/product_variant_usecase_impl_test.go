@@ -38,6 +38,7 @@ func stubProductFound(t *testing.T, f variantFakes) {
 
 func TestProductVariantUsecaseImpl_Create_Success(t *testing.T) {
 	f := newVariantUsecase(t)
+	stubBeginCommit(f)
 	stubProductFound(t, f)
 
 	f.Variant.CreateFunc = func(ctx context.Context, db *gorm.DB, variant *entity.ProductVariant) error {
@@ -88,22 +89,14 @@ func TestProductVariantUsecaseImpl_Create_ReindexesProduct(t *testing.T) {
 		*variant = entity.ProductVariant{ID: 42, ProductID: 7, SKU: "PHONE-RED-M", Price: 150000, Stock: 12}
 		return nil
 	}
-	var indexed *dto.ProductSearchDocument
-	f.Writer.IndexProductFunc = func(ctx context.Context, doc dto.ProductSearchDocument) error {
-		d := doc
-		indexed = &d
-		return nil
-	}
+	stubBeginCommit(f)
 
 	_, err := f.Usecase.Create(context.Background(), validCreateVariantRequest())
 
 	require.NoError(t, err)
-	require.NotNil(t, indexed, "variant create must reindex its product so price/stock reach Elasticsearch")
-	require.Equal(t, int64(7), indexed.ID)
-	require.NotNil(t, indexed.Price, "the indexed document must carry the variant price; a nil price sorts last under every price sort")
-	require.Equal(t, int64(150000), *indexed.Price)
-	require.Equal(t, int64(12), indexed.TotalStock)
-	require.True(t, indexed.InStock)
+	calls := f.Changed.SendProductChangedCalls()
+	require.Len(t, calls, 1, "variant create must reindex its product so price and stock reach search")
+	require.Equal(t, int64(7), calls[0].Event.ProductID)
 }
 
 func TestProductVariantUsecaseImpl_Create_Fail_DuplicateOptionName(t *testing.T) {
@@ -130,6 +123,8 @@ func TestProductVariantUsecaseImpl_Create_Fail_UnknownProduct(t *testing.T) {
 
 func TestProductVariantUsecaseImpl_Create_Fail_DuplicateSKU(t *testing.T) {
 	f := newVariantUsecase(t)
+	f.DB.ExpectBegin()
+	f.DB.ExpectRollback()
 	stubProductFound(t, f)
 	f.Variant.CreateFunc = func(ctx context.Context, db *gorm.DB, variant *entity.ProductVariant) error {
 		return errkit.SetCode(assert.AnError, http.StatusConflict)
@@ -231,6 +226,8 @@ func TestProductVariantUsecaseImpl_Update_KeepsSoldStock(t *testing.T) {
 
 func TestProductVariantUsecaseImpl_Delete_Success(t *testing.T) {
 	f := newVariantUsecase(t)
+	stubBeginCommit(f)
+	t.Cleanup(func() { require.Len(t, f.Changed.SendProductChangedCalls(), 1) })
 
 	f.Variant.FindByIDFunc = func(ctx context.Context, db *gorm.DB, variant *entity.ProductVariant, id int64) error {
 		variant.ID = id

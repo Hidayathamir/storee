@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/Hidayathamir/storee/internal/converter"
 	"github.com/Hidayathamir/storee/internal/dto"
@@ -12,6 +13,7 @@ import (
 	"github.com/Hidayathamir/storee/pkg/logkit"
 	"github.com/Hidayathamir/storee/pkg/pagination"
 	"github.com/Hidayathamir/storee/pkg/validatorkit"
+	"gorm.io/gorm"
 )
 
 const (
@@ -115,6 +117,7 @@ func (u *ProductSearchUsecaseImpl) Reindex(ctx context.Context) (dto.ReindexProd
 	cursor := pagination.Cursor{}
 	hasCursor := false
 	for {
+		version := time.Now().UnixMicro()
 		productList := entity.ProductList{}
 		if err := u.ProductRepository.FindPage(ctx, u.DB, &productList, nil, nil, "", cursor, hasCursor, 100); err != nil {
 			return dto.ReindexProductsResponse{}, errkit.AddFuncName(err, "productsearchusecase.(*ProductSearchUsecaseImpl).Reindex")
@@ -128,6 +131,7 @@ func (u *ProductSearchUsecaseImpl) Reindex(ctx context.Context) (dto.ReindexProd
 		for _, product := range productList {
 			live[product.ID] = true
 			doc := converter.EntityProductToDtoProductSearchDocument(product)
+			doc.Version = version
 			if err := u.ProductSearcher.IndexProduct(ctx, doc); err != nil {
 				logkit.Logger.WithContext(ctx).WithError(err).Warn("product search reindex failed")
 				continue
@@ -142,30 +146,76 @@ func (u *ProductSearchUsecaseImpl) Reindex(ctx context.Context) (dto.ReindexProd
 		}
 	}
 
-	// The reason stale index documents are deleted here is because reindex only upserts live products, so documents for products deleted from the database (e.g. after a DB reset) survive forever: search then returns their ids, hydration drops them, and the caller sees total>0 with items=[]. A match_all scan with a large size lists every indexed id; ids absent from the live set are deleted. The scan is best-effort: a failure to list means no deletions, which is safer than deleting live products.
-	if stale, err := u.ProductSearcher.SearchProducts(ctx, dto.SearchProductsRequest{Limit: maxSearchLimit, Offset: 0}); err == nil {
-		for offset := 0; offset <= int(stale.Total); offset += maxSearchLimit {
-			page := stale
-			if offset > 0 {
-				page, err = u.ProductSearcher.SearchProducts(ctx, dto.SearchProductsRequest{Limit: maxSearchLimit, Offset: offset})
-				if err != nil {
-					break
-				}
-			}
-			for _, id := range page.IDs {
-				if live[id] {
-					continue
-				}
-				if err := u.ProductSearcher.DeleteProduct(ctx, id); err != nil {
-					logkit.Logger.WithContext(ctx).WithError(err).WithField("product_id", id).Warn("product search stale delete failed")
-				}
-			}
-			if len(page.IDs) == 0 {
-				break
-			}
-		}
-	} else {
+	stale, err := u.findStaleIDs(ctx, live)
+	if err != nil {
 		logkit.Logger.WithContext(ctx).WithError(err).Warn("product search stale scan failed; skipping stale cleanup")
 	}
+	for _, id := range stale {
+		// The reason each candidate is synced and not deleted is because a product created after the pages above were read is not in live, but it exists.
+		if err := u.SyncProduct(ctx, dto.ProductChangedEvent{ProductID: id}); err != nil {
+			logkit.Logger.WithContext(ctx).WithError(err).WithField("product_id", id).Warn("product search stale sync failed")
+		}
+	}
 	return dto.ReindexProductsResponse{Indexed: indexed}, nil
+}
+
+// findStaleIDs lists indexed products that are not in live. It reads every page
+// before the caller changes the index, because a delete would shift the offsets.
+func (u *ProductSearchUsecaseImpl) findStaleIDs(ctx context.Context, live map[int64]bool) ([]int64, error) {
+	var stale []int64
+	for offset := 0; offset <= dto.MaxSearchOffset; offset += maxSearchLimit {
+		page, err := u.ProductSearcher.SearchProducts(ctx, dto.SearchProductsRequest{Limit: maxSearchLimit, Offset: offset, IsOwner: true})
+		if err != nil {
+			return nil, errkit.AddFuncName(err, "productsearchusecase.(*ProductSearchUsecaseImpl).findStaleIDs")
+		}
+		for _, id := range page.IDs {
+			if !live[id] {
+				stale = append(stale, id)
+			}
+		}
+		if len(page.IDs) < maxSearchLimit {
+			break
+		}
+	}
+	return stale, nil
+}
+
+// SyncProduct rebuilds one search entry from the current database state, and
+// removes the entry when the product is gone.
+func (u *ProductSearchUsecaseImpl) SyncProduct(ctx context.Context, event dto.ProductChangedEvent) error {
+	if err := validatorkit.Validate.Struct(&event); err != nil {
+		err = errkit.WrapNonRetryable(errkit.SetCode(err, http.StatusBadRequest))
+		return errkit.AddFuncName(err, "productsearchusecase.(*ProductSearchUsecaseImpl).SyncProduct")
+	}
+	if u.ProductSearcher == nil {
+		return nil
+	}
+
+	// The reason the version is taken before the read is because search then refuses an entry that is older than the one it has.
+	version := time.Now().UnixMicro()
+	product := entity.Product{}
+	err := u.ProductRepository.FindByID(ctx, u.DB, &product, event.ProductID)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		if err := u.ProductSearcher.DeleteProduct(ctx, event.ProductID, version); err != nil {
+			return errkit.AddFuncName(err, "productsearchusecase.(*ProductSearchUsecaseImpl).SyncProduct")
+		}
+		return nil
+	}
+	if err != nil {
+		return errkit.AddFuncName(err, "productsearchusecase.(*ProductSearchUsecaseImpl).SyncProduct")
+	}
+
+	productList := entity.ProductList{product}
+	if err := u.ProductRepository.AttachMinPrices(ctx, u.DB, &productList); err != nil {
+		return errkit.AddFuncName(err, "productsearchusecase.(*ProductSearchUsecaseImpl).SyncProduct")
+	}
+	if err := u.ProductReviewRepository.AttachReviewStats(ctx, u.DB, &productList); err != nil {
+		return errkit.AddFuncName(err, "productsearchusecase.(*ProductSearchUsecaseImpl).SyncProduct")
+	}
+	doc := converter.EntityProductToDtoProductSearchDocument(productList[0])
+	doc.Version = version
+	if err := u.ProductSearcher.IndexProduct(ctx, doc); err != nil {
+		return errkit.AddFuncName(err, "productsearchusecase.(*ProductSearchUsecaseImpl).SyncProduct")
+	}
+	return nil
 }
