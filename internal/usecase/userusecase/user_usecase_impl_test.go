@@ -399,6 +399,48 @@ func newLoginUsecase(t *testing.T) (*userusecase.UserUsecaseImpl, *mock.UserRepo
 	return u, repo
 }
 
+func TestProductionAuthAcrossReplicas(t *testing.T) {
+	t.Setenv("APP_ENV", "production")
+	t.Setenv("AUTH_JWT_SECRET", "")
+	t.Setenv("AUTH_ENFORCE_EMAIL_VERIFICATION", "true")
+	t.Setenv("AUTH_JWT_ISSUER", "production-fixture")
+	missing := config.NewConfig()
+	require.False(t, missing.IsDevelopment())
+	require.Empty(t, missing.GetAuthJWTSecret())
+	require.Error(t, missing.ValidateAuthJWTSecret())
+
+	t.Setenv("AUTH_JWT_SECRET", "independent-replica-test-secret-0123456789")
+	login, users, _ := newLoginUsecase(t)
+	verify, readers := newVerifyUsecase(t)
+	login.Config = config.NewConfig()
+	verify.Config = config.NewConfig()
+	require.NoError(t, login.Config.ValidateAuthJWTSecret())
+	require.NoError(t, verify.Config.ValidateAuthJWTSecret())
+	hash, err := bcrypt.GenerateFromPassword([]byte("password1"), bcrypt.DefaultCost)
+	require.NoError(t, err)
+	account := entity.User{ID: 123, Username: "user1", Password: string(hash)}
+	users.FindByUsernameFunc = func(_ context.Context, _ *gorm.DB, dst *entity.User, _ string) error {
+		*dst = account
+		return nil
+	}
+	readers.FindByIDFunc = func(_ context.Context, _ *gorm.DB, dst *entity.User, _ int64) error {
+		*dst = account
+		return nil
+	}
+	ctx := context.Background()
+	req := dto.LoginUserRequest{Username: account.Username, Password: "password1"}
+	_, err = login.Login(ctx, req)
+	require.Error(t, err)
+	require.Equal(t, http.StatusForbidden, errkit.GetHTTPError(err).HTTPCode)
+	now := time.Now()
+	account.EmailVerifiedAt = &now
+	res, err := login.Login(ctx, req)
+	require.NoError(t, err)
+	auth, err := verify.Verify(ctx, dto.VerifyUserRequest{Token: res.Token})
+	require.NoError(t, err)
+	require.Equal(t, account.ID, auth.ID)
+}
+
 func TestUserUsecaseImpl_Login_Success(t *testing.T) {
 	u, repo := newLoginUsecase(t)
 
