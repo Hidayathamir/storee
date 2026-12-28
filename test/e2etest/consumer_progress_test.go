@@ -10,14 +10,19 @@ import (
 )
 
 func consumerBacklog() string {
+	output, err := consumerReport()
+	if err != nil {
+		return "cannot read disposable Kafka offsets: " + err.Error()
+	}
+	return stalledGroup(output)
+}
+
+func consumerReport() (string, error) {
 	cmd := exec.Command("timeout", "15", "docker", "compose", "-p", cfg.GetDatabaseName(),
 		"-f", "../../docker-compose.yml", "-f", "../../docker-compose.e2e.yml",
 		"exec", "-T", "kafka", "kafka-consumer-groups", "--bootstrap-server", "localhost:29092", "--describe", "--all-groups")
 	output, err := cmd.CombinedOutput()
-	if err != nil {
-		return "cannot read disposable Kafka offsets: " + err.Error()
-	}
-	return stalledGroup(string(output))
+	return string(output), err
 }
 
 func stalledGroup(report string) string {
