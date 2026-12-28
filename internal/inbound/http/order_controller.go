@@ -156,7 +156,7 @@ func (c *OrderController) List(ctx *fiber.Ctx) error {
 // Cancel godoc
 //
 //	@Summary		Cancel order
-//	@Description	Cancel a pending_payment order of the current user, returning its stock, flash pool and voucher redemption exactly once. Repeating the call on a cancelled order is a no-op success.
+//	@Description	Cancel a pending_payment order of the current user, returning its stock, flash pool and voucher redemption exactly once. Repeating the call on a cancelled order returns 409.
 //	@Tags			orders
 //	@Security		SimpleApiKeyAuth
 //	@Param			id	path		int	true	"Order ID"

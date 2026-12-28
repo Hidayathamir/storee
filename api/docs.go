@@ -835,7 +835,7 @@ const docTemplate = `{
                         "SimpleApiKeyAuth": []
                     }
                 ],
-                "description": "Cancel a pending_payment order of the current user, returning its stock, flash pool and voucher redemption exactly once. Repeating the call on a cancelled order is a no-op success.",
+                "description": "Cancel a pending_payment order of the current user, returning its stock, flash pool and voucher redemption exactly once. Repeating the call on a cancelled order returns 409.",
                 "tags": [
                     "orders"
                 ],
