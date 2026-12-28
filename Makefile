@@ -159,14 +159,30 @@ setup:
 	@echo "   2. make migrate                      # apply DB migrations"
 	@echo "   3. make run-all                      # start all app servers in the background"
 
-# Fails if generated code is stale: regenerate, then assert no diff.
-# Runs in the pre-push hook (.githooks/pre-push); requires a clean working tree
-# for the two generated dirs.
-check-codegen:
+# Fails if generated code is stale: regenerate, then require that the two
+# generated dirs match the commit exactly. New, changed, and deleted files all
+# count. Runs in the pre-push hook (.githooks/pre-push).
+check-codegen: check-generators
 	$(MAKE) generate
 	$(MAKE) swag
-	@git diff --exit-code -- internal/mock api || \
-		(echo "❌ generated code is stale. Run 'make generate && make swag' and commit the result." && exit 1)
+	@changes=$$(git status --porcelain --untracked-files=all -- internal/mock api) && test -z "$$changes" || \
+		(echo "$$changes"; echo "❌ generated code is stale. Run 'make generate && make swag' and commit the result." && exit 1)
+
+# The generator versions are pinned because another version can change the output.
+SWAG_VERSION := v1.16.6
+MOQ_VERSION := v0.8.1
+
+install-generators:
+	go install github.com/swaggo/swag/cmd/swag@$(SWAG_VERSION)
+	go install github.com/matryer/moq@$(MOQ_VERSION)
+
+check-generators:
+	@for tool in swag:$(SWAG_VERSION) moq:$(MOQ_VERSION); do \
+		name=$${tool%%:*}; want=$${tool#*:}; \
+		path=$$(command -v $$name) || { echo "❌ $$name not found. Run 'make install-generators'."; exit 1; }; \
+		have=$$(go version -m "$$path" | awk '$$1 == "mod" {print $$3}'); \
+		if [ "$$have" != "$$want" ]; then echo "❌ $$name is $$have, but this project uses $$want. Run 'make install-generators'."; exit 1; fi; \
+	done
 
 add-func-name:
 	@find ./internal ./pkg ./cmd -name '*.go' -not -path '*/mock/*' | xargs go run ./scripts/addfuncname
@@ -176,8 +192,8 @@ check-tools:
 	@missing=0; \
 	if command -v go >/dev/null 2>&1; then echo "✔ go installed"; else echo "❌ go not found. Install: https://go.dev/"; missing=1; fi; \
 	if command -v docker >/dev/null 2>&1; then echo "✔ docker installed"; else echo "❌ docker not found. Install: https://www.docker.com/"; missing=1; fi; \
-	if command -v swag >/dev/null 2>&1; then echo "✔ swag installed"; else echo "❌ swag not found. Install: go install github.com/swaggo/swag/cmd/swag@latest"; missing=1; fi; \
-	if command -v moq >/dev/null 2>&1; then echo "✔ moq installed"; else echo "❌ moq not found. Install: go install github.com/matryer/moq@latest"; missing=1; fi; \
+	if command -v swag >/dev/null 2>&1; then echo "✔ swag installed"; else echo "❌ swag not found. Run: make install-generators"; missing=1; fi; \
+	if command -v moq >/dev/null 2>&1; then echo "✔ moq installed"; else echo "❌ moq not found. Run: make install-generators"; missing=1; fi; \
 	if command -v golangci-lint >/dev/null 2>&1; then echo "✔ golangci-lint installed"; else echo "❌ golangci-lint not found. Install: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest"; missing=1; fi; \
 	if command -v npm >/dev/null 2>&1; then echo "✔ npm installed"; else echo "❌ npm not found. Install Node.js: https://nodejs.org/"; missing=1; fi; \
 	if [ $$missing -ne 0 ]; then echo "❌ One or more required tools are missing — install them, then rerun 'make setup'."; exit 1; fi; \

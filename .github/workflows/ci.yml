@@ -33,8 +33,7 @@ jobs:
           cache: true
       - name: Install swag and moq
         run: |
-          go install github.com/swaggo/swag/cmd/swag@latest
-          go install github.com/matryer/moq@latest
+          make install-generators
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
       - name: Regenerate, then assert no diff
         run: make check-codegen

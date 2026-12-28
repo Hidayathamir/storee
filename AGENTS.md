@@ -207,8 +207,8 @@ Dev UIs and host DB access are opt-in via `docker-compose.dev.yml` (loaded with 
 
 - **go** — compiler/runtime (host dev tools only; the stack itself needs Docker only).
 - **docker** — the full stack via `make run-all`.
-- **swag** — `make swag` (swagger docs). `go install github.com/swaggo/swag/cmd/swag@latest`.
-- **moq** — `make generate` (mocks). `go install github.com/matryer/moq@latest`.
+- **swag** — `make swag` (swagger docs). Pinned version: `make install-generators`.
+- **moq** — `make generate` (mocks). Pinned version: `make install-generators`.
 - **golangci-lint** — `make format`. `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest`.
 - **npm / Node** — `make diagram` (mmdc).
 
