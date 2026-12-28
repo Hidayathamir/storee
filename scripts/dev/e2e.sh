@@ -70,6 +70,15 @@ compose exec -T kafka bash -ec '
 make run-all COMPOSE_PROJECT_NAME="$COMPOSE_PROJECT_NAME" COMPOSE_FILES="$COMPOSE_FILES" COMPOSE_PROFILES= APP_PORT=33001 KAFKA_HOST_PORT=39093
 compose exec -T redis redis-cli -a "$E2E_RUN_ID" SET e2e:owner "$COMPOSE_PROJECT_NAME"
 
+# The reason we create empty topics is because cleanup checks consumer progress before the first test publishes anything.
+mapfile -t topics < <(awk -F'"' '/Topic\{Primary: "/ {print $2; print $2 ".retry"}' pkg/constant/topic/topic.go)
+(( ${#topics[@]} > 0 ))
+compose exec -T kafka bash -ec '
+	for topic do
+		kafka-topics --bootstrap-server localhost:29092 --create --if-not-exists --partitions 1 --replication-factor 1 --topic "$topic"
+	done
+' bash "${topics[@]}"
+
 log "waiting for the API"
 wait_http "${BASE}/swagger/index.html" "webserver" 300
 
