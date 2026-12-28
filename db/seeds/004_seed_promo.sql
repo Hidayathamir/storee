@@ -8,6 +8,12 @@ insert into flash_sales (name, starts_at, ends_at)
 select 'Flash Sale Payday', now() - interval '1 day', now() + interval '30 days'
 where not exists (select 1 from flash_sales where name = 'Flash Sale Payday' and deleted_at is null);
 
+update flash_sales set starts_at = now() - interval '1 day', ends_at = now() + interval '30 days'
+where name = 'Flash Sale Payday' and deleted_at is null and ends_at < now();
+
+update vouchers set expires_at = now() + interval '1 year'
+where code in ('HEMAT10', 'POTONG5RB') and expires_at < now();
+
 insert into flash_sale_variants (flash_sale_id, variant_id, flash_price, flash_stock, flash_used)
 select fs.id, pv.id, 599000, 20, 0
 from flash_sales fs
