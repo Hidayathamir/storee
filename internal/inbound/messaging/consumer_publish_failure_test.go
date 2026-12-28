@@ -247,17 +247,17 @@ func TestRetryOnlyReachesOriginalGroup(t *testing.T) {
 			source := &fakeConsumerClient{script: []kgo.Fetches{fetchesFor(record)}}
 			producer := &fakeProducer{}
 			runConsumer(t, func(ctx context.Context) {
-				messaging.ConsumeEventSingleWithClient(ctx, producer, source, target, topic.UserFollowed, func(context.Context, *kgo.Record) error {
+				messaging.ConsumeEventSingleWithClient(ctx, producer, source, target, topic.OrderStatus, func(context.Context, *kgo.Record) error {
 					return errHandler
 				})
 			}, func() bool { return source.commitCount() == 1 })
-			require.Equal(t, []string{topic.UserFollowed.Retry()}, producer.topics())
+			require.Equal(t, []string{topic.OrderStatus.Retry()}, producer.topics())
 
 			var delivered []string
 			for _, group := range []string{"notify", "count"} {
 				retry := &fakeConsumerClient{script: []kgo.Fetches{fetchesFor(producer.records[0])}}
 				runConsumer(t, func(ctx context.Context) {
-					messaging.ConsumeEventRetryWithClient(ctx, producer, retry, group+".retry", topic.UserFollowed, func(_ context.Context, r *kgo.Record) error {
+					messaging.ConsumeEventRetryWithClient(ctx, producer, retry, group+".retry", topic.OrderStatus, func(_ context.Context, r *kgo.Record) error {
 						delivered = append(delivered, group)
 						return nil
 					}, 3)

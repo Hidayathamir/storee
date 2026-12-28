@@ -27,3 +27,14 @@ func DisposableTestConfig(probe bool) *Config {
 	cfg.Set(RedisDB, 0)
 	return cfg
 }
+
+// StorageProbeEnabled reports whether tests may use the disposable MinIO.
+func StorageProbeEnabled() bool {
+	return os.Getenv("PROBE_S3") == "1"
+}
+
+// SearchProbeEnabled reports whether tests may use the disposable
+// Elasticsearch on its fixed loopback port.
+func SearchProbeEnabled() bool {
+	return os.Getenv("PROBE_ES") == "1"
+}

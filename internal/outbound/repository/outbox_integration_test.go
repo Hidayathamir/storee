@@ -10,6 +10,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/internal/outbound/messaging"
 	"github.com/Hidayathamir/storee/internal/outbound/repository"
+	"github.com/Hidayathamir/storee/internal/testkit"
 	"github.com/stretchr/testify/require"
 	"github.com/twmb/franz-go/pkg/kgo"
 )
@@ -34,7 +35,7 @@ func (s *orderedSink) ProduceSync(_ context.Context, records ...*kgo.Record) kgo
 }
 
 func TestOutboxOrderPostgres(t *testing.T) {
-	cfg, db := disposableSchema(t)
+	cfg, db := testkit.DisposableSchema(t)
 	cfg.Set(config.OutboxBatchSize, 20)
 	require.NoError(t, db.Exec("CREATE TABLE outboxes (LIKE public.outboxes INCLUDING DEFAULTS)").Error)
 	require.NoError(t, db.Exec(`INSERT INTO outboxes (id, topic, key, payload, created_at)
