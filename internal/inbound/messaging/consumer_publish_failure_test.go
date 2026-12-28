@@ -414,3 +414,13 @@ func TestStopSignalDuringSendKeepsFinishedWork(t *testing.T) {
 	require.True(t, marked["mail-9"])
 	require.Equal(t, 1, client.commitCount())
 }
+
+func TestStopSignalDuringBatchKeepsFinishedWork(t *testing.T) {
+	client := &fakeConsumerClient{script: []kgo.Fetches{fetchesFor(makeRecord(topic.UserFollowed.Primary, 0, 7))}}
+	ctx, stop := context.WithCancel(context.Background())
+	messaging.ConsumeEventBatchWithClient(ctx, &fakeProducer{}, client, consumergroup.UserFollowedBatchStats, topic.UserFollowed, func(context.Context, []*kgo.Record) error {
+		stop()
+		return nil
+	})
+	require.Equal(t, 1, client.commitCount())
+}

@@ -5,6 +5,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -22,27 +23,32 @@ func freeAddress(t *testing.T) string {
 
 func TestServeStopsWhenSignalComesFirst(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-	for range 20 {
-		done := make(chan error, 1)
-		go func() {
-			done <- serve(ctx, fiber.New(fiber.Config{DisableStartupMessage: true}), freeAddress(t), time.Second)
-		}()
-		select {
-		case err := <-done:
-			require.NoError(t, err)
-		case <-time.After(5 * time.Second):
-			require.Fail(t, "an early stop signal was lost")
-		}
+	defer cancel()
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	// The reason the signal comes from this hook is because it runs after the port opens and before requests are served, where a shutdown finds no running server.
+	app.Hooks().OnListen(func(fiber.ListenData) error {
+		cancel()
+		time.Sleep(200 * time.Millisecond)
+		return nil
+	})
+	done := make(chan error, 1)
+	go func() { done <- serve(ctx, app, freeAddress(t), time.Second) }()
+	select {
+	case err := <-done:
+		require.NoError(t, err)
+	case <-time.After(5 * time.Second):
+		require.Fail(t, "an early stop signal was lost")
 	}
 }
 
 func TestServeFinishesOpenRequests(t *testing.T) {
 	app := fiber.New(fiber.Config{DisableStartupMessage: true})
 	entered := make(chan struct{})
+	var finished atomic.Bool
 	app.Get("/", func(c *fiber.Ctx) error {
 		close(entered)
 		time.Sleep(500 * time.Millisecond)
+		finished.Store(true)
 		return c.SendString("finished")
 	})
 	address := freeAddress(t)
@@ -70,6 +76,7 @@ func TestServeFinishesOpenRequests(t *testing.T) {
 	<-entered
 	cancel()
 	require.NoError(t, <-served)
+	require.True(t, finished.Load(), "the process would exit during a request")
 	require.Equal(t, "finished", <-body)
 }
 
