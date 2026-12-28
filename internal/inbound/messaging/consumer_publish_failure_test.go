@@ -9,6 +9,7 @@ import (
 
 	"github.com/Hidayathamir/storee/internal/inbound/messaging"
 	"github.com/Hidayathamir/storee/internal/mock"
+	"github.com/Hidayathamir/storee/pkg/constant/consumergroup"
 	"github.com/Hidayathamir/storee/pkg/constant/topic"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/stretchr/testify/assert"
@@ -416,9 +417,9 @@ func TestStopSignalDuringSendKeepsFinishedWork(t *testing.T) {
 }
 
 func TestStopSignalDuringBatchKeepsFinishedWork(t *testing.T) {
-	client := &fakeConsumerClient{script: []kgo.Fetches{fetchesFor(makeRecord(topic.UserFollowed.Primary, 0, 7))}}
+	client := &fakeConsumerClient{script: []kgo.Fetches{fetchesFor(makeRecord(topic.OrderStatus.Primary, 0, 7))}}
 	ctx, stop := context.WithCancel(context.Background())
-	messaging.ConsumeEventBatchWithClient(ctx, &fakeProducer{}, client, consumergroup.UserFollowedBatchStats, topic.UserFollowed, func(context.Context, []*kgo.Record) error {
+	messaging.ConsumeEventBatchWithClient(ctx, &fakeProducer{}, client, consumergroup.OrderStatusSend, topic.OrderStatus, func(context.Context, []*kgo.Record) error {
 		stop()
 		return nil
 	})

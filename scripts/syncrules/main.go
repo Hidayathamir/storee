@@ -20,9 +20,9 @@
 //
 // What syncs (rules only, never domain code):
 //   - scripts/checkrules/**, scripts/checkcommitmsg/**, scripts/addfuncname/**
-//   - .githooks/**, .github/workflows/ci.yml, .golangci.yml
-//   - Makefile: check-rules, check-commit-msg, add-func-name,
-//     check-codegen, sync-rules targets (appended if missing)
+//   - .githooks/**, .golangci.yml
+//   - Makefile: the variables and targets listed in makeVariables and
+//     makeTargets (appended if missing)
 //   - opencode.jsonc: deny-edit permissions merged in; MCP servers untouched
 //     unless -force
 //   - AGENTS.md: rule sections refreshed between markers; file created if absent
@@ -53,7 +53,6 @@ var ruleFiles = []string{
 	"scripts/addfuncname",
 	"scripts/syncrules",
 	".githooks",
-	".github/workflows/ci.yml",
 	".golangci.yml",
 }
 
@@ -321,13 +320,31 @@ var makeTargets = []string{
 	"check-rules",
 	"check-commit-msg",
 	"add-func-name",
+	"generate",
+	"swag",
 	"check-codegen",
+	"install-generators",
+	"check-generators",
+	"verify",
 	"sync-rules",
 }
+
+// makeVariables lists the variables that the synced targets and hooks need.
+var makeVariables = []string{"HOOKS_PATH", "SWAG_VERSION", "MOQ_VERSION"}
 
 func mergeMakefileTargets(target, template string) (string, []string) {
 	var missing []string
 	var blocks []string
+	for _, name := range makeVariables {
+		line := variableLine(template, name)
+		if line == "" {
+			missing = append(missing, name)
+			continue
+		}
+		if variableLine(target, name) == "" {
+			blocks = append(blocks, line+"\n")
+		}
+	}
 	for _, name := range makeTargets {
 		block := extractTarget(template, name)
 		if block == "" {
@@ -348,6 +365,15 @@ func mergeMakefileTargets(target, template string) (string, []string) {
 	return out, missing
 }
 
+func variableLine(makefile, name string) string {
+	for _, line := range strings.Split(makefile, "\n") {
+		if strings.HasPrefix(line, name+" :=") {
+			return line
+		}
+	}
+	return ""
+}
+
 func hasTarget(makefile, name string) bool {
 	for _, line := range strings.Split(makefile, "\n") {
 		if strings.HasPrefix(line, name+":") {
@@ -363,7 +389,7 @@ func extractTarget(makefile, name string) string {
 	lines := strings.Split(makefile, "\n")
 	start := -1
 	for i, l := range lines {
-		if l == name+":" {
+		if strings.HasPrefix(l, name+":") {
 			start = i
 			break
 		}

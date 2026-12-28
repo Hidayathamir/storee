@@ -5,6 +5,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -44,7 +46,7 @@ func TestCheckCodegenSeesEveryChange(t *testing.T) {
 			run := func(name string, args ...string) (string, error) {
 				cmd := exec.Command(name, args...)
 				cmd.Dir = dir
-				cmd.Env = append(os.Environ(), "PATH="+filepath.Join(dir, "bin")+":"+os.Getenv("PATH"), "GIT_CONFIG_GLOBAL=/dev/null", "MAKEFLAGS=")
+				cmd.Env = append(withoutGit(os.Environ()), "PATH="+filepath.Join(dir, "bin")+":"+os.Getenv("PATH"), "GIT_CONFIG_GLOBAL=/dev/null", "MAKEFLAGS=")
 				out, err := cmd.CombinedOutput()
 				return string(out), err
 			}
@@ -61,4 +63,10 @@ func TestCheckCodegenSeesEveryChange(t *testing.T) {
 			require.Contains(t, out, test.reported+"\n❌ generated code is stale")
 		})
 	}
+}
+
+// withoutGit drops the variables that a git hook sets, because they would point
+// the fixture commands at the real repository.
+func withoutGit(env []string) []string {
+	return slices.DeleteFunc(env, func(entry string) bool { return strings.HasPrefix(entry, "GIT_") })
 }

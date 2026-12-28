@@ -1,5 +1,8 @@
 .SILENT:
 
+# Git cannot turn on hooks in a new clone, so every make command does it.
+HOOKS_PATH := $(shell test "$$(git config core.hooksPath 2>/dev/null)" = .githooks || git config core.hooksPath .githooks 2>/dev/null)
+
 # The reason every run target goes through Compose is because containers keep the one-port stack identical on every machine and per-instance project name.
 COMPOSE_PROJECT_NAME ?= storee
 APP_PORT ?= 23001
@@ -158,6 +161,19 @@ setup:
 	@echo "   1. make docker-compose-up            # start infra (wait for it to finish)"
 	@echo "   2. make migrate                      # apply DB migrations"
 	@echo "   3. make run-all                      # start all app servers in the background"
+
+# The local replacement for CI: every check that a push must pass, on exactly the
+# committed files. Runs in the pre-push hook. The end-to-end suite is separate,
+# because it needs the full stack: run `make e2e-full` before a merge.
+verify:
+	@test -z "$$(git status --porcelain)" || { git status --short; echo "❌ Commit or stash these files first: verify checks the commit."; exit 1; }
+	$(MAKE) check-rules
+	$(MAKE) check-codegen
+	go build ./...
+	go vet ./...
+	CGO_ENABLED=1 go test -race $$(go list ./... | grep -v '/test/e2etest')
+	@test -z "$$(git status --porcelain)" || { git status --short; echo "❌ The checks changed these files. Commit the result."; exit 1; }
+	@echo "✅ verify passed"
 
 # Fails if generated code is stale: regenerate, then require that the two
 # generated dirs match the commit exactly. New, changed, and deleted files all
