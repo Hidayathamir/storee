@@ -1895,6 +1895,33 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/users/_resend_verification": {
+            "post": {
+                "tags": [
+                    "users"
+                ],
+                "summary": "Request another email verification link",
+                "parameters": [
+                    {
+                        "description": "Email address",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ResendVerificationRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string"
+                        }
+                    }
+                }
+            }
+        },
         "/api/users/_verify_email": {
             "get": {
                 "description": "Confirm a user's email address using the token from the verification email",
@@ -3504,6 +3531,18 @@ const docTemplate = `{
             "properties": {
                 "indexed": {
                     "type": "integer"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_dto.ResendVerificationRequest": {
+            "type": "object",
+            "required": [
+                "email"
+            ],
+            "properties": {
+                "email": {
+                    "type": "string",
+                    "maxLength": 255
                 }
             }
         },
