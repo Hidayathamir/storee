@@ -69,14 +69,8 @@ func IdempotencyHandlerSingle(usecase idempotencyusecase.IdempotencyUsecase, con
 	}
 }
 
-// IdempotencyHandlerSinglePostInsert wraps an external-effect handler (email):
-// handler runs first, then the de-dup row is written. A handler error writes
-// no row, so redelivery runs handler again. A crash after the external effect
-// but before the row therefore re-sends on redelivery, which is benign: the
-// provider send is guarded again by the stable Message-ID. A duplicate row
-// (InsertIfNotExists reporting not-new) does not skip handler; the insert is
-// a no-op and nil is returned. Insert failure is logged and swallowed, so the
-// record still succeeds (fail-open).
+// IdempotencyHandlerSinglePostInsert skips completed deliveries and marks
+// successful sends. A crash before the marker commits can cause a duplicate.
 func IdempotencyHandlerSinglePostInsert(usecase idempotencyusecase.IdempotencyUsecase, consumerGroup string, handler ConsumerHandlerSingle) ConsumerHandlerSingle {
 	return func(ctx context.Context, record *kgo.Record) error {
 		key := idempotencyKey(record)
