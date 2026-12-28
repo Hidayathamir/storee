@@ -61,6 +61,7 @@ func EntityUserToDtoUserLoginResponse(user entity.User, res *dto.UserLoginRespon
 	res.Username = user.Username
 	res.Name = user.Name
 	res.AvatarURL = user.AvatarURL
+	res.IsAdmin = user.IsAdmin
 	res.CreatedAt = user.CreatedAt
 	res.UpdatedAt = user.UpdatedAt
 }

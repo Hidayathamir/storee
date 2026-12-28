@@ -69,6 +69,7 @@ type UserLoginResponse struct {
 	Name      string    `json:"name"`
 	AvatarURL string    `json:"avatar_url"`
 	IsSeller  bool      `json:"is_seller"`
+	IsAdmin   bool      `json:"is_admin"`
 	Token     string    `json:"token"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`

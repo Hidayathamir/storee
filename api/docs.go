@@ -4009,6 +4009,9 @@ const docTemplate = `{
                 "id": {
                     "type": "integer"
                 },
+                "is_admin": {
+                    "type": "boolean"
+                },
                 "is_seller": {
                     "type": "boolean"
                 },
