@@ -1531,22 +1531,6 @@ func TestUserUsecaseImpl_UploadAvatar_Fail_NotImage(t *testing.T) {
 		UserID: 7, Filename: "x.txt", ContentType: "text/plain", Size: 3, Body: strings.NewReader("abc"),
 	})
 
-	assert.True(t, cached.ExpiresAt.IsZero())
-func TestVerifyRejectsUnavailableRedis(t *testing.T) {
-	u, _ := newVerifyUsecase(t)
-	u.UserCache = &mock.UserCacheMock{
-		GetFunc: func(context.Context, int64) (*dto.UserAuth, error) { return nil, assert.AnError },
-	}
-	_, err := u.Verify(context.Background(), dto.VerifyUserRequest{Token: newSignedToken(t, u.Config, 1)})
-	require.Error(t, err)
-	assert.Equal(t, http.StatusServiceUnavailable, errkit.GetHTTPError(err).HTTPCode)
-}
-
-	u.UserCache = &mock.UserCacheMock{
-		GetFunc: func(context.Context, int64) (*dto.UserAuth, error) {
-			return &dto.UserAuth{ID: 1, TokenVersion: 1}, nil
-		},
-	}
 	require.Error(t, err)
 	require.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
 }
@@ -1567,4 +1551,14 @@ func TestUserUsecaseImpl_UploadAvatar_Fail_TooLarge(t *testing.T) {
 
 	require.Error(t, err)
 	require.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
+}
+
+func TestVerifyRejectsUnavailableRedis(t *testing.T) {
+	u, _ := newVerifyUsecase(t)
+	u.UserCache = &mock.UserCacheMock{
+		GetFunc: func(context.Context, int64) (*dto.UserAuth, error) { return nil, assert.AnError },
+	}
+	_, err := u.Verify(context.Background(), dto.VerifyUserRequest{Token: newSignedToken(t, u.Config, 1)})
+	require.Error(t, err)
+	assert.Equal(t, http.StatusServiceUnavailable, errkit.GetHTTPError(err).HTTPCode)
 }
