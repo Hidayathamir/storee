@@ -92,6 +92,8 @@ func TestNotificationFlow(t *testing.T) {
 	marked := &response.WebResponse[dto.NotificationResponse]{}
 	require.NoError(t, json.Unmarshal(data, marked))
 	require.NotNil(t, marked.Data.ReadAt)
+	require.Equal(t, paid.OrderID, marked.Data.OrderID)
+	require.Equal(t, paid.Title, marked.Data.Title)
 
 	status, _ = doNotificationRequest(t, token, http.MethodPut, fmt.Sprintf("/api/notifications/%d/read", paid.ID), nil)
 	require.Equal(t, http.StatusOK, status)
