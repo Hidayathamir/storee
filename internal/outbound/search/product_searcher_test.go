@@ -138,3 +138,18 @@ func TestProductSearcher_SearchProducts_InjectionStaysData(t *testing.T) {
 	assert.Equal(t, payload, multi["query"])
 	assert.Equal(t, "AUTO", multi["fuzziness"])
 }
+
+func TestProductSearcher_DeleteProduct_CreatesTheIndexWithItsMappingFirst(t *testing.T) {
+	var requests []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests = append(requests, r.Method)
+		w.Header().Set("X-Elastic-Product", "Elasticsearch")
+		if r.Method == http.MethodHead || r.Method == http.MethodDelete {
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer server.Close()
+
+	require.NoError(t, newIndexerForTest(t, server.URL).DeleteProduct(context.Background(), 7, 1))
+	require.Equal(t, []string{http.MethodHead, http.MethodPut, http.MethodDelete}, requests)
+}

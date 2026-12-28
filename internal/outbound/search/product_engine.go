@@ -111,6 +111,10 @@ func (s *productEngine) IndexProduct(ctx context.Context, doc dto.ProductSearchD
 }
 
 func (s *productEngine) DeleteProduct(ctx context.Context, id int64, version int64) error {
+	// The reason the index is created first is because a delete with an external version would create it without the mapping.
+	if err := s.ensureIndex(ctx); err != nil {
+		return errkit.AddFuncName(err, "search.(*productEngine).DeleteProduct")
+	}
 	res, err := s.ES.Delete(
 		productIndexName,
 		strconv.FormatInt(id, 10),
