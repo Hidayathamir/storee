@@ -53,7 +53,9 @@ func (u *UserUsecaseImpl) Create(ctx context.Context, req dto.RegisterUserReques
 
 	user := entity.User{}
 	converter.DtoRegisterUserRequestToEntityUser(req, &user, string(password))
-	expiresAt := time.Now().Add(verificationTokenTTL)
+	sentAt := time.Now()
+	expiresAt := sentAt.Add(verificationTokenTTL)
+	user.VerificationSentAt = &sentAt
 	user.VerificationToken = token
 	user.VerificationTokenExpiresAt = &expiresAt
 
@@ -595,22 +597,26 @@ func (u *UserUsecaseImpl) ResendVerification(ctx context.Context, req dto.Resend
 			return errkit.AddFuncName(err, site)
 		}
 		now := time.Now()
-		if user.IsEmailVerified() || (user.VerificationTokenExpiresAt != nil &&
-			user.VerificationTokenExpiresAt.After(now.Add(verificationTokenTTL-time.Minute))) {
+		if user.IsEmailVerified() || (user.VerificationSentAt != nil && user.VerificationSentAt.After(now.Add(-time.Minute))) {
 			return nil
 		}
-		token, err := generateVerificationToken()
-		if err != nil {
-			return errkit.AddFuncName(err, site)
+		user.VerificationSentAt = &now
+		user.UpdateFields = []string{column.VerificationSentAt.Str()}
+		// The reason we reuse a valid link is because an anonymous caller could repeatedly invalidate the recipient's email.
+		if user.VerificationToken == "" || user.VerificationTokenExpiresAt == nil || !user.VerificationTokenExpiresAt.After(now) {
+			token, err := generateVerificationToken()
+			if err != nil {
+				return errkit.AddFuncName(err, site)
+			}
+			expires := now.Add(verificationTokenTTL)
+			user.VerificationToken = token
+			user.VerificationTokenExpiresAt = &expires
+			user.UpdateFields = append(user.UpdateFields, column.VerificationToken.Str(), column.VerificationTokenExpiresAt.Str())
 		}
-		expires := now.Add(verificationTokenTTL)
-		user.VerificationToken = token
-		user.VerificationTokenExpiresAt = &expires
-		user.UpdateFields = []string{column.VerificationToken.Str(), column.VerificationTokenExpiresAt.Str()}
 		if err := u.UserRepository.Update(ctx, tx, &user); err != nil {
 			return errkit.AddFuncName(err, site)
 		}
-		event := dto.EmailVerificationEvent{UserID: user.ID, Email: user.Email, Name: user.Name, Token: token}
+		event := dto.EmailVerificationEvent{UserID: user.ID, Email: user.Email, Name: user.Name, Token: user.VerificationToken}
 		if err := u.EmailProducer.SendVerificationEmail(ctx, tx, &event); err != nil {
 			return errkit.AddFuncName(err, site)
 		}

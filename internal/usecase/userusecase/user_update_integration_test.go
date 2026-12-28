@@ -31,7 +31,7 @@ func TestDelayedUserWritesPostgres(t *testing.T) {
 	require.NoError(t, db.Exec(`CREATE TABLE users (
 		id bigint PRIMARY KEY, username text, password text, name text, email text,
 		email_verified_at timestamptz, verification_token text, verification_token_expires_at timestamptz,
-		avatar_url text, bio text, token_version bigint, notification_pull_seen_at timestamptz,
+		verification_sent_at timestamptz, avatar_url text, bio text, token_version bigint, notification_pull_seen_at timestamptz,
 		created_at timestamptz, updated_at timestamptz, deleted_at timestamptz)`).Error)
 	ctx := context.Background()
 	repo := repository.NewUserRepository(cfg)

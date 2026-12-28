@@ -15,6 +15,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/entity"
 	controller "github.com/Hidayathamir/storee/internal/inbound/http"
+	"github.com/Hidayathamir/storee/internal/inbound/http/middleware"
 	"github.com/Hidayathamir/storee/internal/inbound/http/response"
 	"github.com/Hidayathamir/storee/internal/inbound/http/route"
 	"github.com/Hidayathamir/storee/internal/mock"
@@ -65,7 +66,8 @@ func TestVerificationRecoveryPostgres(t *testing.T) {
 	next := func(ctx *fiber.Ctx) error { return ctx.Next() }
 	route.Setup(app, &dependency_injection.Controllers{UserController: controller.NewUserController(cfg, service)}, &dependency_injection.Middlewares{
 		RecoverMiddleware: next, AuthMiddleware: next, CORSMiddleware: next, TraceIDMiddleware: next,
-		OtelFiberMiddleware: next, RateLimitGuestMiddleware: next, LoginRateLimitMiddleware: next,
+		OtelFiberMiddleware: next, LoginRateLimitMiddleware: next,
+		RateLimitGuestMiddleware: middleware.NewRateLimit(5, time.Minute, func(ctx *fiber.Ctx) string { return ctx.IP() }, nil),
 	}, "", 0)
 	resend := func(email string) string {
 		request := httptest.NewRequest(http.MethodPost, "/api/users/_resend_verification", strings.NewReader(`{"email":"`+email+`"}`))
@@ -89,6 +91,11 @@ func TestVerificationRecoveryPostgres(t *testing.T) {
 	require.Equal(t, user.Email, event.Email)
 	require.NotEmpty(t, event.Token)
 	require.NotEqual(t, old.Token, event.Token)
+	require.NoError(t, db.Exec("UPDATE users SET verification_sent_at = now() - interval '2 minutes'").Error)
+	require.Equal(t, unknown, resend(user.Email))
+	var repeated entity.User
+	require.NoError(t, repo.FindByID(ctx, db, &repeated, user.ID))
+	require.Equal(t, event.Token, repeated.VerificationToken)
 	stale := saved
 	now := time.Now()
 	stale.EmailVerifiedAt = &now
@@ -103,5 +110,9 @@ func TestVerificationRecoveryPostgres(t *testing.T) {
 	require.Equal(t, unknown, resend(user.Email))
 	var count int64
 	require.NoError(t, db.Model(&entity.Outbox{}).Count(&count).Error)
-	require.Equal(t, int64(1), count)
+	require.Equal(t, int64(2), count)
+	res, err := app.Test(httptest.NewRequest(http.MethodPost, "/api/users/_resend_verification", nil))
+	require.NoError(t, err)
+	defer res.Body.Close()
+	require.Equal(t, http.StatusTooManyRequests, res.StatusCode)
 }
