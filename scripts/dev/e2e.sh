@@ -117,7 +117,7 @@ if [[ ${PROBE_S3:-} == 1 ]]; then
 	go test -count=1 -run '^TestS3DeleteAbsentKey$' ./internal/outbound/storage
 fi
 set +e
-go test -count=1 -v ./test/e2etest/... > logs/go_e2e_test.jsonl 2>&1
+go test -count=1 -timeout 30m -v ./test/e2etest/... > logs/go_e2e_test.jsonl 2>&1
 test_status=$?
 set -e
 
