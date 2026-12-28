@@ -6,6 +6,7 @@ import (
 	"net"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -140,4 +141,35 @@ func messageIDOf(t *testing.T, raw string) string {
 	}
 	t.Fatal("Message-ID header missing")
 	return ""
+}
+
+func TestStalledMailServerDoesNotBlock(t *testing.T) {
+	for name, greet := range map[string]bool{"silent": false, "stops after greeting": true} {
+		t.Run(name, func(t *testing.T) {
+			listener, err := net.Listen("tcp", "127.0.0.1:0")
+			require.NoError(t, err)
+			t.Cleanup(func() { _ = listener.Close() })
+			go func() {
+				for {
+					conn, err := listener.Accept()
+					if err != nil {
+						return
+					}
+					if greet {
+						_, _ = conn.Write([]byte("220 localhost SMTP\r\n"))
+					}
+				}
+			}()
+			addr := listener.Addr().(*net.TCPAddr)
+			cfg := config.NewConfig()
+			cfg.Set(config.EmailSMTPHost, addr.IP.String())
+			cfg.Set(config.EmailSMTPPort, addr.Port)
+			ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
+			defer cancel()
+			started := time.Now()
+			err = email.NewUserEmailSender(cfg).SendVerificationEmail(ctx, dto.SendVerificationEmailRequest{To: "a@example.com", Name: "A", Token: "t"})
+			require.Error(t, err)
+			require.Less(t, time.Since(started), 2*time.Second)
+		})
+	}
 }

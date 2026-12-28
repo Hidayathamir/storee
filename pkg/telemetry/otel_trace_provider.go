@@ -8,6 +8,7 @@ import (
 
 	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/pkg/errkit"
+	"github.com/Hidayathamir/storee/pkg/shutdown"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc"
 	"go.opentelemetry.io/otel/propagation"
@@ -48,11 +49,13 @@ func InitTraceProvider(cfg *config.Config) Stop {
 	otel.SetTextMapPropagator(propagation.NewCompositeTextMapPropagator(propagation.TraceContext{}, propagation.Baggage{}))
 
 	stop := func() {
-		err := tp.ForceFlush(context.Background())
+		ctx, cancel := context.WithTimeout(context.Background(), shutdown.Telemetry)
+		defer cancel()
+		err := tp.ForceFlush(ctx)
 		if err != nil {
 			fmt.Println(errkit.AddFuncName(err, "telemetry.InitTraceProvider"))
 		}
-		err = tp.Shutdown(context.Background())
+		err = tp.Shutdown(ctx)
 		if err != nil {
 			fmt.Println(errkit.AddFuncName(err, "telemetry.InitTraceProvider"))
 		}

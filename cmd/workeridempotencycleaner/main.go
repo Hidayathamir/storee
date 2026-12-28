@@ -2,10 +2,7 @@ package main
 
 import (
 	"context"
-	"os"
-	"os/signal"
 	"sync"
-	"syscall"
 	"time"
 
 	"github.com/Hidayathamir/storee/internal/config"
@@ -13,6 +10,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/provider"
 	"github.com/Hidayathamir/storee/internal/usecase/idempotencyusecase"
 	"github.com/Hidayathamir/storee/pkg/logkit"
+	"github.com/Hidayathamir/storee/pkg/shutdown"
 	"github.com/Hidayathamir/storee/pkg/telemetry"
 	"github.com/Hidayathamir/storee/pkg/validatorkit"
 )
@@ -39,11 +37,14 @@ func main() {
 	stopLogProvider := telemetry.InitLogProvider(cfg)
 	defer stopLogProvider()
 
-	runCleaner(cfg, idempotencyUsecase)
+	ctx, cancel := shutdown.Signal()
+	defer cancel()
+	runCleaner(ctx, cfg, idempotencyUsecase, shutdown.Drain)
 }
 
-func runCleaner(cfg *config.Config, usecase idempotencyusecase.IdempotencyUsecase) {
-	ctx, cancel := context.WithCancel(context.Background())
+// runCleaner deletes old markers until ctx ends. It skips a last cleanup, because
+// the next start does the same work.
+func runCleaner(ctx context.Context, cfg *config.Config, usecase idempotencyusecase.IdempotencyUsecase, budget time.Duration) {
 	wg := &sync.WaitGroup{}
 
 	logkit.Logger.Info("starting idempotency cleanup worker")
@@ -65,30 +66,17 @@ func runCleaner(cfg *config.Config, usecase idempotencyusecase.IdempotencyUsecas
 					logkit.Logger.WithContext(ctx).WithField("deleted", deleted).Info("idempotency records cleaned")
 				}
 			case <-ctx.Done():
-				deleted, err := usecase.DeleteOlderThan(context.Background(), 7*24*time.Hour)
-				if err != nil {
-					logkit.Logger.WithError(err).Error("idempotency final cleanup failed")
-				} else if deleted > 0 {
-					logkit.Logger.WithField("deleted", deleted).Info("idempotency final cleanup done")
-				}
 				return
 			}
 		}
 	}()
 
-	terminateSignals := make(chan os.Signal, 1)
-	signal.Notify(terminateSignals, syscall.SIGINT, syscall.SIGTERM)
-
-	s := <-terminateSignals
-	logkit.Logger.Info("Got one of stop signals, shutting down idempotency cleaner, SIGNAL NAME :", s)
-
-	logkit.Logger.Info("canceling")
-	cancel()
-	logkit.Logger.Info("canceled")
-
-	logkit.Logger.Info("wait for all cleanup cycle to finish")
-	wg.Wait()
-	logkit.Logger.Info("done waiting")
+	<-ctx.Done()
+	logkit.Logger.Info("got a stop signal, shutting down idempotency cleaner")
+	if !shutdown.Wait(wg, budget) {
+		logkit.Logger.Warn("idempotency cleaner did not finish in time, unfinished work is left for the next start")
+		return
+	}
 
 	logkit.Logger.Info("end process of idempotency cleaner")
 }

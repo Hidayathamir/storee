@@ -1,11 +1,8 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"os"
-	"os/signal"
-	"syscall"
 
 	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/dependency_injection"
@@ -14,6 +11,7 @@ import (
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/Hidayathamir/storee/pkg/logkit"
 	"github.com/Hidayathamir/storee/pkg/otelkit"
+	"github.com/Hidayathamir/storee/pkg/shutdown"
 	"github.com/Hidayathamir/storee/pkg/telemetry"
 	"github.com/Hidayathamir/storee/pkg/validatorkit"
 )
@@ -77,17 +75,23 @@ func runHTTPServer(cfg *config.Config, controllers *dependency_injection.Control
 	app := provider.NewFiber(cfg)
 	route.Setup(app, controllers, middlewares, cfg.GetAWSProxyEndpoint(), 10*1024*1024)
 
-	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	ctx, cancel := shutdown.Signal()
 	defer cancel()
 
+	drained := make(chan struct{})
 	go func() {
+		defer close(drained)
 		<-ctx.Done()
-		err := app.Shutdown()
-		errkit.PanicIfErr(err)
+		err := app.ShutdownWithTimeout(shutdown.Drain)
+		if err != nil {
+			logkit.Logger.WithError(err).Warn("open requests did not finish in time")
+		}
 	}()
 
 	webPort := cfg.GetWebPort()
 	fmt.Printf("Go to swagger http://localhost:%s/swagger\n", webPort)
 	err := app.Listen(":" + webPort)
 	errkit.PanicIfErr(err)
+	// The reason the drain is awaited is because Listen returns as soon as the port closes, while requests are still running.
+	<-drained
 }

@@ -59,6 +59,7 @@ services:
       AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:-}
       AUTH_JWT_ISSUER: ${AUTH_JWT_ISSUER:-}
     command: ["/app/bin/webserver"]
+    stop_grace_period: 30s
     ports:
       - "${APP_PORT:-23001}:3000"
     depends_on:
@@ -76,6 +77,7 @@ services:
   workerconsumer:
     <<: *app-service
     command: ["/app/bin/workerconsumer"]
+    stop_grace_period: 30s
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -91,6 +93,7 @@ services:
   workerproducer:
     <<: *app-service
     command: ["/app/bin/workerproducer"]
+    stop_grace_period: 30s
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -102,6 +105,7 @@ services:
   workeridempotencycleaner:
     <<: *app-service
     command: ["/app/bin/workeridempotencycleaner"]
+    stop_grace_period: 30s
     depends_on:
       migrate:
         condition: service_completed_successfully

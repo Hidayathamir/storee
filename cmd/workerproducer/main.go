@@ -2,10 +2,7 @@ package main
 
 import (
 	"context"
-	"os"
-	"os/signal"
 	"sync"
-	"syscall"
 	"time"
 
 	"github.com/Hidayathamir/storee/internal/config"
@@ -14,6 +11,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/provider"
 	"github.com/Hidayathamir/storee/pkg/logkit"
 	"github.com/Hidayathamir/storee/pkg/otelkit"
+	"github.com/Hidayathamir/storee/pkg/shutdown"
 	"github.com/Hidayathamir/storee/pkg/telemetry"
 	"github.com/Hidayathamir/storee/pkg/validatorkit"
 )
@@ -26,6 +24,7 @@ func main() {
 
 	db := provider.NewDatabase(cfg)
 	producer := provider.NewKafkaClientProducer(cfg)
+	defer producer.Close()
 
 	var outboxRepository repository.OutboxRepository
 	outboxRepository = repository.NewOutboxRepository(cfg)
@@ -43,11 +42,13 @@ func main() {
 	stopLogProvider := telemetry.InitLogProvider(cfg)
 	defer stopLogProvider()
 
-	runProducerLoop(cfg, outboxProducer)
+	ctx, cancel := shutdown.Signal()
+	defer cancel()
+	runProducerLoop(ctx, cfg, outboxProducer, shutdown.Drain)
 }
 
-func runProducerLoop(cfg *config.Config, producer messaging.OutboxProducer) {
-	ctx, cancel := context.WithCancel(context.Background())
+// runProducerLoop produces until ctx ends, then finishes within the budget.
+func runProducerLoop(ctx context.Context, cfg *config.Config, producer messaging.OutboxProducer, budget time.Duration) {
 	wg := &sync.WaitGroup{}
 
 	logkit.Logger.Info("starting outbox producer worker")
@@ -89,7 +90,10 @@ func runProducerLoop(cfg *config.Config, producer messaging.OutboxProducer) {
 					logkit.Logger.WithContext(ctx).WithError(err).Error("outbox produce failed")
 				}
 			case <-ctx.Done():
-				err := producer.ProducePending(context.Background())
+				// The reason the last cycle has a deadline is because new writes can keep every batch full, and rows left behind stay pending for the next start.
+				finalCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), budget/2)
+				defer cancel()
+				err := producer.ProducePending(finalCtx)
 				if err != nil {
 					logkit.Logger.WithError(err).Error("outbox final produce failed")
 				}
@@ -104,25 +108,17 @@ func runProducerLoop(cfg *config.Config, producer messaging.OutboxProducer) {
 			case <-cleanupTicker.C:
 				runCleanup(ctx)
 			case <-ctx.Done():
-				runCleanup(context.Background())
 				return
 			}
 		}
 	}()
 
-	terminateSignals := make(chan os.Signal, 1)
-	signal.Notify(terminateSignals, syscall.SIGINT, syscall.SIGTERM)
-
-	s := <-terminateSignals
-	logkit.Logger.Info("Got one of stop signals, shutting down outbox producer, SIGNAL NAME :", s)
-
-	logkit.Logger.Info("canceling")
-	cancel()
-	logkit.Logger.Info("canceled")
-
-	logkit.Logger.Info("wait for all producer cycle to finish")
-	wg.Wait()
-	logkit.Logger.Info("done waiting")
+	<-ctx.Done()
+	logkit.Logger.Info("got a stop signal, shutting down outbox producer")
+	if !shutdown.Wait(wg, budget) {
+		logkit.Logger.Warn("outbox producer did not finish in time, unfinished work is left for the next start")
+		return
+	}
 
 	logkit.Logger.Info("end process of outbox producer")
 }
