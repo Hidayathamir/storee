@@ -150,6 +150,7 @@ func TestProductVariantUsecaseImpl_Update_Success(t *testing.T) {
 		variant.ID = 42
 		variant.ProductID = 7
 		variant.SKU = "OLD"
+		variant.Stock = 12
 		return nil
 	}
 	replaceCalled := false
@@ -164,6 +165,7 @@ func TestProductVariantUsecaseImpl_Update_Success(t *testing.T) {
 		require.Equal(t, "PHONE-RED-M", variant.SKU)
 		require.Equal(t, int64(7), variant.ProductID)
 		require.Equal(t, int64(140000), variant.Price)
+		require.Equal(t, int64(20), variant.Stock)
 		require.Len(t, variant.Options, 1)
 		return nil
 	}
@@ -176,7 +178,7 @@ func TestProductVariantUsecaseImpl_Update_Success(t *testing.T) {
 	}
 
 	res, err := f.Usecase.Update(context.Background(), dto.UpdateProductVariantRequest{
-		ID: 42, SKU: "PHONE-RED-M", Price: 140000, Stock: 20,
+		ID: 42, SKU: "PHONE-RED-M", Price: 140000, Stock: new(int64(20)), ExpectedStock: new(int64(12)),
 		Options: []dto.VariantOption{{Name: "color", Value: "red"}},
 	})
 
@@ -185,6 +187,46 @@ func TestProductVariantUsecaseImpl_Update_Success(t *testing.T) {
 	require.Equal(t, "PHONE-RED-M", res.SKU)
 	require.Equal(t, int64(140000), res.Price)
 	require.Equal(t, []dto.VariantOption{{Name: "color", Value: "red"}}, res.Options)
+}
+
+func TestProductVariantUsecaseImpl_Update_KeepsSoldStock(t *testing.T) {
+	for name, tc := range map[string]struct {
+		stock, expected *int64
+		status          int
+	}{
+		"stock omitted":          {nil, nil, 0},
+		"expected stock missing": {new(int64(10)), nil, http.StatusBadRequest},
+		"stock sold meanwhile":   {new(int64(10)), new(int64(10)), http.StatusConflict},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newVariantUsecase(t)
+			switch tc.status {
+			case 0:
+				stubBeginCommit(f)
+			case http.StatusConflict:
+				f.DB.ExpectBegin()
+				f.DB.ExpectRollback()
+			}
+			f.Variant.FindByIDForUpdateFunc = func(_ context.Context, _ *gorm.DB, variant *entity.ProductVariant, _ int64) error {
+				*variant = entity.ProductVariant{ID: 42, ProductID: 7, Stock: 7}
+				return nil
+			}
+			f.Variant.FindByIDFunc = f.Variant.FindByIDForUpdateFunc
+			f.Variant.ReplaceOptionsFunc = func(context.Context, *gorm.DB, int64, []entity.ProductVariantOption) error { return nil }
+			f.Variant.UpdateFunc = func(_ context.Context, _ *gorm.DB, variant *entity.ProductVariant) error {
+				require.Equal(t, int64(7), variant.Stock)
+				return nil
+			}
+			_, err := f.Usecase.Update(context.Background(), dto.UpdateProductVariantRequest{ID: 42, SKU: "SKU", Price: 5, Stock: tc.stock, ExpectedStock: tc.expected})
+			if tc.status == 0 {
+				require.NoError(t, err)
+				return
+			}
+			require.Error(t, err)
+			require.Equal(t, tc.status, errkit.GetHTTPError(err).HTTPCode)
+			require.Empty(t, f.Variant.UpdateCalls())
+		})
+	}
 }
 
 func TestProductVariantUsecaseImpl_Delete_Success(t *testing.T) {

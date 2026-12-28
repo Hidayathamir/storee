@@ -29,11 +29,14 @@ type CreateProductVariantRequest struct {
 }
 
 type UpdateProductVariantRequest struct {
-	ID      int64           `json:"-"       validate:"required"`
-	SKU     string          `json:"sku"     validate:"required,max=100"`
-	Price   int64           `json:"price"   validate:"min=0,max=9223372036854775807"`
-	Stock   int64           `json:"stock"   validate:"min=0,max=1000000000"`
-	Options []VariantOption `json:"options" validate:"max=10,dive"`
+	ID    int64  `json:"-"       validate:"required"`
+	SKU   string `json:"sku"     validate:"required,max=100"`
+	Price int64  `json:"price"   validate:"min=0,max=9223372036854775807"`
+	// Stock is left unchanged when it is absent. ExpectedStock is the value the
+	// seller last saw; the update is refused when sales have changed it since.
+	Stock         *int64          `json:"stock" validate:"omitempty,min=0,max=1000000000"`
+	ExpectedStock *int64          `json:"expected_stock" validate:"required_with=Stock,omitempty,min=0"`
+	Options       []VariantOption `json:"options" validate:"max=10,dive"`
 }
 
 type ListProductVariantsRequest struct {

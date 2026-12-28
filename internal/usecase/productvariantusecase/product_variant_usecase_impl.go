@@ -92,6 +92,11 @@ func (u *ProductVariantUsecaseImpl) Update(ctx context.Context, req dto.UpdatePr
 			return errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).Update")
 		}
 
+		if req.Stock != nil && *req.ExpectedStock != variant.Stock {
+			err := errkit.SetMessage(errkit.SetCode(errors.New("stock changed"), http.StatusConflict), "stock changed, reload the variant and try again")
+			return errkit.AddFuncName(err, "productvariantusecase.(*ProductVariantUsecaseImpl).Update")
+		}
+
 		converter.DtoUpdateProductVariantRequestToEntityProductVariant(req, &variant)
 
 		if err := u.ProductVariantRepository.Update(ctx, tx, &variant); err != nil {
