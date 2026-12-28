@@ -113,7 +113,7 @@ go test -count=1 -run '^TestRunDedupeTx_RealPostgresRollbackInvisibility$' ./int
 go test -count=1 -run 'Postgres$' ./internal/outbound/repository ./internal/usecase/userusecase ./test/integration
 go test -count=1 -run '^TestLoginBackend.*Redis$' ./internal/inbound/http/middleware
 go test -count=1 -run '^TestDisposableKafkaReset$' ./internal/provider
-go test -count=1 -run '^TestS3DeleteAbsentKey$' ./internal/outbound/storage
+go test -count=1 -run '^TestS3' ./internal/outbound/storage
 set +e
 go test -count=1 -timeout 30m -v ./test/e2etest/... > logs/go_e2e_test.jsonl 2>&1
 test_status=$?

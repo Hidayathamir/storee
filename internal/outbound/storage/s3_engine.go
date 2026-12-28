@@ -37,10 +37,13 @@ func (c *s3Engine) UploadFile(ctx context.Context, req dto.S3UploadFileRequest) 
 func (c *s3Engine) PresignUploadFile(ctx context.Context, req dto.S3PresignUploadRequest) (dto.S3PresignUploadResponse, error) {
 	presigner := s3.NewPresignClient(c.AWSS3Client)
 
+	// The reason uploads are create-only is because the signed URL outlives the upload, so a second PUT could replace a stored file.
+	createOnly := "*"
 	input := &s3.PutObjectInput{
 		Bucket:      &bucketname.File,
 		Key:         &req.Key,
 		ContentType: &req.ContentType,
+		IfNoneMatch: &createOnly,
 	}
 	if req.ContentLength > 0 {
 		input.ContentLength = &req.ContentLength
