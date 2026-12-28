@@ -2,6 +2,8 @@ package dto
 
 import "time"
 
+// CartItemResponse is one cart line. Unavailable means the variant was deleted;
+// the line blocks checkout until the buyer removes it.
 type CartItemResponse struct {
 	ID             int64           `json:"id"`
 	CartID         int64           `json:"cart_id"`
@@ -16,6 +18,7 @@ type CartItemResponse struct {
 	Stock          int64           `json:"stock"`
 	ImageURL       string          `json:"image_url"`
 	Options        []VariantOption `json:"options"`
+	Unavailable    bool            `json:"unavailable"`
 	Subtotal       int64           `json:"subtotal"`
 	CreatedAt      time.Time       `json:"created_at"`
 	UpdatedAt      time.Time       `json:"updated_at"`

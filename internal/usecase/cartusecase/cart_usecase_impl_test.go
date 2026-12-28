@@ -302,7 +302,7 @@ func TestCartUsecaseImpl_AddItem_Fail_FirstAddExceedsStock(t *testing.T) {
 	require.NoError(t, f.DB.ExpectationsWereMet())
 }
 
-func TestCartUsecaseImpl_GetCart_SkipsDeletedVariant(t *testing.T) {
+func TestCartUsecaseImpl_GetCart_ShowsDeletedVariantAsUnavailable(t *testing.T) {
 	f := newCartUsecase(t)
 	f.Cart.FindByUserIDFunc = func(ctx context.Context, db *gorm.DB, cart *entity.Cart, userID int64) error {
 		cart.ID = 10
@@ -323,7 +323,10 @@ func TestCartUsecaseImpl_GetCart_SkipsDeletedVariant(t *testing.T) {
 
 	res, err := f.Usecase.GetCart(context.Background(), dto.GetCartRequest{UserID: 1})
 	require.NoError(t, err)
-	require.Len(t, res.Items, 1)
+	require.Len(t, res.Items, 2)
+	require.False(t, res.Items[0].Unavailable)
+	require.True(t, res.Items[1].Unavailable)
+	require.Equal(t, int64(21), res.Items[1].ID)
 	require.Equal(t, int64(300000), res.Total)
 }
 
