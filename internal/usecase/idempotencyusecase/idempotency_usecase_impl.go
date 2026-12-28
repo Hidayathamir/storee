@@ -2,6 +2,7 @@ package idempotencyusecase
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/Hidayathamir/storee/pkg/ctx/ctxtx"
@@ -11,12 +12,13 @@ import (
 	"gorm.io/gorm"
 )
 
+// IsMarked reports whether a delivery completed for this group.
 func (u *IdempotencyUsecaseImpl) IsMarked(ctx context.Context, key, consumerGroup string) (bool, error) {
 	reader, ok := u.IdempotencyRepository.(interface {
 		Exists(context.Context, *gorm.DB, string, string) (bool, error)
 	})
 	if !ok {
-		return false, nil
+		return false, errkit.AddFuncName(errors.New("missing delivery marker reader"), "idempotencyusecase.(*IdempotencyUsecaseImpl).IsMarked")
 	}
 	marked, err := reader.Exists(ctx, u.DB, key, consumerGroup)
 	if err != nil {

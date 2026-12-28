@@ -2,9 +2,11 @@ package messaging
 
 import (
 	"context"
+	"errors"
 	"strings"
 
 	"github.com/Hidayathamir/storee/internal/usecase/idempotencyusecase"
+	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/Hidayathamir/storee/pkg/logkit"
 	"github.com/sirupsen/logrus"
 	"github.com/twmb/franz-go/pkg/kgo"
@@ -84,23 +86,21 @@ func IdempotencyHandlerSinglePostInsert(usecase idempotencyusecase.IdempotencyUs
 		}
 
 		group := recordConsumerGroup(record, consumerGroup)
-		if checker, ok := usecase.(interface {
+		checker, ok := usecase.(interface {
 			IsMarked(context.Context, string, string) (bool, error)
-		}); ok {
-			marked, err := checker.IsMarked(ctx, key, group)
-			if err != nil {
-				return err
-			}
-			if marked {
-				logkit.Logger.WithContext(ctx).WithFields(logrus.Fields{
-					"idempotency_key": key,
-					"consumer_group":  group,
-				}).Info("completed external effect skipped")
-				return nil
-			}
+		})
+		if !ok {
+			return errkit.AddFuncName(errors.New("missing delivery marker reader"), "messaging.IdempotencyHandlerSinglePostInsert")
+		}
+		marked, err := checker.IsMarked(ctx, key, group)
+		if err != nil {
+			return errkit.AddFuncName(err, "messaging.IdempotencyHandlerSinglePostInsert")
+		}
+		if marked {
+			return nil
 		}
 		if err := handler(ctx, record); err != nil {
-			return err
+			return errkit.AddFuncName(err, "messaging.IdempotencyHandlerSinglePostInsert")
 		}
 		if _, err := usecase.InsertIfNotExists(ctx, key, group, record.Topic, record.Partition, record.Offset); err != nil {
 			logkit.Logger.WithContext(ctx).WithError(err).WithFields(logrus.Fields{

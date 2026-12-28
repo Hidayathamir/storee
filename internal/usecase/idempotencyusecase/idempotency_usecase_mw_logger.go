@@ -2,6 +2,7 @@ package idempotencyusecase
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/Hidayathamir/storee/pkg/logkit"
@@ -19,6 +20,25 @@ func NewIdempotencyUsecaseMwLogger(next IdempotencyUsecase) *IdempotencyUsecaseM
 	return &IdempotencyUsecaseMwLogger{
 		Next: next,
 	}
+}
+
+// IsMarked forwards the delivery check through the usecase decorator.
+func (u *IdempotencyUsecaseMwLogger) IsMarked(ctx context.Context, key, group string) (bool, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+	reader, ok := u.Next.(interface {
+		IsMarked(context.Context, string, string) (bool, error)
+	})
+	var marked bool
+	var err error
+	if ok {
+		marked, err = reader.IsMarked(ctx, key, group)
+	} else {
+		err = errors.New("missing delivery marker reader")
+	}
+	telemetry.RecordError(span, err)
+	logkit.LogMw(ctx, logrus.Fields{"consumer_group": group}, err)
+	return marked, err
 }
 
 func (u *IdempotencyUsecaseMwLogger) InsertIfNotExists(ctx context.Context, key, consumerGroup, topic string, partition int32, offset int64) (bool, error) {

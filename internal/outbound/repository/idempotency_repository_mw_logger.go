@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/Hidayathamir/storee/pkg/logkit"
@@ -21,6 +22,24 @@ func NewIdempotencyRepositoryMwLogger(next IdempotencyRepository) *IdempotencyRe
 	return &IdempotencyRepositoryMwLogger{
 		Next: next,
 	}
+}
+
+// Exists checks for a committed marker through the repository decorator.
+func (r *IdempotencyRepositoryMwLogger) Exists(ctx context.Context, db *gorm.DB, key, group string) (bool, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+	marked, err := retrykit.DBRetryWithData(ctx, func() (bool, error) {
+		reader, ok := r.Next.(interface {
+			Exists(context.Context, *gorm.DB, string, string) (bool, error)
+		})
+		if !ok {
+			return false, errors.New("missing delivery marker reader")
+		}
+		return reader.Exists(ctx, db, key, group)
+	})
+	telemetry.RecordError(span, err)
+	logkit.LogMw(ctx, logrus.Fields{"consumer_group": group}, err)
+	return marked, err
 }
 
 func (r *IdempotencyRepositoryMwLogger) InsertIfNotExists(ctx context.Context, db *gorm.DB, key, consumerGroup, topic string, partition int32, offset int64) (bool, error) {
