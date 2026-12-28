@@ -10,6 +10,7 @@ import (
 
 	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/inbound/http/middleware"
+	"github.com/Hidayathamir/storee/internal/provider"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/gofiber/fiber/v2"
 	"github.com/spf13/viper"
@@ -109,6 +110,50 @@ func TestNewRateLimitGuestDisabledPassesThrough(t *testing.T) {
 	for i := 0; i < 50; i++ {
 		assert.Equal(t, http.StatusOK, doRequest(t, app, "a"))
 	}
+}
+
+func TestLoginBackendUnavailable(t *testing.T) {
+	cfg := config.NewConfig()
+	cfg.SetRateLimitLoginMax(2)
+	cfg.SetRateLimitLoginWindowSeconds(60)
+	client := provider.NewRedisClient(cfg)
+	require.NoError(t, client.Close())
+	for _, enabled := range []bool{true, false} {
+		cfg.SetRateLimitEnabled(enabled)
+		before := middleware.LoginBackendFailures()
+		app := newTestApp(middleware.NewRateLimitLogin(cfg, client))
+		app.Post("/login", func(ctx *fiber.Ctx) error { return ctx.SendStatus(http.StatusOK) })
+		for range 3 {
+			res, err := app.Test(httptest.NewRequest(http.MethodPost, "/login", strings.NewReader(`{"username":"user"}`)))
+			require.NoError(t, err)
+			require.NoError(t, res.Body.Close())
+			require.Equal(t, http.StatusServiceUnavailable, res.StatusCode)
+		}
+		require.Equal(t, before+3, middleware.LoginBackendFailures())
+	}
+}
+
+func TestLoginBackendRedis(t *testing.T) {
+	cfg := config.DisposableTestConfig(true)
+	if cfg == nil {
+		t.Skip("requires disposable stores")
+	}
+	cfg.SetRateLimitEnabled(true)
+	cfg.SetRateLimitLoginMax(2)
+	cfg.SetRateLimitLoginWindowSeconds(600)
+	client := provider.NewRedisClient(cfg)
+	defer client.Close()
+	before := middleware.LoginBackendFailures()
+	app := newTestApp(middleware.NewRateLimitLogin(cfg, client))
+	app.Post("/login", func(ctx *fiber.Ctx) error { return ctx.SendStatus(http.StatusOK) })
+	body := `{"username":"probe` + time.Now().Format("150405.000000000") + `"}`
+	for _, code := range []int{http.StatusOK, http.StatusOK, http.StatusTooManyRequests} {
+		res, err := app.Test(httptest.NewRequest(http.MethodPost, "/login", strings.NewReader(body)))
+		require.NoError(t, err)
+		require.NoError(t, res.Body.Close())
+		require.Equal(t, code, res.StatusCode)
+	}
+	require.Equal(t, before, middleware.LoginBackendFailures())
 }
 
 func TestNewRateLimitLoginBlocksAfterMaxForSameUsername(t *testing.T) {

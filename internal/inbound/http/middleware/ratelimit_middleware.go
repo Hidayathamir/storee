@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/Hidayathamir/storee/internal/config"
@@ -15,6 +16,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/limiter"
 	"github.com/redis/go-redis/v9"
+	"github.com/sirupsen/logrus"
 )
 
 type limiterRedisStorage struct {
@@ -111,6 +113,19 @@ func NewRateLimit(max int, expiration time.Duration, keyGenerator func(*fiber.Ct
 	})
 }
 
+var loginBackendFailures atomic.Uint64
+
+// LoginBackendFailures returns the number of logins denied due to backend errors since startup.
+func LoginBackendFailures() uint64 {
+	return loginBackendFailures.Load()
+}
+
+func denyUnavailableLogin() error {
+	count := loginBackendFailures.Add(1)
+	logkit.Logger.WithField("fields", logrus.Fields{"count": count}).Warn("login backend unavailable; denying login")
+	return errkit.SetCode(errors.New("login temporarily unavailable"), http.StatusServiceUnavailable)
+}
+
 // NewRateLimitLogin throttles login attempts per (client IP, username) so
 // password spraying from one host and brute force against one account are both
 // covered. The body is read, not consumed — Fiber caches it for the handler.
@@ -120,8 +135,7 @@ func NewRateLimitLogin(cfg *config.Config, redisClient *redis.Client) fiber.Hand
 			if redisClient != nil {
 				_, err := redisClient.Get(ctx.UserContext(), "ratelimit:login:health").Result()
 				if err != nil && !errors.Is(err, redis.Nil) {
-					logkit.Logger.Warn("login backend unavailable; denying login")
-					return errkit.AddFuncName(errkit.SetCode(errors.New("login temporarily unavailable"), http.StatusServiceUnavailable), "middleware.NewRateLimitLogin")
+					return errkit.AddFuncName(denyUnavailableLogin(), "middleware.NewRateLimitLogin")
 				}
 			}
 			return ctx.Next()
@@ -165,12 +179,10 @@ func newLoginRedisRateLimit(cfg *config.Config, redisClient *redis.Client) fiber
 		key := fmt.Sprintf("ratelimit:login:%d:%s:%s", time.Now().UnixNano()/int64(window), ctx.IP(), username)
 		count, err := redisClient.Incr(ctx.UserContext(), key).Result()
 		if err != nil {
-			logkit.Logger.WithError(err).Warn("login rate limit backend unavailable; denying login")
-			return errkit.AddFuncName(errkit.SetCode(errors.New("login temporarily unavailable"), http.StatusServiceUnavailable), "middleware.newLoginRedisRateLimit")
+			return errkit.AddFuncName(denyUnavailableLogin(), "middleware.newLoginRedisRateLimit")
 		}
 		if err := redisClient.Expire(ctx.UserContext(), key, window).Err(); err != nil {
-			logkit.Logger.WithError(err).Warn("login rate limit expiry unavailable; denying login")
-			return errkit.AddFuncName(errkit.SetCode(errors.New("login temporarily unavailable"), http.StatusServiceUnavailable), "middleware.newLoginRedisRateLimit")
+			return errkit.AddFuncName(denyUnavailableLogin(), "middleware.newLoginRedisRateLimit")
 		}
 		if count > int64(max) {
 			return errkit.AddFuncName(errkit.SetCode(fmt.Errorf("too many requests"), http.StatusTooManyRequests), "middleware.newLoginRedisRateLimit")
