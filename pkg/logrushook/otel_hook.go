@@ -17,10 +17,29 @@ func (h *OtelHook) Levels() []logrus.Level {
 	return logrus.AllLevels
 }
 
+// SafeFields keeps numeric identifiers and counts while excluding payloads.
+func SafeFields(fields logrus.Fields) logrus.Fields {
+	safe := logrus.Fields{}
+	for _, key := range []string{"id", "user_id", "image_id", "count", "total", "limit", "offset"} {
+		switch value := fields[key].(type) {
+		case int, int32, int64, uint, uint32, uint64:
+			safe[key] = value
+		}
+	}
+	return safe
+}
+
 func (h *OtelHook) Fire(entry *logrus.Entry) error {
 	for key := range entry.Data {
 		switch key {
-		case "source", "fields", "err", "topic", "partition", "offset", "consumer_group", "attempt", "rows", "elapsed", "outbox_id", "next_attempt_at", "service", "event":
+		case "fields":
+			fields, _ := entry.Data[key].(logrus.Fields)
+			entry.Data[key] = SafeFields(fields)
+		case "err":
+			if entry.Data[key] != "" {
+				entry.Data[key] = "operation failed"
+			}
+		case "source", "topic", "partition", "offset", "consumer_group", "attempt", "rows", "elapsed", "outbox_id", "next_attempt_at", "service":
 		default:
 			delete(entry.Data, key)
 		}

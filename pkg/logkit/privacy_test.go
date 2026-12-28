@@ -26,6 +26,12 @@ func TestDecoratorLogAllowlist(t *testing.T) {
 	logkit.LogMw(context.Background(), fields, nil)
 	logkit.LogMw(context.Background(), fields, errors.New("canary-token"))
 	logger.WithContext(context.Background()).WithError(errors.New("canary-error")).WithField("sql", "canary-query").Warn("database unavailable")
+	logger.WithContext(context.Background()).WithFields(logrus.Fields{
+		"event":  map[string]string{"token": "canary-token"},
+		"fields": logrus.Fields{"id": int64(43), "body": "canary-chat", "count": "canary-signature"},
+		"err":    errors.New("canary-password"),
+	}).Warn("delivery failed")
+	require.Contains(t, buf.String(), `"id":43`)
 	require.Contains(t, buf.String(), "database unavailable")
 	require.Contains(t, buf.String(), `"id":42`)
 	require.NotContains(t, buf.String(), "canary")

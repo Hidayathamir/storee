@@ -410,7 +410,7 @@ func TestProductionAuthAcrossReplicas(t *testing.T) {
 	require.Error(t, missing.ValidateAuthJWTSecret())
 
 	t.Setenv("AUTH_JWT_SECRET", "independent-replica-test-secret-0123456789")
-	login, users, _ := newLoginUsecase(t)
+	login, users := newLoginUsecase(t)
 	verify, readers := newVerifyUsecase(t)
 	login.Config = config.NewConfig()
 	verify.Config = config.NewConfig()
