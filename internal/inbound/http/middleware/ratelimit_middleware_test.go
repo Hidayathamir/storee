@@ -1,10 +1,15 @@
 package middleware_test
 
 import (
+	"context"
+	"errors"
+	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -13,6 +18,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/provider"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/gofiber/fiber/v2"
+	"github.com/redis/go-redis/v9"
 	"github.com/spf13/viper"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -154,6 +160,113 @@ func TestLoginBackendRedis(t *testing.T) {
 		require.Equal(t, code, res.StatusCode)
 	}
 	require.Equal(t, before, middleware.LoginBackendFailures())
+}
+
+// failingCommand makes one Redis command fail while the others still work.
+type failingCommand struct {
+	name string
+	on   atomic.Bool
+}
+
+func (h *failingCommand) DialHook(next redis.DialHook) redis.DialHook { return next }
+func (h *failingCommand) ProcessPipelineHook(next redis.ProcessPipelineHook) redis.ProcessPipelineHook {
+	return next
+}
+func (h *failingCommand) ProcessHook(next redis.ProcessHook) redis.ProcessHook {
+	return func(ctx context.Context, cmd redis.Cmder) error {
+		if h.on.Load() && cmd.Name() == h.name {
+			err := errors.New("injected failure")
+			cmd.SetErr(err)
+			return err
+		}
+		return next(ctx, cmd)
+	}
+}
+
+// redisLink forwards to the disposable Redis and can cut every connection.
+type redisLink struct {
+	mu    sync.Mutex
+	down  bool
+	conns []net.Conn
+}
+
+func (l *redisLink) serve(listener net.Listener, target string) {
+	for {
+		client, err := listener.Accept()
+		if err != nil {
+			return
+		}
+		server, err := net.Dial("tcp", target)
+		l.mu.Lock()
+		if err != nil || l.down {
+			_ = client.Close()
+			if err == nil {
+				_ = server.Close()
+			}
+			l.mu.Unlock()
+			continue
+		}
+		l.conns = append(l.conns, client, server)
+		l.mu.Unlock()
+		go func() { _, _ = io.Copy(server, client) }()
+		go func() { _, _ = io.Copy(client, server) }()
+	}
+}
+
+func (l *redisLink) set(down bool) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.down = down
+	for _, conn := range l.conns {
+		_ = conn.Close()
+	}
+	l.conns = nil
+}
+
+func TestLoginBackendRecoveryRedis(t *testing.T) {
+	cfg := config.DisposableTestConfig(true)
+	if cfg == nil {
+		t.Skip("requires disposable stores")
+	}
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	defer func() { _ = listener.Close() }()
+	link := &redisLink{}
+	go link.serve(listener, cfg.GetRedisAddr())
+	defer link.set(true)
+	cfg.SetRedisPort(listener.Addr().(*net.TCPAddr).Port)
+	cfg.SetRateLimitEnabled(true)
+	cfg.SetRateLimitLoginMax(3)
+	cfg.SetRateLimitLoginWindowSeconds(600)
+	client := provider.NewRedisClient(cfg)
+	defer func() { _ = client.Close() }()
+	expiry := &failingCommand{name: "expire"}
+	client.AddHook(expiry)
+	app := newTestApp(middleware.NewRateLimitLogin(cfg, client))
+	app.Post("/login", func(ctx *fiber.Ctx) error { return ctx.SendStatus(http.StatusOK) })
+	body := `{"username":"recover` + time.Now().Format("150405.000000000") + `"}`
+	login := func(want int) {
+		t.Helper()
+		res, err := app.Test(httptest.NewRequest(http.MethodPost, "/login", strings.NewReader(body)), 10000)
+		require.NoError(t, err)
+		require.NoError(t, res.Body.Close())
+		require.Equal(t, want, res.StatusCode)
+	}
+	before := middleware.LoginBackendFailures()
+	login(http.StatusOK)
+
+	link.set(true)
+	login(http.StatusServiceUnavailable)
+	link.set(false)
+	login(http.StatusOK)
+
+	expiry.on.Store(true)
+	login(http.StatusServiceUnavailable)
+	expiry.on.Store(false)
+	require.Equal(t, before+2, middleware.LoginBackendFailures())
+	// The reason the next attempt is refused is because the attempt without an expiry was still counted.
+	login(http.StatusTooManyRequests)
+	require.Equal(t, before+2, middleware.LoginBackendFailures())
 }
 
 func TestNewRateLimitLoginBlocksAfterMaxForSameUsername(t *testing.T) {
