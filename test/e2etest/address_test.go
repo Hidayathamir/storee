@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/internal/inbound/http/response"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
