@@ -11,7 +11,7 @@ APP_ENV=development make run-all   # local development
 # open http://localhost:23001 (APP_PORT to change)
 ```
 
-Compose defaults to production. Supply a random `AUTH_JWT_SECRET` of at least 32 bytes, shared by API replicas. Set `AUTH_ENFORCE_EMAIL_VERIFICATION=true` to require verification. Only explicit development mode enables the local signing fallback in Compose.
+Compose defaults to production. Supply a random `AUTH_JWT_SECRET` of at least 32 bytes, shared by API replicas. Set `AUTH_ENFORCE_EMAIL_VERIFICATION=true` to require verification; production then also needs a real mail server (`EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`, `EMAIL_SMTP_USERNAME`, `EMAIL_SMTP_PASSWORD`, `EMAIL_FROM`). Only explicit development mode enables the local signing fallback in Compose.
 
 ### Account names
 
@@ -24,7 +24,7 @@ Use `APP_ENV=development DEV_INFRA=1 make run-all` to publish development servic
 ## Frontend / CORS
 
 - API allows any origin by default: `web.cors.allowed_origins: "*"` in `settings/config.json`, forwarded in Docker as `WEB_CORS_ALLOWED_ORIGINS` (default `*`).
-- Restrict it before production, e.g. `WEB_CORS_ALLOWED_ORIGINS=http://localhost:5173 make run-all`.
+- Restrict it before production, e.g. `WEB_CORS_ALLOWED_ORIGINS=https://app.example.com`.
 - Auth is a Bearer token (`Authorization` header), not cookies — no credentials mode needed.
 - The same allow-list guards the presigned image proxy (`/image/...`).
 - Host-run note: without the image proxy, presigned uploads go straight to MinIO, whose bucket must allow the same origin/methods (`PUT`, `GET`) or the browser blocks them.

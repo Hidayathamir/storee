@@ -19,6 +19,13 @@ func TestVerificationDeliveryRequired(t *testing.T) {
 	cfg.Set(config.KafkaProducerEnabled, true)
 	cfg.Set(config.EmailSMTPPort, 0)
 	assert.Error(t, cfg.ValidateVerificationDelivery())
+	cfg.Set(config.EmailSMTPPort, 25)
+	cfg.SetAppEnv("production")
+	cfg.Set(config.EmailSMTPHost, "mailpit")
+	assert.Error(t, cfg.ValidateVerificationDelivery(), "a mail catcher delivers nothing to users")
+	cfg.Set(config.EmailSMTPHost, "smtp.example.com")
+	assert.NoError(t, cfg.ValidateVerificationDelivery())
+	cfg.Set(config.EmailSMTPPort, 0)
 	cfg.SetAuthEnforceEmailVerification(false)
 	assert.NoError(t, cfg.ValidateVerificationDelivery())
 }

@@ -42,5 +42,5 @@ func TestExportRecoversWithoutRestart(t *testing.T) {
 		_, spanOK := received.find("span", service, "after outage")
 		_, logOK := received.find("log", service, "after outage")
 		return spanOK && logOK
-	}, 40*time.Second, 50*time.Millisecond)
+	}, 2*time.Minute, 50*time.Millisecond, "a new connection can wait for a full retry delay")
 }

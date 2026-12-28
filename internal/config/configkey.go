@@ -29,6 +29,8 @@ const (
 
 	EmailSMTPHost        = "email.smtp.host"
 	EmailSMTPPort        = "email.smtp.port"
+	EmailSMTPUsername    = "email.smtp.username"
+	EmailSMTPPassword    = "email.smtp.password"
 	EmailFrom            = "email.from"
 	EmailVerificationURL = "email.verification_url"
 

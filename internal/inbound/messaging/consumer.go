@@ -46,7 +46,7 @@ func callHandler(ctx context.Context, handler func() error) (err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			logkit.Logger.WithContext(ctx).
-				WithField("panic", r).
+				WithField("panic_type", fmt.Sprintf("%T", r)).
 				WithField("stack", string(debug.Stack())).
 				Error("handler panicked")
 			err = errkit.SetCode(
@@ -203,8 +203,8 @@ func produceToRetry(ctx context.Context, producer Producer, _topic topic.Topic, 
 	result := producer.ProduceSync(ctx, record)
 	if err := result.FirstErr(); err != nil {
 		logkit.Logger.WithContext(ctx).WithError(err).
-			WithField("retryTopic", _topic.Retry()).
-			WithField("retryCount", retryCount).
+			WithField("retry_topic", _topic.Retry()).
+			WithField("retry_count", retryCount).
 			Error("produceToRetry: failed to produce")
 		return errkit.AddFuncName(err, "messaging.produceToRetry")
 	}
@@ -218,7 +218,7 @@ func produceToDLQ(ctx context.Context, producer Producer, _topic topic.Topic, re
 	result := producer.ProduceSync(ctx, record)
 	if err := result.FirstErr(); err != nil {
 		logkit.Logger.WithContext(ctx).WithError(err).
-			WithField("dlqTopic", _topic.DLQ()).
+			WithField("dlq_topic", _topic.DLQ()).
 			Error("produceToDLQ: failed to produce")
 		return errkit.AddFuncName(err, "messaging.produceToDLQ")
 	}
@@ -242,8 +242,8 @@ func ConsumeEventBatchWithClient(ctx context.Context, producer Producer, client 
 
 func consumeEventBatch(ctx context.Context, producer Producer, client ConsumerClient, consumerGroup string, _topic topic.Topic, handler ConsumerHandlerBatch) {
 	localLogger := logkit.Logger.WithContext(ctx).WithFields(logrus.Fields{
-		"consumerGroup": consumerGroup,
-		"topic":         _topic.Primary,
+		"consumer_group": consumerGroup,
+		"topic":          _topic.Primary,
 	})
 
 	localLogger.Info("setup kafka client")
@@ -362,8 +362,8 @@ func commitProcessed(ctx context.Context, client ConsumerClient) error {
 
 func consumeEventSingle(ctx context.Context, producer Producer, client ConsumerClient, consumerGroup string, _topic topic.Topic, handler ConsumerHandlerSingle, maxRetries int, enforceMaxRetries bool, consumeTopic string) {
 	localLogger := logkit.Logger.WithContext(ctx).WithFields(logrus.Fields{
-		"consumerGroup": consumerGroup,
-		"topic":         consumeTopic,
+		"consumer_group": consumerGroup,
+		"topic":          consumeTopic,
 	})
 
 	localLogger.Info("setup kafka client")

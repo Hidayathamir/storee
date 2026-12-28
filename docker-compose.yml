@@ -9,8 +9,11 @@ x-app-env: &app-env
   REDIS_PORT: "6379"
   ELASTICSEARCH_ADDRESS: http://elasticsearch:9200
   KAFKA_BOOTSTRAP_SERVERS: kafka:29092
-  EMAIL_SMTP_HOST: mailpit
-  EMAIL_SMTP_PORT: "1025"
+  EMAIL_SMTP_HOST: ${EMAIL_SMTP_HOST:-mailpit}
+  EMAIL_SMTP_PORT: ${EMAIL_SMTP_PORT:-1025}
+  EMAIL_SMTP_USERNAME: ${EMAIL_SMTP_USERNAME:-}
+  EMAIL_SMTP_PASSWORD: ${EMAIL_SMTP_PASSWORD:-}
+  EMAIL_FROM: ${EMAIL_FROM:-no-reply@storee.local}
   # AWS_EXTERNAL_ENDPOINT is a bare origin only (scheme://host[:port], no path prefix); Go derives the email URL from its normalized form.
   AWS_BASE_ENDPOINT: http://minio:9000
   AWS_EXTERNAL_ENDPOINT: ${AWS_EXTERNAL_ENDPOINT:-http://localhost:${APP_PORT:-23001}}

@@ -1,6 +1,7 @@
 package logrushook
 
 import (
+	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/Hidayathamir/storee/pkg/telemetry"
 	"github.com/sirupsen/logrus"
 )
@@ -35,11 +36,18 @@ func (h *OtelHook) Fire(entry *logrus.Entry) error {
 		case "fields":
 			fields, _ := entry.Data[key].(logrus.Fields)
 			entry.Data[key] = SafeFields(fields)
-		case "err":
-			if entry.Data[key] != "" {
-				entry.Data[key] = "operation failed"
+		case "err", "error":
+			switch value := entry.Data[key].(type) {
+			case errkit.SafeText:
+			case error:
+				entry.Data[key] = errkit.Describe(value)
+			default:
+				if value != nil && value != "" {
+					entry.Data[key] = "operation failed"
+				}
 			}
-		case "source", "topic", "partition", "offset", "consumer_group", "attempt", "rows", "elapsed", "outbox_id", "next_attempt_at", "service":
+		case "source", "topic", "partition", "offset", "consumer_group", "attempt", "rows", "elapsed", "outbox_id", "next_attempt_at", "service", "deleted",
+			"stack", "panic_type", "attempts", "status", "produced", "total", "idempotency_key", "retry_topic", "retry_count", "dlq_topic":
 		default:
 			delete(entry.Data, key)
 		}

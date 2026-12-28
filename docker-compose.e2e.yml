@@ -4,6 +4,10 @@ x-test-env: &test-env
   REDIS_PASSWORD: ${E2E_RUN_ID}
   APP_ENV: development
   AUTH_ENFORCE_EMAIL_VERIFICATION: "false"
+  EMAIL_SMTP_HOST: mailpit
+  EMAIL_SMTP_PORT: "1025"
+  EMAIL_SMTP_USERNAME: ""
+  EMAIL_SMTP_PASSWORD: ""
   AWS_EXTERNAL_ENDPOINT: http://127.0.0.1:33001
 
 services:

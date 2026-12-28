@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 
 	"github.com/Hidayathamir/storee/pkg/caller"
+	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/Hidayathamir/storee/pkg/logrushook"
 	"github.com/sirupsen/logrus"
 )
@@ -21,12 +22,12 @@ func LogMw(ctx context.Context, fields logrus.Fields, err error) {
 	}).Log(level, funcName)
 }
 
-func GetLevelAndErrMsg(err error) (logrus.Level, string) {
+func GetLevelAndErrMsg(err error) (logrus.Level, errkit.SafeText) {
 	level := logrus.DebugLevel
-	errMsg := ""
+	errMsg := errkit.SafeText("")
 	if err != nil {
 		level = logrus.ErrorLevel
-		errMsg = "operation failed"
+		errMsg = errkit.Describe(err)
 	}
 	return level, errMsg
 }

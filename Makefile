@@ -167,6 +167,7 @@ setup:
 # because it needs the full stack: run `make e2e-full` before a merge.
 verify:
 	@test -z "$$(git status --porcelain)" || { git status --short; echo "❌ Commit or stash these files first: verify checks the commit."; exit 1; }
+	sh scripts/dev/check_ports.sh
 	$(MAKE) check-rules
 	$(MAKE) check-codegen
 	go build ./...

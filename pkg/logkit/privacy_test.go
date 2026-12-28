@@ -31,6 +31,9 @@ func TestDecoratorLogAllowlist(t *testing.T) {
 		"fields": logrus.Fields{"id": int64(43), "body": "canary-chat", "count": "canary-signature"},
 		"err":    errors.New("canary-password"),
 	}).Warn("delivery failed")
+	logger.WithContext(context.Background()).WithField("stack", "goroutine 1").WithField("panic_type", "string").Error("handler panicked")
+	require.Contains(t, buf.String(), "goroutine 1", "a panic must keep its stack")
+	require.Contains(t, buf.String(), "*errors.errorString", "a failure must keep its type")
 	require.Contains(t, buf.String(), `"id":43`)
 	require.Contains(t, buf.String(), "database unavailable")
 	require.Contains(t, buf.String(), `"id":42`)

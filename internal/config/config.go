@@ -98,6 +98,9 @@ func (c *Config) ValidateVerificationDelivery() error {
 		c.GetEmailSMTPPort() <= 0 || c.GetEmailSMTPPort() > 65535 || strings.TrimSpace(c.GetEmailFrom()) == "" {
 		return fmt.Errorf("email verification requires kafka.producer.enabled and valid email delivery settings")
 	}
+	if !c.IsDevelopment() && strings.EqualFold(strings.TrimSpace(c.GetEmailSMTPHost()), "mailpit") {
+		return fmt.Errorf("email verification in production requires a real mail server: set EMAIL_SMTP_HOST")
+	}
 	return nil
 }
 
@@ -310,6 +313,14 @@ func (c *Config) GetEmailSMTPHost() string {
 	return c.GetString(EmailSMTPHost)
 }
 
+func (c *Config) GetEmailSMTPUsername() string {
+	return c.GetString(EmailSMTPUsername)
+}
+
+func (c *Config) GetEmailSMTPPassword() string {
+	return c.GetString(EmailSMTPPassword)
+}
+
 func (c *Config) GetEmailSMTPPort() int {
 	return c.GetInt(EmailSMTPPort)
 }
@@ -484,10 +495,14 @@ func (c *Config) GetOutboxCleanupMaxBatches() int {
 
 func (c *Config) GetIdempotencyCleanupIntervalSeconds() int {
 	v := c.GetInt(IdempotencyCleanupIntervalSeconds)
-	if v > 0 {
-		return v
+	if v <= 0 {
+		return 3600
 	}
-	return 3600
+	// The reason the cap is far below the overflow point is because a negative ticker interval panics at startup.
+	if v > 86400 {
+		return 86400
+	}
+	return v
 }
 
 // GetOrderPaymentTTLSeconds returns how long a pending_payment order holds

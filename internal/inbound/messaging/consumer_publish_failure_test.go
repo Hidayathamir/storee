@@ -425,3 +425,34 @@ func TestStopSignalDuringBatchKeepsFinishedWork(t *testing.T) {
 	})
 	require.Equal(t, 1, client.commitCount())
 }
+
+func TestRetryWithoutTargetGroupGoesToDLQ(t *testing.T) {
+	record := makeRecord(topic.EmailVerification.Retry(), 0, 3)
+	client := &fakeConsumerClient{script: []kgo.Fetches{fetchesFor(record)}}
+	producer := &fakeProducer{}
+	handled := false
+	runConsumer(t, func(ctx context.Context) {
+		messaging.ConsumeEventRetryWithClient(ctx, producer, client, "g1.retry", topic.EmailVerification, func(context.Context, *kgo.Record) error {
+			handled = true
+			return nil
+		}, 3)
+	}, func() bool { return client.commitCount() == 1 })
+	require.False(t, handled, "a retry that names no group must not run")
+	require.Equal(t, []string{topic.EmailVerification.DLQ()}, producer.topics())
+}
+
+type brokenMarkers struct{ *mock.IdempotencyUsecaseMock }
+
+func (brokenMarkers) IsMarked(context.Context, string, string) (bool, error) {
+	return false, errHandler
+}
+
+func TestUnreadableDeliveryMarkerStopsTheSend(t *testing.T) {
+	sent := false
+	handler := messaging.IdempotencyHandlerSinglePostInsert(brokenMarkers{&mock.IdempotencyUsecaseMock{}}, "g1", func(context.Context, *kgo.Record) error {
+		sent = true
+		return nil
+	})
+	require.ErrorIs(t, handler(context.Background(), recordWithKey("mail-1")), errHandler)
+	require.False(t, sent, "an email must not go out while its marker is unreadable")
+}

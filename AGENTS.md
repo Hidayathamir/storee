@@ -175,7 +175,7 @@ Configuration is `settings/config.json` (Viper), with automatic env overrides fo
 Run it in one command:
 
 ```bash
-make run-all            # build + start webserver, workers, migrate, and infra
+APP_ENV=development make run-all   # build + start webserver, workers, migrate, and infra
 make stop-all           # stops everything
 ```
 
@@ -195,9 +195,9 @@ Without `workerproducer`, outbox events never reach Kafka; without `workerconsum
 
 Polling is deliberate: events wait up to `outbox.poll_interval_seconds` (default 5s) for the next tick. Switch to a log-based relay (Debezium on Postgres WAL) only when that latency hurts users — it needs a replication slot and Kafka Connect to operate.
 
-Inspect with `docker compose -p <project> ps`, and read live logs with `docker compose -p <project> logs -f`. To run a second independent instance (own DB, Kafka, volumes): `APP_PORT=23002 COMPOSE_PROJECT_NAME=app2 make run-all` (override its dev ports too: `DB_HOST_PORT`, `REDIS_HOST_PORT`, `ES_HOST_PORT`, `KAFKA_HOST_PORT`, `MINIO_HOST_PORT`, `MAILPIT_UI_PORT`, `GRAFANA_HOST_PORT`, …).
+Inspect with `docker compose -p <project> ps`, and read live logs with `docker compose -p <project> logs -f`. To run a second independent instance (own DB, Kafka, volumes): `APP_ENV=development APP_PORT=23002 COMPOSE_PROJECT_NAME=app2 make run-all` (override its dev ports too: `DB_HOST_PORT`, `REDIS_HOST_PORT`, `ES_HOST_PORT`, `KAFKA_HOST_PORT`, `MINIO_HOST_PORT`, `MAILPIT_UI_PORT`, `GRAFANA_HOST_PORT`, …).
 
-**Always start services with the `make run-*` / `make run-all` commands.** Never use `go run` or `nohup` directly — they bypass Compose and cause stale-process conflicts. One-shot targets (`make migrate`, `make go-test`, `make go-e2e-test`) call plain `docker compose run` / `go test` and exit cleanly.
+**Always start services with the `make run-*` / `make run-all` commands.** Never use `go run` or `nohup` directly — they bypass Compose and cause stale-process conflicts. One-shot targets (`make migrate`, `make go-test`) call plain `docker compose run` / `go test` and exit cleanly. `E2E_DISPOSABLE=1 make e2e-full` starts its own stack and removes it.
 
 Dev UIs and host DB access are opt-in via `docker-compose.dev.yml` (loaded with `-f docker-compose.dev.yml`) and profiles: `--profile dev-ui` (Kibana, Redpanda Console). LGTM runs by default (no profile); its host ports come from the dev file. Host ports are overridable (`DB_HOST_PORT`, `MAILPIT_UI_PORT`, `KAFKA_HOST_PORT`, …). The agent tools in `opencode.jsonc` start through `scripts/dev/mcp.sh`, which reads the same `DB_HOST_PORT` and `KAFKA_HOST_PORT`. Host Kafka access needs the dev file: without it nothing publishes the advertised `localhost:${KAFKA_HOST_PORT:-29093}` listener. Host-run binaries without the dev file cannot reach the published ports in `settings/config.json`. There is no `email.verification_url` in the file: set `EMAIL_VERIFICATION_URL`, or Compose derives the URL from `AWS_EXTERNAL_ENDPOINT`. `AWS_EXTERNAL_ENDPOINT` must be a bare origin (`scheme://host[:port]`): path prefixes, queries, fragments, and credentials are rejected at boot.
 
@@ -277,7 +277,7 @@ A worked example of the full async email path. On `POST /api/users` the user row
 - Usecases: `userusecase.Create` (enqueues), `SendEmailVerification` (consumer handler), `VerifyEmail`.
 - Config: `email.*` in `settings/config.json` (SMTP host/port, from, verification URL).
 
-Covered end-to-end by `test/e2etest/email_verification_test.go` — run `make go-e2e-test` (needs infra + `make run-all`) to confirm it still works.
+Covered end-to-end by `test/e2etest/email_verification_test.go` — run `E2E_DISPOSABLE=1 make e2e-full` (starts and removes its own stack) to confirm it still works.
 
 ## Architecture, layout, and adding features
 

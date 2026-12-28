@@ -2,18 +2,22 @@ package userusecase_test
 
 import (
 	"context"
+	"errors"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/internal/mock"
 	"github.com/Hidayathamir/storee/internal/usecase/userusecase"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 )
 
 func TestVerifyTokenClaims(t *testing.T) {
@@ -58,6 +62,41 @@ func TestVerifyTokenClaims(t *testing.T) {
 			_, err = u.Verify(context.Background(), dto.VerifyUserRequest{Token: signed})
 			require.Error(t, err)
 			assert.Equal(t, http.StatusUnauthorized, errkit.GetHTTPError(err).HTTPCode)
+		})
+	}
+}
+
+func TestCreate_RejectsPasswordOverBcryptLimit(t *testing.T) {
+	u := &userusecase.UserUsecaseImpl{Config: config.NewConfig()}
+	_, err := u.Create(context.Background(), dto.RegisterUserRequest{
+		Username: "user1", Name: "User", Email: "user@example.com", Password: strings.Repeat("é", 40),
+	})
+	require.Error(t, err)
+	require.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
+	require.Equal(t, "password must be at most 72 bytes", errkit.GetHTTPError(err).Message)
+}
+
+func TestSendEmailVerification_InvalidEventIsPermanent(t *testing.T) {
+	u := &userusecase.UserUsecaseImpl{Config: config.NewConfig()}
+	err := u.SendEmailVerification(context.Background(), dto.EmailVerificationEvent{Email: "not-an-email"})
+	require.Error(t, err)
+	require.True(t, errkit.IsNonRetryable(err))
+}
+
+func TestVerify_TokenOfADeletedUserIsUnauthorized(t *testing.T) {
+	for name, test := range map[string]struct {
+		err  error
+		code int
+	}{
+		"deleted user":  {errkit.SetCode(gorm.ErrRecordNotFound, http.StatusNotFound), http.StatusUnauthorized},
+		"database down": {errors.New("connection refused"), http.StatusInternalServerError},
+	} {
+		t.Run(name, func(t *testing.T) {
+			u, users := newVerifyUsecase(t)
+			users.FindByIDFunc = func(context.Context, *gorm.DB, *entity.User, int64) error { return test.err }
+			_, err := u.Verify(context.Background(), dto.VerifyUserRequest{Token: newSignedTokenWithVersion(t, u.Config, 1, 0)})
+			require.Error(t, err)
+			require.Equal(t, test.code, errkit.GetHTTPError(err).HTTPCode)
 		})
 	}
 }
