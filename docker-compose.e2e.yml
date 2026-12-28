@@ -10,8 +10,8 @@ services:
   webserver:
     environment:
       <<: *test-env
-      AUTH_JWT_SECRET: ""
-      AUTH_JWT_ISSUER: ""
+      AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:?run scripts/dev/e2e.sh}
+      AUTH_JWT_ISSUER: ${AUTH_JWT_ISSUER:?run scripts/dev/e2e.sh}
   workerconsumer:
     environment: *test-env
   workerproducer:

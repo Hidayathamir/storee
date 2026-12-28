@@ -2,7 +2,9 @@ package e2etest
 
 import (
 	"net/http"
+	"strconv"
 	"testing"
+	"time"
 
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/constant/column"
@@ -14,22 +16,20 @@ import (
 // the link's token confirms the account.
 func TestEmailVerificationFlow(t *testing.T) {
 	ClearAll()
-	purgeMailpit(t)
+	username := "verify" + strconv.FormatInt(time.Now().UnixNano(), 36)
+	registerUser(t, username, "secret123456", "Verify User")
 
-	// Register a user; the verification email is sent asynchronously.
-	registerUser(t, "verifyuser", "secret123456", "Verify User")
-
-	user := findUserByUsername(t, "verifyuser")
+	user := findUserByUsername(t, username)
 	require.False(t, user.IsEmailVerified(), "user should start unverified")
 
 	// Wait for the email to land and pull the token out of its link.
-	token := waitForVerificationToken(t, "verifyuser@example.com")
+	token := waitForVerificationToken(t, username+"@example.com")
 	require.NotEmpty(t, token)
 
 	// Confirm the account.
 	require.Equal(t, http.StatusOK, verifyEmail(t, token))
 
-	verified := findUserByUsername(t, "verifyuser")
+	verified := findUserByUsername(t, username)
 	require.True(t, verified.IsEmailVerified(), "email_verified_at should be set")
 }
 
@@ -43,16 +43,15 @@ func TestEmailVerificationInvalidToken(t *testing.T) {
 // TestEmailVerificationIsIdempotent verifies confirming twice is a no-op success.
 func TestEmailVerificationIsIdempotent(t *testing.T) {
 	ClearAll()
-	purgeMailpit(t)
+	username := "twice" + strconv.FormatInt(time.Now().UnixNano(), 36)
+	registerUser(t, username, "secret123456", "Verify Twice")
 
-	registerUser(t, "verifytwice", "secret123456", "Verify Twice")
-
-	token := waitForVerificationToken(t, "verifytwice@example.com")
+	token := waitForVerificationToken(t, username+"@example.com")
 
 	require.Equal(t, http.StatusOK, verifyEmail(t, token))
 	require.Equal(t, http.StatusOK, verifyEmail(t, token))
 
-	user := findUserByUsername(t, "verifytwice")
+	user := findUserByUsername(t, username)
 	require.True(t, user.IsEmailVerified())
 }
 

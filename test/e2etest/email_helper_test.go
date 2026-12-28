@@ -31,18 +31,6 @@ type mailpitMessagesResponse struct {
 	Messages []mailpitMessage `json:"messages"`
 }
 
-// purgeMailpit empties the Mailpit inbox so a test only sees messages it sent.
-func purgeMailpit(t *testing.T) {
-	t.Helper()
-
-	req, err := http.NewRequest(http.MethodDelete, mailpitAPIURL+"/messages", nil)
-	require.Nil(t, err)
-
-	res, err := http.DefaultClient.Do(req)
-	require.Nil(t, err)
-	defer requireNil(t, res.Body.Close)
-}
-
 // waitForVerificationToken polls Mailpit until a verification email addressed
 // to `to` arrives, then returns the token embedded in its link. It polls rather
 // than sleeps because delivery is asynchronous: register -> outbox -> Kafka ->
