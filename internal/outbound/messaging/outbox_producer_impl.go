@@ -108,7 +108,7 @@ func (p *OutboxProducerImpl) CleanupProduced(ctx context.Context) (int64, error)
 // skip same-key successors of a row that just failed so per-entity order
 // is preserved within the batch.
 //
-// Rows are fetched in created_at,id order. A row's level is the number of
+// Rows are fetched in ID order. A row's level is the number of
 // earlier fetched rows sharing its (topic,key); empty-key rows are level
 // 0. Levels run sequentially, one variadic ProduceSync call per level, so
 // a same-key successor is never sent before its predecessor's produce

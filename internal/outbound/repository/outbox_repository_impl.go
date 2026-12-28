@@ -53,7 +53,6 @@ func (r *OutboxRepositoryImpl) FindPending(ctx context.Context, db *gorm.DB, out
 		Where(column.Status.Eq(entity.OutboxStatusPending)).
 		Where(column.NextAttemptAt.Str()+" IS NULL OR "+column.NextAttemptAt.Str()+" <= ?", now).
 		Where(blocked, entity.OutboxStatusDead, entity.OutboxStatusPending, now).
-		Order(column.CreatedAt.Str()).
 		Order(column.ID.Str()).
 		Limit(limit).
 		Find(outboxes).Error

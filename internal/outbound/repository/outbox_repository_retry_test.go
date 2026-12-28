@@ -72,7 +72,7 @@ func TestFindPending_FiltersBackedOffAndBlockedKeys(t *testing.T) {
 	// query must show the due-only filter first, then the NOT EXISTS
 	// predecessor gate with dead/pending/now args, insertion order, and
 	// the batch limit, not just that a query ran.
-	mockDB.ExpectQuery(`SELECT \* FROM "`+table.Outbox+`" WHERE status = \$1 AND .*NOT EXISTS.*ORDER BY created_at,id LIMIT \$6 FOR UPDATE SKIP LOCKED`).
+	mockDB.ExpectQuery(`SELECT \* FROM "`+table.Outbox+`" WHERE status = \$1 AND .*NOT EXISTS.*ORDER BY id LIMIT \$6 FOR UPDATE SKIP LOCKED`).
 		WithArgs(entity.OutboxStatusPending, sqlmock.AnyArg(), entity.OutboxStatusDead, entity.OutboxStatusPending, sqlmock.AnyArg(), 100).
 		WillReturnRows(rows)
 
