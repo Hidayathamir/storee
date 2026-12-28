@@ -1608,3 +1608,61 @@ func TestVerifyRejectsUnavailableRedis(t *testing.T) {
 	require.Error(t, err)
 	assert.Equal(t, http.StatusServiceUnavailable, errkit.GetHTTPError(err).HTTPCode)
 }
+
+func TestRevocationWithStaleCache(t *testing.T) {
+	for _, scenario := range []string{"failed delete", "late fill"} {
+		t.Run(scenario, func(t *testing.T) {
+			u, repo := newVerifyUsecase(t)
+			u.Config.SetAuthEnforceEmailVerification(false)
+			ctx := context.Background()
+			hash, err := bcrypt.GenerateFromPassword([]byte("old-password"), bcrypt.DefaultCost)
+			require.NoError(t, err)
+			account := entity.User{ID: 123, Password: string(hash), TokenVersion: 1}
+			repo.FindByIDFunc = func(_ context.Context, _ *gorm.DB, dst *entity.User, _ int64) error {
+				*dst = account
+				return nil
+			}
+			repo.UpdateFunc = func(_ context.Context, _ *gorm.DB, src *entity.User) error {
+				account = *src
+				return nil
+			}
+			change := func() {
+				_, err := u.Update(ctx, dto.UpdateUserRequest{ID: account.ID, CurrentPassword: "old-password", Password: "new-password"})
+				require.NoError(t, err)
+			}
+			var cached *dto.UserAuth
+			u.UserCache = &mock.UserCacheMock{
+				GetFunc: func(context.Context, int64) (*dto.UserAuth, error) { return cached, nil },
+				DeleteFunc: func(context.Context, int64) error {
+					if scenario == "failed delete" {
+						return errors.New("delete failed")
+					}
+					cached = nil
+					return nil
+				},
+				SetFunc: func(_ context.Context, auth *dto.UserAuth) error {
+					if scenario == "late fill" && account.TokenVersion == 1 {
+						change()
+					}
+					cached = auth
+					return nil
+				},
+			}
+			old := dto.VerifyUserRequest{Token: newSignedTokenWithVersion(t, u.Config, account.ID, 1)}
+			_, err = u.Verify(ctx, old)
+			require.NoError(t, err)
+			if scenario == "failed delete" {
+				change()
+			}
+			require.NotNil(t, cached)
+			require.Equal(t, int64(1), cached.TokenVersion)
+			require.Equal(t, int64(2), account.TokenVersion)
+			_, err = u.Verify(ctx, old)
+			require.Error(t, err)
+			require.Equal(t, http.StatusUnauthorized, errkit.GetHTTPError(err).HTTPCode)
+			auth, err := u.Verify(ctx, dto.VerifyUserRequest{Token: newSignedTokenWithVersion(t, u.Config, account.ID, 2)})
+			require.NoError(t, err)
+			require.Equal(t, int64(2), auth.TokenVersion)
+		})
+	}
+}
