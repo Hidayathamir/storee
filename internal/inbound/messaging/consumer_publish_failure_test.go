@@ -208,11 +208,11 @@ func TestConsumeEventSingle_DLQPublishFailure_DoesNotCommitAndRewinds(t *testing
 
 func TestConsumeEventRetry_ExhaustedDLQPublishFailure_DoesNotCommitAndRewinds(t *testing.T) {
 	producer := &fakeProducer{err: errPublish}
-	record := makeRecord(topic.OrderStatus.Retry(), 0, 9, kgo.RecordHeader{Key: "x-retry-count", Value: []byte("3")})
+	record := makeRecord(topic.OrderStatus.Retry(), 0, 9, kgo.RecordHeader{Key: "x-retry-count", Value: []byte("3")}, kgo.RecordHeader{Key: "x-consumer-group", Value: []byte("g1")})
 	client := &fakeConsumerClient{script: []kgo.Fetches{fetchesFor(record)}}
 
 	runConsumer(t, func(ctx context.Context) {
-		messaging.ConsumeEventRetryWithClient(ctx, producer, client, "g1-retry", topic.OrderStatus, func(_ context.Context, _ *kgo.Record) error {
+		messaging.ConsumeEventRetryWithClient(ctx, producer, client, "g1.retry", topic.OrderStatus, func(_ context.Context, _ *kgo.Record) error {
 			return errHandler
 		}, 3)
 	}, func() bool { return producer.count() >= 1 })

@@ -8,6 +8,7 @@ import (
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/Hidayathamir/storee/pkg/logkit"
 	"github.com/sirupsen/logrus"
+	"gorm.io/gorm"
 )
 
 func (u *IdempotencyUsecaseImpl) IsMarked(ctx context.Context, key, consumerGroup string) (bool, error) {

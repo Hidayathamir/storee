@@ -2,6 +2,7 @@ package messaging
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"runtime/debug"
@@ -361,7 +362,8 @@ func consumeEventSingle(ctx context.Context, producer Producer, client ConsumerC
 		if len(records) > 0 {
 			record := records[0]
 			if enforceMaxRetries {
-				if target := recordHeader(record, "x-consumer-group"); target != "" && logicalConsumerGroup(target) != logicalConsumerGroup(consumerGroup) {
+				target := strings.TrimSpace(recordHeader(record, "x-consumer-group"))
+				if target != "" && logicalConsumerGroup(target) != logicalConsumerGroup(consumerGroup) {
 					err := client.CommitUncommittedOffsets(ctx)
 					if err != nil {
 						localLogger.WithError(err).Error("client error commit")
@@ -372,6 +374,9 @@ func consumeEventSingle(ctx context.Context, producer Producer, client ConsumerC
 			snapshot := snapshotOffset(record)
 			publishErr := error(nil)
 			err := callHandler(ctx, func() error {
+				if enforceMaxRetries && strings.TrimSpace(recordHeader(record, "x-consumer-group")) == "" {
+					return errkit.WrapNonRetryable(errors.New("retry has no target consumer group"))
+				}
 				return handler(ctx, record)
 			})
 			if err != nil {

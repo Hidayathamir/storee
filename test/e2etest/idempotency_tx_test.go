@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"strings"
 	"testing"
 	"time"
 
@@ -20,7 +19,7 @@ import (
 
 // produceWithKey publishes one record carrying an x-idempotency-key header,
 // mirroring what the outbox producer stamps on real events.
-func produceWithKey(t *testing.T, topicName string, payload any, key string) {
+func produceWithKey(t *testing.T, topicName string, payload any, key string, headers ...kgo.RecordHeader) {
 	t.Helper()
 
 	body, err := json.Marshal(payload)
@@ -36,10 +35,11 @@ func produceWithKey(t *testing.T, topicName string, payload any, key string) {
 	defer client.Close()
 
 	record := &kgo.Record{
-		Topic:   topicName,
-		Key:     []byte(key),
+		Topic: topicName,
+		// The reason all records share one key is because the tests rely on the order inside one partition.
+		Key:     []byte("idem-tx"),
 		Value:   body,
-		Headers: []kgo.RecordHeader{{Key: "x-idempotency-key", Value: []byte(key)}},
+		Headers: append(headers, kgo.RecordHeader{Key: "x-idempotency-key", Value: []byte(key)}),
 	}
 	require.NoError(t, client.ProduceSync(ctx, record).FirstErr())
 }
@@ -114,13 +114,22 @@ func retryTopicDrained(t *testing.T, retryTopic, key string) bool {
 	for time.Now().Before(deadline) {
 		fetches := client.PollFetches(ctx)
 		for _, rec := range fetches.Records() {
-			if rec.Topic == retryTopic && string(rec.Key) == key {
+			if rec.Topic == retryTopic && hasIdempotencyKey(rec, key) {
 				seen = true
 				lastSeen = time.Now()
 			}
 		}
 		if seen && time.Since(lastSeen) > 6*time.Second {
 			return true
+		}
+	}
+	return false
+}
+
+func hasIdempotencyKey(record *kgo.Record, key string) bool {
+	for _, header := range record.Headers {
+		if header.Key == "x-idempotency-key" {
+			return string(header.Value) == key
 		}
 	}
 	return false
@@ -179,15 +188,15 @@ func TestIdempotencyTx_OrderStatusRollbackThenRedeliveryExecutesOnce(t *testing.
 	// retries there (each attempt rolls back). Drain it before seeding so
 	// the seeded redelivery below cannot race the retry copy for the unique
 	// (user_id, order_id, type) notification row.
+	waitForCondition(t, "retry copies to drain to DLQ", func() bool {
+		return retryTopicDrained(t, topic.OrderStatus.Retry(), key)
+	})
 	require.EqualValues(t, 0, countNotifications(t, missingUserID, missingOrderID),
 		"failed delivery must not leave a notification")
 	require.EqualValues(t, 0, countDedupeRow(t, key, consumergroup.OrderStatusSend),
 		"rolled-back delivery must not leave a de-dup row under order.status.send")
 	require.EqualValues(t, 0, countDedupeRow(t, key, consumergroup.OrderStatusSendRetry),
 		"rolled-back retry deliveries must not leave a de-dup row")
-	waitForCondition(t, "retry copies to drain to DLQ", func() bool {
-		return retryTopicDrained(t, topic.OrderStatus.Retry(), key)
-	})
 
 	// Seed the FK targets, then redeliver the same key twice.
 	require.NoError(t, db.Create(&entity.User{
@@ -227,9 +236,10 @@ func TestIdempotencyTx_OrderStatusRollbackThenRedeliveryExecutesOnce(t *testing.
 	require.EqualValues(t, 1, countDedupeRow(t, key, consumergroup.OrderStatusSend))
 }
 
-// TestIdempotencyTx_OrderStatusRetryGroupScoped is the retry-group leg: a
-// record produced straight to the retry topic dedupes under its own group only.
-func TestIdempotencyTx_OrderStatusRetryGroupScoped(t *testing.T) {
+// TestIdempotencyTx_OrderStatusRetrySharesDedupe is the retry-group leg: a
+// retry delivery dedupes under the logical group, so a record that already
+// succeeded has no second effect, whichever topic brings it.
+func TestIdempotencyTx_OrderStatusRetrySharesDedupe(t *testing.T) {
 	ClearAll()
 	registerDefaultUser(t)
 	user := GetFirstUser(t)
@@ -253,65 +263,54 @@ func TestIdempotencyTx_OrderStatusRetryGroupScoped(t *testing.T) {
 
 	key := fmt.Sprintf("idem-retry-%d", time.Now().UnixNano())
 	event := dto.OrderStatusEvent{UserID: user.ID, OrderID: orderID, Status: entity.OrderStatusPaid}
-	produceWithKey(t, topic.OrderStatus.Retry(), event, key)
-	produceWithKey(t, topic.OrderStatus.Retry(), event, key)
-
-	waitForCondition(t, "retry-group de-dup row", func() bool {
-		return countDedupeRow(t, key, consumergroup.OrderStatusSendRetry) == 1
+	target := kgo.RecordHeader{Key: "x-consumer-group", Value: []byte(consumergroup.OrderStatusSend)}
+	produceWithKey(t, topic.OrderStatus.Retry(), event, key, target)
+	waitForCondition(t, "logical-group de-dup row", func() bool {
+		return countDedupeRow(t, key, consumergroup.OrderStatusSend) == 1
 	})
-	require.EqualValues(t, 1, countDedupeRow(t, key, consumergroup.OrderStatusSendRetry))
-	require.EqualValues(t, 0, countDedupeRow(t, key, consumergroup.OrderStatusSend),
-		"retry delivery must not write a row under the primary group")
+	produceWithKey(t, topic.OrderStatus.Retry(), event, key, target)
+	produceWithKey(t, topic.OrderStatus.Primary, event, key)
+
+	// The reason a later event is awaited is because both topics must have moved past the duplicates before the counts mean anything.
+	produceWithKey(t, topic.OrderStatus.Retry(), event, key+"-last-retry", target)
+	produceWithKey(t, topic.OrderStatus.Primary, event, key+"-last-primary")
+	waitForCondition(t, "events after the duplicates", func() bool {
+		return countDedupeRow(t, key+"-last-retry", consumergroup.OrderStatusSend) == 1 &&
+			countDedupeRow(t, key+"-last-primary", consumergroup.OrderStatusSend) == 1
+	})
+	require.EqualValues(t, 1, countNotifications(t, user.ID, orderID))
+	require.EqualValues(t, 1, countDedupeRow(t, key, consumergroup.OrderStatusSend))
+	require.EqualValues(t, 0, countDedupeRow(t, key, consumergroup.OrderStatusSendRetry))
 }
 
-// TestIdempotencyTx_EmailPostInsert is leg B: a handler error writes no
-// de-dup row under either email group; a success writes the marker, and a
-// duplicate still re-runs the handler (PostInsert) but re-sends the same
-// token, so the stable Message-ID (sha256 of To+Token) is unchanged.
-func TestIdempotencyTx_EmailPostInsert(t *testing.T) {
+// TestIdempotencyTx_EmailSentOnce is leg B: a handler error writes no de-dup
+// row, a success writes the marker, and a duplicate after the marker does not
+// send a second mail.
+func TestIdempotencyTx_EmailSentOnce(t *testing.T) {
 	ClearAll()
-	purgeMailpit(t)
-
-	// Invalid payload: missing token fails validation before any send.
-	badKey := fmt.Sprintf("idem-b-bad-%d", time.Now().UnixNano())
-	produceWithKey(t, topic.EmailVerification.Primary, dto.EmailVerificationEvent{
-		UserID: 1, Email: "bad@example.com", Name: "Bad",
-	}, badKey)
-	time.Sleep(3 * time.Second)
-	require.EqualValues(t, 0, countDedupeRow(t, badKey, consumergroup.EmailVerificationSend),
-		"failed send must write no de-dup row")
-	require.EqualValues(t, 0, countDedupeRow(t, badKey, consumergroup.EmailVerificationSendRetry),
-		"retry-group PostInsert must also write no row on handler error")
-
-	// Valid event delivered twice: one marker row; mails (if two) share one
-	// Message-ID because the sender hashes To+Token.
 	registerUser(t, "idemtxmail", "secret123456", "Idem TX Mail")
 	user := findUserByUsername(t, "idemtxmail")
-	token := waitForVerificationToken(t, "idemtxmail@example.com")
-	purgeMailpit(t)
 
-	key := fmt.Sprintf("idem-b-%d", time.Now().UnixNano())
-	event := dto.EmailVerificationEvent{
-		UserID: user.ID, Email: "idemtxmail@example.com", Name: user.Name, Token: token,
-	}
+	run := time.Now().UnixNano()
+	badKey := fmt.Sprintf("idem-b-bad-%d", run)
+	produceWithKey(t, topic.EmailVerification.Primary, dto.EmailVerificationEvent{
+		UserID: user.ID, Email: "bad@example.com", Name: "Bad",
+	}, badKey)
+
+	// The reason the recipient is new is because the registration mail must not count.
+	recipient := fmt.Sprintf("idemtx-%d@example.com", run)
+	lastRecipient := "last-" + recipient
+	key := fmt.Sprintf("idem-b-%d", run)
+	event := dto.EmailVerificationEvent{UserID: user.ID, Email: recipient, Name: user.Name, Token: "abcdef0123456789"}
 	produceWithKey(t, topic.EmailVerification.Primary, event, key)
 	produceWithKey(t, topic.EmailVerification.Primary, event, key)
+	event.Email = lastRecipient
+	produceWithKey(t, topic.EmailVerification.Primary, event, key+"-last")
 
-	waitForCondition(t, "scoped email de-dup row", func() bool {
-		return countDedupeRow(t, key, consumergroup.EmailVerificationSend) == 1
+	waitForCondition(t, "mail after the duplicate", func() bool {
+		return len(verificationTokensFor(lastRecipient)) == 1
 	})
-
-	// Mailpit's list API hides the Message-ID header; the token is the
-	// observable proxy — identical tokens mean identical Message-IDs.
-	// PostInsert re-runs the handler on a duplicate delivery, so two mails
-	// with the same token (hence the same stable Message-ID) are expected;
-	// assert the exact count after a settle window rather than >=1.
-	waitForCondition(t, "first verification mail in Mailpit", func() bool {
-		return len(verificationTokensFor("idemtxmail@example.com")) >= 1
-	})
-	time.Sleep(3 * time.Second)
-	tokens := verificationTokensFor("idemtxmail@example.com")
-	require.Len(t, tokens, 2, "duplicate PostInsert delivery must re-send exactly once (same token/Message-ID)")
-	require.NotEmpty(t, strings.TrimSpace(tokens[0]))
-	require.Equal(t, tokens[0], tokens[1], "duplicate sends must carry the same token (same Message-ID)")
+	require.Len(t, verificationTokensFor(recipient), 1, "a duplicate delivery must not send a second mail")
+	require.EqualValues(t, 1, countDedupeRow(t, key, consumergroup.EmailVerificationSend))
+	require.EqualValues(t, 0, countDedupeRow(t, badKey, consumergroup.EmailVerificationSend), "a failed send must write no de-dup row")
 }
