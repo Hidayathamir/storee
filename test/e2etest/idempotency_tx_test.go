@@ -261,7 +261,7 @@ func TestIdempotencyTx_OrderStatusRetrySharesDedupe(t *testing.T) {
 		db.Delete(&entity.Address{}, "id = ?", orderID)
 	}()
 
-	key := fmt.Sprintf("idem-retry-%d", time.Now().UnixNano())
+	key := fmt.Sprintf("idem-r-%d", time.Now().UnixNano())
 	event := dto.OrderStatusEvent{UserID: user.ID, OrderID: orderID, Status: entity.OrderStatusPaid}
 	target := kgo.RecordHeader{Key: "x-consumer-group", Value: []byte(consumergroup.OrderStatusSend)}
 	produceWithKey(t, topic.OrderStatus.Retry(), event, key, target)
@@ -272,11 +272,11 @@ func TestIdempotencyTx_OrderStatusRetrySharesDedupe(t *testing.T) {
 	produceWithKey(t, topic.OrderStatus.Primary, event, key)
 
 	// The reason a later event is awaited is because both topics must have moved past the duplicates before the counts mean anything.
-	produceWithKey(t, topic.OrderStatus.Retry(), event, key+"-last-retry", target)
-	produceWithKey(t, topic.OrderStatus.Primary, event, key+"-last-primary")
+	produceWithKey(t, topic.OrderStatus.Retry(), event, key+"-last-r", target)
+	produceWithKey(t, topic.OrderStatus.Primary, event, key+"-last-p")
 	waitForCondition(t, "events after the duplicates", func() bool {
-		return countDedupeRow(t, key+"-last-retry", consumergroup.OrderStatusSend) == 1 &&
-			countDedupeRow(t, key+"-last-primary", consumergroup.OrderStatusSend) == 1
+		return countDedupeRow(t, key+"-last-r", consumergroup.OrderStatusSend) == 1 &&
+			countDedupeRow(t, key+"-last-p", consumergroup.OrderStatusSend) == 1
 	})
 	require.EqualValues(t, 1, countNotifications(t, user.ID, orderID))
 	require.EqualValues(t, 1, countDedupeRow(t, key, consumergroup.OrderStatusSend))
