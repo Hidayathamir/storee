@@ -60,8 +60,14 @@ func (r *AddressRepositoryImpl) FindByUserID(ctx context.Context, db *gorm.DB, a
 }
 
 func (r *AddressRepositoryImpl) ClearDefault(ctx context.Context, db *gorm.DB, userID int64) error {
+	// The reason the user row is locked is because two requests could otherwise both see no default address and both add one.
+	err := db.WithContext(ctx).Clauses(lockForUpdate()).Select(column.ID.Str()).Where(column.ID.Eq(userID)).Take(&entity.User{}).Error
+	if err != nil {
+		return errkit.AddFuncName(err, "repository.(*AddressRepositoryImpl).ClearDefault")
+	}
+
 	updates := map[string]any{column.IsDefault.Str(): false}
-	err := db.WithContext(ctx).Model(&entity.Address{}).
+	err = db.WithContext(ctx).Model(&entity.Address{}).
 		Where(column.UserID.Eq(userID)).
 		Where(column.IsDefault.Eq(true)).
 		Updates(updates).Error
