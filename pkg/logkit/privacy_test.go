@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/Hidayathamir/storee/pkg/logkit"
+	"github.com/Hidayathamir/storee/pkg/logrushook"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/require"
 )
@@ -18,10 +19,14 @@ func TestDecoratorLogAllowlist(t *testing.T) {
 	logger.SetOutput(&buf)
 	logger.SetLevel(logrus.DebugLevel)
 	logger.SetFormatter(&logrus.JSONFormatter{})
+	logger.AddHook(logrushook.NewLevelColorHook())
+	logger.AddHook(logrushook.NewOtelHook())
 	logkit.SetLogger(logger)
 	fields := logrus.Fields{"id": int64(42), "count": "canary", "users": []string{"canary-hash"}, "res": "canary-url", "req": "canary-body"}
 	logkit.LogMw(context.Background(), fields, nil)
 	logkit.LogMw(context.Background(), fields, errors.New("canary-token"))
+	logger.WithContext(context.Background()).WithError(errors.New("canary-error")).WithField("sql", "canary-query").Warn("database unavailable")
+	require.Contains(t, buf.String(), "database unavailable")
 	require.Contains(t, buf.String(), `"id":42`)
 	require.NotContains(t, buf.String(), "canary")
 }
