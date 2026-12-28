@@ -565,6 +565,11 @@ func (u *UserUsecaseImpl) Verify(ctx context.Context, req dto.VerifyUserRequest)
 		return dto.UserAuth{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Verify")
 	}
 
+	if u.Config.GetAuthEnforceEmailVerification() && !user.IsEmailVerified() {
+		err := errors.New("email is not verified")
+		err = errkit.SetMessage(errkit.SetCode(err, http.StatusForbidden), "email is not verified")
+		return dto.UserAuth{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Verify")
+	}
 	if err := u.UserCache.Set(ctx, &userAuth); err != nil {
 		err = errkit.SetCode(err, http.StatusServiceUnavailable)
 		return dto.UserAuth{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Verify")

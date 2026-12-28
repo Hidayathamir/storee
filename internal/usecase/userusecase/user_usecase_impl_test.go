@@ -439,6 +439,10 @@ func TestProductionAuthAcrossReplicas(t *testing.T) {
 	auth, err := verify.Verify(ctx, dto.VerifyUserRequest{Token: res.Token})
 	require.NoError(t, err)
 	require.Equal(t, account.ID, auth.ID)
+	account.EmailVerifiedAt = nil
+	_, err = verify.Verify(ctx, dto.VerifyUserRequest{Token: res.Token})
+	require.Error(t, err)
+	require.Equal(t, http.StatusForbidden, errkit.GetHTTPError(err).HTTPCode)
 }
 
 func TestUserUsecaseImpl_Login_Success(t *testing.T) {
