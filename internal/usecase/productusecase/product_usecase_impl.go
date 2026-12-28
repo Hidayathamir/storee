@@ -366,6 +366,7 @@ func (u *ProductUsecaseImpl) DeleteImage(ctx context.Context, req dto.DeleteProd
 	}
 
 	var deletedURL string
+	var stillUsed bool
 	err = u.DB.Transaction(func(tx *gorm.DB) error {
 		product := entity.Product{}
 		if err := u.ProductRepository.FindByIDForUpdate(ctx, tx, &product, req.ProductID); err != nil {
@@ -397,6 +398,9 @@ func (u *ProductUsecaseImpl) DeleteImage(ctx context.Context, req dto.DeleteProd
 				return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).DeleteImage")
 			}
 		}
+		if err := u.ProductRepository.IsImageURLUsed(ctx, tx, &stillUsed, deletedURL); err != nil {
+			return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).DeleteImage")
+		}
 		return nil
 	})
 	if err != nil {
@@ -406,9 +410,15 @@ func (u *ProductUsecaseImpl) DeleteImage(ctx context.Context, req dto.DeleteProd
 	// The reason the object delete runs after commit and never fails the
 	// request is because the gallery row is the source of truth; an orphan
 	// object is harmless next to a broken gallery.
-	if deletedURL != "" && u.ProductStorage != nil && u.Config != nil {
+	if deletedURL != "" && !stillUsed && u.ProductStorage != nil && u.Config != nil {
 		key := s3key.KeyFromFileURL(u.Config.GetAWSEndpoints(), deletedURL)
-		if _, derr := u.ProductStorage.DeleteObject(ctx, dto.S3DeleteObjectRequest{Bucket: bucketname.File, Key: key}); derr != nil {
+		// The reason the folder is checked is because a gallery accepts any URL, also one that points at another user's file.
+		if !s3key.InFolder(key, "products/"+strconv.FormatInt(req.ProductID, 10)) {
+			key = ""
+		}
+		if key == "" {
+			logkit.Logger.WithContext(ctx).Debug("product image is not an upload of this product, object kept")
+		} else if _, derr := u.ProductStorage.DeleteObject(ctx, dto.S3DeleteObjectRequest{Bucket: bucketname.File, Key: key}); derr != nil {
 			logkit.Logger.WithContext(ctx).WithError(derr).Warn("product image object delete failed")
 		}
 	}

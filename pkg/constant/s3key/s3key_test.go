@@ -63,3 +63,14 @@ func TestKeyFromFileURLFallbackKeepsNestedKey(t *testing.T) {
 		t.Fatalf("got %q, want bob/image/x.jpg", got)
 	}
 }
+
+func TestInFolder(t *testing.T) {
+	for key, want := range map[string]bool{
+		"products/5/a.jpg": true, "products/55/a.jpg": false, "avatars/5/a.jpg": false,
+		"products/5/": false, "products/5/..": false, "products/5/../6/a.jpg": false, "": false,
+	} {
+		if s3key.InFolder(key, "products/5") != want {
+			t.Errorf("InFolder(%q) is not %v", key, want)
+		}
+	}
+}

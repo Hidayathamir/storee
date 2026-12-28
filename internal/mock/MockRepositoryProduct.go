@@ -55,6 +55,9 @@ var _ repository.ProductRepository = &ProductRepositoryMock{}
 //			FindPageFunc: func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, sellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
 //				panic("mock out the FindPage method")
 //			},
+//			IsImageURLUsedFunc: func(ctx context.Context, db *gorm.DB, used *bool, imageURL string) error {
+//				panic("mock out the IsImageURLUsed method")
+//			},
 //			ReplaceImagesFunc: func(ctx context.Context, db *gorm.DB, productID int64, images []entity.ProductImage) error {
 //				panic("mock out the ReplaceImages method")
 //			},
@@ -100,6 +103,9 @@ type ProductRepositoryMock struct {
 
 	// FindPageFunc mocks the FindPage method.
 	FindPageFunc func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, sellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error
+
+	// IsImageURLUsedFunc mocks the IsImageURLUsed method.
+	IsImageURLUsedFunc func(ctx context.Context, db *gorm.DB, used *bool, imageURL string) error
 
 	// ReplaceImagesFunc mocks the ReplaceImages method.
 	ReplaceImagesFunc func(ctx context.Context, db *gorm.DB, productID int64, images []entity.ProductImage) error
@@ -230,6 +236,17 @@ type ProductRepositoryMock struct {
 			// Limit is the limit argument value.
 			Limit int
 		}
+		// IsImageURLUsed holds details about calls to the IsImageURLUsed method.
+		IsImageURLUsed []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// Used is the used argument value.
+			Used *bool
+			// ImageURL is the imageURL argument value.
+			ImageURL string
+		}
 		// ReplaceImages holds details about calls to the ReplaceImages method.
 		ReplaceImages []struct {
 			// Ctx is the ctx argument value.
@@ -262,6 +279,7 @@ type ProductRepositoryMock struct {
 	lockFindByIDForUpdate sync.RWMutex
 	lockFindByIDs         sync.RWMutex
 	lockFindPage          sync.RWMutex
+	lockIsImageURLUsed    sync.RWMutex
 	lockReplaceImages     sync.RWMutex
 	lockUpdate            sync.RWMutex
 }
@@ -747,6 +765,50 @@ func (mock *ProductRepositoryMock) FindPageCalls() []struct {
 	mock.lockFindPage.RLock()
 	calls = mock.calls.FindPage
 	mock.lockFindPage.RUnlock()
+	return calls
+}
+
+// IsImageURLUsed calls IsImageURLUsedFunc.
+func (mock *ProductRepositoryMock) IsImageURLUsed(ctx context.Context, db *gorm.DB, used *bool, imageURL string) error {
+	if mock.IsImageURLUsedFunc == nil {
+		panic("ProductRepositoryMock.IsImageURLUsedFunc: method is nil but ProductRepository.IsImageURLUsed was just called")
+	}
+	callInfo := struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		Used     *bool
+		ImageURL string
+	}{
+		Ctx:      ctx,
+		Db:       db,
+		Used:     used,
+		ImageURL: imageURL,
+	}
+	mock.lockIsImageURLUsed.Lock()
+	mock.calls.IsImageURLUsed = append(mock.calls.IsImageURLUsed, callInfo)
+	mock.lockIsImageURLUsed.Unlock()
+	return mock.IsImageURLUsedFunc(ctx, db, used, imageURL)
+}
+
+// IsImageURLUsedCalls gets all the calls that were made to IsImageURLUsed.
+// Check the length with:
+//
+//	len(mockedProductRepository.IsImageURLUsedCalls())
+func (mock *ProductRepositoryMock) IsImageURLUsedCalls() []struct {
+	Ctx      context.Context
+	Db       *gorm.DB
+	Used     *bool
+	ImageURL string
+} {
+	var calls []struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		Used     *bool
+		ImageURL string
+	}
+	mock.lockIsImageURLUsed.RLock()
+	calls = mock.calls.IsImageURLUsed
+	mock.lockIsImageURLUsed.RUnlock()
 	return calls
 }
 
