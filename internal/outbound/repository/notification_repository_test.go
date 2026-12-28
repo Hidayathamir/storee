@@ -96,12 +96,15 @@ func TestNotificationRepository_MarkRead_OwnRowFlipsReadAt(t *testing.T) {
 		WithArgs(sqlmock.AnyArg(), sqlmock.AnyArg(), int64(21), int64(7)).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mockDB.ExpectCommit()
+	mockDB.ExpectQuery(`SELECT \* FROM "notifications"`).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "order_id", "read_at"}).AddRow(21, 55, time.Now()))
 
 	notification := entity.Notification{ID: 21}
 	err := repo.MarkRead(context.Background(), db, &notification, 7)
 
 	require.NoError(t, err)
 	require.NotNil(t, notification.ReadAt)
+	require.Equal(t, int64(55), notification.OrderID)
 	require.NoError(t, mockDB.ExpectationsWereMet())
 }
 

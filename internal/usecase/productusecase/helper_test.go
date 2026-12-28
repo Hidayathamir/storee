@@ -9,6 +9,7 @@ import (
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/Hidayathamir/storee/internal/config"
+	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/internal/mock"
 	"github.com/Hidayathamir/storee/internal/usecase/productusecase"
@@ -33,6 +34,7 @@ func newFakeDB(t *testing.T) (gormDB *gorm.DB, sqlMockDB sqlmock.Sqlmock) {
 }
 
 type productFakes struct {
+	Changed  *mock.ProductChangedProducerMock
 	Usecase  *productusecase.ProductUsecaseImpl
 	Product  *mock.ProductRepositoryMock
 	Category *mock.CategoryRepositoryMock
@@ -67,7 +69,9 @@ func newProductUsecase(t *testing.T) productFakes {
 	}
 	s3Client := &mock.ProductStorageMock{}
 
+	changed := newChangedMock()
 	u := &productusecase.ProductUsecaseImpl{
+		ProductChangedProducer:   changed,
 		Config:                   config.NewConfig(),
 		DB:                       gormDB,
 		ProductRepository:        productRepo,
@@ -78,7 +82,7 @@ func newProductUsecase(t *testing.T) productFakes {
 		ProductStorage:           s3Client,
 	}
 
-	return productFakes{Usecase: u, Product: productRepo, Category: categoryRepo, Variant: variantRepo, Review: reviewRepo, Flash: flashRepo, S3: s3Client, DB: sqlMockDB}
+	return productFakes{Usecase: u, Changed: changed, Product: productRepo, Category: categoryRepo, Variant: variantRepo, Review: reviewRepo, Flash: flashRepo, S3: s3Client, DB: sqlMockDB}
 }
 
 func stubCategoryFound(f productFakes) {
@@ -96,4 +100,10 @@ func stubBeginCommit(f productFakes) {
 
 func bodyReader(body string) *strings.Reader {
 	return strings.NewReader(body)
+}
+
+func newChangedMock() *mock.ProductChangedProducerMock {
+	return &mock.ProductChangedProducerMock{
+		SendProductChangedFunc: func(context.Context, *gorm.DB, *dto.ProductChangedEvent) error { return nil },
+	}
 }

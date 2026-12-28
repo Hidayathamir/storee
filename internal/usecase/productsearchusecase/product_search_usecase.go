@@ -14,6 +14,7 @@ import (
 
 type ProductSearchUsecase interface {
 	Search(ctx context.Context, req dto.SearchProductsRequest) (dto.SearchProductsResponse, error)
+	SyncProduct(ctx context.Context, event dto.ProductChangedEvent) error
 	Reindex(ctx context.Context) (dto.ReindexProductsResponse, error)
 }
 

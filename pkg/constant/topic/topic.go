@@ -15,4 +15,5 @@ func (t Topic) DLQ() string {
 var (
 	EmailVerification = Topic{Primary: "email.verification"}
 	OrderStatus       = Topic{Primary: "order.status"}
+	ProductChanged    = Topic{Primary: "product.changed"}
 )

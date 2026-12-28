@@ -1,7 +1,6 @@
 package e2etest
 
 import (
-	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -157,14 +156,13 @@ func ClearAll() {
 	ClearCategories()
 	ClearAddresses()
 	ClearUsers()
-	redisClient.FlushAll(context.Background())
 }
 
-// WaitForAsyncEventsToDrain blocks until the outbox has been published and the
-// consumers have caught up. Without it, in-flight events from a previous test
-// run after that test's users are deleted, failing the user_stats foreign key.
+// WaitForAsyncEventsToDrain checks publication and consumer progress before cleanup.
 func WaitForAsyncEventsToDrain() {
 	deadline := time.Now().Add(60 * time.Second)
+	stable := 0
+	var blocked string
 	for {
 		var pending int64
 		err := db.Model(&entity.Outbox{}).
@@ -174,12 +172,21 @@ func WaitForAsyncEventsToDrain() {
 			logkit.Logger.Panicf("Failed count pending outbox : %+v", err)
 		}
 		if pending == 0 {
-			// Give consumers a moment to finish the messages already fetched.
-			time.Sleep(500 * time.Millisecond)
-			return
+			blocked = consumerBacklog()
+			if blocked == "" {
+				// The reason for a second pass is because primary handlers can publish more work during the first snapshot.
+				stable++
+				if stable == 2 {
+					return
+				}
+			} else {
+				stable = 0
+			}
+		} else {
+			stable = 0
 		}
 		if time.Now().After(deadline) {
-			logkit.Logger.Panicf("Timed out waiting for outbox to drain, %d still pending", pending)
+			logkit.Logger.Panicf("Cleanup blocked: %d pending outbox rows; consumer: %s", pending, blocked)
 		}
 		time.Sleep(200 * time.Millisecond)
 	}

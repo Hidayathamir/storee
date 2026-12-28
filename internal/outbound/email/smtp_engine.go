@@ -3,10 +3,13 @@ package email
 import (
 	"context"
 	"crypto/sha256"
+	"crypto/tls"
 	"encoding/hex"
 	"fmt"
+	"net"
 	"net/smtp"
 	"strings"
+	"time"
 
 	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/dto"
@@ -43,12 +46,88 @@ func (s *smtpEngine) SendVerificationEmail(ctx context.Context, req dto.SendVeri
 
 	message := strings.Join(headers, "\r\n") + "\r\n\r\n" + body
 
-	err := smtp.SendMail(addr, nil, from, []string{req.To}, []byte(message))
+	err := sendMail(ctx, s.Cfg.GetEmailSMTPHost(), addr, s.auth(), from, req.To, []byte(message))
 	if err != nil {
 		err = errkit.SetCode(err, 502)
 		return errkit.AddFuncName(err, "email.(*smtpEngine).SendVerificationEmail")
 	}
 
+	return nil
+}
+
+// auth returns nil without a user name, as for a local mail catcher. PlainAuth
+// refuses to send the password over a connection without TLS.
+func (s *smtpEngine) auth() smtp.Auth {
+	username := s.Cfg.GetEmailSMTPUsername()
+	if username == "" {
+		return nil
+	}
+	return smtp.PlainAuth("", username, s.Cfg.GetEmailSMTPPassword(), s.Cfg.GetEmailSMTPHost())
+}
+
+// sendTimeout bounds one whole SMTP conversation.
+const sendTimeout = 10 * time.Second
+
+// sendMail does the same steps as smtp.SendMail, but it cannot wait forever for
+// a mail server that stops answering.
+func sendMail(ctx context.Context, host, addr string, auth smtp.Auth, from, to string, message []byte) error {
+	// The reason a stop signal does not cut a started send is because an unclear result makes the redelivered event send the email again.
+	deadline := time.Now().Add(sendTimeout)
+	if callerDeadline, ok := ctx.Deadline(); ok && callerDeadline.Before(deadline) {
+		deadline = callerDeadline
+	}
+	ctx, cancel := context.WithDeadline(context.WithoutCancel(ctx), deadline)
+	defer cancel()
+
+	conn, err := (&net.Dialer{}).DialContext(ctx, "tcp", addr)
+	if err != nil {
+		return errkit.AddFuncName(err, "email.sendMail")
+	}
+	defer func() { _ = conn.Close() }()
+
+	err = conn.SetDeadline(deadline)
+	if err != nil {
+		return errkit.AddFuncName(err, "email.sendMail")
+	}
+
+	client, err := smtp.NewClient(conn, host)
+	if err != nil {
+		return errkit.AddFuncName(err, "email.sendMail")
+	}
+	if ok, _ := client.Extension("STARTTLS"); ok {
+		err = client.StartTLS(&tls.Config{ServerName: host, MinVersion: tls.VersionTLS12})
+		if err != nil {
+			return errkit.AddFuncName(err, "email.sendMail")
+		}
+	}
+	if auth != nil {
+		err = client.Auth(auth)
+		if err != nil {
+			return errkit.AddFuncName(err, "email.sendMail")
+		}
+	}
+	err = client.Mail(from)
+	if err != nil {
+		return errkit.AddFuncName(err, "email.sendMail")
+	}
+	err = client.Rcpt(to)
+	if err != nil {
+		return errkit.AddFuncName(err, "email.sendMail")
+	}
+	body, err := client.Data()
+	if err != nil {
+		return errkit.AddFuncName(err, "email.sendMail")
+	}
+	_, err = body.Write(message)
+	if err != nil {
+		return errkit.AddFuncName(err, "email.sendMail")
+	}
+	err = body.Close()
+	if err != nil {
+		return errkit.AddFuncName(err, "email.sendMail")
+	}
+	// The reason a failed goodbye is ignored is because the server already accepted the message, so an error would send it twice.
+	_ = client.Quit()
 	return nil
 }
 

@@ -1,12 +1,53 @@
 package config_test
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 
 	"github.com/Hidayathamir/storee/internal/config"
 )
+
+func TestVerificationDeliveryRequired(t *testing.T) {
+	cfg := config.NewConfig()
+	cfg.SetAuthEnforceEmailVerification(true)
+	cfg.Set(config.KafkaProducerEnabled, true)
+	assert.NoError(t, cfg.ValidateVerificationDelivery())
+	cfg.Set(config.KafkaProducerEnabled, false)
+	assert.Error(t, cfg.ValidateVerificationDelivery())
+	cfg.Set(config.KafkaProducerEnabled, true)
+	cfg.Set(config.EmailSMTPPort, 0)
+	assert.Error(t, cfg.ValidateVerificationDelivery())
+	cfg.Set(config.EmailSMTPPort, 25)
+	cfg.SetAppEnv("production")
+	cfg.Set(config.EmailSMTPHost, "mailpit")
+	assert.Error(t, cfg.ValidateVerificationDelivery(), "a mail catcher delivers nothing to users")
+	cfg.Set(config.EmailSMTPHost, "smtp.example.com")
+	assert.NoError(t, cfg.ValidateVerificationDelivery())
+	cfg.Set(config.EmailSMTPPort, 0)
+	cfg.SetAuthEnforceEmailVerification(false)
+	assert.NoError(t, cfg.ValidateVerificationDelivery())
+}
+
+func TestRejectedURLsOmitInput(t *testing.T) {
+	for key, label := range map[string]string{
+		"EMAIL_VERIFICATION_URL": "email.verification_url",
+		"AWS_EXTERNAL_ENDPOINT":  "aws.external_endpoint",
+	} {
+		for _, value := range []string{"https://canary@example.com", "https://example.com/?canary", "https://example.com/#canary"} {
+			t.Run(key, func(t *testing.T) {
+				t.Setenv(key, value)
+				defer func() {
+					message := fmt.Sprint(recover())
+					assert.Contains(t, message, label)
+					assert.NotContains(t, message, "canary")
+				}()
+				config.NewConfig()
+			})
+		}
+	}
+}
 
 func TestConfig_EnvOverridesDockerHosts(t *testing.T) {
 	t.Setenv("DATABASE_HOST", "postgres")

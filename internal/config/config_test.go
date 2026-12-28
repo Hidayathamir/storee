@@ -136,6 +136,18 @@ func TestConfig_OutboxCleanupIsClampedAndDisableable(t *testing.T) {
 	assert.Equal(t, 86400, cfg.GetOutboxCleanupIntervalSeconds(), "absurd interval must not overflow into ticker panic")
 }
 
+func TestConfig_OutboxPollIntervalIsValid(t *testing.T) {
+	cfg := config.NewConfig()
+	cfg.Set(config.OutboxPollIntervalSeconds, 0)
+	assert.Equal(t, 5, cfg.GetOutboxPollIntervalSeconds())
+	cfg.Set(config.OutboxPollIntervalSeconds, -1)
+	assert.Equal(t, 5, cfg.GetOutboxPollIntervalSeconds())
+	cfg.Set(config.OutboxPollIntervalSeconds, 9999999999)
+	assert.Equal(t, 3600, cfg.GetOutboxPollIntervalSeconds())
+	cfg.Set(config.OutboxPollIntervalSeconds, 12)
+	assert.Equal(t, 12, cfg.GetOutboxPollIntervalSeconds())
+}
+
 func TestConfig_OrderPaymentDefaults(t *testing.T) {
 	cfg := config.NewConfig()
 	cfg.Set(config.OrderPaymentTTLSeconds, 0)

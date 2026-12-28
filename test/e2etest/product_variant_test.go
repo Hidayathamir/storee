@@ -24,7 +24,7 @@ func newProductVariantGuard() *variantGuard {
 	repo := repository.NewProductVariantRepository(config.NewConfig())
 	productRepo := repository.NewProductRepository(config.NewConfig())
 	flashRepo := repository.NewFlashSaleRepository(config.NewConfig())
-	return &variantGuard{usecase: productvariantusecase.NewProductVariantUsecase(cfg, db, repo, productRepo, flashRepo)}
+	return &variantGuard{usecase: productvariantusecase.NewProductVariantUsecase(cfg, db, repo, productRepo, flashRepo, nil)}
 }
 
 func (g *variantGuard) Decrement(ctx context.Context, variantID int64, quantity int64) error {
@@ -115,7 +115,7 @@ func TestProductVariantFlow(t *testing.T) {
 
 	// Update the cheaper variant price up; min follows.
 	status, data = doVariantRequest(t, token, http.MethodPut, fmt.Sprintf("/api/variants/%d", variant2ID), dto.UpdateProductVariantRequest{
-		SKU: "PHONE-BLUE-M", Price: 160000, Stock: 5,
+		SKU: "PHONE-BLUE-M", Price: 160000, Stock: new(int64(5)), ExpectedStock: new(int64(5)),
 		Options: []dto.VariantOption{{Name: "color", Value: "blue"}},
 	})
 	require.Equal(t, http.StatusOK, status, string(data))

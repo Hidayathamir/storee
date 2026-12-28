@@ -34,6 +34,7 @@ func EntityCartItemToDtoCartItemResponse(item entity.CartItem, res *dto.CartItem
 			}
 		}
 	}
+	res.Unavailable = item.Variant == nil
 	res.Subtotal = CartItemSubtotal(item)
 	res.CreatedAt = item.CreatedAt
 	res.UpdatedAt = item.UpdatedAt
@@ -67,9 +68,6 @@ func EntityCartToDtoCartResponse(cart entity.Cart, itemList entity.CartItemList,
 	res.Items = make([]dto.CartItemResponse, 0, len(itemList))
 	res.Total = 0
 	for _, item := range itemList {
-		if item.Variant == nil {
-			continue
-		}
 		itemRes := dto.CartItemResponse{}
 		EntityCartItemToDtoCartItemResponse(item, &itemRes)
 		res.Total += itemRes.Subtotal

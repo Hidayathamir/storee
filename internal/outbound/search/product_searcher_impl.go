@@ -14,6 +14,6 @@ func (s *ProductSearcherImpl) IndexProduct(ctx context.Context, doc dto.ProductS
 	return s.engine.IndexProduct(ctx, doc)
 }
 
-func (s *ProductSearcherImpl) DeleteProduct(ctx context.Context, id int64) error {
-	return s.engine.DeleteProduct(ctx, id)
+func (s *ProductSearcherImpl) DeleteProduct(ctx context.Context, id int64, version int64) error {
+	return s.engine.DeleteProduct(ctx, id, version)
 }

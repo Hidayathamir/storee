@@ -3,9 +3,12 @@ package telemetry
 import (
 	"context"
 	"fmt"
+	"os"
+	"path/filepath"
 
 	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/pkg/errkit"
+	"github.com/Hidayathamir/storee/pkg/shutdown"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc"
 	"go.opentelemetry.io/otel/propagation"
@@ -17,38 +20,58 @@ import (
 
 var tracer trace.Tracer = otel.Tracer(instrumentationScope)
 
+func telemetryServiceName(cfg *config.Config) string {
+	role := filepath.Base(os.Args[0])
+	if role == "" || role == "." || role == "/" {
+		role = "app"
+	}
+	return cfg.GetAppName() + "-" + role
+}
+
+// telemetryResource names the executable role and groups all roles of one
+// application under the same namespace.
+func telemetryResource(cfg *config.Config) *resource.Resource {
+	return resource.NewWithAttributes(
+		semconv.SchemaURL,
+		semconv.ServiceNameKey.String(telemetryServiceName(cfg)),
+		semconv.ServiceNamespaceKey.String(cfg.GetAppName()),
+	)
+}
+
 func InitTraceProvider(cfg *config.Config) Stop {
 	exporter := newSpanExporter(cfg)
 
-	tp := sdktrace.NewTracerProvider(
+	tp := sdktrace.NewTracerProvider(append(TraceProcessors(),
 		sdktrace.WithSampler(sdktrace.AlwaysSample()),
 		sdktrace.WithBatcher(exporter),
-		sdktrace.WithResource(
-			resource.NewWithAttributes(
-				semconv.SchemaURL,
-				semconv.ServiceNameKey.String(cfg.GetAppName()),
-			),
-		),
-	)
+		sdktrace.WithResource(telemetryResource(cfg)),
+	)...)
 
 	otel.SetTracerProvider(tp)
 
-	tracer = tp.Tracer(cfg.GetAppName())
+	tracer = tp.Tracer(telemetryServiceName(cfg))
 
 	otel.SetTextMapPropagator(propagation.NewCompositeTextMapPropagator(propagation.TraceContext{}, propagation.Baggage{}))
 
 	stop := func() {
-		err := tp.ForceFlush(context.Background())
+		ctx, cancel := context.WithTimeout(context.Background(), shutdown.Telemetry)
+		defer cancel()
+		err := tp.ForceFlush(ctx)
 		if err != nil {
 			fmt.Println(errkit.AddFuncName(err, "telemetry.InitTraceProvider"))
 		}
-		err = tp.Shutdown(context.Background())
+		err = tp.Shutdown(ctx)
 		if err != nil {
 			fmt.Println(errkit.AddFuncName(err, "telemetry.InitTraceProvider"))
 		}
 	}
 
 	return stop
+}
+
+// TraceProcessors returns the processors that clean every span before export.
+func TraceProcessors() []sdktrace.TracerProviderOption {
+	return []sdktrace.TracerProviderOption{sdktrace.WithSpanProcessor(RedactURLProcessor{})}
 }
 
 func newSpanExporter(cfg *config.Config) sdktrace.SpanExporter {

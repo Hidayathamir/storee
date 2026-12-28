@@ -31,7 +31,7 @@ Always-on rules and workflow for this repo. Deep reference lives in skills — s
 
 These are checked automatically. Run `make setup` once after cloning to activate the hooks.
 
-The hooks are the fast gate. `--no-verify` skips them, so **CI is the gate that cannot be skipped**: `.github/workflows/ci.yml` runs `make check-rules`, `make check-codegen`, and the unit tests on every push to `main` and every pull request. The e2e suite needs the full infrastructure, so it stays out of CI.
+This project is local-first and has no CI. `make verify` takes its place: project rules, generated code, build, vet, and the unit tests with the race detector, on a clean working tree. It runs in the pre-push hook. Run `E2E_DISPOSABLE=1 make e2e-full` before a merge.
 
 ## Code generation — run after interface changes
 
@@ -175,7 +175,7 @@ Configuration is `settings/config.json` (Viper), with automatic env overrides fo
 Run it in one command:
 
 ```bash
-make run-all            # build + start webserver, workers, migrate, and infra
+APP_ENV=development make run-all   # build + start webserver, workers, migrate, and infra
 make stop-all           # stops everything
 ```
 
@@ -195,11 +195,11 @@ Without `workerproducer`, outbox events never reach Kafka; without `workerconsum
 
 Polling is deliberate: events wait up to `outbox.poll_interval_seconds` (default 5s) for the next tick. Switch to a log-based relay (Debezium on Postgres WAL) only when that latency hurts users — it needs a replication slot and Kafka Connect to operate.
 
-Inspect with `docker compose -p <project> ps`, and read live logs with `docker compose -p <project> logs -f`. To run a second independent instance (own DB, Kafka, volumes): `APP_PORT=23002 COMPOSE_PROJECT_NAME=app2 make run-all` (override its dev ports too: `DB_HOST_PORT`, `REDIS_HOST_PORT`, `ES_HOST_PORT`, `KAFKA_HOST_PORT`, `MINIO_HOST_PORT`, `MAILPIT_UI_PORT`, `GRAFANA_HOST_PORT`, …).
+Inspect with `docker compose -p <project> ps`, and read live logs with `docker compose -p <project> logs -f`. To run a second independent instance (own DB, Kafka, volumes): `APP_ENV=development APP_PORT=23002 COMPOSE_PROJECT_NAME=app2 make run-all` (override its dev ports too: `DB_HOST_PORT`, `REDIS_HOST_PORT`, `ES_HOST_PORT`, `KAFKA_HOST_PORT`, `MINIO_HOST_PORT`, `MAILPIT_UI_PORT`, `GRAFANA_HOST_PORT`, …).
 
-**Always start services with the `make run-*` / `make run-all` commands.** Never use `go run` or `nohup` directly — they bypass Compose and cause stale-process conflicts. One-shot targets (`make migrate`, `make go-test`, `make go-e2e-test`) call plain `docker compose run` / `go test` and exit cleanly.
+**Always start services with the `make run-*` / `make run-all` commands.** Never use `go run` or `nohup` directly — they bypass Compose and cause stale-process conflicts. One-shot targets (`make migrate`, `make go-test`) call plain `docker compose run` / `go test` and exit cleanly. `E2E_DISPOSABLE=1 make e2e-full` starts its own stack and removes it.
 
-Dev UIs and host DB access are opt-in via `docker-compose.dev.yml` (loaded with `-f docker-compose.dev.yml`) and profiles: `--profile dev-ui` (Kibana, Redpanda Console). LGTM runs by default (no profile); its host ports come from the dev file. Host ports are overridable (`DB_HOST_PORT`, `MAILPIT_UI_PORT`, `KAFKA_HOST_PORT`, …). Host Kafka access needs the dev file: without it nothing publishes the advertised `localhost:${KAFKA_HOST_PORT:-29093}` listener. Host-run binaries without the dev file cannot reach the published ports in `settings/config.json`. There is no `email.verification_url` in the file: set `EMAIL_VERIFICATION_URL`, or Compose derives the URL from `AWS_EXTERNAL_ENDPOINT`. `AWS_EXTERNAL_ENDPOINT` must be a bare origin (`scheme://host[:port]`): path prefixes, queries, fragments, and credentials are rejected at boot.
+Dev UIs and host DB access are opt-in via `docker-compose.dev.yml` (loaded with `-f docker-compose.dev.yml`) and profiles: `--profile dev-ui` (Kibana, Redpanda Console). LGTM runs by default (no profile); its host ports come from the dev file. Host ports are overridable (`DB_HOST_PORT`, `MAILPIT_UI_PORT`, `KAFKA_HOST_PORT`, …). The agent tools in `opencode.jsonc` start through `scripts/dev/mcp.sh`, which reads the same `DB_HOST_PORT` and `KAFKA_HOST_PORT`. Host Kafka access needs the dev file: without it nothing publishes the advertised `localhost:${KAFKA_HOST_PORT:-29093}` listener. Host-run binaries without the dev file cannot reach the published ports in `settings/config.json`. There is no `email.verification_url` in the file: set `EMAIL_VERIFICATION_URL`, or Compose derives the URL from `AWS_EXTERNAL_ENDPOINT`. `AWS_EXTERNAL_ENDPOINT` must be a bare origin (`scheme://host[:port]`): path prefixes, queries, fragments, and credentials are rejected at boot.
 
 ## Tooling prerequisites
 
@@ -207,8 +207,8 @@ Dev UIs and host DB access are opt-in via `docker-compose.dev.yml` (loaded with 
 
 - **go** — compiler/runtime (host dev tools only; the stack itself needs Docker only).
 - **docker** — the full stack via `make run-all`.
-- **swag** — `make swag` (swagger docs). `go install github.com/swaggo/swag/cmd/swag@latest`.
-- **moq** — `make generate` (mocks). `go install github.com/matryer/moq@latest`.
+- **swag** — `make swag` (swagger docs). Pinned version: `make install-generators`.
+- **moq** — `make generate` (mocks). Pinned version: `make install-generators`.
 - **golangci-lint** — `make format`. `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest`.
 - **npm / Node** — `make diagram` (mmdc).
 
@@ -262,7 +262,7 @@ Pointers to the deep-dive skills. Load the skill when you need the detail.
 
 ## Idempotency
 
-Kafka consumers are **at-least-once**, so every message carries an **`x-idempotency-key` header** and nearly every handler in `route_messaging.go` is wrapped by a de-dup decorator (skipped duplicates commit the offset, no retry/DLQ; the wrapper is fail-open; run `make run-workeridempotencycleaner` in production).
+Kafka consumers are **at-least-once**, so every message carries an **`x-idempotency-key` header** and nearly every handler in `route_messaging.go` is wrapped by a de-dup decorator (skipped duplicates commit the offset, no retry/DLQ; a message without the header still runs, and a failed check returns an error so the message is retried; run `make run-workeridempotencycleaner` in production).
 
 **Enforced** via `make check-rules` (`scripts/checkrules`): every `ConsumeEventSingle`/`ConsumeEventBatch`/`ConsumeEventRetry` call in `route_messaging.go` must pass a handler wrapped by `messaging.IdempotencyHandlerSingle`/`Batch`. Inherently idempotent consumers (the Elasticsearch sync ones) are allowlisted in `checkConsumerIdempotency`.
 
@@ -277,7 +277,7 @@ A worked example of the full async email path. On `POST /api/users` the user row
 - Usecases: `userusecase.Create` (enqueues), `SendEmailVerification` (consumer handler), `VerifyEmail`.
 - Config: `email.*` in `settings/config.json` (SMTP host/port, from, verification URL).
 
-Covered end-to-end by `test/e2etest/email_verification_test.go` — run `make go-e2e-test` (needs infra + `make run-all`) to confirm it still works.
+Covered end-to-end by `test/e2etest/email_verification_test.go` — run `E2E_DISPOSABLE=1 make e2e-full` (starts and removes its own stack) to confirm it still works.
 
 ## Architecture, layout, and adding features
 
@@ -443,7 +443,9 @@ make swag             # Regenerate swagger docs in api/ (deletes dir first)
 
 **Never edit `internal/mock/` or `api/` by hand.** Both are fully generated. Editing them is denied via `permissions` in `opencode.jsonc` (as are `logs/`).
 
-**Enforced** by a shared pre-commit hook (`.githooks/pre-commit` → `make check-rules`). Stale generated code is caught by the **pre-push** hook (`.githooks/pre-push` → `make check-codegen`): regenerate + assert no diff, so a push is blocked until the regenerated `internal/mock`/`api` is committed.
+**Enforced** by a shared pre-commit hook (`.githooks/pre-commit` → `make check-rules`). Stale generated code is caught by the **pre-push** hook (`.githooks/pre-push` → `make verify`): regenerate + assert no diff, so a push is blocked until the regenerated `internal/mock`/`api` is committed.
+
+This project is local-first and has no CI. `make verify` takes its place: project rules, generated code, build, vet, and the unit tests with the race detector, on a clean working tree. Every `make` command activates the hooks. Run `make e2e-full` before a merge.
 
 ## Commit messages — Conventional Commits 1.0.0
 

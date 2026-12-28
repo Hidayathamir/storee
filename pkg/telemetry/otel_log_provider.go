@@ -6,12 +6,11 @@ import (
 
 	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/pkg/errkit"
+	"github.com/Hidayathamir/storee/pkg/shutdown"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc"
 	"go.opentelemetry.io/otel/log"
 	sdklog "go.opentelemetry.io/otel/sdk/log"
-	"go.opentelemetry.io/otel/sdk/resource"
-	semconv "go.opentelemetry.io/otel/semconv/v1.20.0"
 )
 
 var logger log.Logger = otel.GetLoggerProvider().Logger(instrumentationScope)
@@ -21,24 +20,21 @@ func InitLogProvider(cfg *config.Config) Stop {
 
 	lp := sdklog.NewLoggerProvider(
 		sdklog.WithProcessor(sdklog.NewBatchProcessor(exporter)),
-		sdklog.WithResource(
-			resource.NewWithAttributes(
-				semconv.SchemaURL,
-				semconv.ServiceNameKey.String(cfg.GetAppName()),
-			),
-		),
+		sdklog.WithResource(telemetryResource(cfg)),
 	)
 
 	otel.SetLoggerProvider(lp)
 
-	logger = lp.Logger(cfg.GetAppName())
+	logger = lp.Logger(telemetryServiceName(cfg))
 
 	stop := func() {
-		err := lp.ForceFlush(context.Background())
+		ctx, cancel := context.WithTimeout(context.Background(), shutdown.Telemetry)
+		defer cancel()
+		err := lp.ForceFlush(ctx)
 		if err != nil {
 			fmt.Println(errkit.AddFuncName(err, "telemetry.InitLogProvider"))
 		}
-		err = lp.Shutdown(context.Background())
+		err = lp.Shutdown(ctx)
 		if err != nil {
 			fmt.Println(errkit.AddFuncName(err, "telemetry.InitLogProvider"))
 		}

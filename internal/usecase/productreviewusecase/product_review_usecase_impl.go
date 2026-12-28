@@ -49,6 +49,9 @@ func (u *ProductReviewUsecaseImpl) Create(ctx context.Context, req dto.CreatePro
 		if err := u.ProductReviewRepository.Create(ctx, tx, &review); err != nil {
 			return errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).Create")
 		}
+		if err := u.ProductChangedProducer.SendProductChanged(ctx, tx, &dto.ProductChangedEvent{ProductID: req.ProductID}); err != nil {
+			return errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).Create")
+		}
 		return nil
 	})
 	if err != nil {
@@ -78,7 +81,16 @@ func (u *ProductReviewUsecaseImpl) Update(ctx context.Context, req dto.UpdatePro
 
 	review.Rating = req.Rating
 	review.ReviewText = req.ReviewText
-	if err := u.ProductReviewRepository.Update(ctx, u.DB, &review); err != nil {
+	err = u.DB.Transaction(func(tx *gorm.DB) error {
+		if err := u.ProductReviewRepository.Update(ctx, tx, &review); err != nil {
+			return errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).Update")
+		}
+		if err := u.ProductChangedProducer.SendProductChanged(ctx, tx, &dto.ProductChangedEvent{ProductID: req.ProductID}); err != nil {
+			return errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).Update")
+		}
+		return nil
+	})
+	if err != nil {
 		return dto.ProductReviewResponse{}, errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).Update")
 	}
 
@@ -103,7 +115,16 @@ func (u *ProductReviewUsecaseImpl) Delete(ctx context.Context, req dto.DeletePro
 		return errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).Delete")
 	}
 
-	if err := u.ProductReviewRepository.DeleteByIDAndUserID(ctx, u.DB, req.ID, req.UserID); err != nil {
+	err = u.DB.Transaction(func(tx *gorm.DB) error {
+		if err := u.ProductReviewRepository.DeleteByIDAndUserID(ctx, tx, req.ID, req.UserID); err != nil {
+			return errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).Delete")
+		}
+		if err := u.ProductChangedProducer.SendProductChanged(ctx, tx, &dto.ProductChangedEvent{ProductID: req.ProductID}); err != nil {
+			return errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).Delete")
+		}
+		return nil
+	})
+	if err != nil {
 		return errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).Delete")
 	}
 	return nil

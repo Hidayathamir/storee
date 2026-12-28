@@ -38,7 +38,7 @@ type variantFakes struct {
 	Variant *mock.ProductVariantRepositoryMock
 	Product *mock.ProductRepositoryMock
 	Flash   *mock.FlashSaleRepositoryMock
-	Writer  *mock.VariantProductWriterMock
+	Changed *mock.ProductChangedProducerMock
 	DB      sqlmock.Sqlmock
 }
 
@@ -53,19 +53,7 @@ func newVariantUsecase(t *testing.T) variantFakes {
 		return nil
 	}
 
-	writer := &mock.VariantProductWriterMock{}
-	writer.IndexProductFunc = func(ctx context.Context, doc dto.ProductSearchDocument) error {
-		return nil
-	}
-	productRepo.AttachMinPricesFunc = func(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error {
-		for i := range *productList {
-			if len((*productList)[i].Variants) > 0 {
-				price := (*productList)[i].Variants[0].Price
-				(*productList)[i].MinPrice = &price
-			}
-		}
-		return nil
-	}
+	changed := newChangedMock()
 	productRepo.FindByIDFunc = func(ctx context.Context, db *gorm.DB, product *entity.Product, id int64) error {
 		product.ID = id
 		product.Variants = []entity.ProductVariant{{ProductID: id, Price: 150000, Stock: 12}}
@@ -78,13 +66,19 @@ func newVariantUsecase(t *testing.T) variantFakes {
 		ProductVariantRepository: variantRepo,
 		ProductRepository:        productRepo,
 		FlashSaleRepository:      flashRepo,
-		VariantProductWriter:     writer,
+		ProductChangedProducer:   changed,
 	}
 
-	return variantFakes{Usecase: u, Variant: variantRepo, Product: productRepo, Flash: flashRepo, Writer: writer, DB: sqlMockDB}
+	return variantFakes{Usecase: u, Variant: variantRepo, Product: productRepo, Flash: flashRepo, Changed: changed, DB: sqlMockDB}
 }
 
 func stubBeginCommit(f variantFakes) {
 	f.DB.ExpectBegin()
 	f.DB.ExpectCommit()
+}
+
+func newChangedMock() *mock.ProductChangedProducerMock {
+	return &mock.ProductChangedProducerMock{
+		SendProductChangedFunc: func(context.Context, *gorm.DB, *dto.ProductChangedEvent) error { return nil },
+	}
 }

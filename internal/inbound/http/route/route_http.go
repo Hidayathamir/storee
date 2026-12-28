@@ -50,6 +50,7 @@ func setupGuestRoute(router fiber.Router, controllers *dependency_injection.Cont
 		users.Post("", middlewares.RateLimitGuestMiddleware, controllers.UserController.Register)
 		users.Post("/_login", middlewares.RateLimitGuestMiddleware, middlewares.LoginRateLimitMiddleware, controllers.UserController.Login)
 		users.Get("/_verify_email", middlewares.RateLimitGuestMiddleware, controllers.UserController.VerifyEmail)
+		users.Post("/_resend_verification", middlewares.RateLimitGuestMiddleware, controllers.UserController.ResendVerification)
 	}
 }
 

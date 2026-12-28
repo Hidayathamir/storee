@@ -79,8 +79,8 @@ sequenceDiagram
     main->>logkit: JSON formatter + add OtelHook
     main->>trace: build TracerProvider (AlwaysSample, Batcher, resource)
     trace-->>main: returns Stop (ForceFlush + Shutdown)
-    main->>otelkit: emit "startup-check" span, ForceFlush
-    otelkit-->>main: panic if export fails (collector not ready)
+    main->>otelkit: start the background export probe
+    otelkit-->>main: returns at once; the probe logs success or failure
     main->>logs: build LoggerProvider (BatchProcessor, resource)
     logs-->>main: returns Stop
     main->>main: defer stopTrace + stopLog
@@ -92,7 +92,7 @@ Boot code (`cmd/webserver/main.go`):
 stopTraceProvider := telemetry.InitTraceProvider(cfg)
 defer stopTraceProvider()
 
-otelkit.ValidateAbleToExportSpan()   // fail fast if collector is down
+otelkit.ValidateAbleToExportSpan()   // background probe; startup continues if the collector is down
 
 stopLogProvider := telemetry.InitLogProvider(cfg)
 defer stopLogProvider()
@@ -100,10 +100,10 @@ defer stopLogProvider()
 
 **Provider details** (`pkg/telemetry/otel_trace_provider.go`):
 
-- `sdktrace.NewTracerProvider` with `AlwaysSample`, batch exporter, resource carrying `service.name` = `app.name` from config.
+- `sdktrace.NewTracerProvider` with `AlwaysSample`, batch exporter, resource carrying `service.name` = `<app.name>-<binary name>` and `service.namespace` = `app.name` from config.
 - Sets the **global propagator**: `TraceContext` (W3C `traceparent`) + `Baggage` → `otel.SetTextMapPropagator`.
 - Exporter: `otlptracegrpc` with `WithInsecure()` to `telemetry.otlp.endpoint`.
-- `otelkit.ValidateAbleToExportSpan()` sends a throwaway span and `ForceFlush`es with a 5s timeout — a hard startup gate on collector availability.
+- `otelkit.ValidateAbleToExportSpan()` sends a throwaway span from the background and retries the flush for a limited time. It only logs the result: the service starts and keeps working without a collector, and later exports resume when the collector returns.
 
 The log provider mirrors this with `sdklog.NewLoggerProvider` + `NewBatchProcessor`.
 
@@ -223,7 +223,7 @@ Kafka uses **kotel** (`github.com/twmb/franz-go/plugin/kotel`), a hook attached 
 
 ```mermaid
 flowchart TD
-    Usecase["UsecaseMwLogger"] -->|"Telemetry.ExtractTraceContext"| Producer["notif/user/image producer<br/>writes Outbox row"]
+    Usecase["UsecaseMwLogger"] -->|"Telemetry.ExtractTraceContext"| Producer["email/order status/product changed producer<br/>writes Outbox row"]
     Producer -->|"trace context JSON<br/>saved in outbox.trace_context"| DB[("Outbox table")]
 
     subgraph ProducerWorker["workerproducer"]
@@ -318,7 +318,7 @@ Single source: `settings/config.json` → `internal/config/configkey.go`
 
 | Config key | Used for |
 |---|---|
-| `app.name` | `service.name` resource attribute on both providers |
+| `app.name` | `service.namespace`, and the prefix of `service.name` (`<app.name>-<binary name>`), on both providers |
 | `log.level` | logrus level (before hook) |
 | `telemetry.otlp.endpoint` | OTLP gRPC endpoint for traces **and** logs |
 | `kafka.bootstrap.servers` | kotel-instrumented kgo clients |

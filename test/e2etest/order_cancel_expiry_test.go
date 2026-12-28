@@ -175,9 +175,9 @@ func TestOrderCancelRestoresStockFlashVoucher(t *testing.T) {
 	require.Equal(t, int64(0), voucherUsedCount(t, voucherID))
 	require.Equal(t, int64(0), flashUsedCount(t, variantID))
 
-	// Repeat cancel: success, zero releases (no double return).
+	// Repeat cancel: refused, zero releases (no double return).
 	status, data = doOrderRequest(t, token, http.MethodPost, fmt.Sprintf("/api/orders/%d/cancel", order.ID), nil)
-	require.Equal(t, http.StatusOK, status, string(data))
+	require.Equal(t, http.StatusConflict, status, string(data))
 	require.Equal(t, int64(20), variantStockUsed(t))
 	require.Equal(t, int64(0), voucherUsedCount(t, voucherID))
 	require.Equal(t, int64(0), flashUsedCount(t, variantID))

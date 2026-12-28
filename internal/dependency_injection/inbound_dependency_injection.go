@@ -67,17 +67,20 @@ func SetupControllers(cfg *config.Config, usecases *Usecases) *Controllers {
 }
 
 type Consumers struct {
-	EmailConsumer       *messaging.EmailConsumer
-	OrderStatusConsumer *messaging.OrderStatusConsumer
+	EmailConsumer          *messaging.EmailConsumer
+	OrderStatusConsumer    *messaging.OrderStatusConsumer
+	ProductChangedConsumer *messaging.ProductChangedConsumer
 }
 
 func SetupConsumers(usecases *Usecases) *Consumers {
 	emailConsumer := messaging.NewEmailConsumer(usecases.UserUsecase)
 	orderStatusConsumer := messaging.NewOrderStatusConsumer(usecases.NotificationUsecase)
+	productChangedConsumer := messaging.NewProductChangedConsumer(usecases.ProductSearchUsecase)
 
 	return &Consumers{
-		EmailConsumer:       emailConsumer,
-		OrderStatusConsumer: orderStatusConsumer,
+		EmailConsumer:          emailConsumer,
+		OrderStatusConsumer:    orderStatusConsumer,
+		ProductChangedConsumer: productChangedConsumer,
 	}
 }
 

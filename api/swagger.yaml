@@ -68,6 +68,8 @@ definitions:
         type: integer
       subtotal:
         type: integer
+      unavailable:
+        type: boolean
       updated_at:
         type: string
       variant_id:
@@ -757,6 +759,14 @@ definitions:
       indexed:
         type: integer
     type: object
+  github_com_Hidayathamir_storee_internal_dto.ResendVerificationRequest:
+    properties:
+      email:
+        maxLength: 255
+        type: string
+    required:
+    - email
+    type: object
   github_com_Hidayathamir_storee_internal_dto.SearchFacets:
     properties:
       categories:
@@ -981,6 +991,9 @@ definitions:
     type: object
   github_com_Hidayathamir_storee_internal_dto.UpdateProductVariantRequest:
     properties:
+      expected_stock:
+        minimum: 0
+        type: integer
       options:
         items:
           $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.VariantOption'
@@ -2096,7 +2109,7 @@ paths:
     post:
       description: Cancel a pending_payment order of the current user, returning its
         stock, flash pool and voucher redemption exactly once. Repeating the call
-        on a cancelled order is a no-op success.
+        on a cancelled order returns 409.
       parameters:
       - description: Order ID
         in: path
@@ -2771,6 +2784,23 @@ paths:
       security:
       - SimpleApiKeyAuth: []
       summary: Log out user
+      tags:
+      - users
+  /api/users/_resend_verification:
+    post:
+      parameters:
+      - description: Email address
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ResendVerificationRequest'
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
+      summary: Request another email verification link
       tags:
       - users
   /api/users/_verify_email:

@@ -2,10 +2,12 @@ package messaging
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"runtime/debug"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -44,7 +46,7 @@ func callHandler(ctx context.Context, handler func() error) (err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			logkit.Logger.WithContext(ctx).
-				WithField("panic", r).
+				WithField("panic_type", fmt.Sprintf("%T", r)).
 				WithField("stack", string(debug.Stack())).
 				Error("handler panicked")
 			err = errkit.SetCode(
@@ -148,15 +150,50 @@ func rewindOffsets(client ConsumerClient, consumeTopic string, offsets map[int32
 	client.SetOffsets(map[string]map[int32]kgo.EpochOffset{consumeTopic: offsets})
 }
 
-func produceToRetry(ctx context.Context, producer Producer, _topic topic.Topic, record *kgo.Record, retryCount int) error {
+func logicalConsumerGroup(group string) string {
+	return strings.TrimSuffix(group, ".retry")
+}
+
+func recordHeader(record *kgo.Record, key string) string {
+	for _, h := range record.Headers {
+		if h.Key == key {
+			return string(h.Value)
+		}
+	}
+	return ""
+}
+
+func recordConsumerGroup(record *kgo.Record, fallback string) string {
+	if target := strings.TrimSpace(recordHeader(record, "x-consumer-group")); target != "" {
+		return logicalConsumerGroup(target)
+	}
+	return logicalConsumerGroup(fallback)
+}
+
+func setRecordHeader(record *kgo.Record, key, value string) {
+	for i := range record.Headers {
+		if record.Headers[i].Key == key {
+			record.Headers[i].Value = []byte(value)
+			return
+		}
+	}
+	record.Headers = append(record.Headers, kgo.RecordHeader{Key: key, Value: []byte(value)})
+}
+
+func produceToRetry(ctx context.Context, producer Producer, _topic topic.Topic, record *kgo.Record, retryCount int, consumerGroup string) error {
+	target := logicalConsumerGroup(consumerGroup)
 	record.Topic = _topic.Retry()
 
-	filtered := make([]kgo.RecordHeader, 0, len(record.Headers))
+	filtered := make([]kgo.RecordHeader, 0, len(record.Headers)+2)
 	for _, h := range record.Headers {
-		if h.Key != "x-retry-count" {
+		if h.Key != "x-retry-count" && h.Key != "x-consumer-group" {
 			filtered = append(filtered, h)
 		}
 	}
+	filtered = append(filtered, kgo.RecordHeader{
+		Key:   "x-consumer-group",
+		Value: []byte(target),
+	})
 	filtered = append(filtered, kgo.RecordHeader{
 		Key:   "x-retry-count",
 		Value: []byte(strconv.Itoa(retryCount)),
@@ -166,21 +203,22 @@ func produceToRetry(ctx context.Context, producer Producer, _topic topic.Topic, 
 	result := producer.ProduceSync(ctx, record)
 	if err := result.FirstErr(); err != nil {
 		logkit.Logger.WithContext(ctx).WithError(err).
-			WithField("retryTopic", _topic.Retry()).
-			WithField("retryCount", retryCount).
+			WithField("retry_topic", _topic.Retry()).
+			WithField("retry_count", retryCount).
 			Error("produceToRetry: failed to produce")
 		return errkit.AddFuncName(err, "messaging.produceToRetry")
 	}
 	return nil
 }
 
-func produceToDLQ(ctx context.Context, producer Producer, _topic topic.Topic, record *kgo.Record) error {
+func produceToDLQ(ctx context.Context, producer Producer, _topic topic.Topic, record *kgo.Record, consumerGroup string) error {
 	record.Topic = _topic.DLQ()
+	setRecordHeader(record, "x-consumer-group", logicalConsumerGroup(consumerGroup))
 
 	result := producer.ProduceSync(ctx, record)
 	if err := result.FirstErr(); err != nil {
 		logkit.Logger.WithContext(ctx).WithError(err).
-			WithField("dlqTopic", _topic.DLQ()).
+			WithField("dlq_topic", _topic.DLQ()).
 			Error("produceToDLQ: failed to produce")
 		return errkit.AddFuncName(err, "messaging.produceToDLQ")
 	}
@@ -204,8 +242,8 @@ func ConsumeEventBatchWithClient(ctx context.Context, producer Producer, client 
 
 func consumeEventBatch(ctx context.Context, producer Producer, client ConsumerClient, consumerGroup string, _topic topic.Topic, handler ConsumerHandlerBatch) {
 	localLogger := logkit.Logger.WithContext(ctx).WithFields(logrus.Fields{
-		"consumerGroup": consumerGroup,
-		"topic":         _topic.Primary,
+		"consumer_group": consumerGroup,
+		"topic":          _topic.Primary,
 	})
 
 	localLogger.Info("setup kafka client")
@@ -214,17 +252,10 @@ func consumeEventBatch(ctx context.Context, producer Producer, client ConsumerCl
 	for {
 		const maxPollRecords = 0
 		fetches := client.PollRecords(ctx, maxPollRecords)
-
-		if errs := fetches.Errors(); len(errs) > 0 {
-			backoff.wait(ctx, localLogger, errs)
-
-			if ctx.Err() != nil {
-				localLogger.WithError(ctx.Err()).Info("context cancelled, stopping consumer")
-				break
-			}
-			continue
+		errs := fetches.Errors()
+		if len(errs) == 0 {
+			backoff.reset()
 		}
-		backoff.reset()
 
 		records := fetches.Records()
 		if len(records) > 0 {
@@ -244,10 +275,19 @@ func consumeEventBatch(ctx context.Context, producer Producer, client ConsumerCl
 			})
 			if err != nil {
 				localLogger.WithError(err).Error("handler got error processing message")
-				for _, record := range records {
-					if perr := produceToRetry(ctx, producer, _topic, record, 1); perr != nil {
-						publishErr = perr
-						break
+				if errkit.IsNonRetryable(err) {
+					for _, record := range records {
+						if perr := produceToDLQ(ctx, producer, _topic, record, consumerGroup); perr != nil {
+							publishErr = perr
+							break
+						}
+					}
+				} else {
+					for _, record := range records {
+						if perr := produceToRetry(ctx, producer, _topic, record, 1, consumerGroup); perr != nil {
+							publishErr = perr
+							break
+						}
 					}
 				}
 			}
@@ -263,15 +303,21 @@ func consumeEventBatch(ctx context.Context, producer Producer, client ConsumerCl
 				continue
 			}
 
-			err = client.CommitUncommittedOffsets(ctx)
+			err = commitProcessed(ctx, client)
 			if err != nil {
 				localLogger.WithError(err).Error("client error commit")
 			}
 		}
 
+		if len(errs) > 0 {
+			backoff.wait(ctx, localLogger, errs)
+		}
 		if ctx.Err() != nil {
 			localLogger.WithError(ctx.Err()).Info("context cancelled, stopping consumer")
 			break
+		}
+		if len(errs) > 0 {
+			continue
 		}
 	}
 
@@ -295,10 +341,29 @@ func ConsumeEventSingleWithClient(ctx context.Context, producer Producer, client
 	consumeEventSingle(ctx, producer, client, consumerGroup, _topic, handler, 0, false, _topic.Primary)
 }
 
+// recordTimeout bounds each write that records finished work.
+const recordTimeout = 3 * time.Second
+
+// finishedWork returns a context for recording work that is already done. A
+// stop signal must not cut it, or the next start would do the work again.
+func finishedWork(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(ctx), recordTimeout)
+}
+
+func commitProcessed(ctx context.Context, client ConsumerClient) error {
+	ctx, cancel := finishedWork(ctx)
+	defer cancel()
+	err := client.CommitUncommittedOffsets(ctx)
+	if err != nil {
+		return errkit.AddFuncName(err, "messaging.commitProcessed")
+	}
+	return nil
+}
+
 func consumeEventSingle(ctx context.Context, producer Producer, client ConsumerClient, consumerGroup string, _topic topic.Topic, handler ConsumerHandlerSingle, maxRetries int, enforceMaxRetries bool, consumeTopic string) {
 	localLogger := logkit.Logger.WithContext(ctx).WithFields(logrus.Fields{
-		"consumerGroup": consumerGroup,
-		"topic":         consumeTopic,
+		"consumer_group": consumerGroup,
+		"topic":          consumeTopic,
 	})
 
 	localLogger.Info("setup kafka client")
@@ -307,34 +372,41 @@ func consumeEventSingle(ctx context.Context, producer Producer, client ConsumerC
 	for {
 		const maxPollRecords = 1
 		fetches := client.PollRecords(ctx, maxPollRecords)
-		if errs := fetches.Errors(); len(errs) > 0 {
-			backoff.wait(ctx, localLogger, errs)
-
-			if ctx.Err() != nil {
-				localLogger.WithError(ctx.Err()).Info("context cancelled, stopping consumer")
-				break
-			}
-			continue
+		errs := fetches.Errors()
+		if len(errs) == 0 {
+			backoff.reset()
 		}
-		backoff.reset()
 
 		records := fetches.Records()
 		if len(records) > 0 {
 			record := records[0]
+			if enforceMaxRetries {
+				target := strings.TrimSpace(recordHeader(record, "x-consumer-group"))
+				if target != "" && logicalConsumerGroup(target) != logicalConsumerGroup(consumerGroup) {
+					err := commitProcessed(ctx, client)
+					if err != nil {
+						localLogger.WithError(err).Error("client error commit")
+					}
+					continue
+				}
+			}
 			snapshot := snapshotOffset(record)
 			publishErr := error(nil)
 			err := callHandler(ctx, func() error {
+				if enforceMaxRetries && strings.TrimSpace(recordHeader(record, "x-consumer-group")) == "" {
+					return errkit.WrapNonRetryable(errors.New("retry has no target consumer group"))
+				}
 				return handler(ctx, record)
 			})
 			if err != nil {
 				localLogger.WithError(err).Error("handler got error processing message")
 
 				if errkit.IsNonRetryable(err) {
-					publishErr = produceToDLQ(ctx, producer, _topic, record)
+					publishErr = produceToDLQ(ctx, producer, _topic, record, consumerGroup)
 				} else if enforceMaxRetries && parseRetryCount(record) >= maxRetries {
-					publishErr = produceToDLQ(ctx, producer, _topic, record)
+					publishErr = produceToDLQ(ctx, producer, _topic, record, consumerGroup)
 				} else {
-					publishErr = produceToRetry(ctx, producer, _topic, record, parseRetryCount(record)+1)
+					publishErr = produceToRetry(ctx, producer, _topic, record, parseRetryCount(record)+1, consumerGroup)
 				}
 			}
 
@@ -349,15 +421,21 @@ func consumeEventSingle(ctx context.Context, producer Producer, client ConsumerC
 				continue
 			}
 
-			err = client.CommitUncommittedOffsets(ctx)
+			err = commitProcessed(ctx, client)
 			if err != nil {
 				localLogger.WithError(err).Error("client error commit")
 			}
 		}
 
+		if len(errs) > 0 {
+			backoff.wait(ctx, localLogger, errs)
+		}
 		if ctx.Err() != nil {
 			localLogger.WithError(ctx.Err()).Info("context cancelled, stopping consumer")
 			break
+		}
+		if len(errs) > 0 {
+			continue
 		}
 	}
 

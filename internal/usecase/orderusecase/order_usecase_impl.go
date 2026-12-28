@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -59,30 +60,16 @@ func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderReques
 		// Create and Cancel then take the same lock sequence; opposite orders
 		// deadlock on multi-item orders.
 		sort.Slice(itemList, func(i, j int) bool { return itemList[i].VariantID < itemList[j].VariantID })
+		variants, products, err := u.lockItems(ctx, tx, itemList)
+		if err != nil {
+			return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
+		}
 		orderItems := make(entity.OrderItemList, 0, len(itemList))
 		var subtotal int64
 		flashRedeems := make([]flashRedeem, 0, len(itemList))
-		for _, item := range itemList {
-			variant := entity.ProductVariant{}
-			if err := u.ProductVariantRepository.FindByIDForUpdate(ctx, tx, &variant, item.VariantID); err != nil {
-				if errors.Is(err, gorm.ErrRecordNotFound) {
-					err := errkit.SetMessage(errkit.SetCode(errors.New("cart item unavailable"), http.StatusConflict), "cart item unavailable")
-					return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
-				}
-				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
-			}
-			if item.Quantity > variant.Stock {
-				err := errkit.SetMessage(errkit.SetCode(errors.New("insufficient stock"), http.StatusConflict), "insufficient stock")
-				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
-			}
-			product := entity.Product{}
-			if err := u.ProductRepository.FindByIDForUpdate(ctx, tx, &product, variant.ProductID); err != nil {
-				if errors.Is(err, gorm.ErrRecordNotFound) {
-					err := errkit.SetMessage(errkit.SetCode(errors.New("cart item unavailable"), http.StatusConflict), "cart item unavailable")
-					return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
-				}
-				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
-			}
+		for i, item := range itemList {
+			variant := variants[i]
+			product := products[variant.ProductID]
 			locked := entity.ProductVariantList{variant}
 			if err := u.FlashSaleRepository.AttachActiveForVariantsForUpdate(ctx, tx, &locked, time.Now()); err != nil {
 				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
@@ -175,6 +162,10 @@ func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderReques
 			}
 		}
 
+		if err := u.sendProductsChanged(ctx, tx, orderItems); err != nil {
+			return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
+		}
+
 		if err := u.CartRepository.ClearItemsByCartID(ctx, tx, &itemList); err != nil {
 			return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
 		}
@@ -189,6 +180,59 @@ func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderReques
 	res := dto.OrderResponse{}
 	converter.EntityOrderToDtoOrderResponse(order, &res)
 	return res, nil
+}
+
+// sendProductsChanged tells search that the stock of the ordered products moved.
+func (u *OrderUsecaseImpl) sendProductsChanged(ctx context.Context, tx *gorm.DB, itemList entity.OrderItemList) error {
+	seen := make(map[int64]bool, len(itemList))
+	for _, item := range itemList {
+		if seen[item.ProductID] {
+			continue
+		}
+		seen[item.ProductID] = true
+		if err := u.ProductChangedProducer.SendProductChanged(ctx, tx, &dto.ProductChangedEvent{ProductID: item.ProductID}); err != nil {
+			return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).sendProductsChanged")
+		}
+	}
+	return nil
+}
+
+// unavailableItem turns a missing row into the conflict a buyer can act on.
+func unavailableItem(err error) error {
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return errkit.SetMessage(errkit.SetCode(errors.New("cart item unavailable"), http.StatusConflict), "cart item unavailable")
+	}
+	return err
+}
+
+// lockItems locks every variant and then every product of a checkout. itemList
+// must be sorted by variant id; the returned variants have the same order.
+func (u *OrderUsecaseImpl) lockItems(ctx context.Context, tx *gorm.DB, itemList entity.CartItemList) (entity.ProductVariantList, map[int64]entity.Product, error) {
+	variants := make(entity.ProductVariantList, len(itemList))
+	productIDs := make([]int64, 0, len(itemList))
+	for i, item := range itemList {
+		if err := u.ProductVariantRepository.FindByIDForUpdate(ctx, tx, &variants[i], item.VariantID); err != nil {
+			return nil, nil, errkit.AddFuncName(unavailableItem(err), "orderusecase.(*OrderUsecaseImpl).lockItems")
+		}
+		if item.Quantity > variants[i].Stock {
+			err := errkit.SetMessage(errkit.SetCode(errors.New("insufficient stock"), http.StatusConflict), "insufficient stock")
+			return nil, nil, errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).lockItems")
+		}
+		productIDs = append(productIDs, variants[i].ProductID)
+	}
+
+	// The reason products are locked after all variants and in id order is because variant order does not give one product order, so two checkouts could wait for each other.
+	slices.Sort(productIDs)
+	productIDs = slices.Compact(productIDs)
+	products := make(map[int64]entity.Product, len(productIDs))
+	for _, id := range productIDs {
+		product := entity.Product{}
+		if err := u.ProductRepository.FindByIDForUpdate(ctx, tx, &product, id); err != nil {
+			return nil, nil, errkit.AddFuncName(unavailableItem(err), "orderusecase.(*OrderUsecaseImpl).lockItems")
+		}
+		products[id] = product
+	}
+	return variants, products, nil
 }
 
 func (u *OrderUsecaseImpl) GetByID(ctx context.Context, req dto.GetOrderRequest) (dto.OrderResponse, error) {
@@ -340,7 +384,8 @@ type flashRedeem struct {
 func voucherDiscount(discountType string, discountValue int64, subtotal int64) int64 {
 	var discount int64
 	if discountType == entity.VoucherDiscountPercent {
-		discount = subtotal * discountValue / 100
+		// The reason the division comes first is because subtotal * discountValue can exceed int64.
+		discount = subtotal/100*discountValue + subtotal%100*discountValue/100
 	} else {
 		discount = discountValue
 	}
@@ -404,6 +449,9 @@ func (u *OrderUsecaseImpl) ExpirePending(ctx context.Context, now time.Time, lim
 	cancelled := 0
 	failedIDs := []int64{}
 	for _, id := range ids {
+		if ctx.Err() != nil {
+			break
+		}
 		order := entity.Order{}
 		err := u.DB.Transaction(func(tx *gorm.DB) error {
 			return u.cancelOrderTx(ctx, tx, &order, id, nil, now)
@@ -521,6 +569,10 @@ func (u *OrderUsecaseImpl) cancelOrderTx(ctx context.Context, tx *gorm.DB, order
 	// against a racing Confirm. Confirm's cancelled branch fails the payment
 	// lazily, and Pay refuses cancelled orders, so no new payable row can
 	// appear meanwhile.
+
+	if err := u.sendProductsChanged(ctx, tx, itemList); err != nil {
+		return errkit.AddFuncName(err, caller)
+	}
 
 	event := dto.OrderStatusEvent{UserID: order.UserID, OrderID: order.ID, Status: entity.OrderStatusCancelled}
 	if err := u.OrderStatusProducer.SendOrderStatus(ctx, tx, &event); err != nil {

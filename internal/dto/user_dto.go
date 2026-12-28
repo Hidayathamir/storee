@@ -29,8 +29,12 @@ type RegisterUserRequest struct {
 	Email    string `json:"email"    validate:"required,email,max=255"`
 }
 
-// VerifyEmailRequest is the input for GET /api/users/_verify_email. The token
-// is the value emailed to the user at registration.
+// ResendVerificationRequest identifies the mailbox for a replacement link.
+type ResendVerificationRequest struct {
+	Email string `json:"email" validate:"required,email,max=255"`
+}
+
+// VerifyEmailRequest carries the current verification link token.
 type VerifyEmailRequest struct {
 	Token string `json:"token" validate:"required"`
 }

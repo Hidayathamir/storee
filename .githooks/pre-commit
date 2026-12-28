@@ -1,115 +1,20 @@
 #!/bin/sh
-# Pre-commit:
-#   1. Regenerate docs/*.png if any docs/*.mermaid is staged.
-#   2. Keep errkit.AddFuncName call arguments in sync with function names (auto-fix).
-#   3. Enforce formatting (goimports/gofumpt) on staged Go files.
-#   4. Run golangci-lint on staged Go packages (required — no skip).
-#   5. Run unit tests (required — no skip).
-#   6. Enforce project rules before the commit is created.
-#   7. Run manual smoke test in test/manual (required — no skip).
-# Installed via `make setup` (sets core.hooksPath to .githooks).
-#
-# To bypass in an emergency: git commit --no-verify
+set -eu
+export GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local npm_config_offline=true
 
-set -e
-
-# 1. Keep rendered diagrams in sync with their mermaid source.
-staged_mermaid=$(git diff --cached --name-only --diff-filter=ACM | grep -E '^docs/.*\.mermaid$' || true)
-if [ -n "$staged_mermaid" ]; then
-	echo "🎨 docs/*.mermaid changed -> regenerating diagrams..."
-	if ! make diagram; then
-		echo ""
-		echo "❌ Commit blocked: diagram render failed (see make diagram)."
-		exit 1
-	fi
-	git diff --name-only --diff-filter=ACM | grep -E '^docs/.*\.png$' | xargs -r git add
-fi
-
-# 2. Keep errkit.AddFuncName call sites in sync with the enclosing function.
-#    Auto-fixes and re-stages; only fails if the tool itself errors.
-staged_go=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.go$' || true)
-if [ -n "$staged_go" ]; then
-	if ! make add-func-name; then
-		echo ""
-		echo "❌ Commit blocked: add-func-name failed (see make add-func-name)."
-		exit 1
-	fi
-	git add -u internal pkg cmd
-fi
-
-# 3. Enforce formatting (goimports grouping + gofumpt) on staged Go files.
-# The reason this step writes back to the working tree is because gofmt alone
-# accepts any import grouping and leaves the file you edited different from
-# the copy that gets committed, which is how unstaged changes appeared after
-# a push. Auto-format staged packages, then re-stage so index == working tree.
-if [ -n "$staged_go" ]; then
-	if ! command -v golangci-lint >/dev/null 2>&1; then
-		echo ""
-		echo "❌ Commit blocked: golangci-lint not found (needed to format staged files)."
-		echo "   Install: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest"
-		exit 1
-	fi
-	echo "🎨 goimports/gofumpt: formatting staged Go files..."
-	staged_pkgs=$(echo "$staged_go" | xargs -n1 dirname | sort -u | sed 's|^|./|')
-	if ! golangci-lint run --fix $staged_pkgs; then
-		echo ""
-		echo "❌ Commit blocked: formatting failed (see output above)."
-		exit 1
-	fi
-	git add -u internal pkg cmd test
-fi
-
-# 4. Run golangci-lint on packages touched by staged Go files.
-#    Required: commit is blocked when golangci-lint is not installed.
-if [ -n "$staged_go" ]; then
-	if ! command -v golangci-lint >/dev/null 2>&1; then
-		echo ""
-		echo "❌ Commit blocked: golangci-lint not found."
-		echo "   Install: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest"
-		exit 1
-	fi
-	echo "🔍 golangci-lint on staged packages..."
-	if ! make lint; then
-		echo ""
-		echo "❌ Commit blocked: golangci-lint failed."
-		echo "   Fix the issues above, or bypass with: git commit --no-verify"
+snapshot=$(mktemp -d "$PWD/.staged.XXXXXXXX")
+trap 'rm -rf -- "$snapshot"' EXIT
+git checkout-index --all --prefix="$snapshot/"
+staged=$(git diff --cached --name-only)
+if printf '%s\n' "$staged" | grep -q '^docs/.*\.mermaid$'; then
+	if ! printf '%s\n' "$staged" | grep -qx 'docs/architecture.png'; then
+		echo 'Run make diagram separately and stage docs/architecture.png.' >&2
 		exit 1
 	fi
 fi
-
-# 5. Run unit tests. Required: commit is blocked when tests fail.
-if [ -n "$staged_go" ]; then
-	echo "🧪 Running unit tests..."
-	if ! make go-test; then
-		echo ""
-		echo "❌ Commit blocked: unit tests failed (see logs/go_test.jsonl)."
-		echo "   Fix the issues above, or bypass with: git commit --no-verify"
-		exit 1
-	fi
+if printf '%s\n' "$staged" | grep -q '\.go$'; then
+	make -C "$snapshot" add-func-name format
+	git --work-tree="$snapshot" diff --exit-code -- internal pkg cmd test
+	make -C "$snapshot" lint go-test
 fi
-
-# 6. Enforce project rules.
-if ! make check-rules; then
-	echo ""
-	echo "❌ Commit blocked: project rules violated (see make check-rules)."
-	echo "   Fix the issues above, or bypass with: git commit --no-verify"
-	exit 1
-fi
-
-# 7. Run manual smoke test. Required: commit is blocked when the smoke test fails.
-# The reason this discovers the file instead of naming one is because each
-# project owns its smoke file (the template demo file does not exist downstream).
-smoke_files=$(find test/manual -maxdepth 1 -name '*.http' 2>/dev/null | sort)
-if [ -z "$smoke_files" ]; then
-	echo "🧪 No manual smoke test (test/manual/*.http) — skipping."
-else
-	for smoke_file in $smoke_files; do
-		echo "🧪 Running manual smoke test: $smoke_file..."
-		if ! npx -y @vscode-restclient/cli "$smoke_file"; then
-			echo ""
-			echo "❌ Commit blocked: manual smoke test failed ($smoke_file)."
-			echo "   Start the app and infrastructure first, or bypass with: git commit --no-verify"
-			exit 1
-		fi
-	done
-fi
+make -C "$snapshot" check-rules

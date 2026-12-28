@@ -8,6 +8,7 @@ cd "$(dirname "$0")/../.."
 export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-storee}"
 export COMPOSE_FILES="${COMPOSE_FILES:-docker-compose.yml -f docker-compose.dev.yml}"
 export COMPOSE_PROFILES="${COMPOSE_PROFILES:---profile dev-ui}"
+export APP_ENV="${APP_ENV:-development}"
 export APP_PORT="${APP_PORT:-23001}"
 BASE="http://127.0.0.1:${APP_PORT}"
 # The reason a wrapper builds the Compose args is because make, e2e scripts, and fresh must all select the same project, files, and profiles.
@@ -40,7 +41,8 @@ wait_http() {
 }
 
 log "wiping volumes and starting the stack"
-make docker-compose-up-clean
+compose down -v --remove-orphans
+make docker-compose-up
 
 log "migrating"
 make migrate

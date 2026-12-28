@@ -9,26 +9,11 @@
     "servers": {
       "dbhub": {
         "type": "local",
-        "command": [
-          "npx",
-          "-y",
-          "@bytebase/dbhub@latest",
-          "--transport",
-          "stdio",
-          "--config",
-          "settings/dbhub.toml"
-        ]
+        "command": ["bash", "scripts/dev/mcp.sh", "dbhub"]
       },
       "kafka": {
         "type": "local",
-        "command": [
-          "npx",
-          "-y",
-          "@infoinlet/mcp-kafka"
-        ],
-        "environment": {
-          "KAFKA_BROKERS": "localhost:9093"
-        }
+        "command": ["bash", "scripts/dev/mcp.sh", "kafka"]
       }
     }
   }

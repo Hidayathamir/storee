@@ -6,6 +6,7 @@ import (
 	"net"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -140,4 +141,97 @@ func messageIDOf(t *testing.T, raw string) string {
 	}
 	t.Fatal("Message-ID header missing")
 	return ""
+}
+
+func TestStalledMailServerDoesNotBlock(t *testing.T) {
+	for name, greet := range map[string]bool{"silent": false, "stops after greeting": true} {
+		t.Run(name, func(t *testing.T) {
+			listener, err := net.Listen("tcp", "127.0.0.1:0")
+			require.NoError(t, err)
+			t.Cleanup(func() { _ = listener.Close() })
+			go func() {
+				for {
+					conn, err := listener.Accept()
+					if err != nil {
+						return
+					}
+					if greet {
+						_, _ = conn.Write([]byte("220 localhost SMTP\r\n"))
+					}
+				}
+			}()
+			addr := listener.Addr().(*net.TCPAddr)
+			cfg := config.NewConfig()
+			cfg.Set(config.EmailSMTPHost, addr.IP.String())
+			cfg.Set(config.EmailSMTPPort, addr.Port)
+			ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
+			defer cancel()
+			started := time.Now()
+			err = email.NewUserEmailSender(cfg).SendVerificationEmail(ctx, dto.SendVerificationEmailRequest{To: "a@example.com", Name: "A", Token: "t"})
+			require.Error(t, err)
+			require.Less(t, time.Since(started), 2*time.Second)
+		})
+	}
+}
+
+// TestUnclearSendIsRepeatedWithTheSameMessageID covers a mail server that
+// accepts the message but disappears before it confirms. The retry must happen,
+// and the equal Message-ID lets the provider drop the copy.
+func TestUnclearSendIsRepeatedWithTheSameMessageID(t *testing.T) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = listener.Close() })
+	received := make(chan string, 2)
+	go func() {
+		for attempt := 0; ; attempt++ {
+			conn, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			if attempt > 0 {
+				handleSMTP(conn, received)
+				continue
+			}
+			r := bufio.NewReader(conn)
+			_, _ = conn.Write([]byte("220 localhost SMTP\r\n"))
+			var body strings.Builder
+			for inData := false; ; {
+				line, err := r.ReadString('\n')
+				if err != nil || (inData && line == ".\r\n") {
+					break
+				}
+				if inData {
+					body.WriteString(line)
+					continue
+				}
+				inData = strings.HasPrefix(line, "DATA")
+				if inData {
+					_, _ = conn.Write([]byte("354 go ahead\r\n"))
+				} else {
+					_, _ = conn.Write([]byte("250 ok\r\n"))
+				}
+			}
+			received <- body.String()
+			_ = conn.Close()
+		}
+	}()
+	addr := listener.Addr().(*net.TCPAddr)
+	cfg := config.NewConfig()
+	cfg.Set(config.EmailSMTPHost, addr.IP.String())
+	cfg.Set(config.EmailSMTPPort, addr.Port)
+	sender := email.NewUserEmailSender(cfg)
+	req := dto.SendVerificationEmailRequest{To: "a@example.com", Name: "A", Token: "t"}
+	id := func(message string) string {
+		for _, line := range strings.Split(message, "\n") {
+			if strings.HasPrefix(line, "Message-ID:") {
+				return strings.TrimSpace(line)
+			}
+		}
+		return ""
+	}
+	require.Error(t, sender.SendVerificationEmail(context.Background(), req), "an unconfirmed send must not count as delivered")
+	first := id(<-received)
+	require.NoError(t, sender.SendVerificationEmail(context.Background(), req))
+	require.NotEmpty(t, first)
+	require.Equal(t, first, id(<-received))
 }

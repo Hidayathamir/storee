@@ -30,10 +30,8 @@ Seeding is **separate from migrations**. Migrations own the schema and are versi
 ## Standard local workflow
 
 ```bash
-make docker-compose-up-clean   # reset infra (down -v, then up)
-make migrate                   # schema
-make seed                      # dev data
-make run-all                   # start the full stack
+APP_ENV=development make run-all   # start the full stack, migrations included
+make seed                          # dev data
 ```
 
 ## Fresh-environment gotchas

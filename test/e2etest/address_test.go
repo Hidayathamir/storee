@@ -6,9 +6,11 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/internal/inbound/http/response"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -210,4 +212,21 @@ func TestAddressBookOwnershipIsolation(t *testing.T) {
 	require.Equal(t, addressID, addresses[0].ID)
 	require.Equal(t, "Eko Khannedy", addresses[0].RecipientName)
 	require.True(t, addresses[0].IsDefault)
+}
+
+func TestSimultaneousDefaultAddresses(t *testing.T) {
+	ClearAll()
+	token := registerAndLoginDefaultUser(t)
+	for range 10 {
+		statuses := make([]int, 4)
+		wg := sync.WaitGroup{}
+		for i := range statuses {
+			wg.Go(func() {
+				statuses[i], _, _ = rawCancelExpiryRequest(token, http.MethodPost, "/api/addresses", addressRequest("Alice", "home", true))
+			})
+		}
+		wg.Wait()
+		require.Equal(t, []int{http.StatusOK, http.StatusOK, http.StatusOK, http.StatusOK}, statuses)
+		require.NoError(t, db.Unscoped().Where("id is not null").Delete(&entity.Address{}).Error)
+	}
 }

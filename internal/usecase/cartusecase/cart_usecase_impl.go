@@ -329,7 +329,8 @@ func flashSubtotal(regularPrice int64, flashPrice *int64, flashAvailable *int64,
 func voucherDiscount(discountType string, discountValue int64, subtotal int64) int64 {
 	var discount int64
 	if discountType == entity.VoucherDiscountPercent {
-		discount = subtotal * discountValue / 100
+		// The reason the division comes first is because subtotal * discountValue can exceed int64.
+		discount = subtotal/100*discountValue + subtotal%100*discountValue/100
 	} else {
 		discount = discountValue
 	}

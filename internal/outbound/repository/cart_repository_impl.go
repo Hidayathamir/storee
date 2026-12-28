@@ -30,7 +30,9 @@ func (r *CartRepositoryImpl) FindOrCreateByUserID(ctx context.Context, db *gorm.
 	}
 	err = db.WithContext(ctx).Where(column.UserID.Eq(userID)).Take(cart).Error
 	if err != nil {
-		err = errkit.SetCode(err, http.StatusNotFound)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
 		return errkit.AddFuncName(err, "repository.(*CartRepositoryImpl).FindOrCreateByUserID")
 	}
 	return nil
@@ -39,7 +41,9 @@ func (r *CartRepositoryImpl) FindOrCreateByUserID(ctx context.Context, db *gorm.
 func (r *CartRepositoryImpl) FindByUserID(ctx context.Context, db *gorm.DB, cart *entity.Cart, userID int64) error {
 	err := db.WithContext(ctx).Where(column.UserID.Eq(userID)).Take(cart).Error
 	if err != nil {
-		err = errkit.SetCode(err, http.StatusNotFound)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
 		return errkit.AddFuncName(err, "repository.(*CartRepositoryImpl).FindByUserID")
 	}
 	return nil
@@ -48,7 +52,9 @@ func (r *CartRepositoryImpl) FindByUserID(ctx context.Context, db *gorm.DB, cart
 func (r *CartRepositoryImpl) FindItemByID(ctx context.Context, db *gorm.DB, item *entity.CartItem, id int64, userID int64) error {
 	err := db.WithContext(ctx).Joins("JOIN "+table.Cart+" ON "+table.Cart+"."+column.ID.Str()+" = "+table.CartItem+"."+column.CartID.Str()+" AND "+table.Cart+"."+column.UserID.Str()+" = ?", userID).Where(table.CartItem+"."+column.ID.Str()+" = ?", id).Take(item).Error
 	if err != nil {
-		err = errkit.SetCode(err, http.StatusNotFound)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
 		return errkit.AddFuncName(err, "repository.(*CartRepositoryImpl).FindItemByID")
 	}
 	return nil
@@ -152,7 +158,9 @@ func (r *CartRepositoryImpl) AttachLiveData(ctx context.Context, db *gorm.DB, it
 func (r *CartRepositoryImpl) FindByUserIDForUpdate(ctx context.Context, db *gorm.DB, cart *entity.Cart, userID int64) error {
 	err := db.WithContext(ctx).Clauses(lockForUpdate()).Where(column.UserID.Eq(userID)).Take(cart).Error
 	if err != nil {
-		err = errkit.SetCode(err, http.StatusNotFound)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
 		return errkit.AddFuncName(err, "repository.(*CartRepositoryImpl).FindByUserIDForUpdate")
 	}
 	return nil

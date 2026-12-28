@@ -2,9 +2,10 @@ package otelkit
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"time"
 
-	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/Hidayathamir/storee/pkg/logkit"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
@@ -17,10 +18,19 @@ const (
 	retryInterval  = 1 * time.Second
 )
 
+// ValidateAbleToExportSpan probes optional telemetry without delaying startup.
 func ValidateAbleToExportSpan() {
-	tracer := otel.Tracer("manual-validation-web")
-	_, span := tracer.Start(context.Background(), "startup-check-web")
-	span.SetAttributes(attribute.String("check", "success"))
+	go validateExport()
+}
+
+func validateExport() {
+	role := filepath.Base(os.Args[0])
+	if role == "" || role == "." || role == "/" {
+		role = "app"
+	}
+	tracer := otel.Tracer("manual-validation-" + role)
+	_, span := tracer.Start(context.Background(), "startup-check-"+role)
+	span.SetAttributes(attribute.String("check", "startup"))
 	span.End()
 
 	tp, ok := otel.GetTracerProvider().(*trace.TracerProvider)
@@ -36,8 +46,11 @@ func ValidateAbleToExportSpan() {
 		cancel()
 
 		if err == nil {
-			logkit.Logger.WithField("attempt", attempt).Info("Successfully sent manual trace for web")
+			logkit.Logger.WithField("attempt", attempt).Info("Successfully sent manual trace for role " + role)
 			return
+		}
+		if attempt == 1 {
+			logkit.Logger.Warn("trace flush failed; continuing startup and retrying in background")
 		}
 		if time.Now().After(deadline) {
 			break
@@ -45,6 +58,5 @@ func ValidateAbleToExportSpan() {
 		time.Sleep(retryInterval)
 	}
 
-	err = errkit.SetMessage(err, "error export span, wait a little longer, or check is the collector ready")
-	logkit.Logger.WithError(err).Panic()
+	logkit.Logger.Error("trace flush still failing; startup probe stopped")
 }

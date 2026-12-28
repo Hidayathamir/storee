@@ -28,8 +28,9 @@ func SetupCaches(redisClient *redis.Client) *Caches {
 }
 
 type Messagings struct {
-	EmailProducer       messaging.EmailProducer
-	OrderStatusProducer messaging.OrderStatusProducer
+	EmailProducer          messaging.EmailProducer
+	OrderStatusProducer    messaging.OrderStatusProducer
+	ProductChangedProducer messaging.ProductChangedProducer
 }
 
 func SetupMessagings(cfg *config.Config, repositories *Repositories) *Messagings {
@@ -41,9 +42,14 @@ func SetupMessagings(cfg *config.Config, repositories *Repositories) *Messagings
 	orderStatusProducer = messaging.NewOrderStatusProducer(cfg, repositories.OutboxRepository)
 	orderStatusProducer = messaging.NewOrderStatusProducerMwLogger(orderStatusProducer)
 
+	var productChangedProducer messaging.ProductChangedProducer
+	productChangedProducer = messaging.NewProductChangedProducer(cfg, repositories.OutboxRepository)
+	productChangedProducer = messaging.NewProductChangedProducerMwLogger(productChangedProducer)
+
 	return &Messagings{
-		EmailProducer:       emailProducer,
-		OrderStatusProducer: orderStatusProducer,
+		EmailProducer:          emailProducer,
+		OrderStatusProducer:    orderStatusProducer,
+		ProductChangedProducer: productChangedProducer,
 	}
 }
 
@@ -183,27 +189,15 @@ func SetupEmails(cfg *config.Config) *Emails {
 }
 
 type Searches struct {
-	ProductWriter        search.ProductWriter
-	VariantProductWriter search.VariantProductWriter
-	ProductSearcher      search.ProductSearcher
+	ProductSearcher search.ProductSearcher
 }
 
 func SetupSearches(cfg *config.Config, elasticClient *elasticsearch.Client) *Searches {
-	var productWriter search.ProductWriter
-	productWriter = search.NewProductWriter(cfg, elasticClient)
-	productWriter = search.NewProductWriterMwLogger(productWriter)
-
-	var variantProductWriter search.VariantProductWriter
-	variantProductWriter = search.NewVariantProductWriter(cfg, elasticClient)
-	variantProductWriter = search.NewVariantProductWriterMwLogger(variantProductWriter)
-
 	var productSearcher search.ProductSearcher
 	productSearcher = search.NewProductSearcher(cfg, elasticClient)
 	productSearcher = search.NewProductSearcherMwLogger(productSearcher)
 
 	return &Searches{
-		ProductWriter:        productWriter,
-		VariantProductWriter: variantProductWriter,
-		ProductSearcher:      productSearcher,
+		ProductSearcher: productSearcher,
 	}
 }

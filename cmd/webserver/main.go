@@ -3,9 +3,9 @@ package main
 import (
 	"context"
 	"fmt"
+	"net"
 	"os"
-	"os/signal"
-	"syscall"
+	"time"
 
 	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/dependency_injection"
@@ -14,8 +14,10 @@ import (
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/Hidayathamir/storee/pkg/logkit"
 	"github.com/Hidayathamir/storee/pkg/otelkit"
+	"github.com/Hidayathamir/storee/pkg/shutdown"
 	"github.com/Hidayathamir/storee/pkg/telemetry"
 	"github.com/Hidayathamir/storee/pkg/validatorkit"
+	"github.com/gofiber/fiber/v2"
 )
 
 //	@title	Storee
@@ -29,6 +31,11 @@ func main() {
 	cfg := config.NewConfig()
 
 	if err := cfg.ValidateAuthJWTSecret(); err != nil {
+		fmt.Fprintf(os.Stderr, "refusing to start: %v\n", err)
+		os.Exit(1)
+	}
+
+	if err := cfg.ValidateVerificationDelivery(); err != nil {
 		fmt.Fprintf(os.Stderr, "refusing to start: %v\n", err)
 		os.Exit(1)
 	}
@@ -72,17 +79,45 @@ func runHTTPServer(cfg *config.Config, controllers *dependency_injection.Control
 	app := provider.NewFiber(cfg)
 	route.Setup(app, controllers, middlewares, cfg.GetAWSProxyEndpoint(), 10*1024*1024)
 
-	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	ctx, cancel := shutdown.Signal()
 	defer cancel()
-
-	go func() {
-		<-ctx.Done()
-		err := app.Shutdown()
-		errkit.PanicIfErr(err)
-	}()
 
 	webPort := cfg.GetWebPort()
 	fmt.Printf("Go to swagger http://localhost:%s/swagger\n", webPort)
-	err := app.Listen(":" + webPort)
+	err := serve(ctx, app, ":"+webPort, shutdown.Drain)
 	errkit.PanicIfErr(err)
+}
+
+// serve handles requests until ctx ends, then gives open requests the budget.
+func serve(ctx context.Context, app *fiber.App, address string, budget time.Duration) error {
+	listen := func() error { return app.Listen(address) }
+	closePort := func() {}
+	if !app.Config().Prefork {
+		// The reason the port is opened first is because a stop signal before Listen starts would otherwise find nothing to close.
+		listener, err := net.Listen(app.Config().Network, address)
+		if err != nil {
+			return errkit.AddFuncName(err, "main.serve")
+		}
+		listen = func() error { return app.Listener(listener) }
+		closePort = func() { _ = listener.Close() }
+	}
+
+	drained := make(chan struct{})
+	go func() {
+		defer close(drained)
+		<-ctx.Done()
+		err := app.ShutdownWithTimeout(budget)
+		if err != nil {
+			logkit.Logger.WithError(err).Warn("open requests did not finish in time")
+		}
+		closePort()
+	}()
+
+	err := listen()
+	if err != nil && ctx.Err() == nil {
+		return errkit.AddFuncName(err, "main.serve")
+	}
+	// The reason the drain is awaited is because listening ends as soon as the port closes, while requests are still running.
+	<-drained
+	return nil
 }

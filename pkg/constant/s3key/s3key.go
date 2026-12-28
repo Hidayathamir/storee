@@ -125,3 +125,9 @@ func OwnedBy(key string, username string) bool {
 	}
 	return true
 }
+
+// InFolder reports whether key is one file directly inside folder.
+func InFolder(key string, folder string) bool {
+	name, ok := strings.CutPrefix(key, folder+"/")
+	return ok && name != "" && name != "." && name != ".." && !strings.Contains(name, "/")
+}

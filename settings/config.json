@@ -34,7 +34,9 @@
   "email": {
     "smtp": {
       "host": "localhost",
-      "port": 21025
+      "port": 21025,
+      "username": "",
+      "password": ""
     },
     "from": "no-reply@storee.local"
   },

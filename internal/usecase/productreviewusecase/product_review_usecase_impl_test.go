@@ -103,6 +103,9 @@ func stubOwnReview(t *testing.T, f productReviewFakes) {
 
 func TestProductReviewUsecaseImpl_Update_Success_Owner(t *testing.T) {
 	f := newProductReviewUsecase(t)
+	f.DB.ExpectBegin()
+	f.DB.ExpectCommit()
+	t.Cleanup(func() { require.Len(t, f.Changed.SendProductChangedCalls(), 1) })
 	stubOwnReview(t, f)
 	f.Review.UpdateFunc = func(ctx context.Context, db *gorm.DB, review *entity.ProductReview) error {
 		require.Equal(t, 2, review.Rating)
@@ -127,6 +130,9 @@ func TestProductReviewUsecaseImpl_Update_Fail_WrongProduct(t *testing.T) {
 
 func TestProductReviewUsecaseImpl_Delete_Success_Owner(t *testing.T) {
 	f := newProductReviewUsecase(t)
+	f.DB.ExpectBegin()
+	f.DB.ExpectCommit()
+	t.Cleanup(func() { require.Len(t, f.Changed.SendProductChangedCalls(), 1) })
 	stubOwnReview(t, f)
 	f.Review.DeleteByIDAndUserIDFunc = func(ctx context.Context, db *gorm.DB, id int64, userID int64) error {
 		require.Equal(t, int64(42), id)

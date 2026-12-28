@@ -439,3 +439,17 @@ func TestOrderUsecaseImpl_ExpirePending_ExclusionSkipsPoisonHead(t *testing.T) {
 	require.Equal(t, 2, flashCalls)
 	require.NoError(t, f.DB.ExpectationsWereMet())
 }
+
+func TestOrderUsecaseImpl_ExpirePending_StopsBetweenOrders(t *testing.T) {
+	f := newOrderUsecase(t)
+	ctx, stop := context.WithCancel(context.Background())
+	f.Order.FindExpiredPendingIDsFunc = func(_ context.Context, _ *gorm.DB, ids *[]int64, _ time.Time, _ int, _ []int64) error {
+		*ids = []int64{1, 2, 3}
+		stop()
+		return nil
+	}
+	_, cancelled, failed, err := f.Usecase.ExpirePending(ctx, time.Now(), 10, nil)
+	require.NoError(t, err)
+	require.Zero(t, cancelled)
+	require.Empty(t, failed, "orders left for the next start are not failures")
+}

@@ -3,6 +3,7 @@ package orderusecase_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"testing"
 	"time"
@@ -137,6 +138,9 @@ func TestOrderUsecaseImpl_Create_Success_SnapshotsAndDecrements(t *testing.T) {
 	require.Equal(t, int64(1), decremented[43])
 	require.True(t, cleared)
 	require.NoError(t, f.DB.ExpectationsWereMet())
+	changed := f.Changed.SendProductChangedCalls()
+	require.Len(t, changed, 2, "a sale changes the stock that search shows")
+	require.Equal(t, []int64{7, 8}, []int64{changed[0].Event.ProductID, changed[1].Event.ProductID})
 }
 
 func TestOrderUsecaseImpl_Create_Fail_EmptyCartNoRow(t *testing.T) {
@@ -190,6 +194,39 @@ func TestOrderUsecaseImpl_Create_Fail_SoftDeletedVariant(t *testing.T) {
 	require.Error(t, err)
 	assert.Equal(t, http.StatusConflict, errkit.GetHTTPError(err).HTTPCode)
 	require.NoError(t, f.DB.ExpectationsWereMet())
+}
+
+// TestOrderUsecaseImpl_Create_LocksProductsInIDOrder uses variants 1..4 of products 9, 8, 8 and 9. Locking products in variant
+// order would take 9 before 8 here, and 8 before 9 for a cart with only 2 and 4.
+func TestOrderUsecaseImpl_Create_LocksProductsInIDOrder(t *testing.T) {
+	f := newOrderUsecase(t)
+	f.DB.ExpectBegin()
+	f.DB.ExpectRollback()
+	stubAddressFound(t, f)
+	stubCheckoutCart(t, f)
+	f.Cart.FindItemsByCartIDFunc = func(_ context.Context, _ *gorm.DB, itemList *entity.CartItemList, _ int64) error {
+		for _, id := range []int64{3, 1, 4, 2} {
+			*itemList = append(*itemList, entity.CartItem{ID: id, CartID: 10, VariantID: id, Quantity: 1})
+		}
+		return nil
+	}
+	var locks []string
+	f.Variant.FindByIDForUpdateFunc = func(_ context.Context, _ *gorm.DB, variant *entity.ProductVariant, id int64) error {
+		locks = append(locks, fmt.Sprintf("variant %d", id))
+		*variant = entity.ProductVariant{ID: id, ProductID: map[int64]int64{1: 9, 2: 8, 3: 8, 4: 9}[id], Stock: 5}
+		return nil
+	}
+	f.Product.FindByIDForUpdateFunc = func(_ context.Context, _ *gorm.DB, _ *entity.Product, id int64) error {
+		locks = append(locks, fmt.Sprintf("product %d", id))
+		if id == 9 {
+			return assert.AnError
+		}
+		return nil
+	}
+
+	_, err := f.Usecase.Create(context.Background(), dto.CreateOrderRequest{UserID: 1, AddressID: 5})
+	require.ErrorIs(t, err, assert.AnError)
+	require.Equal(t, []string{"variant 1", "variant 2", "variant 3", "variant 4", "product 8", "product 9"}, locks)
 }
 
 func TestOrderUsecaseImpl_Create_Fail_InsufficientStock(t *testing.T) {

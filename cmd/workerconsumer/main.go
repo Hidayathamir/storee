@@ -1,11 +1,7 @@
 package main
 
 import (
-	"context"
-	"os"
-	"os/signal"
 	"sync"
-	"syscall"
 
 	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/dependency_injection"
@@ -13,6 +9,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/provider"
 	"github.com/Hidayathamir/storee/pkg/logkit"
 	"github.com/Hidayathamir/storee/pkg/otelkit"
+	"github.com/Hidayathamir/storee/pkg/shutdown"
 	"github.com/Hidayathamir/storee/pkg/telemetry"
 	"github.com/Hidayathamir/storee/pkg/validatorkit"
 	"github.com/twmb/franz-go/pkg/kgo"
@@ -53,26 +50,21 @@ func main() {
 }
 
 func runConsumers(cfg *config.Config, producer *kgo.Client, consumers *dependency_injection.Consumers, usecases *dependency_injection.Usecases) {
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := shutdown.Signal()
+	defer cancel()
 	wg := &sync.WaitGroup{}
+	budget := shutdown.Drain
 
 	logkit.Logger.Info("starting worker service")
 
 	route.Setup(ctx, cfg, producer, consumers, usecases, wg)
 
-	terminateSignals := make(chan os.Signal, 1)
-	signal.Notify(terminateSignals, syscall.SIGINT, syscall.SIGTERM)
-
-	s := <-terminateSignals
-	logkit.Logger.Info("Got one of stop signals, shutting down worker gracefully, SIGNAL NAME :", s)
-
-	logkit.Logger.Info("canceling")
-	cancel()
-	logkit.Logger.Info("canceled")
-
-	logkit.Logger.Info("wait for all consumer to finish processing")
-	wg.Wait()
-	logkit.Logger.Info("done waiting")
+	<-ctx.Done()
+	logkit.Logger.Info("got a stop signal, shutting down worker")
+	if !shutdown.Wait(wg, budget) {
+		logkit.Logger.Warn("worker did not finish in time, unfinished work is left for the next start")
+		return
+	}
 
 	logkit.Logger.Info("end process of worker")
 }

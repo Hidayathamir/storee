@@ -230,7 +230,7 @@ func TestVoucherFlashSaleFlow(t *testing.T) {
 
 	// Editing the variant price later does not change the stored order snapshot.
 	status, data = doVariantRequest(t, token, http.MethodPut, fmt.Sprintf("/api/variants/%d", variantID), dto.UpdateProductVariantRequest{
-		SKU: "PHONE-RED-M", Price: 999999, Stock: 18,
+		SKU: "PHONE-RED-M", Price: 999999,
 		Options: []dto.VariantOption{{Name: "color", Value: "red"}},
 	})
 	require.Equal(t, http.StatusOK, status, string(data))

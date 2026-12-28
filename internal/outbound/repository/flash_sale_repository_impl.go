@@ -52,7 +52,9 @@ func (r *FlashSaleRepositoryImpl) FindByID(ctx context.Context, db *gorm.DB, sal
 		Where(column.ID.Eq(id)).
 		Take(sale).Error
 	if err != nil {
-		err = errkit.SetCode(err, http.StatusNotFound)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
 		return errkit.AddFuncName(err, "repository.(*FlashSaleRepositoryImpl).FindByID")
 	}
 	return nil
@@ -66,7 +68,9 @@ func (r *FlashSaleRepositoryImpl) FindByIDForUpdate(ctx context.Context, db *gor
 		Where(column.ID.Eq(id)).
 		Take(sale).Error
 	if err != nil {
-		err = errkit.SetCode(err, http.StatusNotFound)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
 		return errkit.AddFuncName(err, "repository.(*FlashSaleRepositoryImpl).FindByIDForUpdate")
 	}
 	return nil
@@ -143,6 +147,7 @@ func (r *FlashSaleRepositoryImpl) AttachActiveForVariants(ctx context.Context, d
 			table.FlashSale+"."+column.EndsAt.Str()+" AS "+column.EndsAt.Str()).
 		Joins("JOIN "+table.FlashSale+" ON "+table.FlashSale+"."+column.ID.Str()+" = "+table.FlashSaleVariant+"."+column.FlashSaleID.Str()+" AND "+table.FlashSale+"."+column.DeletedAt.Str()+" IS NULL").
 		Where(vq, varg).
+		Where(belowRegularPrice()).
 		Where(sq1, sarg1).
 		Where(sq2, sarg2).
 		Order(table.FlashSale + "." + column.EndsAt.Str() + " ASC").
@@ -195,6 +200,7 @@ func (r *FlashSaleRepositoryImpl) FindActiveByVariantIDForUpdate(ctx context.Con
 			table.FlashSale+"."+column.EndsAt.Str()+" AS "+column.EndsAt.Str()).
 		Joins("JOIN "+table.FlashSale+" ON "+table.FlashSale+"."+column.ID.Str()+" = "+table.FlashSaleVariant+"."+column.FlashSaleID.Str()+" AND "+table.FlashSale+"."+column.DeletedAt.Str()+" IS NULL").
 		Where(vq, varg).
+		Where(belowRegularPrice()).
 		Where(sq1, sarg1).
 		Where(sq2, sarg2).
 		Order(table.FlashSale + "." + column.EndsAt.Str() + " ASC").
@@ -248,4 +254,11 @@ func (r *FlashSaleRepositoryImpl) ReleaseFlash(ctx context.Context, db *gorm.DB,
 		return errkit.AddFuncName(err, "repository.(*FlashSaleRepositoryImpl).ReleaseFlash")
 	}
 	return nil
+}
+
+// belowRegularPrice keeps only promotions that are cheaper than the variant.
+// The reason this is checked on every read is because a seller can lower the regular price after the sale was created.
+func belowRegularPrice() string {
+	return table.FlashSaleVariant + "." + column.FlashPrice.Str() + " < (SELECT " + table.ProductVariant + "." + column.Price.Str() +
+		" FROM " + table.ProductVariant + " WHERE " + table.ProductVariant + "." + column.ID.Str() + " = " + table.FlashSaleVariant + "." + column.VariantID.Str() + ")"
 }

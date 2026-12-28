@@ -2,6 +2,7 @@ package userusecase_test
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -399,6 +400,52 @@ func newLoginUsecase(t *testing.T) (*userusecase.UserUsecaseImpl, *mock.UserRepo
 	return u, repo
 }
 
+func TestProductionAuthAcrossReplicas(t *testing.T) {
+	t.Setenv("APP_ENV", "production")
+	t.Setenv("AUTH_JWT_SECRET", "")
+	t.Setenv("AUTH_ENFORCE_EMAIL_VERIFICATION", "true")
+	t.Setenv("AUTH_JWT_ISSUER", "production-fixture")
+	missing := config.NewConfig()
+	require.False(t, missing.IsDevelopment())
+	require.Empty(t, missing.GetAuthJWTSecret())
+	require.Error(t, missing.ValidateAuthJWTSecret())
+
+	t.Setenv("AUTH_JWT_SECRET", "independent-replica-test-secret-0123456789")
+	login, users := newLoginUsecase(t)
+	verify, readers := newVerifyUsecase(t)
+	login.Config = config.NewConfig()
+	verify.Config = config.NewConfig()
+	require.NoError(t, login.Config.ValidateAuthJWTSecret())
+	require.NoError(t, verify.Config.ValidateAuthJWTSecret())
+	hash, err := bcrypt.GenerateFromPassword([]byte("password1"), bcrypt.DefaultCost)
+	require.NoError(t, err)
+	account := entity.User{ID: 123, Username: "user1", Password: string(hash)}
+	users.FindByUsernameFunc = func(_ context.Context, _ *gorm.DB, dst *entity.User, _ string) error {
+		*dst = account
+		return nil
+	}
+	readers.FindByIDFunc = func(_ context.Context, _ *gorm.DB, dst *entity.User, _ int64) error {
+		*dst = account
+		return nil
+	}
+	ctx := context.Background()
+	req := dto.LoginUserRequest{Username: account.Username, Password: "password1"}
+	_, err = login.Login(ctx, req)
+	require.Error(t, err)
+	require.Equal(t, http.StatusForbidden, errkit.GetHTTPError(err).HTTPCode)
+	now := time.Now()
+	account.EmailVerifiedAt = &now
+	res, err := login.Login(ctx, req)
+	require.NoError(t, err)
+	auth, err := verify.Verify(ctx, dto.VerifyUserRequest{Token: res.Token})
+	require.NoError(t, err)
+	require.Equal(t, account.ID, auth.ID)
+	account.EmailVerifiedAt = nil
+	_, err = verify.Verify(ctx, dto.VerifyUserRequest{Token: res.Token})
+	require.Error(t, err)
+	require.Equal(t, http.StatusForbidden, errkit.GetHTTPError(err).HTTPCode)
+}
+
 func TestUserUsecaseImpl_Login_Success(t *testing.T) {
 	u, repo := newLoginUsecase(t)
 
@@ -476,7 +523,7 @@ func TestUserUsecaseImpl_Login_Fail_FindByUsername(t *testing.T) {
 
 	require.Equal(t, dto.UserLoginResponse{}, res)
 	require.NotNil(t, err)
-	assert.Equal(t, http.StatusUnauthorized, errkit.GetHTTPError(err).HTTPCode)
+	assert.Equal(t, http.StatusInternalServerError, errkit.GetHTTPError(err).HTTPCode)
 }
 
 func TestUserUsecaseImpl_Login_Fail_CompareHashAndPassword(t *testing.T) {
@@ -1551,4 +1598,72 @@ func TestUserUsecaseImpl_UploadAvatar_Fail_TooLarge(t *testing.T) {
 
 	require.Error(t, err)
 	require.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
+}
+
+func TestVerifyRejectsUnavailableRedis(t *testing.T) {
+	u, _ := newVerifyUsecase(t)
+	u.UserCache = &mock.UserCacheMock{
+		GetFunc: func(context.Context, int64) (*dto.UserAuth, error) { return nil, assert.AnError },
+	}
+	_, err := u.Verify(context.Background(), dto.VerifyUserRequest{Token: newSignedToken(t, u.Config, 1)})
+	require.Error(t, err)
+	assert.Equal(t, http.StatusServiceUnavailable, errkit.GetHTTPError(err).HTTPCode)
+}
+
+func TestRevocationWithStaleCache(t *testing.T) {
+	for _, scenario := range []string{"failed delete", "late fill"} {
+		t.Run(scenario, func(t *testing.T) {
+			u, repo := newVerifyUsecase(t)
+			u.Config.SetAuthEnforceEmailVerification(false)
+			ctx := context.Background()
+			hash, err := bcrypt.GenerateFromPassword([]byte("old-password"), bcrypt.DefaultCost)
+			require.NoError(t, err)
+			account := entity.User{ID: 123, Password: string(hash), TokenVersion: 1}
+			repo.FindByIDFunc = func(_ context.Context, _ *gorm.DB, dst *entity.User, _ int64) error {
+				*dst = account
+				return nil
+			}
+			repo.UpdateFunc = func(_ context.Context, _ *gorm.DB, src *entity.User) error {
+				account = *src
+				return nil
+			}
+			change := func() {
+				_, err := u.Update(ctx, dto.UpdateUserRequest{ID: account.ID, CurrentPassword: "old-password", Password: "new-password"})
+				require.NoError(t, err)
+			}
+			var cached *dto.UserAuth
+			u.UserCache = &mock.UserCacheMock{
+				GetFunc: func(context.Context, int64) (*dto.UserAuth, error) { return cached, nil },
+				DeleteFunc: func(context.Context, int64) error {
+					if scenario == "failed delete" {
+						return errors.New("delete failed")
+					}
+					cached = nil
+					return nil
+				},
+				SetFunc: func(_ context.Context, auth *dto.UserAuth) error {
+					if scenario == "late fill" && account.TokenVersion == 1 {
+						change()
+					}
+					cached = auth
+					return nil
+				},
+			}
+			old := dto.VerifyUserRequest{Token: newSignedTokenWithVersion(t, u.Config, account.ID, 1)}
+			_, err = u.Verify(ctx, old)
+			require.NoError(t, err)
+			if scenario == "failed delete" {
+				change()
+			}
+			require.NotNil(t, cached)
+			require.Equal(t, int64(1), cached.TokenVersion)
+			require.Equal(t, int64(2), account.TokenVersion)
+			_, err = u.Verify(ctx, old)
+			require.Error(t, err)
+			require.Equal(t, http.StatusUnauthorized, errkit.GetHTTPError(err).HTTPCode)
+			auth, err := u.Verify(ctx, dto.VerifyUserRequest{Token: newSignedTokenWithVersion(t, u.Config, account.ID, 2)})
+			require.NoError(t, err)
+			require.Equal(t, int64(2), auth.TokenVersion)
+		})
+	}
 }

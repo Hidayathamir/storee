@@ -57,6 +57,9 @@ func (u *ProductUsecaseImpl) Create(ctx context.Context, req dto.CreateProductRe
 		if err := u.ProductRepository.ReplaceImages(ctx, tx, product.ID, toProductImages(product.ID, req.Images)); err != nil {
 			return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Create")
 		}
+		if err := u.ProductChangedProducer.SendProductChanged(ctx, tx, &dto.ProductChangedEvent{ProductID: product.ID}); err != nil {
+			return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Create")
+		}
 		return nil
 	})
 	if err != nil {
@@ -67,8 +70,6 @@ func (u *ProductUsecaseImpl) Create(ctx context.Context, req dto.CreateProductRe
 	if err := u.ProductRepository.FindByID(ctx, u.DB, &created, product.ID); err != nil {
 		return dto.ProductResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Create")
 	}
-
-	u.indexProduct(ctx, created)
 
 	if err := u.attachSeller(ctx, &created, "productusecase.(*ProductUsecaseImpl).Create"); err != nil {
 		return dto.ProductResponse{}, err
@@ -117,6 +118,9 @@ func (u *ProductUsecaseImpl) Update(ctx context.Context, req dto.UpdateProductRe
 				return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Update")
 			}
 		}
+		if err := u.ProductChangedProducer.SendProductChanged(ctx, tx, &dto.ProductChangedEvent{ProductID: req.ID}); err != nil {
+			return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Update")
+		}
 		return nil
 	})
 	if err != nil {
@@ -127,8 +131,6 @@ func (u *ProductUsecaseImpl) Update(ctx context.Context, req dto.UpdateProductRe
 	if err := u.ProductRepository.FindByID(ctx, u.DB, &updated, req.ID); err != nil {
 		return dto.ProductResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Update")
 	}
-
-	u.indexProduct(ctx, updated)
 
 	if err := u.attachSeller(ctx, &updated, "productusecase.(*ProductUsecaseImpl).Update"); err != nil {
 		return dto.ProductResponse{}, err
@@ -157,12 +159,14 @@ func (u *ProductUsecaseImpl) Delete(ctx context.Context, req dto.DeleteProductRe
 		if err := u.ProductRepository.Delete(ctx, tx, &product); err != nil {
 			return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Delete")
 		}
+		if err := u.ProductChangedProducer.SendProductChanged(ctx, tx, &dto.ProductChangedEvent{ProductID: req.ID}); err != nil {
+			return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Delete")
+		}
 		return nil
 	})
 	if err != nil {
 		return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Delete")
 	}
-	u.deleteProduct(ctx, req.ID)
 	return nil
 }
 
@@ -325,6 +329,9 @@ func (u *ProductUsecaseImpl) UploadImage(ctx context.Context, req dto.UploadProd
 		if err := u.ProductRepository.ReplaceImages(ctx, tx, product.ID, images); err != nil {
 			return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).UploadImage")
 		}
+		if err := u.ProductChangedProducer.SendProductChanged(ctx, tx, &dto.ProductChangedEvent{ProductID: req.ProductID}); err != nil {
+			return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).UploadImage")
+		}
 		return nil
 	})
 	if err != nil {
@@ -335,8 +342,6 @@ func (u *ProductUsecaseImpl) UploadImage(ctx context.Context, req dto.UploadProd
 	if err := u.ProductRepository.FindByID(ctx, u.DB, &updated, req.ProductID); err != nil {
 		return dto.ProductResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).UploadImage")
 	}
-
-	u.indexProduct(ctx, updated)
 
 	if err := u.attachSeller(ctx, &updated, "productusecase.(*ProductUsecaseImpl).UploadImage"); err != nil {
 		return dto.ProductResponse{}, err
@@ -366,6 +371,7 @@ func (u *ProductUsecaseImpl) DeleteImage(ctx context.Context, req dto.DeleteProd
 	}
 
 	var deletedURL string
+	var freeKey string
 	err = u.DB.Transaction(func(tx *gorm.DB) error {
 		product := entity.Product{}
 		if err := u.ProductRepository.FindByIDForUpdate(ctx, tx, &product, req.ProductID); err != nil {
@@ -397,6 +403,20 @@ func (u *ProductUsecaseImpl) DeleteImage(ctx context.Context, req dto.DeleteProd
 				return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).DeleteImage")
 			}
 		}
+		key := s3key.KeyFromFileURL(u.Config.GetAWSEndpoints(), deletedURL)
+		// The reason the folder is checked is because a gallery accepts any URL, also one that points at another user's file.
+		if s3key.InFolder(key, "products/"+strconv.FormatInt(req.ProductID, 10)) {
+			var used bool
+			if err := u.ProductRepository.IsImageKeyUsed(ctx, tx, &used, key); err != nil {
+				return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).DeleteImage")
+			}
+			if !used {
+				freeKey = key
+			}
+		}
+		if err := u.ProductChangedProducer.SendProductChanged(ctx, tx, &dto.ProductChangedEvent{ProductID: req.ProductID}); err != nil {
+			return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).DeleteImage")
+		}
 		return nil
 	})
 	if err != nil {
@@ -406,9 +426,8 @@ func (u *ProductUsecaseImpl) DeleteImage(ctx context.Context, req dto.DeleteProd
 	// The reason the object delete runs after commit and never fails the
 	// request is because the gallery row is the source of truth; an orphan
 	// object is harmless next to a broken gallery.
-	if deletedURL != "" && u.ProductStorage != nil && u.Config != nil {
-		key := s3key.KeyFromFileURL(u.Config.GetAWSEndpoints(), deletedURL)
-		if _, derr := u.ProductStorage.DeleteObject(ctx, dto.S3DeleteObjectRequest{Bucket: bucketname.File, Key: key}); derr != nil {
+	if freeKey != "" && u.ProductStorage != nil {
+		if _, derr := u.ProductStorage.DeleteObject(ctx, dto.S3DeleteObjectRequest{Bucket: bucketname.File, Key: freeKey}); derr != nil {
 			logkit.Logger.WithContext(ctx).WithError(derr).Warn("product image object delete failed")
 		}
 	}
@@ -417,8 +436,6 @@ func (u *ProductUsecaseImpl) DeleteImage(ctx context.Context, req dto.DeleteProd
 	if err := u.ProductRepository.FindByID(ctx, u.DB, &updated, req.ProductID); err != nil {
 		return dto.ProductResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).DeleteImage")
 	}
-
-	u.indexProduct(ctx, updated)
 
 	if err := u.attachSeller(ctx, &updated, "productusecase.(*ProductUsecaseImpl).DeleteImage"); err != nil {
 		return dto.ProductResponse{}, err
@@ -463,40 +480,4 @@ func toProductImages(productID int64, urls []string) []entity.ProductImage {
 		images = append(images, entity.ProductImage{ProductID: productID, ImageURL: url, Position: i})
 	}
 	return images
-}
-
-func (u *ProductUsecaseImpl) indexProduct(ctx context.Context, product entity.Product) {
-	if u.ProductWriter == nil {
-		return
-	}
-	// The reason min price is attached here is because products indexed before variants existed (or loaded without them) carry no price in Elasticsearch, so they sort last under every price sort and miss price-range filters. Stock still comes from the preloaded variants on this product.
-	if u.ProductRepository != nil {
-		list := entity.ProductList{product}
-		if err := u.ProductRepository.AttachMinPrices(ctx, u.DB, &list); err != nil {
-			logkit.Logger.WithContext(ctx).WithError(err).Warn("product search price attach failed")
-		} else {
-			product = list[0]
-		}
-	}
-	if u.ProductReviewRepository != nil {
-		list := entity.ProductList{product}
-		if err := u.ProductReviewRepository.AttachReviewStats(ctx, u.DB, &list); err != nil {
-			logkit.Logger.WithContext(ctx).WithError(err).Warn("product search review stats failed")
-		} else {
-			product = list[0]
-		}
-	}
-	doc := converter.EntityProductToDtoProductSearchDocument(product)
-	if err := u.ProductWriter.IndexProduct(ctx, doc); err != nil {
-		logkit.Logger.WithContext(ctx).WithError(err).Warn("product search index failed")
-	}
-}
-
-func (u *ProductUsecaseImpl) deleteProduct(ctx context.Context, id int64) {
-	if u.ProductWriter == nil {
-		return
-	}
-	if err := u.ProductWriter.DeleteProduct(ctx, id); err != nil {
-		logkit.Logger.WithContext(ctx).WithError(err).Warn("product search delete failed")
-	}
 }

@@ -835,7 +835,7 @@ const docTemplate = `{
                         "SimpleApiKeyAuth": []
                     }
                 ],
-                "description": "Cancel a pending_payment order of the current user, returning its stock, flash pool and voucher redemption exactly once. Repeating the call on a cancelled order is a no-op success.",
+                "description": "Cancel a pending_payment order of the current user, returning its stock, flash pool and voucher redemption exactly once. Repeating the call on a cancelled order returns 409.",
                 "tags": [
                     "orders"
                 ],
@@ -1895,6 +1895,33 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/users/_resend_verification": {
+            "post": {
+                "tags": [
+                    "users"
+                ],
+                "summary": "Request another email verification link",
+                "parameters": [
+                    {
+                        "description": "Email address",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ResendVerificationRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string"
+                        }
+                    }
+                }
+            }
+        },
         "/api/users/_verify_email": {
             "get": {
                 "description": "Confirm a user's email address using the token from the verification email",
@@ -2489,6 +2516,9 @@ const docTemplate = `{
                 },
                 "subtotal": {
                     "type": "integer"
+                },
+                "unavailable": {
+                    "type": "boolean"
                 },
                 "updated_at": {
                     "type": "string"
@@ -3507,6 +3537,18 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.ResendVerificationRequest": {
+            "type": "object",
+            "required": [
+                "email"
+            ],
+            "properties": {
+                "email": {
+                    "type": "string",
+                    "maxLength": 255
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.SearchFacets": {
             "type": "object",
             "properties": {
@@ -3837,6 +3879,10 @@ const docTemplate = `{
                 "sku"
             ],
             "properties": {
+                "expected_stock": {
+                    "type": "integer",
+                    "minimum": 0
+                },
                 "options": {
                     "type": "array",
                     "maxItems": 10,

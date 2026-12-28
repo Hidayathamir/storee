@@ -94,6 +94,17 @@ func (r *UserRepositoryMwLogger) FindByUsername(ctx context.Context, db *gorm.DB
 	return err
 }
 
+func (r *UserRepositoryMwLogger) FindByEmailForUpdate(ctx context.Context, db *gorm.DB, user *entity.User, email string) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.FindByEmailForUpdate(ctx, db, user, email)
+	})
+	telemetry.RecordError(span, err)
+	logkit.LogMw(ctx, logrus.Fields{}, err)
+	return err
+}
+
 func (r *UserRepositoryMwLogger) FindByVerificationToken(ctx context.Context, db *gorm.DB, user *entity.User, token string) error {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()

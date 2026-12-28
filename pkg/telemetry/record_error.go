@@ -1,6 +1,9 @@
 package telemetry
 
 import (
+	"errors"
+
+	"github.com/Hidayathamir/storee/pkg/errkit"
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
 )
@@ -10,6 +13,7 @@ func RecordError(span trace.Span, err error) {
 		return
 	}
 
-	span.RecordError(err)
-	span.SetStatus(codes.Error, err.Error())
+	safe := errors.New(string(errkit.Describe(err)))
+	span.RecordError(safe)
+	span.SetStatus(codes.Error, safe.Error())
 }

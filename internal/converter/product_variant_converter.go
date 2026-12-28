@@ -16,7 +16,9 @@ func DtoCreateProductVariantRequestToEntityProductVariant(req dto.CreateProductV
 func DtoUpdateProductVariantRequestToEntityProductVariant(req dto.UpdateProductVariantRequest, variant *entity.ProductVariant) {
 	variant.SKU = req.SKU
 	variant.Price = req.Price
-	variant.Stock = req.Stock
+	if req.Stock != nil {
+		variant.Stock = *req.Stock
+	}
 	variant.Options = toVariantOptions(req.Options)
 }
 

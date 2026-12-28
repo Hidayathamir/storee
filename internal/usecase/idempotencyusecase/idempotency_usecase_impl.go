@@ -2,13 +2,30 @@ package idempotencyusecase
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/Hidayathamir/storee/pkg/ctx/ctxtx"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/Hidayathamir/storee/pkg/logkit"
 	"github.com/sirupsen/logrus"
+	"gorm.io/gorm"
 )
+
+// IsMarked reports whether a delivery completed for this group.
+func (u *IdempotencyUsecaseImpl) IsMarked(ctx context.Context, key, consumerGroup string) (bool, error) {
+	reader, ok := u.IdempotencyRepository.(interface {
+		Exists(context.Context, *gorm.DB, string, string) (bool, error)
+	})
+	if !ok {
+		return false, errkit.AddFuncName(errors.New("missing delivery marker reader"), "idempotencyusecase.(*IdempotencyUsecaseImpl).IsMarked")
+	}
+	marked, err := reader.Exists(ctx, u.DB, key, consumerGroup)
+	if err != nil {
+		return false, errkit.AddFuncName(err, "idempotencyusecase.(*IdempotencyUsecaseImpl).IsMarked")
+	}
+	return marked, nil
+}
 
 func (u *IdempotencyUsecaseImpl) InsertIfNotExists(ctx context.Context, key, consumerGroup, topic string, partition int32, offset int64) (bool, error) {
 	isNew, err := u.IdempotencyRepository.InsertIfNotExists(ctx, u.DB, key, consumerGroup, topic, partition, offset)
@@ -20,19 +37,14 @@ func (u *IdempotencyUsecaseImpl) InsertIfNotExists(ctx context.Context, key, con
 
 // RunDedupeTx inserts the de-dup row and runs fn inside one transaction, so a
 // crash or handler error rolls both back together and redelivery re-runs fn.
-// Begin/insert infra errors fail open: fn runs on the bare ctx and its error
-// is returned. Hooks registered via ctxtx.AfterCommit run after commit.
-// The in-tx repository calls sit behind DBRetry decorators; a failed statement
-// aborts the Postgres tx (25P02) so that retry only delays the error — Kafka
-// redelivery is the real retry.
+// Transaction or insert failures return an error so only idempotent handlers
+// retain their effects and redelivery can retry. Hooks registered via
+// ctxtx.AfterCommit run after commit.
 func (u *IdempotencyUsecaseImpl) RunDedupeTx(ctx context.Context, m Meta, fn func(ctx context.Context) error) (bool, error) {
 	tx := u.DB.Begin()
 	if tx.Error != nil {
-		logkit.Logger.WithContext(ctx).WithError(tx.Error).WithFields(m.logFields()).Error("idempotency tx begin failed, processing without tx")
-		if fnErr := fn(ctx); fnErr != nil {
-			return false, errkit.AddFuncName(fnErr, "idempotencyusecase.(*IdempotencyUsecaseImpl).RunDedupeTx")
-		}
-		return false, nil
+		logkit.Logger.WithContext(ctx).WithError(tx.Error).WithFields(m.logFields()).Error("idempotency tx begin failed")
+		return false, errkit.AddFuncName(tx.Error, "idempotencyusecase.(*IdempotencyUsecaseImpl).RunDedupeTx")
 	}
 
 	finished := false
@@ -45,13 +57,8 @@ func (u *IdempotencyUsecaseImpl) RunDedupeTx(ctx context.Context, m Meta, fn fun
 	txCtx := ctxtx.WithTx(ctx, tx)
 	isNew, err := u.IdempotencyRepository.InsertIfNotExists(txCtx, tx, m.Key, m.ConsumerGroup, m.Topic, m.Partition, m.Offset)
 	if err != nil {
-		logkit.Logger.WithContext(ctx).WithError(err).WithFields(m.logFields()).Error("idempotency insert failed, processing without tx")
-		_ = tx.Rollback().Error
-		finished = true
-		if fnErr := fn(ctx); fnErr != nil {
-			return false, errkit.AddFuncName(fnErr, "idempotencyusecase.(*IdempotencyUsecaseImpl).RunDedupeTx")
-		}
-		return false, nil
+		logkit.Logger.WithContext(ctx).WithError(err).WithFields(m.logFields()).Error("idempotency insert failed")
+		return false, errkit.AddFuncName(err, "idempotencyusecase.(*IdempotencyUsecaseImpl).RunDedupeTx")
 	}
 
 	if !isNew {

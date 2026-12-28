@@ -46,14 +46,13 @@ func (r *OutboxRepositoryImpl) FindPending(ctx context.Context, db *gorm.DB, out
 		" AND o2." + column.Key.Str() + " <> ''" +
 		" AND o2." + column.ID.Str() + " < " + tableName() + "." + column.ID.Str() +
 		" AND (o2." + column.Status.Str() + " = ?" +
-		" OR (o2." + column.Status.Str() + " = ? AND (o2." + column.NextAttemptAt.Str() + " IS NULL OR o2." + column.NextAttemptAt.Str() + " > ?))))"
+		" OR (o2." + column.Status.Str() + " = ? AND o2." + column.NextAttemptAt.Str() + " IS NOT NULL AND o2." + column.NextAttemptAt.Str() + " > ?)))"
 
 	err := db.WithContext(ctx).
 		Clauses(clause.Locking{Strength: "UPDATE", Options: "SKIP LOCKED"}).
 		Where(column.Status.Eq(entity.OutboxStatusPending)).
 		Where(column.NextAttemptAt.Str()+" IS NULL OR "+column.NextAttemptAt.Str()+" <= ?", now).
 		Where(blocked, entity.OutboxStatusDead, entity.OutboxStatusPending, now).
-		Order(column.CreatedAt.Str()).
 		Order(column.ID.Str()).
 		Limit(limit).
 		Find(outboxes).Error

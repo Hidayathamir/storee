@@ -99,7 +99,7 @@ func collectFromCompose(traceID string) ([]logLine, error) {
 	}
 	args = append(args, composeFileArgs()...)
 	args = append(args, composeProfileArgs()...)
-	args = append(args, "logs", "--no-color", "webserver", "workerconsumer", "workerproducer", "workeridempotencycleaner")
+	args = append(args, "logs", "--no-color", "webserver", "workerconsumer", "workerproducer", "workeridempotencycleaner", "workerorderexpiry")
 
 	cmd := exec.Command("docker", args...)
 	stdout, err := cmd.StdoutPipe()

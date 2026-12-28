@@ -129,18 +129,20 @@ func TestCategoryFlow(t *testing.T) {
 	require.Equal(t, http.StatusBadRequest, status, string(data))
 }
 
-func TestCategoryRequiresAuth(t *testing.T) {
+func TestCategoryWritesRequireAuth(t *testing.T) {
 	ClearAll()
 
-	req, err := http.NewRequest(http.MethodGet, apiURL("/api/categories"), nil)
-	require.NoError(t, err)
-	req.Header.Set("Accept", "application/json")
+	status, data := doCategoryRequest(t, "", http.MethodGet, "/api/categories", nil)
+	require.Equal(t, http.StatusOK, status, string(data))
 
-	res, err := http.DefaultClient.Do(req)
-	require.NoError(t, err)
-	defer func() { _ = res.Body.Close() }()
-
-	require.Equal(t, http.StatusUnauthorized, res.StatusCode)
+	for _, write := range []struct{ method, path string }{
+		{http.MethodPost, "/api/categories"},
+		{http.MethodPut, "/api/categories/1"},
+		{http.MethodDelete, "/api/categories/1"},
+	} {
+		status, data = doCategoryRequest(t, "", write.method, write.path, categoryRequest("Open", "open", nil))
+		require.Equal(t, http.StatusUnauthorized, status, string(data))
+	}
 }
 
 func TestCategoryTreeEmpty(t *testing.T) {

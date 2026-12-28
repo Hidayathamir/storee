@@ -5,6 +5,7 @@ import (
 
 	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/outbound/messaging"
 	"github.com/Hidayathamir/storee/internal/outbound/repository"
 	"gorm.io/gorm"
 )
@@ -27,6 +28,7 @@ type ProductReviewUsecaseImpl struct {
 
 	ProductReviewRepository repository.ProductReviewRepository
 	ProductRepository       repository.ProductRepository
+	ProductChangedProducer  messaging.ProductChangedProducer
 }
 
 func NewProductReviewUsecase(
@@ -34,11 +36,13 @@ func NewProductReviewUsecase(
 	DB *gorm.DB,
 	ProductReviewRepository repository.ProductReviewRepository,
 	ProductRepository repository.ProductRepository,
+	ProductChangedProducer messaging.ProductChangedProducer,
 ) *ProductReviewUsecaseImpl {
 	return &ProductReviewUsecaseImpl{
 		Config:                  Cfg,
 		DB:                      DB,
 		ProductReviewRepository: ProductReviewRepository,
 		ProductRepository:       ProductRepository,
+		ProductChangedProducer:  ProductChangedProducer,
 	}
 }

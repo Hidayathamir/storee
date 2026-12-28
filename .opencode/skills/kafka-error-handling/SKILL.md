@@ -11,7 +11,7 @@ This skill covers the retry/DLQ path. Consumer **de-duplication** (`x-idempotenc
 
 ## Topic Topology
 
-The registry is `pkg/constant/topic/topic.go` — a `Topic{Primary}` value per topic. Do **not** keep a copy here; read that file for the current set. Every primary topic derives its pair by convention (`topic.Retry()` / `topic.DLQ()` append the suffix), so the mapping is mechanical, e.g. `image.uploaded` → `image.uploaded.retry` → `image.uploaded.dlq`.
+The registry is `pkg/constant/topic/topic.go` — a `Topic{Primary}` value per topic. Do **not** keep a copy here; read that file for the current set. Every primary topic derives its pair by convention (`topic.Retry()` / `topic.DLQ()` append the suffix), so the mapping is mechanical, e.g. `order.status` → `order.status.retry` → `order.status.dlq`.
 
 A `x-retry-count` header tracks retry attempts (stored on the record, incremented each hop). Max retries configured via `kafka.consumer.max_retries`.
 
@@ -129,7 +129,7 @@ flowchart TD
 ```mermaid
 flowchart LR
     subgraph Primary["Primary Topic"]
-        P[(image.uploaded)]
+        P[(order.status)]
     end
 
     subgraph Consumer["Primary Consumer (ConsumeEventSingle)"]
@@ -140,7 +140,7 @@ flowchart LR
     end
 
     subgraph RetryTopic["Retry Topic"]
-        R[(image.uploaded.retry)]
+        R[(order.status.retry)]
     end
 
     subgraph RetryConsumer["Retry Consumer (ConsumeEventRetry)"]
@@ -153,7 +153,7 @@ flowchart LR
     end
 
     subgraph DLQTopic["DLQ Topic"]
-        DQ[(image.uploaded.dlq)]
+        DQ[(order.status.dlq)]
     end
 
     P --> Consumer

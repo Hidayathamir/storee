@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/internal/inbound/http/response"
 	"github.com/stretchr/testify/require"
 )
@@ -133,7 +134,7 @@ func TestOrderFlow(t *testing.T) {
 	})
 	require.Equal(t, http.StatusOK, status, string(data))
 	status, data = doVariantRequest(t, token, http.MethodPut, fmt.Sprintf("/api/variants/%d", variantID), dto.UpdateProductVariantRequest{
-		SKU: "PHONE-RED-M", Price: 999999, Stock: 3,
+		SKU: "PHONE-RED-M", Price: 999999,
 		Options: []dto.VariantOption{{Name: "color", Value: "green"}},
 	})
 	require.Equal(t, http.StatusOK, status, string(data))
@@ -159,8 +160,10 @@ func TestOrderFlow(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, status)
 
 	// Checkout fails when stock was lowered after the cart add.
+	var left int64
+	require.NoError(t, db.Model(&entity.ProductVariant{}).Where("id = ?", variantID).Select("stock").Scan(&left).Error)
 	status, data = doVariantRequest(t, token, http.MethodPut, fmt.Sprintf("/api/variants/%d", variantID), dto.UpdateProductVariantRequest{
-		SKU: "PHONE-RED-M", Price: 999999, Stock: 1,
+		SKU: "PHONE-RED-M", Price: 999999, Stock: new(int64(1)), ExpectedStock: &left,
 		Options: []dto.VariantOption{{Name: "color", Value: "green"}},
 	})
 	require.Equal(t, http.StatusOK, status, string(data))

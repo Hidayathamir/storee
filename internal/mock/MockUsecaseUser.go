@@ -35,6 +35,9 @@ var _ userusecase.UserUsecase = &UserUsecaseMock{}
 //			LogoutFunc: func(ctx context.Context, req dto.LogoutUserRequest) error {
 //				panic("mock out the Logout method")
 //			},
+//			ResendVerificationFunc: func(ctx context.Context, req dto.ResendVerificationRequest) error {
+//				panic("mock out the ResendVerification method")
+//			},
 //			SendEmailVerificationFunc: func(ctx context.Context, req dto.EmailVerificationEvent) error {
 //				panic("mock out the SendEmailVerification method")
 //			},
@@ -71,6 +74,9 @@ type UserUsecaseMock struct {
 
 	// LogoutFunc mocks the Logout method.
 	LogoutFunc func(ctx context.Context, req dto.LogoutUserRequest) error
+
+	// ResendVerificationFunc mocks the ResendVerification method.
+	ResendVerificationFunc func(ctx context.Context, req dto.ResendVerificationRequest) error
 
 	// SendEmailVerificationFunc mocks the SendEmailVerification method.
 	SendEmailVerificationFunc func(ctx context.Context, req dto.EmailVerificationEvent) error
@@ -124,6 +130,13 @@ type UserUsecaseMock struct {
 			// Req is the req argument value.
 			Req dto.LogoutUserRequest
 		}
+		// ResendVerification holds details about calls to the ResendVerification method.
+		ResendVerification []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.ResendVerificationRequest
+		}
 		// SendEmailVerification holds details about calls to the SendEmailVerification method.
 		SendEmailVerification []struct {
 			// Ctx is the ctx argument value.
@@ -165,6 +178,7 @@ type UserUsecaseMock struct {
 	lockGetPublic             sync.RWMutex
 	lockLogin                 sync.RWMutex
 	lockLogout                sync.RWMutex
+	lockResendVerification    sync.RWMutex
 	lockSendEmailVerification sync.RWMutex
 	lockUpdate                sync.RWMutex
 	lockUploadAvatar          sync.RWMutex
@@ -349,6 +363,42 @@ func (mock *UserUsecaseMock) LogoutCalls() []struct {
 	mock.lockLogout.RLock()
 	calls = mock.calls.Logout
 	mock.lockLogout.RUnlock()
+	return calls
+}
+
+// ResendVerification calls ResendVerificationFunc.
+func (mock *UserUsecaseMock) ResendVerification(ctx context.Context, req dto.ResendVerificationRequest) error {
+	if mock.ResendVerificationFunc == nil {
+		panic("UserUsecaseMock.ResendVerificationFunc: method is nil but UserUsecase.ResendVerification was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.ResendVerificationRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockResendVerification.Lock()
+	mock.calls.ResendVerification = append(mock.calls.ResendVerification, callInfo)
+	mock.lockResendVerification.Unlock()
+	return mock.ResendVerificationFunc(ctx, req)
+}
+
+// ResendVerificationCalls gets all the calls that were made to ResendVerification.
+// Check the length with:
+//
+//	len(mockedUserUsecase.ResendVerificationCalls())
+func (mock *UserUsecaseMock) ResendVerificationCalls() []struct {
+	Ctx context.Context
+	Req dto.ResendVerificationRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.ResendVerificationRequest
+	}
+	mock.lockResendVerification.RLock()
+	calls = mock.calls.ResendVerification
+	mock.lockResendVerification.RUnlock()
 	return calls
 }
 

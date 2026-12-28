@@ -1,5 +1,5 @@
 // Command checkrules enforces the project rules that can be checked
-// mechanically: codegen freshness (via CI), decorator pattern, and file naming.
+// mechanically: codegen freshness (via make verify), decorator pattern, and file naming.
 //
 // Rules enforced here:
 //   - Decorator pattern (outbound): every outbound interface with a real

@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
 	"github.com/Hidayathamir/storee/internal/entity"
@@ -37,7 +38,9 @@ func (r *AddressRepositoryImpl) Delete(ctx context.Context, db *gorm.DB, address
 func (r *AddressRepositoryImpl) FindByID(ctx context.Context, db *gorm.DB, address *entity.Address, id int64, userID int64) error {
 	err := db.WithContext(ctx).Where(column.ID.Eq(id)).Where(column.UserID.Eq(userID)).Take(address).Error
 	if err != nil {
-		err = errkit.SetCode(err, http.StatusNotFound)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
 		return errkit.AddFuncName(err, "repository.(*AddressRepositoryImpl).FindByID")
 	}
 	return nil
@@ -57,8 +60,14 @@ func (r *AddressRepositoryImpl) FindByUserID(ctx context.Context, db *gorm.DB, a
 }
 
 func (r *AddressRepositoryImpl) ClearDefault(ctx context.Context, db *gorm.DB, userID int64) error {
+	// The reason the user row is locked is because two requests could otherwise both see no default address and both add one.
+	err := db.WithContext(ctx).Clauses(lockForUpdate()).Select(column.ID.Str()).Where(column.ID.Eq(userID)).Take(&entity.User{}).Error
+	if err != nil {
+		return errkit.AddFuncName(err, "repository.(*AddressRepositoryImpl).ClearDefault")
+	}
+
 	updates := map[string]any{column.IsDefault.Str(): false}
-	err := db.WithContext(ctx).Model(&entity.Address{}).
+	err = db.WithContext(ctx).Model(&entity.Address{}).
 		Where(column.UserID.Eq(userID)).
 		Where(column.IsDefault.Eq(true)).
 		Updates(updates).Error

@@ -1,4 +1,6 @@
 x-app-env: &app-env
+  APP_ENV: ${APP_ENV:-production}
+  AUTH_ENFORCE_EMAIL_VERIFICATION: ${AUTH_ENFORCE_EMAIL_VERIFICATION:-false}
   # Any config key can be set here as KEY_WITH_UNDERSCORES (Viper AutomaticEnv).
   RATELIMIT_ENABLED: ${RATELIMIT_ENABLED:-false}
   DATABASE_HOST: postgres
@@ -7,8 +9,11 @@ x-app-env: &app-env
   REDIS_PORT: "6379"
   ELASTICSEARCH_ADDRESS: http://elasticsearch:9200
   KAFKA_BOOTSTRAP_SERVERS: kafka:29092
-  EMAIL_SMTP_HOST: mailpit
-  EMAIL_SMTP_PORT: "1025"
+  EMAIL_SMTP_HOST: ${EMAIL_SMTP_HOST:-mailpit}
+  EMAIL_SMTP_PORT: ${EMAIL_SMTP_PORT:-1025}
+  EMAIL_SMTP_USERNAME: ${EMAIL_SMTP_USERNAME:-}
+  EMAIL_SMTP_PASSWORD: ${EMAIL_SMTP_PASSWORD:-}
+  EMAIL_FROM: ${EMAIL_FROM:-no-reply@storee.local}
   # AWS_EXTERNAL_ENDPOINT is a bare origin only (scheme://host[:port], no path prefix); Go derives the email URL from its normalized form.
   AWS_BASE_ENDPOINT: http://minio:9000
   AWS_EXTERNAL_ENDPOINT: ${AWS_EXTERNAL_ENDPOINT:-http://localhost:${APP_PORT:-23001}}
@@ -52,7 +57,12 @@ services:
 
   webserver:
     <<: *app-service
+    environment:
+      <<: *app-env
+      AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:-}
+      AUTH_JWT_ISSUER: ${AUTH_JWT_ISSUER:-}
     command: ["/app/bin/webserver"]
+    stop_grace_period: 30s
     ports:
       - "${APP_PORT:-23001}:3000"
     depends_on:
@@ -70,6 +80,7 @@ services:
   workerconsumer:
     <<: *app-service
     command: ["/app/bin/workerconsumer"]
+    stop_grace_period: 30s
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -85,6 +96,7 @@ services:
   workerproducer:
     <<: *app-service
     command: ["/app/bin/workerproducer"]
+    stop_grace_period: 30s
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -96,6 +108,7 @@ services:
   workeridempotencycleaner:
     <<: *app-service
     command: ["/app/bin/workeridempotencycleaner"]
+    stop_grace_period: 30s
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -106,6 +119,7 @@ services:
   workerorderexpiry:
     <<: *app-service
     command: ["/app/bin/workerorderexpiry"]
+    stop_grace_period: 30s
     depends_on:
       migrate:
         condition: service_completed_successfully

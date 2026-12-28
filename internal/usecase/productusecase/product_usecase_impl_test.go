@@ -485,6 +485,7 @@ func TestProductUsecaseImpl_List_AttachesSeller(t *testing.T) {
 
 func TestProductUsecaseImpl_DeleteImage_ByID_Success(t *testing.T) {
 	f := newProductUsecase(t)
+	f.Product.IsImageKeyUsedFunc = func(context.Context, *gorm.DB, *bool, string) error { return nil }
 	stubBeginCommit(f)
 	sellerID := int64(77)
 	deletedKey := ""
@@ -527,6 +528,7 @@ func TestProductUsecaseImpl_DeleteImage_ByID_Success(t *testing.T) {
 
 func TestProductUsecaseImpl_DeleteImage_ByURL_Success(t *testing.T) {
 	f := newProductUsecase(t)
+	f.Product.IsImageKeyUsedFunc = func(context.Context, *gorm.DB, *bool, string) error { return nil }
 	stubBeginCommit(f)
 	sellerID := int64(77)
 	target := "http://cdn.example/wrong.jpg"
@@ -558,6 +560,40 @@ func TestProductUsecaseImpl_DeleteImage_ByURL_Success(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Empty(t, res.Images)
+}
+
+func TestProductUsecaseImpl_DeleteImage_KeepsFilesThatAreNotFree(t *testing.T) {
+	for name, tc := range map[string]struct {
+		url  string
+		used bool
+	}{
+		"file of another user":         {"http://127.0.0.1:9100/image/avatars/3/face.jpg", false},
+		"file of another product":      {"http://127.0.0.1:9100/image/products/90/a.jpg", false},
+		"still in an order or gallery": {"http://127.0.0.1:9100/image/products/9/a.jpg", true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newProductUsecase(t)
+			stubBeginCommit(f)
+			sellerID := int64(77)
+			f.Product.FindByIDForUpdateFunc = func(_ context.Context, _ *gorm.DB, product *entity.Product, id int64) error {
+				*product = entity.Product{ID: id, SellerID: &sellerID, Images: []entity.ProductImage{{ID: 11, ProductID: id, ImageURL: tc.url}}}
+				return nil
+			}
+			f.Product.FindByIDFunc = f.Product.FindByIDForUpdateFunc
+			f.Product.DeleteImageByIDFunc = func(context.Context, *gorm.DB, int64, int64) error { return nil }
+			f.Product.IsImageKeyUsedFunc = func(_ context.Context, _ *gorm.DB, used *bool, key string) error {
+				require.Equal(t, "products/9/a.jpg", key)
+				*used = tc.used
+				return nil
+			}
+
+			_, err := f.Usecase.DeleteImage(context.Background(), dto.DeleteProductImageRequest{
+				ProductID: 9, SellerID: 77, ImageID: 11, Selector: dto.DeleteProductImageByID,
+			})
+			require.NoError(t, err)
+			require.Empty(t, f.S3.DeleteObjectCalls())
+		})
+	}
 }
 
 func TestProductUsecaseImpl_DeleteImage_Fail_NotSeller(t *testing.T) {

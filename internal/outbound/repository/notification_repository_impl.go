@@ -87,10 +87,6 @@ func (r *NotificationRepositoryImpl) MarkRead(ctx context.Context, db *gorm.DB, 
 	if res.Error != nil {
 		return errkit.AddFuncName(res.Error, "repository.(*NotificationRepositoryImpl).MarkRead")
 	}
-	if res.RowsAffected == 1 {
-		notification.ReadAt = &now
-		return nil
-	}
 	existing := entity.Notification{}
 	err := db.WithContext(ctx).
 		Where(column.ID.Eq(notification.ID)).

@@ -10,6 +10,7 @@ import (
 	"github.com/Hidayathamir/storee/pkg/constant/column"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 func (r *UserRepositoryImpl) Create(ctx context.Context, db *gorm.DB, user *entity.User) error {
@@ -24,8 +25,22 @@ func (r *UserRepositoryImpl) Create(ctx context.Context, db *gorm.DB, user *enti
 }
 
 func (r *UserRepositoryImpl) Update(ctx context.Context, db *gorm.DB, user *entity.User) error {
-	err := db.WithContext(ctx).Save(user).Error
-	if err != nil {
+	if len(user.UpdateFields) == 0 {
+		return nil
+	}
+	query := db.WithContext(ctx).Model(&entity.User{}).Where(column.ID.Eq(user.ID))
+	if user.ExpectedVerificationToken != nil {
+		query = query.Where(column.VerificationToken.Eq(*user.ExpectedVerificationToken))
+	}
+	if user.ExpectedTokenVersion != nil {
+		query = query.Where(column.TokenVersion.Eq(*user.ExpectedTokenVersion))
+	}
+	result := query.Select(user.UpdateFields).Updates(user)
+	if result.Error != nil {
+		return errkit.AddFuncName(result.Error, "repository.(*UserRepositoryImpl).Update")
+	}
+	if result.RowsAffected == 0 {
+		err := errkit.SetCode(errors.New("user was modified concurrently"), http.StatusConflict)
 		return errkit.AddFuncName(err, "repository.(*UserRepositoryImpl).Update")
 	}
 	return nil
@@ -41,7 +56,7 @@ func (r *UserRepositoryImpl) Delete(ctx context.Context, db *gorm.DB, user *enti
 
 func (r *UserRepositoryImpl) CountByUsername(ctx context.Context, db *gorm.DB, username string) (int64, error) {
 	var total int64
-	err := db.WithContext(ctx).Model(&entity.User{}).Where(column.Username.Eq(username)).Count(&total).Error
+	err := db.WithContext(ctx).Model(&entity.User{}).Where("LOWER("+column.Username.Str()+") = ?", strings.ToLower(username)).Count(&total).Error
 	if err != nil {
 		return 0, errkit.AddFuncName(err, "repository.(*UserRepositoryImpl).CountByUsername")
 	}
@@ -51,17 +66,32 @@ func (r *UserRepositoryImpl) CountByUsername(ctx context.Context, db *gorm.DB, u
 func (r *UserRepositoryImpl) FindByID(ctx context.Context, db *gorm.DB, user *entity.User, id int64) error {
 	err := db.WithContext(ctx).Where(column.ID.Eq(id)).Take(user).Error
 	if err != nil {
-		err = errkit.SetCode(err, http.StatusNotFound)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
 		return errkit.AddFuncName(err, "repository.(*UserRepositoryImpl).FindByID")
 	}
 	return nil
 }
 
 func (r *UserRepositoryImpl) FindByUsername(ctx context.Context, db *gorm.DB, user *entity.User, username string) error {
-	err := db.WithContext(ctx).Where(column.Username.Eq(username)).Take(user).Error
+	err := db.WithContext(ctx).Where("LOWER("+column.Username.Str()+") = ?", strings.ToLower(username)).Take(user).Error
 	if err != nil {
-		err = errkit.SetCode(err, http.StatusNotFound)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
 		return errkit.AddFuncName(err, "repository.(*UserRepositoryImpl).FindByUsername")
+	}
+	return nil
+}
+
+func (r *UserRepositoryImpl) FindByEmailForUpdate(ctx context.Context, db *gorm.DB, user *entity.User, email string) error {
+	err := db.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).Where(column.Email.Eq(email)).Take(user).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
+		return errkit.AddFuncName(err, "repository.(*UserRepositoryImpl).FindByEmailForUpdate")
 	}
 	return nil
 }
@@ -69,7 +99,9 @@ func (r *UserRepositoryImpl) FindByUsername(ctx context.Context, db *gorm.DB, us
 func (r *UserRepositoryImpl) FindByVerificationToken(ctx context.Context, db *gorm.DB, user *entity.User, token string) error {
 	err := db.WithContext(ctx).Where(column.VerificationToken.Eq(token)).Take(user).Error
 	if err != nil {
-		err = errkit.SetCode(err, http.StatusNotFound)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
 		return errkit.AddFuncName(err, "repository.(*UserRepositoryImpl).FindByVerificationToken")
 	}
 	return nil
