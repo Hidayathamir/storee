@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/Hidayathamir/storee/internal/inbound/messaging"
+	"github.com/Hidayathamir/storee/internal/mock"
 	"github.com/Hidayathamir/storee/pkg/constant/topic"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/stretchr/testify/assert"
@@ -77,7 +78,10 @@ func (c *fakeConsumerClient) PollRecords(ctx context.Context, _ int) kgo.Fetches
 	return kgo.Fetches{}
 }
 
-func (c *fakeConsumerClient) CommitUncommittedOffsets(_ context.Context) error {
+func (c *fakeConsumerClient) CommitUncommittedOffsets(ctx context.Context) error {
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.commits++
@@ -384,4 +388,29 @@ func TestConsumeEventBatch_RetryPublishSuccess_Commits(t *testing.T) {
 	}, func() bool { return client.commitCount() >= 1 })
 	assert.Equal(t, 2, producer.count())
 	assert.Empty(t, client.setOffsetCalls())
+}
+
+// TestStopSignalDuringSendKeepsFinishedWork stops the worker while an email is
+// being sent. The send succeeds, so its marker and offset must still be stored.
+func TestStopSignalDuringSendKeepsFinishedWork(t *testing.T) {
+	record := makeRecord(topic.EmailVerification.Primary, 0, 7, kgo.RecordHeader{Key: "x-idempotency-key", Value: []byte("mail-9")})
+	client := &fakeConsumerClient{script: []kgo.Fetches{fetchesFor(record)}}
+	marked := map[string]bool{}
+	usecase := deliveryFake{&mock.IdempotencyUsecaseMock{
+		InsertIfNotExistsFunc: func(ctx context.Context, key, _, _ string, _ int32, _ int64) (bool, error) {
+			if ctx.Err() != nil {
+				return false, ctx.Err()
+			}
+			marked[key] = true
+			return true, nil
+		},
+	}, marked}
+	ctx, stop := context.WithCancel(context.Background())
+	handler := messaging.IdempotencyHandlerSinglePostInsert(usecase, consumergroup.EmailVerificationSend, func(context.Context, *kgo.Record) error {
+		stop()
+		return nil
+	})
+	messaging.ConsumeEventSingleWithClient(ctx, &fakeProducer{}, client, consumergroup.EmailVerificationSend, topic.EmailVerification, handler)
+	require.True(t, marked["mail-9"])
+	require.Equal(t, 1, client.commitCount())
 }

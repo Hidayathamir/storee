@@ -1,8 +1,11 @@
 package main
 
 import (
+	"context"
 	"fmt"
+	"net"
 	"os"
+	"time"
 
 	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/dependency_injection"
@@ -14,6 +17,7 @@ import (
 	"github.com/Hidayathamir/storee/pkg/shutdown"
 	"github.com/Hidayathamir/storee/pkg/telemetry"
 	"github.com/Hidayathamir/storee/pkg/validatorkit"
+	"github.com/gofiber/fiber/v2"
 )
 
 //	@title	Storee
@@ -78,20 +82,42 @@ func runHTTPServer(cfg *config.Config, controllers *dependency_injection.Control
 	ctx, cancel := shutdown.Signal()
 	defer cancel()
 
+	webPort := cfg.GetWebPort()
+	fmt.Printf("Go to swagger http://localhost:%s/swagger\n", webPort)
+	err := serve(ctx, app, ":"+webPort, shutdown.Drain)
+	errkit.PanicIfErr(err)
+}
+
+// serve handles requests until ctx ends, then gives open requests the budget.
+func serve(ctx context.Context, app *fiber.App, address string, budget time.Duration) error {
+	listen := func() error { return app.Listen(address) }
+	closePort := func() {}
+	if !app.Config().Prefork {
+		// The reason the port is opened first is because a stop signal before Listen starts would otherwise find nothing to close.
+		listener, err := net.Listen(app.Config().Network, address)
+		if err != nil {
+			return errkit.AddFuncName(err, "main.serve")
+		}
+		listen = func() error { return app.Listener(listener) }
+		closePort = func() { _ = listener.Close() }
+	}
+
 	drained := make(chan struct{})
 	go func() {
 		defer close(drained)
 		<-ctx.Done()
-		err := app.ShutdownWithTimeout(shutdown.Drain)
+		err := app.ShutdownWithTimeout(budget)
 		if err != nil {
 			logkit.Logger.WithError(err).Warn("open requests did not finish in time")
 		}
+		closePort()
 	}()
 
-	webPort := cfg.GetWebPort()
-	fmt.Printf("Go to swagger http://localhost:%s/swagger\n", webPort)
-	err := app.Listen(":" + webPort)
-	errkit.PanicIfErr(err)
-	// The reason the drain is awaited is because Listen returns as soon as the port closes, while requests are still running.
+	err := listen()
+	if err != nil && ctx.Err() == nil {
+		return errkit.AddFuncName(err, "main.serve")
+	}
+	// The reason the drain is awaited is because listening ends as soon as the port closes, while requests are still running.
 	<-drained
+	return nil
 }

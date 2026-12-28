@@ -3,17 +3,17 @@ package email
 import (
 	"context"
 	"crypto/sha256"
+	"crypto/tls"
 	"encoding/hex"
 	"fmt"
+	"net"
 	"net/smtp"
 	"strings"
+	"time"
 
-	"crypto/tls"
 	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/pkg/errkit"
-	"net"
-	"time"
 )
 
 type smtpEngine struct {

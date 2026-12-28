@@ -96,7 +96,9 @@ func IdempotencyHandlerSinglePostInsert(usecase idempotencyusecase.IdempotencyUs
 		if err := handler(ctx, record); err != nil {
 			return errkit.AddFuncName(err, "messaging.IdempotencyHandlerSinglePostInsert")
 		}
-		if _, err := usecase.InsertIfNotExists(ctx, key, group, record.Topic, record.Partition, record.Offset); err != nil {
+		markerCtx, cancel := finishedWork(ctx)
+		defer cancel()
+		if _, err := usecase.InsertIfNotExists(markerCtx, key, group, record.Topic, record.Partition, record.Offset); err != nil {
 			logkit.Logger.WithContext(ctx).WithError(err).WithFields(logrus.Fields{
 				"idempotency_key": key,
 				"consumer_group":  group,
