@@ -34,6 +34,8 @@ func TestVerifyTokenClaims(t *testing.T) {
 		{"wrong issuer", "1", "other-issuer", true},
 		{"missing expiry", "1", "issuer-under-test", false},
 		{"zero subject", "0", "issuer-under-test", true},
+		{"negative subject", "-1", "issuer-under-test", true},
+		{"wrong method", "1", "issuer-under-test", true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -46,7 +48,11 @@ func TestVerifyTokenClaims(t *testing.T) {
 			if tc.exp {
 				claims.ExpiresAt = jwt.NewNumericDate(now.Add(time.Minute))
 			}
-			token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+			method := jwt.SigningMethodHS256
+			if tc.name == "wrong method" {
+				method = jwt.SigningMethodHS512
+			}
+			token := jwt.NewWithClaims(method, claims)
 			signed, err := token.SignedString([]byte(cfg.GetAuthJWTSecret()))
 			require.NoError(t, err)
 			_, err = u.Verify(context.Background(), dto.VerifyUserRequest{Token: signed})
