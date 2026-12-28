@@ -23,9 +23,8 @@ Use `APP_ENV=development DEV_INFRA=1 make run-all` to publish development servic
 
 ## Frontend / CORS
 
-- API allows any origin by default: `web.cors.allowed_origins: "*"` in `settings/config.json`, forwarded in Docker as `WEB_CORS_ALLOWED_ORIGINS` (default `*`).
-- Restrict it before production, e.g. `WEB_CORS_ALLOWED_ORIGINS=https://app.example.com`.
-- Auth is a Bearer token (`Authorization` header), not cookies — no credentials mode needed.
+- The API allows `http://localhost:5173` and `http://127.0.0.1:5173` by default. Set `WEB_CORS_ALLOWED_ORIGINS` to your frontend origin, e.g. `WEB_CORS_ALLOWED_ORIGINS=https://app.example.com`.
+- Send the token as `Authorization: Bearer <token>`. The API also accepts the httpOnly `access_token` cookie that login sets.
 - The same allow-list guards the presigned image proxy (`/image/...`).
 - Host-run note: without the image proxy, presigned uploads go straight to MinIO, whose bucket must allow the same origin/methods (`PUT`, `GET`) or the browser blocks them.
 - A browser frontend on another port (e.g. Vite on `:5173`) can call `http://localhost:23001/api/...` directly. No proxy needed.

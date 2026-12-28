@@ -223,7 +223,7 @@ Kafka uses **kotel** (`github.com/twmb/franz-go/plugin/kotel`), a hook attached 
 
 ```mermaid
 flowchart TD
-    Usecase["UsecaseMwLogger"] -->|"Telemetry.ExtractTraceContext"| Producer["notif/user/image producer<br/>writes Outbox row"]
+    Usecase["UsecaseMwLogger"] -->|"Telemetry.ExtractTraceContext"| Producer["email/order status/product changed producer<br/>writes Outbox row"]
     Producer -->|"trace context JSON<br/>saved in outbox.trace_context"| DB[("Outbox table")]
 
     subgraph ProducerWorker["workerproducer"]

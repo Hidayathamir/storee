@@ -26,7 +26,7 @@ Each piece below is a stable anchor (a package or entry point that owns the conc
 ## Behavior
 
 - A handler that sees an **already-inserted key** is skipped and returns `nil` — offset committed, no retry, no DLQ (de-dup is not error routing).
-- The wrapper is **fail-open**: a missing header or a failed check logs and proceeds to the handler anyway.
+- A missing header logs a warning and runs the handler without a check. A failed check returns an error, so the message is retried.
 - `IdempotencyHandlerBatch` filters per record; if all are duplicates the batch handler is never called.
 - The cleaner runs via `make run-workeridempotencycleaner`. **Run it in production** — without it the table grows unbounded.
 - Retention is **hardcoded to 7 days** in `cmd/workeridempotencycleaner/main.go` (`7*24*time.Hour`). Only the ticker interval is configurable (`idempotency.cleanup_interval_seconds`).

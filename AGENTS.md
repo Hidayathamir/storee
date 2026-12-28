@@ -31,7 +31,7 @@ Always-on rules and workflow for this repo. Deep reference lives in skills — s
 
 These are checked automatically. Run `make setup` once after cloning to activate the hooks.
 
-The hooks are the fast gate. `--no-verify` skips them, so **CI is the gate that cannot be skipped**: `.github/workflows/ci.yml` runs `make check-rules`, `make check-codegen`, and the unit tests on every push to `main` and every pull request. The e2e suite needs the full infrastructure, so it stays out of CI.
+This project is local-first and has no CI. `make verify` takes its place: project rules, generated code, build, vet, and the unit tests with the race detector, on a clean working tree. It runs in the pre-push hook. Run `E2E_DISPOSABLE=1 make e2e-full` before a merge.
 
 ## Code generation — run after interface changes
 
@@ -262,7 +262,7 @@ Pointers to the deep-dive skills. Load the skill when you need the detail.
 
 ## Idempotency
 
-Kafka consumers are **at-least-once**, so every message carries an **`x-idempotency-key` header** and nearly every handler in `route_messaging.go` is wrapped by a de-dup decorator (skipped duplicates commit the offset, no retry/DLQ; the wrapper is fail-open; run `make run-workeridempotencycleaner` in production).
+Kafka consumers are **at-least-once**, so every message carries an **`x-idempotency-key` header** and nearly every handler in `route_messaging.go` is wrapped by a de-dup decorator (skipped duplicates commit the offset, no retry/DLQ; a message without the header still runs, and a failed check returns an error so the message is retried; run `make run-workeridempotencycleaner` in production).
 
 **Enforced** via `make check-rules` (`scripts/checkrules`): every `ConsumeEventSingle`/`ConsumeEventBatch`/`ConsumeEventRetry` call in `route_messaging.go` must pass a handler wrapped by `messaging.IdempotencyHandlerSingle`/`Batch`. Inherently idempotent consumers (the Elasticsearch sync ones) are allowlisted in `checkConsumerIdempotency`.
 
