@@ -240,6 +240,36 @@ func TestMixedPollProcessesHealthyPartitionBeforeNextOffset(t *testing.T) {
 	}
 }
 
+func TestRetryOnlyReachesOriginalGroup(t *testing.T) {
+	for _, target := range []string{"notify", "count"} {
+		t.Run(target, func(t *testing.T) {
+			record := recordWithKey("unique")
+			source := &fakeConsumerClient{script: []kgo.Fetches{fetchesFor(record)}}
+			producer := &fakeProducer{}
+			runConsumer(t, func(ctx context.Context) {
+				messaging.ConsumeEventSingleWithClient(ctx, producer, source, target, topic.UserFollowed, func(context.Context, *kgo.Record) error {
+					return errHandler
+				})
+			}, func() bool { return source.commitCount() == 1 })
+			require.Equal(t, []string{topic.UserFollowed.Retry()}, producer.topics())
+
+			var delivered []string
+			for _, group := range []string{"notify", "count"} {
+				retry := &fakeConsumerClient{script: []kgo.Fetches{fetchesFor(producer.records[0])}}
+				runConsumer(t, func(ctx context.Context) {
+					messaging.ConsumeEventRetryWithClient(ctx, producer, retry, group+".retry", topic.UserFollowed, func(_ context.Context, r *kgo.Record) error {
+						delivered = append(delivered, group)
+						return nil
+					}, 3)
+				}, func() bool { return retry.commitCount() == 1 })
+			}
+			require.Equal(t, []string{target}, delivered)
+			require.Equal(t, 1, producer.count())
+			require.Contains(t, producer.records[0].Headers, kgo.RecordHeader{Key: "x-idempotency-key", Value: []byte("unique")})
+		})
+	}
+}
+
 func TestConsumeEventRetry_ExhaustedDLQPublishFailure_DoesNotCommitAndRewinds(t *testing.T) {
 	producer := &fakeProducer{err: errPublish}
 	record := makeRecord(topic.OrderStatus.Retry(), 0, 9, kgo.RecordHeader{Key: "x-retry-count", Value: []byte("3")}, kgo.RecordHeader{Key: "x-consumer-group", Value: []byte("g1")})
