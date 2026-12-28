@@ -50,7 +50,11 @@ func setupImageProxyRoute(router fiber.Router, internalEndpoint string, maxBytes
 			target += "?" + query
 		}
 
-		body := ctx.Body()
+		// The reason the raw body is read is because decoding a compressed body could expand it past the upload cap.
+		body := ctx.BodyRaw()
+		if int64(len(body)) > maxBytes {
+			return ctx.SendStatus(fiber.StatusRequestEntityTooLarge)
+		}
 		bodyReader := io.Reader(bytes.NewReader(body))
 		if len(body) == 0 {
 			bodyReader = nil
@@ -64,6 +68,9 @@ func setupImageProxyRoute(router fiber.Router, internalEndpoint string, maxBytes
 		// The reason Content-Type and an explicit length are forwarded is because presigned PUT signatures in MinIO cover the signed headers, so dropping either breaks the upload.
 		if contentType := ctx.Get(fiber.HeaderContentType); contentType != "" {
 			req.Header.Set(fiber.HeaderContentType, contentType)
+		}
+		if method == fiber.MethodPut {
+			req.Header.Set(fiber.HeaderIfNoneMatch, "*")
 		}
 		req.ContentLength = int64(len(body))
 

@@ -89,3 +89,39 @@ func TestProxyMiddlewareRunsOncePerRequest(t *testing.T) {
 	assert.Equal(t, 1, otelCount, "proxy otel")
 	assert.Equal(t, 1, traceCount, "proxy trace")
 }
+
+func TestImageProxyEnforcesUploadCap(t *testing.T) {
+	var calls int
+	var condition string
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		condition = r.Header.Get(fiber.HeaderIfNoneMatch)
+	}))
+	defer upstream.Close()
+
+	passThrough := func(ctx *fiber.Ctx) error { return ctx.Next() }
+	app := fiber.New()
+	route.Setup(app, &dependency_injection.Controllers{}, &dependency_injection.Middlewares{
+		AuthMiddleware:           passThrough,
+		CORSMiddleware:           passThrough,
+		TraceIDMiddleware:        passThrough,
+		OtelFiberMiddleware:      passThrough,
+		RecoverMiddleware:        recover.New(),
+		RateLimitGuestMiddleware: passThrough,
+		LoginRateLimitMiddleware: passThrough,
+	}, upstream.URL, 4)
+
+	for _, test := range []struct {
+		body         string
+		status, sent int
+	}{
+		{"12345", http.StatusRequestEntityTooLarge, 0},
+		{"1234", http.StatusOK, 1},
+	} {
+		res, err := app.Test(httptest.NewRequest(http.MethodPut, "/image/image/users/7/photo.jpg", strings.NewReader(test.body)))
+		require.NoError(t, err)
+		require.Equal(t, test.status, res.StatusCode)
+		require.Equal(t, test.sent, calls)
+	}
+	require.Equal(t, "*", condition)
+}
