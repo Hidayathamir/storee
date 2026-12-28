@@ -8,6 +8,7 @@ x-test-env: &test-env
 
 services:
   webserver:
+    ports: !override ["127.0.0.1:33001:3000"]
     environment:
       <<: *test-env
       AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:?run scripts/dev/e2e.sh}
@@ -40,3 +41,5 @@ services:
     ports: ["127.0.0.1:39093:9093"]
   mailpit:
     ports: ["127.0.0.1:38025:8025"]
+  minio:
+    ports: ["127.0.0.1:39100:9000"]
