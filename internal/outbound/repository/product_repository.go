@@ -21,7 +21,7 @@ type ProductRepository interface {
 	ReplaceImages(ctx context.Context, db *gorm.DB, productID int64, images []entity.ProductImage) error
 	DeleteImageByID(ctx context.Context, db *gorm.DB, imageID int64, productID int64) error
 	DeleteImageByURL(ctx context.Context, db *gorm.DB, imageURL string, productID int64) error
-	IsImageURLUsed(ctx context.Context, db *gorm.DB, used *bool, imageURL string) error
+	IsImageKeyUsed(ctx context.Context, db *gorm.DB, used *bool, key string) error
 	AttachMinPrices(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error
 	FindByIDs(ctx context.Context, db *gorm.DB, productList *entity.ProductList, ids []int64) error
 	AttachSellers(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error

@@ -185,12 +185,12 @@ func (r *ProductRepositoryMwLogger) DeleteImageByID(ctx context.Context, db *gor
 	return err
 }
 
-func (r *ProductRepositoryMwLogger) IsImageURLUsed(ctx context.Context, db *gorm.DB, used *bool, imageURL string) error {
+func (r *ProductRepositoryMwLogger) IsImageKeyUsed(ctx context.Context, db *gorm.DB, used *bool, key string) error {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()
 
 	err := retrykit.DBRetry(ctx, func() error {
-		return r.Next.IsImageURLUsed(ctx, db, used, imageURL)
+		return r.Next.IsImageKeyUsed(ctx, db, used, key)
 	})
 	telemetry.RecordError(span, err)
 

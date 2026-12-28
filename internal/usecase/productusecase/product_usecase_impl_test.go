@@ -485,7 +485,7 @@ func TestProductUsecaseImpl_List_AttachesSeller(t *testing.T) {
 
 func TestProductUsecaseImpl_DeleteImage_ByID_Success(t *testing.T) {
 	f := newProductUsecase(t)
-	f.Product.IsImageURLUsedFunc = func(context.Context, *gorm.DB, *bool, string) error { return nil }
+	f.Product.IsImageKeyUsedFunc = func(context.Context, *gorm.DB, *bool, string) error { return nil }
 	stubBeginCommit(f)
 	sellerID := int64(77)
 	deletedKey := ""
@@ -528,7 +528,7 @@ func TestProductUsecaseImpl_DeleteImage_ByID_Success(t *testing.T) {
 
 func TestProductUsecaseImpl_DeleteImage_ByURL_Success(t *testing.T) {
 	f := newProductUsecase(t)
-	f.Product.IsImageURLUsedFunc = func(context.Context, *gorm.DB, *bool, string) error { return nil }
+	f.Product.IsImageKeyUsedFunc = func(context.Context, *gorm.DB, *bool, string) error { return nil }
 	stubBeginCommit(f)
 	sellerID := int64(77)
 	target := "http://cdn.example/wrong.jpg"
@@ -581,8 +581,8 @@ func TestProductUsecaseImpl_DeleteImage_KeepsFilesThatAreNotFree(t *testing.T) {
 			}
 			f.Product.FindByIDFunc = f.Product.FindByIDForUpdateFunc
 			f.Product.DeleteImageByIDFunc = func(context.Context, *gorm.DB, int64, int64) error { return nil }
-			f.Product.IsImageURLUsedFunc = func(_ context.Context, _ *gorm.DB, used *bool, imageURL string) error {
-				require.Equal(t, tc.url, imageURL)
+			f.Product.IsImageKeyUsedFunc = func(_ context.Context, _ *gorm.DB, used *bool, key string) error {
+				require.Equal(t, "products/9/a.jpg", key)
 				*used = tc.used
 				return nil
 			}

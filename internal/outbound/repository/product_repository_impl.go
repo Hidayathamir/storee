@@ -209,14 +209,16 @@ func (r *ProductRepositoryImpl) DeleteImageByURL(ctx context.Context, db *gorm.D
 	return nil
 }
 
-// IsImageURLUsed reports whether a product gallery or an order still shows imageURL.
-func (r *ProductRepositoryImpl) IsImageURLUsed(ctx context.Context, db *gorm.DB, used *bool, imageURL string) error {
-	query, arg := column.ImageURL.Eq(imageURL)
+// IsImageKeyUsed reports whether a product gallery or an order still shows the
+// stored file. It matches the end of the URL, because one file has an internal
+// and a public address. A wildcard inside key can only keep a file too long.
+func (r *ProductRepositoryImpl) IsImageKeyUsed(ctx context.Context, db *gorm.DB, used *bool, key string) error {
+	query, arg := column.ImageURL.Str()+" LIKE ?", "%/"+key
 	gallery := db.Model(&entity.ProductImage{}).Select("1").Where(query, arg)
 	orders := db.Unscoped().Model(&entity.OrderItem{}).Select("1").Where(query, arg)
 	err := db.WithContext(ctx).Raw("SELECT EXISTS (?) OR EXISTS (?)", gallery, orders).Scan(used).Error
 	if err != nil {
-		return errkit.AddFuncName(err, "repository.(*ProductRepositoryImpl).IsImageURLUsed")
+		return errkit.AddFuncName(err, "repository.(*ProductRepositoryImpl).IsImageKeyUsed")
 	}
 	return nil
 }

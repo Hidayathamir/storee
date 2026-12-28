@@ -1,9 +1,12 @@
 package e2etest
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"mime/multipart"
 	"net/http"
+	"net/url"
 	"sync"
 	"testing"
 	"time"
@@ -163,4 +166,44 @@ func TestSearchFollowsStock(t *testing.T) {
 
 	status, _ = doSearchRequest(t, "", "/api/products/_search?q=quokka&offset=10000")
 	require.Equal(t, http.StatusBadRequest, status)
+}
+
+func TestDeletedImageFileStaysWhileAnOrderShowsIt(t *testing.T) {
+	token, addressID, productID := seedShop(t)
+	variantID := addVariant(t, token, productID, "LAMP", 100, 10)
+	path := fmt.Sprintf("/api/products/%d/images", productID)
+	upload := func() string {
+		body := bytes.Buffer{}
+		writer := multipart.NewWriter(&body)
+		part, err := writer.CreateFormFile("file", "lamp.png")
+		require.NoError(t, err)
+		_, err = part.Write([]byte("\x89PNG\r\n\x1a\nfixture"))
+		require.NoError(t, err)
+		require.NoError(t, writer.Close())
+		req, err := http.NewRequest(http.MethodPost, apiURL(path), &body)
+		require.NoError(t, err)
+		req.Header.Set("Content-Type", writer.FormDataContentType())
+		req.Header.Set("Authorization", bearerToken(token))
+		res, err := http.DefaultClient.Do(req)
+		require.NoError(t, err)
+		defer func() { _ = res.Body.Close() }()
+		require.Equal(t, http.StatusOK, res.StatusCode)
+		product := response.WebResponse[dto.ProductResponse]{}
+		require.NoError(t, json.NewDecoder(res.Body).Decode(&product))
+		return product.Data.Images[len(product.Data.Images)-1]
+	}
+	remove := func(image string) int {
+		status, data := doProductRequest(t, token, http.MethodDelete, path+"?image_url="+url.QueryEscape(image), nil)
+		require.Equal(t, http.StatusOK, status, string(data))
+		res, err := http.Get(image)
+		require.NoError(t, err)
+		require.NoError(t, res.Body.Close())
+		return res.StatusCode
+	}
+
+	ordered := upload()
+	createdID(t, token, "/api/cart/items", dto.AddCartItemRequest{VariantID: variantID, Quantity: 1})
+	createdID(t, token, "/api/orders", dto.CreateOrderRequest{AddressID: addressID})
+	require.Equal(t, http.StatusOK, remove(ordered))
+	require.Equal(t, http.StatusNotFound, remove(upload()))
 }
