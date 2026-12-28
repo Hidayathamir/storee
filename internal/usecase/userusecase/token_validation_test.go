@@ -2,7 +2,7 @@ package userusecase_test
 
 import (
 	"context"
-	"errors"
+	"net/http"
 	"testing"
 	"time"
 
@@ -10,6 +10,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/mock"
 	"github.com/Hidayathamir/storee/internal/usecase/userusecase"
+	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -22,11 +23,7 @@ func TestVerifyTokenClaims(t *testing.T) {
 	u := &userusecase.UserUsecaseImpl{
 		Config:         cfg,
 		UserRepository: &mock.UserRepositoryMock{},
-		UserCache: &mock.UserCacheMock{
-			GetFunc:    func(context.Context, int64) (*dto.UserAuth, error) { return nil, errors.New("unused") },
-			SetFunc:    func(context.Context, *dto.UserAuth) error { return nil },
-			DeleteFunc: func(context.Context, int64) error { return nil },
-		},
+		UserCache:      &mock.UserCacheMock{},
 	}
 	cases := []struct {
 		name    string
@@ -54,7 +51,7 @@ func TestVerifyTokenClaims(t *testing.T) {
 			require.NoError(t, err)
 			_, err = u.Verify(context.Background(), dto.VerifyUserRequest{Token: signed})
 			require.Error(t, err)
-			assert.NotErrorIs(t, err, errors.New("unused"))
+			assert.Equal(t, http.StatusUnauthorized, errkit.GetHTTPError(err).HTTPCode)
 		})
 	}
 }
