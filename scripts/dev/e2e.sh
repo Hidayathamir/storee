@@ -107,15 +107,13 @@ fi
 
 log "running e2e suite"
 mkdir -p logs
-if [[ ${PROBE_PG:-} == 1 ]]; then
-	go test -count=1 -run '^TestRunDedupeTx_RealPostgresRollbackInvisibility$' ./internal/usecase/idempotencyusecase
-	go test -count=1 -run 'Postgres$' ./internal/outbound/repository ./internal/usecase/userusecase ./test/integration
-	go test -count=1 -run '^TestLoginBackend.*Redis$' ./internal/inbound/http/middleware
-	go test -count=1 -run '^TestDisposableKafkaReset$' ./internal/provider
-fi
-if [[ ${PROBE_S3:-} == 1 ]]; then
-	go test -count=1 -run '^TestS3DeleteAbsentKey$' ./internal/outbound/storage
-fi
+# The reason the live-store tests always run is because every store here is disposable, and a skipped test looks like a passed one.
+export PROBE_PG=1 PROBE_S3=1
+go test -count=1 -run '^TestRunDedupeTx_RealPostgresRollbackInvisibility$' ./internal/usecase/idempotencyusecase
+go test -count=1 -run 'Postgres$' ./internal/outbound/repository ./internal/usecase/userusecase ./test/integration
+go test -count=1 -run '^TestLoginBackend.*Redis$' ./internal/inbound/http/middleware
+go test -count=1 -run '^TestDisposableKafkaReset$' ./internal/provider
+go test -count=1 -run '^TestS3DeleteAbsentKey$' ./internal/outbound/storage
 set +e
 go test -count=1 -timeout 30m -v ./test/e2etest/... > logs/go_e2e_test.jsonl 2>&1
 test_status=$?
