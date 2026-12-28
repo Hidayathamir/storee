@@ -30,7 +30,7 @@ func telemetryServiceName(cfg *config.Config) string {
 func InitTraceProvider(cfg *config.Config) Stop {
 	exporter := newSpanExporter(cfg)
 
-	tp := sdktrace.NewTracerProvider(
+	tp := sdktrace.NewTracerProvider(append(TraceProcessors(),
 		sdktrace.WithSampler(sdktrace.AlwaysSample()),
 		sdktrace.WithBatcher(exporter),
 		sdktrace.WithResource(
@@ -39,7 +39,7 @@ func InitTraceProvider(cfg *config.Config) Stop {
 				semconv.ServiceNameKey.String(telemetryServiceName(cfg)),
 			),
 		),
-	)
+	)...)
 
 	otel.SetTracerProvider(tp)
 
@@ -59,6 +59,11 @@ func InitTraceProvider(cfg *config.Config) Stop {
 	}
 
 	return stop
+}
+
+// TraceProcessors returns the processors that clean every span before export.
+func TraceProcessors() []sdktrace.TracerProviderOption {
+	return []sdktrace.TracerProviderOption{sdktrace.WithSpanProcessor(RedactURLProcessor{})}
 }
 
 func newSpanExporter(cfg *config.Config) sdktrace.SpanExporter {

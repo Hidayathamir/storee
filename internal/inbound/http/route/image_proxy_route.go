@@ -57,7 +57,8 @@ func setupImageProxyRoute(router fiber.Router, internalEndpoint string, maxBytes
 		}
 		req, err := http.NewRequestWithContext(ctx.Context(), ctx.Method(), target, bodyReader)
 		if err != nil {
-			return errkit.AddFuncName(err, "route.setupImageProxyRoute")
+			// The reason the original error is dropped is because it contains the signed URL.
+			return ctx.SendStatus(fiber.StatusBadRequest)
 		}
 
 		// The reason Content-Type and an explicit length are forwarded is because presigned PUT signatures in MinIO cover the signed headers, so dropping either breaks the upload.
