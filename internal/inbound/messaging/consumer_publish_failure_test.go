@@ -240,6 +240,44 @@ func TestMixedPollProcessesHealthyPartitionBeforeNextOffset(t *testing.T) {
 	}
 }
 
+func TestBatchFailureDestination(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		dest string
+		fail func() error
+	}{
+		{"panic", topic.ImageLiked.DLQ(), func() error { panic("handler failed") }},
+		{"permanent", topic.ImageLiked.DLQ(), func() error { return errkit.Wrap(errkit.WrapNonRetryable(errHandler), "handler") }},
+		{"transient", topic.ImageLiked.Retry(), func() error { return errHandler }},
+	} {
+		for _, publish := range []struct {
+			name string
+			err  error
+		}{{"success", nil}, {"failure", errPublish}} {
+			t.Run(tc.name+"/"+publish.name, func(t *testing.T) {
+				producer := &fakeProducer{err: publish.err}
+				record := makeRecord(topic.ImageLiked.Primary, 0, 10)
+				client := &fakeConsumerClient{script: []kgo.Fetches{fetchesFor(record)}}
+				runConsumer(t, func(ctx context.Context) {
+					messaging.ConsumeEventBatchWithClient(ctx, producer, client, "likes", topic.ImageLiked, func(context.Context, []*kgo.Record) error {
+						return tc.fail()
+					})
+				}, func() bool { return client.commitCount() > 0 || len(client.setOffsetCalls()) > 0 })
+				require.Equal(t, []string{tc.dest}, producer.topics())
+				if publish.err == nil {
+					require.Equal(t, 1, client.commitCount())
+					require.Empty(t, client.setOffsetCalls())
+					return
+				}
+				require.Zero(t, client.commitCount())
+				offsets := client.setOffsetCalls()
+				require.Len(t, offsets, 1)
+				require.Equal(t, int64(10), offsets[0][topic.ImageLiked.Primary][0].Offset)
+			})
+		}
+	}
+}
+
 func TestRetryOnlyReachesOriginalGroup(t *testing.T) {
 	for _, target := range []string{"notify", "count"} {
 		t.Run(target, func(t *testing.T) {
