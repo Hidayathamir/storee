@@ -158,9 +158,7 @@ setup:
 	@echo "✅ Git hooks activated (core.hooksPath = .githooks)"
 	@echo ""
 	@echo "✅ Setup complete. Next steps:"
-	@echo "   1. make docker-compose-up            # start infra (wait for it to finish)"
-	@echo "   2. make migrate                      # apply DB migrations"
-	@echo "   3. make run-all                      # start all app servers in the background"
+	@echo "   APP_ENV=development make run-all      # build, migrate and start everything"
 
 # The local replacement for CI: every check that a push must pass, on exactly the
 # committed files. Runs in the pre-push hook. The end-to-end suite is separate,
