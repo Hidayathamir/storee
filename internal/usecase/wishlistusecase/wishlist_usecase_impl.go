@@ -2,6 +2,7 @@ package wishlistusecase
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
 	"github.com/Hidayathamir/storee/internal/converter"
@@ -26,6 +27,10 @@ func (u *WishlistUsecaseImpl) Add(ctx context.Context, req dto.AddWishlistItemRe
 
 	product := entity.Product{}
 	if err := u.ProductRepository.FindByID(ctx, u.DB, &product, req.ProductID); err != nil {
+		return dto.WishlistItemResponse{}, errkit.AddFuncName(err, "wishlistusecase.(*WishlistUsecaseImpl).Add")
+	}
+	if !visible(product, req.Actor) {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("product not found"), http.StatusNotFound), "product not found")
 		return dto.WishlistItemResponse{}, errkit.AddFuncName(err, "wishlistusecase.(*WishlistUsecaseImpl).Add")
 	}
 
@@ -102,7 +107,7 @@ func (u *WishlistUsecaseImpl) List(ctx context.Context, req dto.ListWishlistRequ
 	for _, item := range itemList {
 		res := dto.WishlistItemResponse{}
 		converter.EntityWishlistItemToDtoWishlistItemResponse(item, &res)
-		if product, ok := byID[item.ProductID]; ok {
+		if product, ok := byID[item.ProductID]; ok && visible(product, req.Actor) {
 			productRes := dto.ProductResponse{}
 			converter.EntityProductToDtoProductResponse(product, &productRes)
 			res.Product = &productRes
@@ -130,6 +135,10 @@ func (u *WishlistUsecaseImpl) GetStatus(ctx context.Context, req dto.GetWishlist
 	if err := u.ProductRepository.FindByID(ctx, u.DB, &product, req.ProductID); err != nil {
 		return dto.WishlistStatusResponse{}, errkit.AddFuncName(err, "wishlistusecase.(*WishlistUsecaseImpl).GetStatus")
 	}
+	if !visible(product, req.Actor) {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("product not found"), http.StatusNotFound), "product not found")
+		return dto.WishlistStatusResponse{}, errkit.AddFuncName(err, "wishlistusecase.(*WishlistUsecaseImpl).GetStatus")
+	}
 
 	item := entity.WishlistItem{}
 	err = u.WishlistRepository.FindByUserIDAndProductID(ctx, u.DB, &item, req.UserID, req.ProductID)
@@ -140,4 +149,10 @@ func (u *WishlistUsecaseImpl) GetStatus(ctx context.Context, req dto.GetWishlist
 		return dto.WishlistStatusResponse{}, errkit.AddFuncName(err, "wishlistusecase.(*WishlistUsecaseImpl).GetStatus")
 	}
 	return dto.WishlistStatusResponse{Wishlisted: true, ProductID: req.ProductID}, nil
+}
+
+// visible reports whether the actor may see the product: a draft is only for
+// its seller and admins.
+func visible(product entity.Product, actor dto.Actor) bool {
+	return product.Status == entity.ProductStatusActive || actor.Manages(product.SellerID)
 }

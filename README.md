@@ -37,7 +37,7 @@ Use `APP_ENV=development DEV_INFRA=1 make run-all` to publish development servic
 | Create or change vouchers and flash sales | no | own shop only | platform and all shops |
 | Ship a paid order | no | when it holds an own item | all |
 | Manage categories, rebuild the search index | no | no | yes |
-| See draft products | no | own, with `seller_id` in the list and search | all |
+| See draft products | no | own, with `seller_id` in the list and search | all, with `seller_id` in the list and search |
 
 - A shop voucher discounts only the items of that shop. A platform voucher discounts the whole cart.
 - `per_user_limit` (1 to 5, default 1) limits how often one buyer can use a voucher. A cancelled order gives the use back.

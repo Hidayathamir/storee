@@ -116,7 +116,7 @@ func (c *ProductController) List(ctx *fiber.Ctx) error {
 	}
 
 	// The reason drafts need the seller filter is because only that filter limits the page to products the caller manages.
-	req.IsOwner = ctxuserauth.Actor(ctx.UserContext()).Manages(req.SellerID)
+	req.IsOwner = req.SellerID != nil && ctxuserauth.Actor(ctx.UserContext()).Manages(req.SellerID)
 
 	res, err := c.Usecase.List(ctx.UserContext(), req)
 	if err != nil {

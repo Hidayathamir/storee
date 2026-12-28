@@ -112,7 +112,7 @@ func (c *ProductSearchController) Search(ctx *fiber.Ctx) error {
 		req.Offset = offset
 	}
 
-	req.IsOwner = ctxuserauth.Actor(ctx.UserContext()).Manages(req.SellerID)
+	req.IsOwner = req.SellerID != nil && ctxuserauth.Actor(ctx.UserContext()).Manages(req.SellerID)
 
 	res, err := c.Usecase.Search(ctx.UserContext(), req)
 	if err != nil {

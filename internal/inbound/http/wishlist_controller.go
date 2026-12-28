@@ -57,7 +57,7 @@ func (c *WishlistController) Add(ctx *fiber.Ctx) error {
 		return err
 	}
 
-	res, err := c.Usecase.Add(ctx.UserContext(), dto.AddWishlistItemRequest{UserID: userAuth.ID, ProductID: productID})
+	res, err := c.Usecase.Add(ctx.UserContext(), dto.AddWishlistItemRequest{Actor: ctxuserauth.Actor(ctx.UserContext()), UserID: userAuth.ID, ProductID: productID})
 	if err != nil {
 		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
 		return errkit.AddFuncName(err, "http.(*WishlistController).Add")
@@ -110,7 +110,7 @@ func (c *WishlistController) List(ctx *fiber.Ctx) error {
 
 	userAuth := ctxuserauth.Get(ctx.UserContext())
 
-	req := dto.ListWishlistRequest{UserID: userAuth.ID, Cursor: ctx.Query("cursor"), Limit: ctx.QueryInt("limit", 0)}
+	req := dto.ListWishlistRequest{Actor: ctxuserauth.Actor(ctx.UserContext()), UserID: userAuth.ID, Cursor: ctx.Query("cursor"), Limit: ctx.QueryInt("limit", 0)}
 
 	res, err := c.Usecase.List(ctx.UserContext(), req)
 	if err != nil {
@@ -141,7 +141,7 @@ func (c *WishlistController) GetStatus(ctx *fiber.Ctx) error {
 		return err
 	}
 
-	res, err := c.Usecase.GetStatus(ctx.UserContext(), dto.GetWishlistStatusRequest{UserID: userAuth.ID, ProductID: productID})
+	res, err := c.Usecase.GetStatus(ctx.UserContext(), dto.GetWishlistStatusRequest{Actor: ctxuserauth.Actor(ctx.UserContext()), UserID: userAuth.ID, ProductID: productID})
 	if err != nil {
 		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
 		return errkit.AddFuncName(err, "http.(*WishlistController).GetStatus")

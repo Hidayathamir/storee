@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"sync"
 	"testing"
 	"time"
 
@@ -85,12 +86,21 @@ func TestDraftProductIsHiddenAndCannotBeBought(t *testing.T) {
 	createdID(t, buyer, "/api/cart/items", dto.AddCartItemRequest{VariantID: variantID, Quantity: 1})
 
 	path := fmt.Sprintf("/api/products/%d", productID)
+	requireStatus(t, http.StatusOK, buyer, http.MethodPost, path+"/wishlist", nil)
 	requireStatus(t, http.StatusOK, owner, http.MethodPut, path, dto.UpdateProductRequest{Name: "Quokka Lamp", Slug: "quokka-lamp", CategoryID: categoryOf(t, productID), Status: "draft"})
 	WaitForAsyncEventsToDrain()
 
 	requireStatus(t, http.StatusNotFound, buyer, http.MethodGet, path, nil)
 	requireStatus(t, http.StatusNotFound, buyer, http.MethodGet, path+"/variants", nil)
 	requireStatus(t, http.StatusNotFound, buyer, http.MethodGet, path+"/reviews", nil)
+	requireStatus(t, http.StatusNotFound, buyer, http.MethodGet, path+"/wishlist/status", nil)
+	requireStatus(t, http.StatusNotFound, buyer, http.MethodPost, path+"/wishlist", nil)
+	status, data := doProductRequest(t, buyer, http.MethodGet, "/api/wishlist", nil)
+	require.Equal(t, http.StatusOK, status, string(data))
+	wishlist := response.WebResponse[dto.ListWishlistResponse]{}
+	require.NoError(t, json.Unmarshal(data, &wishlist))
+	require.Len(t, wishlist.Data.Items, 1)
+	require.Nil(t, wishlist.Data.Items[0].Product, "a wishlist must not show a draft")
 	requireStatus(t, http.StatusOK, owner, http.MethodGet, path, nil)
 	shop := fmt.Sprintf("?seller_id=%d", GetFirstUser(t).ID)
 	require.Empty(t, listProducts(t, buyer, shop+"&status=draft").Items)
@@ -132,4 +142,28 @@ func TestShopVoucher(t *testing.T) {
 	requireStatus(t, http.StatusConflict, buyer, http.MethodPost, "/api/orders", order)
 	requireStatus(t, http.StatusOK, buyer, http.MethodPost, fmt.Sprintf("/api/orders/%d/cancel", placed.Data.ID), nil)
 	requireStatus(t, http.StatusOK, buyer, http.MethodPost, "/api/orders", order)
+}
+
+// TestSimultaneousCheckoutsUseAVoucherOnce lets one buyer fill the cart between
+// two checkouts that run at the same time.
+func TestSimultaneousCheckoutsUseAVoucherOnce(t *testing.T) {
+	owner, _, productID := seedShop(t)
+	buyer := otherUser(t, "buyer")
+	addressID := createdID(t, buyer, "/api/addresses", addressRequest("Bob", "home", true))
+	variantID := addVariant(t, owner, productID, "LAMP", 1000, 1000)
+	createdID(t, owner, "/api/vouchers", dto.CreateVoucherRequest{Code: "ONCE", DiscountType: "amount", DiscountValue: 10, ExpiresAt: time.Now().Add(time.Hour)})
+
+	wg := sync.WaitGroup{}
+	for range 4 {
+		wg.Go(func() {
+			for range 5 {
+				_, _, _ = rawCancelExpiryRequest(buyer, http.MethodPost, "/api/cart/items", dto.AddCartItemRequest{VariantID: variantID, Quantity: 1})
+				_, _, _ = rawCancelExpiryRequest(buyer, http.MethodPost, "/api/orders", dto.CreateOrderRequest{AddressID: addressID, VoucherCode: "ONCE"})
+			}
+		})
+	}
+	wg.Wait()
+	var used int64
+	require.NoError(t, db.Raw("select count(*) from orders where voucher_code = 'ONCE'").Scan(&used).Error)
+	require.Equal(t, int64(1), used)
 }

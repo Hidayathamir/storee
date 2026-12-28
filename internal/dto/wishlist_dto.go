@@ -12,6 +12,7 @@ type WishlistItemResponse struct {
 }
 
 type AddWishlistItemRequest struct {
+	Actor     Actor `json:"-"`
 	UserID    int64 `json:"-" validate:"required"`
 	ProductID int64 `json:"-" validate:"required"`
 }
@@ -22,6 +23,7 @@ type RemoveWishlistItemRequest struct {
 }
 
 type ListWishlistRequest struct {
+	Actor  Actor  `json:"-"`
 	UserID int64  `json:"-"      validate:"required"`
 	Cursor string `json:"cursor"`
 	Limit  int    `json:"limit"  validate:"min=0"`
@@ -39,6 +41,7 @@ type WishlistStatusResponse struct {
 }
 
 type GetWishlistStatusRequest struct {
+	Actor     Actor `json:"-"`
 	UserID    int64 `json:"-" validate:"required"`
 	ProductID int64 `json:"-" validate:"required"`
 }
