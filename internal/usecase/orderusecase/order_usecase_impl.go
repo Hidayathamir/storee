@@ -449,6 +449,9 @@ func (u *OrderUsecaseImpl) ExpirePending(ctx context.Context, now time.Time, lim
 	cancelled := 0
 	failedIDs := []int64{}
 	for _, id := range ids {
+		if ctx.Err() != nil {
+			break
+		}
 		order := entity.Order{}
 		err := u.DB.Transaction(func(tx *gorm.DB) error {
 			return u.cancelOrderTx(ctx, tx, &order, id, nil, now)
