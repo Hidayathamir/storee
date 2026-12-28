@@ -11,8 +11,6 @@ import (
 	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc"
 	"go.opentelemetry.io/otel/log"
 	sdklog "go.opentelemetry.io/otel/sdk/log"
-	"go.opentelemetry.io/otel/sdk/resource"
-	semconv "go.opentelemetry.io/otel/semconv/v1.20.0"
 )
 
 var logger log.Logger = otel.GetLoggerProvider().Logger(instrumentationScope)
@@ -22,12 +20,7 @@ func InitLogProvider(cfg *config.Config) Stop {
 
 	lp := sdklog.NewLoggerProvider(
 		sdklog.WithProcessor(sdklog.NewBatchProcessor(exporter)),
-		sdklog.WithResource(
-			resource.NewWithAttributes(
-				semconv.SchemaURL,
-				semconv.ServiceNameKey.String(telemetryServiceName(cfg)),
-			),
-		),
+		sdklog.WithResource(telemetryResource(cfg)),
 	)
 
 	otel.SetLoggerProvider(lp)

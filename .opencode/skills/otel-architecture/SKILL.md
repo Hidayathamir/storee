@@ -100,7 +100,7 @@ defer stopLogProvider()
 
 **Provider details** (`pkg/telemetry/otel_trace_provider.go`):
 
-- `sdktrace.NewTracerProvider` with `AlwaysSample`, batch exporter, resource carrying `service.name` = `app.name` from config.
+- `sdktrace.NewTracerProvider` with `AlwaysSample`, batch exporter, resource carrying `service.name` = `<app.name>-<binary name>` and `service.namespace` = `app.name` from config.
 - Sets the **global propagator**: `TraceContext` (W3C `traceparent`) + `Baggage` → `otel.SetTextMapPropagator`.
 - Exporter: `otlptracegrpc` with `WithInsecure()` to `telemetry.otlp.endpoint`.
 - `otelkit.ValidateAbleToExportSpan()` sends a throwaway span and `ForceFlush`es with a 5s timeout — a hard startup gate on collector availability.
@@ -318,7 +318,7 @@ Single source: `settings/config.json` → `internal/config/configkey.go`
 
 | Config key | Used for |
 |---|---|
-| `app.name` | `service.name` resource attribute on both providers |
+| `app.name` | `service.namespace`, and the prefix of `service.name` (`<app.name>-<binary name>`), on both providers |
 | `log.level` | logrus level (before hook) |
 | `telemetry.otlp.endpoint` | OTLP gRPC endpoint for traces **and** logs |
 | `kafka.bootstrap.servers` | kotel-instrumented kgo clients |

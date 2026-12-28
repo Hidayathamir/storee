@@ -28,18 +28,23 @@ func telemetryServiceName(cfg *config.Config) string {
 	return cfg.GetAppName() + "-" + role
 }
 
+// telemetryResource names the executable role and groups all roles of one
+// application under the same namespace.
+func telemetryResource(cfg *config.Config) *resource.Resource {
+	return resource.NewWithAttributes(
+		semconv.SchemaURL,
+		semconv.ServiceNameKey.String(telemetryServiceName(cfg)),
+		semconv.ServiceNamespaceKey.String(cfg.GetAppName()),
+	)
+}
+
 func InitTraceProvider(cfg *config.Config) Stop {
 	exporter := newSpanExporter(cfg)
 
 	tp := sdktrace.NewTracerProvider(append(TraceProcessors(),
 		sdktrace.WithSampler(sdktrace.AlwaysSample()),
 		sdktrace.WithBatcher(exporter),
-		sdktrace.WithResource(
-			resource.NewWithAttributes(
-				semconv.SchemaURL,
-				semconv.ServiceNameKey.String(telemetryServiceName(cfg)),
-			),
-		),
+		sdktrace.WithResource(telemetryResource(cfg)),
 	)...)
 
 	otel.SetTracerProvider(tp)

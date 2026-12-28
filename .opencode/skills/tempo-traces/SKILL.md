@@ -19,7 +19,7 @@ The API speaks **TraceQL** and the legacy search params. Useful endpoints:
 
 ```bash
 # Search traces by service and time range (returns trace IDs)
-curl -s "http://localhost:23200/api/search?q=%7B%20resource.service.name%3D%22webserver%22%20%7D&limit=20"
+curl -s "http://localhost:23200/api/search?q=%7B%20resource.service.name%3D%22github.com/Hidayathamir/storee-webserver%22%20%7D&limit=20"
 
 # Fetch one trace by ID (protobuf/JSON)
 curl -s "http://localhost:23200/api/traces/<trace-id>"
@@ -34,7 +34,7 @@ Run TraceQL from Grafana Explore or pass it as `q=` to `/api/search`.
 
 ```traceql
 -- Recent traces for a service
-{ resource.service.name = "webserver" }
+{ resource.service.name = "github.com/Hidayathamir/storee-webserver" }
 
 -- Spans with an error status
 { status = error }
@@ -43,7 +43,7 @@ Run TraceQL from Grafana Explore or pass it as `q=` to `/api/search`.
 { duration > 1s }
 
 -- Combine: slow spans in one service
-{ resource.service.name = "workerconsumer" && duration > 500ms }
+{ resource.service.name = "github.com/Hidayathamir/storee-workerconsumer" && duration > 500ms }
 
 -- Spans belonging to a specific trace
 { trace:id = "<trace-id>" }
