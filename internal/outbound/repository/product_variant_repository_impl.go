@@ -144,7 +144,13 @@ func (r *ProductVariantRepositoryImpl) DecrementStock(ctx context.Context, db *g
 
 func (r *ProductVariantRepositoryImpl) DeleteByProductID(ctx context.Context, db *gorm.DB, productID int64) error {
 	q, arg := column.ProductID.Eq(productID)
-	err := db.WithContext(ctx).Where(q, arg).Delete(&entity.ProductVariant{}).Error
+	// The reason the rows are locked in id order first is because a checkout takes the same order, and an unordered delete could deadlock with it.
+	ids := []int64{}
+	err := db.WithContext(ctx).Model(&entity.ProductVariant{}).Clauses(lockForUpdate()).Where(q, arg).Order(column.ID.Str()).Pluck(column.ID.Str(), &ids).Error
+	if err != nil {
+		return errkit.AddFuncName(err, "repository.(*ProductVariantRepositoryImpl).DeleteByProductID")
+	}
+	err = db.WithContext(ctx).Where(q, arg).Delete(&entity.ProductVariant{}).Error
 	if err != nil {
 		return errkit.AddFuncName(err, "repository.(*ProductVariantRepositoryImpl).DeleteByProductID")
 	}
