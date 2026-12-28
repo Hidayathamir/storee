@@ -56,7 +56,7 @@ func (r *UserRepositoryImpl) Delete(ctx context.Context, db *gorm.DB, user *enti
 
 func (r *UserRepositoryImpl) CountByUsername(ctx context.Context, db *gorm.DB, username string) (int64, error) {
 	var total int64
-	err := db.WithContext(ctx).Model(&entity.User{}).Where(column.Username.Eq(username)).Count(&total).Error
+	err := db.WithContext(ctx).Model(&entity.User{}).Where("LOWER("+column.Username.Str()+") = ?", strings.ToLower(username)).Count(&total).Error
 	if err != nil {
 		return 0, errkit.AddFuncName(err, "repository.(*UserRepositoryImpl).CountByUsername")
 	}
@@ -75,7 +75,7 @@ func (r *UserRepositoryImpl) FindByID(ctx context.Context, db *gorm.DB, user *en
 }
 
 func (r *UserRepositoryImpl) FindByUsername(ctx context.Context, db *gorm.DB, user *entity.User, username string) error {
-	err := db.WithContext(ctx).Where(column.Username.Eq(username)).Take(user).Error
+	err := db.WithContext(ctx).Where("LOWER("+column.Username.Str()+") = ?", strings.ToLower(username)).Take(user).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			err = errkit.SetCode(err, http.StatusNotFound)

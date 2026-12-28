@@ -30,6 +30,18 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+func TestHandleIdentityPostgres(t *testing.T) {
+	cfg, db := testkit.DisposableSchema(t)
+	require.NoError(t, db.Exec("CREATE TABLE users (LIKE public.users INCLUDING DEFAULTS INCLUDING INDEXES)").Error)
+	repo := repository.NewUserRepository(cfg)
+	ctx := context.Background()
+	require.NoError(t, repo.Create(ctx, db, &entity.User{ID: 1, Username: "Mira"}))
+	require.Error(t, repo.Create(ctx, db, &entity.User{ID: 2, Username: "mira"}))
+	var user entity.User
+	require.NoError(t, repo.FindByUsername(ctx, db, &user, "MIRA"))
+	require.Equal(t, int64(1), user.ID)
+}
+
 func TestVerificationRecoveryPostgres(t *testing.T) {
 	cfg, db := testkit.DisposableSchema(t)
 	cfg.SetAuthEnforceEmailVerification(true)
