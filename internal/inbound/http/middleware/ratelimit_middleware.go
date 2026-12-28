@@ -116,7 +116,16 @@ func NewRateLimit(max int, expiration time.Duration, keyGenerator func(*fiber.Ct
 // covered. The body is read, not consumed — Fiber caches it for the handler.
 func NewRateLimitLogin(cfg *config.Config, redisClient *redis.Client) fiber.Handler {
 	if !cfg.GetRateLimitEnabled() {
-		return func(ctx *fiber.Ctx) error { return ctx.Next() }
+		return func(ctx *fiber.Ctx) error {
+			if redisClient != nil {
+				_, err := redisClient.Get(ctx.UserContext(), "ratelimit:login:health").Result()
+				if err != nil && !errors.Is(err, redis.Nil) {
+					logkit.Logger.Warn("login backend unavailable; denying login")
+					return errkit.AddFuncName(errkit.SetCode(errors.New("login temporarily unavailable"), http.StatusServiceUnavailable), "middleware.NewRateLimitLogin")
+				}
+			}
+			return ctx.Next()
+		}
 	}
 	if redisClient != nil {
 		return newLoginRedisRateLimit(cfg, redisClient)
@@ -149,17 +158,19 @@ func newLoginRedisRateLimit(cfg *config.Config, redisClient *redis.Client) fiber
 		if err := json.Unmarshal(ctx.Body(), &body); err == nil {
 			username = strings.ToLower(strings.TrimSpace(body.Username))
 		}
-		key := "ratelimit:login:" + ctx.IP() + ":" + username
+		if window <= 0 {
+			return errkit.AddFuncName(errkit.SetCode(errors.New("invalid login window"), http.StatusServiceUnavailable), "middleware.newLoginRedisRateLimit")
+		}
+		// The reason the key includes the window is because failed expiry must never block a later window.
+		key := fmt.Sprintf("ratelimit:login:%d:%s:%s", time.Now().UnixNano()/int64(window), ctx.IP(), username)
 		count, err := redisClient.Incr(ctx.UserContext(), key).Result()
 		if err != nil {
 			logkit.Logger.WithError(err).Warn("login rate limit backend unavailable; denying login")
 			return errkit.AddFuncName(errkit.SetCode(errors.New("login temporarily unavailable"), http.StatusServiceUnavailable), "middleware.newLoginRedisRateLimit")
 		}
-		if count == 1 {
-			if err := redisClient.Expire(ctx.UserContext(), key, window).Err(); err != nil {
-				logkit.Logger.WithError(err).Warn("login rate limit expiry unavailable; denying login")
-				return errkit.AddFuncName(errkit.SetCode(errors.New("login temporarily unavailable"), http.StatusServiceUnavailable), "middleware.newLoginRedisRateLimit")
-			}
+		if err := redisClient.Expire(ctx.UserContext(), key, window).Err(); err != nil {
+			logkit.Logger.WithError(err).Warn("login rate limit expiry unavailable; denying login")
+			return errkit.AddFuncName(errkit.SetCode(errors.New("login temporarily unavailable"), http.StatusServiceUnavailable), "middleware.newLoginRedisRateLimit")
 		}
 		if count > int64(max) {
 			return errkit.AddFuncName(errkit.SetCode(fmt.Errorf("too many requests"), http.StatusTooManyRequests), "middleware.newLoginRedisRateLimit")
