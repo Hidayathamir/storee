@@ -103,6 +103,11 @@ func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderReques
 		}
 
 		orders, orderOf := splitByShop(orderItems, rowSubtotals)
+		bundleDiscount, err := u.applyBundleDeals(ctx, tx, orders, orderItems)
+		if err != nil {
+			return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
+		}
+		subtotal -= bundleDiscount
 		parcels := make([]int64, len(orders))
 		for i, item := range orderItems {
 			var ok bool
@@ -144,11 +149,11 @@ func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderReques
 			}
 			orders[i].Status = entity.OrderStatusPendingPayment
 			orders[i].ExpiresAt = expiresAt
-			orders[i].Total = orders[i].Subtotal - orders[i].DiscountAmount + orders[i].ShippingCost - orders[i].ShippingDiscount
-			orders[i].SellerAmount = orders[i].Subtotal - orders[i].DiscountAmount
+			orders[i].Total = orders[i].GoodsTotal() - orders[i].DiscountAmount + orders[i].ShippingCost - orders[i].ShippingDiscount
+			orders[i].SellerAmount = orders[i].GoodsTotal() - orders[i].DiscountAmount
 			if !shopVoucher {
 				// The reason the seller gets the discount back is because the platform pays its own vouchers.
-				orders[i].SellerAmount = orders[i].Subtotal
+				orders[i].SellerAmount = orders[i].GoodsTotal()
 			}
 			checkout.Total += orders[i].Total
 			if orders[i].Total < 0 || checkout.Total < 0 {
@@ -243,6 +248,30 @@ func splitByShop(itemList entity.OrderItemList, subtotals []int64) (entity.Order
 	return orders, orderOf
 }
 
+// applyBundleDeals puts the discount of the bundle deals on the orders and returns their
+// sum. Units at a flash price do not count.
+func (u *OrderUsecaseImpl) applyBundleDeals(ctx context.Context, tx *gorm.DB, orders entity.OrderList, itemList entity.OrderItemList) (int64, error) {
+	lines := make([]entity.BundleLine, len(itemList))
+	productIDs := make([]int64, len(itemList))
+	for i, item := range itemList {
+		productIDs[i] = item.ProductID
+		lines[i] = entity.BundleLine{ProductID: item.ProductID, Quantity: item.RegularQuantity, Amount: item.RegularQuantity * item.UnitPrice}
+	}
+	deals := entity.BundleDealList{}
+	if err := u.BundleDealRepository.FindActive(ctx, tx, &deals, productIDs, time.Now()); err != nil {
+		return 0, errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).applyBundleDeals")
+	}
+	discounts := deals.Discounts(lines)
+	var total int64
+	for i := range orders {
+		if orders[i].SellerID != nil {
+			orders[i].BundleDiscount = discounts[*orders[i].SellerID]
+			total += orders[i].BundleDiscount
+		}
+	}
+	return total, nil
+}
+
 // chooseShipping puts the courier and the shipping cost on every order. parcels has
 // the weight of each order in grams.
 func chooseShipping(orders entity.OrderList, parcels []int64, province string, choices []dto.ShippingChoice) error {
@@ -279,7 +308,7 @@ func (u *OrderUsecaseImpl) useVoucher(ctx context.Context, tx *gorm.DB, orders e
 	bySeller := map[int64]int64{}
 	for _, order := range orders {
 		if order.SellerID != nil {
-			bySeller[*order.SellerID] = order.Subtotal
+			bySeller[*order.SellerID] = order.GoodsTotal()
 		}
 	}
 	now := time.Now()
@@ -334,7 +363,7 @@ func (u *OrderUsecaseImpl) redeemVoucher(ctx context.Context, tx *gorm.DB, order
 			continue
 		}
 		// The reason each share is a difference of running totals is because separate rounding would lose or add units.
-		before += order.Subtotal
+		before += order.GoodsTotal()
 		upTo := shareOf(discount, before, eligible)
 		order.DiscountAmount = upTo - given
 		given = upTo

@@ -60,6 +60,7 @@ type ShippingQuote struct {
 // shipping quotes, and the total has no shipping cost.
 type CartPreviewResponse struct {
 	Subtotal         int64           `json:"subtotal"`
+	BundleDiscount   int64           `json:"bundle_discount"`
 	DiscountAmount   int64           `json:"discount_amount"`
 	ShippingCost     int64           `json:"shipping_cost"`
 	ShippingDiscount int64           `json:"shipping_discount"`
@@ -68,12 +69,13 @@ type CartPreviewResponse struct {
 }
 
 type CartResponse struct {
-	ID        int64              `json:"id"`
-	UserID    int64              `json:"user_id"`
-	Items     []CartItemResponse `json:"items"`
-	Total     int64              `json:"total"`
-	CreatedAt time.Time          `json:"created_at"`
-	UpdatedAt time.Time          `json:"updated_at"`
+	ID             int64              `json:"id"`
+	UserID         int64              `json:"user_id"`
+	Items          []CartItemResponse `json:"items"`
+	BundleDiscount int64              `json:"bundle_discount"`
+	Total          int64              `json:"total"`
+	CreatedAt      time.Time          `json:"created_at"`
+	UpdatedAt      time.Time          `json:"updated_at"`
 }
 
 type AddCartItemRequest struct {

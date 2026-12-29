@@ -178,6 +178,7 @@ Release the old `storee-web` too. `storee-new-data.dump` keeps the lost data, so
 - `workerorderexpiry` does all steps that depend on a deadline, so it must run.
 - A free shipping voucher (`discount_type` `shipping`) lowers the shipping cost by at most `discount_value`. Only an admin can make one, and the platform pays for it. A buyer can use one free shipping voucher (`shipping_voucher_code`) and one discount voucher (`voucher_code`) in the same checkout.
 - `per_user_limit` (1 to 5, default 1) limits how often one buyer can use a voucher. A cancelled order gives the use back.
+- Bundle deal: a seller chooses products, a minimum quantity (2 to 100) and a percent, for example "buy 3, get 10% off". Different products of the deal count together. A product is in one deal at a time. The shop pays the discount. Units at a flash price do not count, and vouchers use the price after the deal.
 - Vouchers and flash sales from before this rule belong to the platform. Those vouchers have no limit per buyer.
 - There is no API to make an admin. Run this on the database: `update users set is_admin = true where username = '<name>';`
 - The seed user `admin_storee` is an admin. Use it for development only.

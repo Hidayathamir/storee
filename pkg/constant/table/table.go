@@ -25,6 +25,8 @@ const (
 	ProductReviewPhoto   = "product_review_photos"
 	Voucher              = "vouchers"
 	FlashSale            = "flash_sales"
+	BundleDeal           = "bundle_deals"
+	BundleDealProduct    = "bundle_deal_products"
 	FlashSaleVariant     = "flash_sale_variants"
 	WishlistItem         = "wishlist_items"
 	SellerFollow         = "seller_follows"

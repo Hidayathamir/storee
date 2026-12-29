@@ -28,6 +28,7 @@ type CartUsecaseImpl struct {
 	CartRepository           repository.CartRepository
 	ProductVariantRepository repository.ProductVariantRepository
 	FlashSaleRepository      repository.FlashSaleRepository
+	BundleDealRepository     repository.BundleDealRepository
 	VoucherRepository        repository.VoucherRepository
 	AddressRepository        repository.AddressRepository
 }
@@ -38,6 +39,7 @@ func NewCartUsecase(
 	CartRepository repository.CartRepository,
 	ProductVariantRepository repository.ProductVariantRepository,
 	FlashSaleRepository repository.FlashSaleRepository,
+	BundleDealRepository repository.BundleDealRepository,
 	VoucherRepository repository.VoucherRepository,
 	AddressRepository repository.AddressRepository,
 ) *CartUsecaseImpl {
@@ -48,6 +50,7 @@ func NewCartUsecase(
 		CartRepository:           CartRepository,
 		ProductVariantRepository: ProductVariantRepository,
 		FlashSaleRepository:      FlashSaleRepository,
+		BundleDealRepository:     BundleDealRepository,
 		VoucherRepository:        VoucherRepository,
 		AddressRepository:        AddressRepository,
 	}

@@ -3,6 +3,7 @@ package dependency_injection
 import (
 	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/usecase/addressusecase"
+	"github.com/Hidayathamir/storee/internal/usecase/bundledealusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/cartusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/categoryusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/chatusecase"
@@ -41,6 +42,7 @@ type Usecases struct {
 	VoucherUsecase        voucherusecase.VoucherUsecase
 	FlashSaleUsecase      flashsaleusecase.FlashSaleUsecase
 	WishlistUsecase       wishlistusecase.WishlistUsecase
+	BundleDealUsecase     bundledealusecase.BundleDealUsecase
 	ProductReportUsecase  productreportusecase.ProductReportUsecase
 	SellerFollowUsecase   sellerfollowusecase.SellerFollowUsecase
 	NotificationUsecase   notificationusecase.NotificationUsecase
@@ -88,7 +90,7 @@ func SetupUsecases(
 	productVariantUsecase = productvariantusecase.NewProductVariantUsecaseMwLogger(productVariantUsecase)
 
 	var cartUsecase cartusecase.CartUsecase
-	cartUsecase = cartusecase.NewCartUsecase(cfg, db, repositories.CartRepository, repositories.ProductVariantRepository, repositories.FlashSaleRepository, repositories.VoucherRepository, repositories.AddressRepository)
+	cartUsecase = cartusecase.NewCartUsecase(cfg, db, repositories.CartRepository, repositories.ProductVariantRepository, repositories.FlashSaleRepository, repositories.BundleDealRepository, repositories.VoucherRepository, repositories.AddressRepository)
 	cartUsecase = cartusecase.NewCartUsecaseMwLogger(cartUsecase)
 
 	var voucherUsecase voucherusecase.VoucherUsecase
@@ -100,7 +102,7 @@ func SetupUsecases(
 	flashSaleUsecase = flashsaleusecase.NewFlashSaleUsecaseMwLogger(flashSaleUsecase)
 
 	var orderUsecase orderusecase.OrderUsecase
-	orderUsecase = orderusecase.NewOrderUsecase(cfg, db, repositories.OrderRepository, repositories.CartRepository, repositories.AddressRepository, repositories.ProductVariantRepository, repositories.ProductRepository, repositories.VoucherRepository, repositories.FlashSaleRepository, repositories.PaymentRepository, messagings.OrderStatusProducer, messagings.ProductChangedProducer)
+	orderUsecase = orderusecase.NewOrderUsecase(cfg, db, repositories.OrderRepository, repositories.CartRepository, repositories.AddressRepository, repositories.ProductVariantRepository, repositories.ProductRepository, repositories.VoucherRepository, repositories.FlashSaleRepository, repositories.BundleDealRepository, repositories.PaymentRepository, messagings.OrderStatusProducer, messagings.ProductChangedProducer)
 	orderUsecase = orderusecase.NewOrderUsecaseMwLogger(orderUsecase)
 
 	var paymentUsecase paymentusecase.PaymentUsecase
@@ -126,6 +128,10 @@ func SetupUsecases(
 	var productReportUsecase productreportusecase.ProductReportUsecase
 	productReportUsecase = productreportusecase.NewProductReportUsecase(cfg, db, repositories.ProductReportRepository, repositories.ProductRepository, messagings.ProductChangedProducer, notificationUsecase)
 	productReportUsecase = productreportusecase.NewProductReportUsecaseMwLogger(productReportUsecase)
+
+	var bundleDealUsecase bundledealusecase.BundleDealUsecase
+	bundleDealUsecase = bundledealusecase.NewBundleDealUsecase(cfg, db, repositories.BundleDealRepository, repositories.ProductRepository)
+	bundleDealUsecase = bundledealusecase.NewBundleDealUsecaseMwLogger(bundleDealUsecase)
 
 	var wishlistUsecase wishlistusecase.WishlistUsecase
 	wishlistUsecase = wishlistusecase.NewWishlistUsecase(cfg, db, repositories.WishlistRepository, repositories.ProductRepository)
@@ -159,6 +165,7 @@ func SetupUsecases(
 		VoucherUsecase:        voucherUsecase,
 		FlashSaleUsecase:      flashSaleUsecase,
 		WishlistUsecase:       wishlistUsecase,
+		BundleDealUsecase:     bundleDealUsecase,
 		ProductReportUsecase:  productReportUsecase,
 		SellerFollowUsecase:   sellerFollowUsecase,
 		NotificationUsecase:   notificationUsecase,

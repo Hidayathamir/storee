@@ -38,6 +38,7 @@ type cartFakes struct {
 	Variant *mock.ProductVariantRepositoryMock
 	Flash   *mock.FlashSaleRepositoryMock
 	Voucher *mock.VoucherRepositoryMock
+	Bundle  *mock.BundleDealRepositoryMock
 	Address *mock.AddressRepositoryMock
 	DB      sqlmock.Sqlmock
 }
@@ -55,6 +56,7 @@ func newCartUsecase(t *testing.T) cartFakes {
 	}
 	variantRepo := &mock.ProductVariantRepositoryMock{}
 	flashRepo := &mock.FlashSaleRepositoryMock{}
+	bundleRepo := &mock.BundleDealRepositoryMock{FindActiveFunc: func(context.Context, *gorm.DB, *entity.BundleDealList, []int64, time.Time) error { return nil }}
 	voucherRepo := &mock.VoucherRepositoryMock{}
 	addressRepo := &mock.AddressRepositoryMock{}
 	flashRepo.AttachActiveForVariantsFunc = func(ctx context.Context, db *gorm.DB, variantList *entity.ProductVariantList, now time.Time) error {
@@ -67,11 +69,12 @@ func newCartUsecase(t *testing.T) cartFakes {
 		CartRepository:           cartRepo,
 		ProductVariantRepository: variantRepo,
 		FlashSaleRepository:      flashRepo,
+		BundleDealRepository:     bundleRepo,
 		VoucherRepository:        voucherRepo,
 		AddressRepository:        addressRepo,
 	}
 
-	return cartFakes{Usecase: u, Cart: cartRepo, Variant: variantRepo, Flash: flashRepo, Voucher: voucherRepo, Address: addressRepo, DB: sqlMockDB}
+	return cartFakes{Usecase: u, Cart: cartRepo, Variant: variantRepo, Flash: flashRepo, Bundle: bundleRepo, Voucher: voucherRepo, Address: addressRepo, DB: sqlMockDB}
 }
 
 func stubBeginCommit(f cartFakes) {

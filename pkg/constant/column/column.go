@@ -135,6 +135,7 @@ const (
 	ExpiresAt                  Column = "expires_at"
 	StartsAt                   Column = "starts_at"
 	EndsAt                     Column = "ends_at"
+	DealID                     Column = "deal_id"
 	FlashSaleID                Column = "flash_sale_id"
 	FlashPrice                 Column = "flash_price"
 	FlashStock                 Column = "flash_stock"

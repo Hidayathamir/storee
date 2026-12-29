@@ -37,6 +37,7 @@ type OrderUsecaseImpl struct {
 	ProductRepository        repository.ProductRepository
 	VoucherRepository        repository.VoucherRepository
 	FlashSaleRepository      repository.FlashSaleRepository
+	BundleDealRepository     repository.BundleDealRepository
 	PaymentRepository        repository.PaymentRepository
 	OrderStatusProducer      messaging.OrderStatusProducer
 	ProductChangedProducer   messaging.ProductChangedProducer
@@ -52,6 +53,7 @@ func NewOrderUsecase(
 	ProductRepository repository.ProductRepository,
 	VoucherRepository repository.VoucherRepository,
 	FlashSaleRepository repository.FlashSaleRepository,
+	BundleDealRepository repository.BundleDealRepository,
 	PaymentRepository repository.PaymentRepository,
 	OrderStatusProducer messaging.OrderStatusProducer,
 	ProductChangedProducer messaging.ProductChangedProducer,
@@ -67,6 +69,7 @@ func NewOrderUsecase(
 		ProductRepository:        ProductRepository,
 		VoucherRepository:        VoucherRepository,
 		FlashSaleRepository:      FlashSaleRepository,
+		BundleDealRepository:     BundleDealRepository,
 		PaymentRepository:        PaymentRepository,
 		OrderStatusProducer:      OrderStatusProducer,
 		ProductChangedProducer:   ProductChangedProducer,

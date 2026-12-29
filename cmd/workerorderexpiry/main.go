@@ -63,7 +63,7 @@ func main() {
 
 	var orderUsecase orderusecase.OrderUsecase
 	// The reason the Cart and Address repos are nil is because only Create, GetByID and List use them, and the sweep calls none of these.
-	orderUsecase = orderusecase.NewOrderUsecase(cfg, db, orderRepo, nil, nil, variantRepo, productRepo, voucherRepo, flashRepo, paymentRepo, orderStatusProducer, productChangedProducer)
+	orderUsecase = orderusecase.NewOrderUsecase(cfg, db, orderRepo, nil, nil, variantRepo, productRepo, voucherRepo, flashRepo, nil, paymentRepo, orderStatusProducer, productChangedProducer)
 	orderUsecase = orderusecase.NewOrderUsecaseMwLogger(orderUsecase)
 
 	var shipmentRepo repository.ShipmentRepository

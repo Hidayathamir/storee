@@ -44,16 +44,7 @@ func CartItemSubtotal(item entity.CartItem) int64 {
 	if item.Variant == nil {
 		return 0
 	}
-	flashQty := int64(0)
-	if item.Variant.FlashSalePriceVal != nil && item.Variant.FlashSaleAvailable != nil {
-		flashQty = item.Quantity
-		if *item.Variant.FlashSaleAvailable < flashQty {
-			flashQty = *item.Variant.FlashSaleAvailable
-		}
-		if flashQty < 0 {
-			flashQty = 0
-		}
-	}
+	flashQty := item.Variant.FlashQuantity(item.Quantity)
 	regularQty := item.Quantity - flashQty
 	row := item.Variant.Price * regularQty
 	if item.Variant.FlashSalePriceVal != nil {

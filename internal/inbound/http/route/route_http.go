@@ -173,6 +173,7 @@ func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Contr
 		products.Put("/_reports/:id/resolve", middlewares.AuthMiddleware, middlewares.AdminMiddleware, controllers.ProductReportController.Resolve)
 		products.Put("/:id/removal", middlewares.AuthMiddleware, middlewares.AdminMiddleware, controllers.ProductReportController.RemoveProduct)
 		products.Delete("/:id/removal", middlewares.AuthMiddleware, middlewares.AdminMiddleware, controllers.ProductReportController.RestoreProduct)
+		products.Get("/:id/bundle-deals", controllers.BundleDealController.ListOfProduct)
 		products.Post("/:id/views", middlewares.AuthMiddleware, controllers.ProductSearchController.RecordView)
 		products.Post("/:id/wishlist", middlewares.AuthMiddleware, controllers.WishlistController.Add)
 		products.Delete("/:id/wishlist", middlewares.AuthMiddleware, controllers.WishlistController.Remove)
@@ -208,6 +209,13 @@ func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Contr
 		vouchers.Get("/:id", middlewares.AuthMiddleware, controllers.VoucherController.GetByID)
 		vouchers.Put("/:id", middlewares.AuthMiddleware, controllers.VoucherController.Update)
 		vouchers.Delete("/:id", middlewares.AuthMiddleware, controllers.VoucherController.Delete)
+	}
+
+	bundleDeals := router.Group("/bundle-deals")
+	{
+		bundleDeals.Post("", middlewares.AuthMiddleware, controllers.BundleDealController.Create)
+		bundleDeals.Get("", middlewares.AuthMiddleware, controllers.BundleDealController.ListOwn)
+		bundleDeals.Delete("/:id", middlewares.AuthMiddleware, controllers.BundleDealController.Delete)
 	}
 
 	flashSales := router.Group("/flash-sales")

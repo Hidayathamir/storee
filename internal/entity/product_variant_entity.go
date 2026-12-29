@@ -43,3 +43,12 @@ func (pvo *ProductVariantOption) TableName() string {
 }
 
 type ProductVariantOptionList []ProductVariantOption
+
+// FlashQuantity returns how many of the units get the flash price. The others have the
+// regular price.
+func (v *ProductVariant) FlashQuantity(quantity int64) int64 {
+	if v.FlashSalePriceVal == nil || v.FlashSaleAvailable == nil {
+		return 0
+	}
+	return max(0, min(quantity, *v.FlashSaleAvailable))
+}
