@@ -104,6 +104,15 @@ func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderReques
 		for i := range orders {
 			orders[i].UserID = req.UserID
 			orders[i].AddressID = req.AddressID
+			orders[i].DeliveryAddress = &entity.DeliveryAddress{
+				RecipientName: address.RecipientName,
+				Phone:         address.Phone,
+				Province:      address.Province,
+				City:          address.City,
+				District:      address.District,
+				PostalCode:    address.PostalCode,
+				Detail:        address.Detail,
+			}
 			orders[i].Status = entity.OrderStatusPendingPayment
 			orders[i].ExpiresAt = expiresAt
 			orders[i].Total = orders[i].Subtotal - orders[i].DiscountAmount
@@ -344,13 +353,8 @@ func (u *OrderUsecaseImpl) GetByID(ctx context.Context, req dto.GetOrderRequest)
 			err := errkit.SetMessage(errkit.SetCode(errors.New("order not found"), http.StatusNotFound), "order not found")
 			return dto.OrderResponse{}, errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).GetByID")
 		}
-		// The reason the checkout is removed is because it names the buyer's orders at other shops.
-		order.Checkout = nil
-		if order.Status == entity.OrderStatusPendingPayment || order.Status == entity.OrderStatusCancelled {
-			// The reason the address is removed is because the seller needs it only to ship.
-			order.Address = nil
-		}
 	}
+	hideFromSeller(&order, req.UserID)
 
 	res := dto.OrderResponse{}
 	converter.EntityOrderToDtoOrderResponse(order, &res)
@@ -399,6 +403,7 @@ func (u *OrderUsecaseImpl) List(ctx context.Context, req dto.ListOrdersRequest) 
 
 	items := make([]dto.OrderResponse, 0, len(orderList))
 	for _, order := range orderList {
+		hideFromSeller(&order, req.UserID)
 		res := dto.OrderResponse{}
 		converter.EntityOrderToDtoOrderResponse(order, &res)
 		items = append(items, res)
@@ -411,6 +416,19 @@ func (u *OrderUsecaseImpl) List(ctx context.Context, req dto.ListOrdersRequest) 
 	}
 
 	return dto.ListOrdersResponse{Items: items, NextCursor: nextCursor, HasMore: hasMore}, nil
+}
+
+// hideFromSeller removes what a reader who is not the buyer must not see.
+func hideFromSeller(order *entity.Order, readerID int64) {
+	if order.UserID == readerID {
+		return
+	}
+	// The reason the checkout is removed is because it names the buyer's orders at other shops.
+	order.Checkout = nil
+	if order.Status == entity.OrderStatusPendingPayment || order.Status == entity.OrderStatusCancelled {
+		// The reason the address is removed is because the seller needs it only to ship.
+		order.DeliveryAddress = nil
+	}
 }
 
 func firstProductImageURL(product entity.Product) string {

@@ -154,6 +154,11 @@ set seller_id = (select min(i.seller_id) from order_items i where i.order_id = o
                  having count(distinct coalesce(i.seller_id, 0)) = 1)
 where o.seller_id is null;
 
+update orders o
+set delivery_address = jsonb_build_object('recipient_name', a.recipient_name, 'phone', a.phone, 'province', a.province, 'city', a.city, 'district', a.district, 'postal_code', a.postal_code, 'detail', a.detail)
+from addresses a
+where a.id = o.address_id and o.delivery_address is null;
+
 insert into shipments (order_id, courier, service, tracking_number, status, shipped_at, delivered_at, created_at, updated_at)
 select o.id, 'jne', 'REG', t.tracking, 'delivered', o.created_at + interval '1 day', o.created_at + interval '3 days', o.created_at + interval '1 day', o.created_at + interval '3 days'
 from orders o

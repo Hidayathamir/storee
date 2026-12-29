@@ -37,9 +37,9 @@ func EntityOrderToDtoOrderResponse(order entity.Order, res *dto.OrderResponse) {
 	if order.Checkout != nil {
 		res.Checkout = orderCheckout(*order.Checkout)
 	}
-	if order.Address != nil {
-		res.Address = &dto.AddressResponse{}
-		EntityAddressToDtoAddressResponse(*order.Address, res.Address)
+	if order.DeliveryAddress != nil {
+		address := dto.DeliveryAddress(*order.DeliveryAddress)
+		res.DeliveryAddress = &address
 	}
 	res.UserID = order.UserID
 	res.AddressID = order.AddressID

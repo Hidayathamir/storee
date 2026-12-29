@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"sync"
 	"testing"
 	"time"
 
@@ -25,8 +26,8 @@ func seedTwoShops(t *testing.T) twoShops {
 	s := twoShops{owner: owner, rival: otherUser(t, "rival"), buyer: otherUser(t, "buyer")}
 	s.address = createdID(t, s.buyer, "/api/addresses", addressRequest("Bob", "home", true))
 	mugs := createdID(t, s.rival, "/api/products", dto.CreateProductRequest{Name: "Mug", Slug: "mug", CategoryID: categoryOf(t, productID), Status: "active"})
-	s.lamp = addVariant(t, s.owner, productID, "LAMP", 1000, 10)
-	s.mug = addVariant(t, s.rival, mugs, "MUG", 5000, 10)
+	s.lamp = addVariant(t, s.owner, productID, "LAMP", 1000, 50)
+	s.mug = addVariant(t, s.rival, mugs, "MUG", 5000, 50)
 	return s
 }
 
@@ -76,9 +77,10 @@ func TestOnePaymentCoversOneOrderPerShop(t *testing.T) {
 
 	for _, order := range sellerOrders(t, s.owner) {
 		require.Equal(t, lamp.ID, order.ID, "a seller sees only their own order")
+		require.Nil(t, order.DeliveryAddress, "the address is hidden until payment")
 		require.Nil(t, order.Checkout, "a seller must not see the buyer's other orders")
 	}
-	require.Nil(t, getOrder(t, s.owner, lamp.ID).Address, "the address is hidden until payment")
+	require.Nil(t, getOrder(t, s.owner, lamp.ID).DeliveryAddress, "the address is hidden until payment")
 
 	status, data := doPaymentRequest(t, s.buyer, http.MethodPost, fmt.Sprintf("/api/orders/%d/pay", mug.ID), dto.CreatePaymentRequest{Method: "mock_card"})
 	require.Equal(t, http.StatusOK, status, string(data))
@@ -102,7 +104,10 @@ func TestOnePaymentCoversOneOrderPerShop(t *testing.T) {
 	}
 	requireStatus(t, http.StatusConflict, s.buyer, http.MethodPost, fmt.Sprintf("/api/orders/%d/cancel", lamp.ID), nil)
 
-	require.NotNil(t, getOrder(t, s.owner, lamp.ID).Address, "the seller needs the address to ship")
+	requireStatus(t, http.StatusOK, s.buyer, http.MethodPut, fmt.Sprintf("/api/addresses/%d", s.address), addressRequest("Moved", "home", true))
+	address := getOrder(t, s.owner, lamp.ID).DeliveryAddress
+	require.NotNil(t, address, "the seller needs the address to ship")
+	require.Equal(t, "Bob", address.RecipientName, "a later edit must not change the order")
 	requireStatus(t, http.StatusNotFound, s.owner, http.MethodGet, fmt.Sprintf("/api/orders/%d", mug.ID), nil)
 	requireStatus(t, http.StatusNotFound, s.owner, http.MethodGet, fmt.Sprintf("/api/orders/%d/shipment", mug.ID), nil)
 	shipment := dto.CreateShipmentRequest{Courier: "JNE", TrackingNumber: "T1"}
@@ -122,14 +127,14 @@ func TestCancelAndExpiryCoverTheWholeCheckout(t *testing.T) {
 	createdID(t, adminToken(t), "/api/vouchers", dto.CreateVoucherRequest{Code: "ALL700", DiscountType: "amount", DiscountValue: 700, UsageLimit: 5, ExpiresAt: time.Now().Add(time.Hour)})
 	requireReturned := func() {
 		t.Helper()
-		require.Equal(t, []int64{10, 10}, []int64{stockOf(t, s.lamp), stockOf(t, s.mug)})
+		require.Equal(t, []int64{50, 50}, []int64{stockOf(t, s.lamp), stockOf(t, s.mug)})
 		var used int64
 		require.NoError(t, db.Raw("select used_count from vouchers where code = 'ALL700'").Scan(&used).Error)
 		require.Zero(t, used)
 	}
 
 	_, lamp, mug := s.checkout(t, "ALL700")
-	require.Equal(t, []int64{8, 9}, []int64{stockOf(t, s.lamp), stockOf(t, s.mug)})
+	require.Equal(t, []int64{48, 49}, []int64{stockOf(t, s.lamp), stockOf(t, s.mug)})
 	requireStatus(t, http.StatusOK, s.buyer, http.MethodPost, fmt.Sprintf("/api/orders/%d/cancel", mug.ID), nil)
 	require.Equal(t, "cancelled", getOrder(t, s.buyer, lamp.ID).Status)
 	requireStatus(t, http.StatusConflict, s.buyer, http.MethodPost, fmt.Sprintf("/api/orders/%d/cancel", lamp.ID), nil)
@@ -141,4 +146,50 @@ func TestCancelAndExpiryCoverTheWholeCheckout(t *testing.T) {
 		return getOrder(t, s.buyer, lamp.ID).Status == "cancelled" && getOrder(t, s.buyer, mug.ID).Status == "cancelled"
 	}, 75*time.Second, 2*time.Second)
 	requireReturned()
+}
+
+// TestOneCheckoutIsOneVoucherUse buys at two shops with a voucher that one buyer
+// can use twice.
+func TestOneCheckoutIsOneVoucherUse(t *testing.T) {
+	s := seedTwoShops(t)
+	limit := int64(2)
+	createdID(t, adminToken(t), "/api/vouchers", dto.CreateVoucherRequest{Code: "TWICE", DiscountType: "amount", DiscountValue: 700, PerUserLimit: &limit, ExpiresAt: time.Now().Add(time.Hour)})
+	s.checkout(t, "TWICE")
+	s.checkout(t, "TWICE")
+	createdID(t, s.buyer, "/api/cart/items", dto.AddCartItemRequest{VariantID: s.lamp, Quantity: 1})
+	requireStatus(t, http.StatusConflict, s.buyer, http.MethodPost, "/api/orders", dto.CreateOrderRequest{AddressID: s.address, VoucherCode: "TWICE"})
+}
+
+// TestPayAndCancelRaceAcrossOneCheckout confirms the payment while both orders
+// are cancelled at the same time. All orders must end in one state.
+func TestPayAndCancelRaceAcrossOneCheckout(t *testing.T) {
+	s := seedTwoShops(t)
+	for range 5 {
+		before := []int64{stockOf(t, s.lamp), stockOf(t, s.mug)}
+		_, lamp, mug := s.checkout(t, "")
+		status, data := doPaymentRequest(t, s.buyer, http.MethodPost, fmt.Sprintf("/api/orders/%d/pay", lamp.ID), dto.CreatePaymentRequest{Method: "mock_card"})
+		require.Equal(t, http.StatusOK, status, string(data))
+		payment := response.WebResponse[dto.PaymentResponse]{}
+		require.NoError(t, json.Unmarshal(data, &payment))
+
+		wg := sync.WaitGroup{}
+		statuses := make([]int, 3)
+		for i, path := range []string{payment.Data.PaymentURL, fmt.Sprintf("/api/orders/%d/cancel", lamp.ID), fmt.Sprintf("/api/orders/%d/cancel", mug.ID)} {
+			wg.Go(func() { statuses[i], _, _ = rawCancelExpiryRequest(s.buyer, http.MethodPost, path, nil) })
+		}
+		wg.Wait()
+		require.Equal(t, http.StatusOK, statuses[0])
+
+		got := getOrder(t, s.buyer, lamp.ID).Status
+		require.Equal(t, got, getOrder(t, s.buyer, mug.ID).Status)
+		after := []int64{stockOf(t, s.lamp), stockOf(t, s.mug)}
+		if got == "cancelled" {
+			require.Equal(t, before, after)
+			require.ElementsMatch(t, []int{http.StatusOK, http.StatusConflict}, statuses[1:], "only one cancel wins")
+			continue
+		}
+		require.Equal(t, "paid", got)
+		require.Equal(t, []int64{before[0] - 2, before[1] - 1}, after)
+		require.Equal(t, []int{http.StatusConflict, http.StatusConflict}, statuses[1:])
+	}
 }

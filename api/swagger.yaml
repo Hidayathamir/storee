@@ -370,6 +370,23 @@ definitions:
         maxLength: 2048
         type: string
     type: object
+  github_com_Hidayathamir_storee_internal_dto.DeliveryAddress:
+    properties:
+      city:
+        type: string
+      detail:
+        type: string
+      district:
+        type: string
+      phone:
+        type: string
+      postal_code:
+        type: string
+      province:
+        type: string
+      recipient_name:
+        type: string
+    type: object
   github_com_Hidayathamir_storee_internal_dto.FlashSaleResponse:
     properties:
       created_at:
@@ -618,14 +635,14 @@ definitions:
     type: object
   github_com_Hidayathamir_storee_internal_dto.OrderResponse:
     properties:
-      address:
-        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.AddressResponse'
       address_id:
         type: integer
       checkout:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.OrderCheckout'
       created_at:
         type: string
+      delivery_address:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.DeliveryAddress'
       discount_amount:
         type: integer
       expires_at:

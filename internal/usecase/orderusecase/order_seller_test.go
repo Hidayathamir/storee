@@ -182,7 +182,7 @@ func TestOrderUsecaseImpl_GetByID_Readers(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			f := newOrderUsecase(t)
 			f.Order.FindByIDFunc = func(_ context.Context, _ *gorm.DB, order *entity.Order, id int64) error {
-				*order = entity.Order{ID: id, UserID: 1, SellerID: &seller, Status: tc.status, Address: &entity.Address{City: "Bandung"}, Checkout: &entity.Checkout{ID: 500}, Items: []entity.OrderItem{{SellerID: &seller}}}
+				*order = entity.Order{ID: id, UserID: 1, SellerID: &seller, Status: tc.status, DeliveryAddress: &entity.DeliveryAddress{City: "Bandung"}, Checkout: &entity.Checkout{ID: 500}, Items: []entity.OrderItem{{SellerID: &seller}}}
 				return nil
 			}
 			res, err := f.Usecase.GetByID(context.Background(), dto.GetOrderRequest{Actor: tc.actor, UserID: tc.actor.UserID, ID: 97})
@@ -192,7 +192,7 @@ func TestOrderUsecaseImpl_GetByID_Readers(t *testing.T) {
 			}
 			require.NoError(t, err)
 			assert.Equal(t, tc.checkout, res.Checkout != nil)
-			assert.Equal(t, tc.address, res.Address != nil)
+			assert.Equal(t, tc.address, res.DeliveryAddress != nil)
 		})
 	}
 }

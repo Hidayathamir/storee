@@ -41,3 +41,45 @@ func TestIdempotencyDowngradePostgres(t *testing.T) {
 	require.Len(t, rows("SELECT idempotency_key FROM message_idempotency"), 3)
 	require.Len(t, rows(archive), 7)
 }
+
+// TestSplitOrdersPerShopPostgres migrates old orders: one of one shop, and one
+// with items of two shops.
+func TestSplitOrdersPerShopPostgres(t *testing.T) {
+	_, db := testkit.DisposableSchema(t)
+	content, err := os.ReadFile("../../db/migrations/20261229120000_split_orders_per_shop.sql")
+	require.NoError(t, err)
+	up, down, ok := strings.Cut(string(content), "-- +migrate Down")
+	require.True(t, ok)
+	apply := func(statements string) error {
+		return db.Transaction(func(tx *gorm.DB) error { return tx.Exec(statements).Error })
+	}
+	rows := func(query string) (got []string) {
+		t.Helper()
+		require.NoError(t, db.Raw(query).Scan(&got).Error)
+		return got
+	}
+	require.NoError(t, apply(`create table users (id bigserial primary key);
+		create table addresses (id bigserial primary key, recipient_name text, phone text, province text, city text, district text, postal_code text, detail text);
+		create table orders (id bigserial primary key, user_id bigint not null, address_id bigint not null, total bigint not null, created_at timestamptz not null default now(), updated_at timestamptz not null default now());
+		create table order_items (order_id bigint not null, seller_id bigint null);
+		create table payments (id bigserial primary key, order_id bigint not null references orders (id));
+		create unique index idx_payments_order_id_unique on payments (order_id);
+		insert into users select generate_series(1, 3);
+		insert into addresses (recipient_name, city) values ('Bob', 'Bandung');
+		insert into orders (user_id, address_id, total) values (1, 1, 100), (1, 1, 200);
+		insert into order_items values (1, 2), (1, 2), (2, 2), (2, 3);
+		insert into payments (order_id) values (2)`))
+
+	require.NoError(t, apply(up))
+	require.Equal(t, []string{"1 1 2 Bob", "2 2 none Bob"}, rows("select concat_ws(' ', id, checkout_id, coalesce(seller_id::text, 'none'), delivery_address->>'recipient_name') from orders order by id"))
+	require.Equal(t, []string{"1 100", "2 200"}, rows("select concat_ws(' ', id, total) from checkouts order by id"))
+	require.Equal(t, []string{"2"}, rows("select checkout_id from payments"))
+
+	require.Equal(t, []string{"3"}, rows("insert into checkouts (user_id) values (1) returning id"), "new checkouts continue after the old ids")
+	require.NoError(t, apply("insert into orders (user_id, address_id, total, checkout_id) values (1, 1, 1, 3), (1, 1, 1, 3)"))
+	require.ErrorContains(t, apply(down), "more than one order")
+	require.NoError(t, apply("delete from orders where id = 4"))
+	require.NoError(t, apply(down))
+	require.Equal(t, []string{"2"}, rows("select order_id from payments"))
+	require.NoError(t, apply(up))
+}

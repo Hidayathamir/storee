@@ -41,7 +41,7 @@ Use `APP_ENV=development DEV_INFRA=1 make run-all` to publish development servic
 
 - A shop voucher discounts only the items of that shop. A platform voucher discounts the whole cart.
 - A checkout makes one order per shop. One payment covers all of them, so they are paid, cancelled or expired together. Each seller then ships only their own order.
-- A seller sees the delivery address only after payment.
+- An order keeps a copy of the delivery address. A seller sees it only after payment.
 - `per_user_limit` (1 to 5, default 1) limits how often one buyer can use a voucher. A cancelled order gives the use back.
 - Vouchers and flash sales from before this rule belong to the platform. Those vouchers have no limit per buyer.
 - There is no API to make an admin. Run this on the database: `update users set is_admin = true where username = '<name>';`

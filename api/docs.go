@@ -2960,6 +2960,32 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.DeliveryAddress": {
+            "type": "object",
+            "properties": {
+                "city": {
+                    "type": "string"
+                },
+                "detail": {
+                    "type": "string"
+                },
+                "district": {
+                    "type": "string"
+                },
+                "phone": {
+                    "type": "string"
+                },
+                "postal_code": {
+                    "type": "string"
+                },
+                "province": {
+                    "type": "string"
+                },
+                "recipient_name": {
+                    "type": "string"
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.FlashSaleResponse": {
             "type": "object",
             "properties": {
@@ -3337,9 +3363,6 @@ const docTemplate = `{
         "github_com_Hidayathamir_storee_internal_dto.OrderResponse": {
             "type": "object",
             "properties": {
-                "address": {
-                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.AddressResponse"
-                },
                 "address_id": {
                     "type": "integer"
                 },
@@ -3348,6 +3371,9 @@ const docTemplate = `{
                 },
                 "created_at": {
                     "type": "string"
+                },
+                "delivery_address": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.DeliveryAddress"
                 },
                 "discount_amount": {
                     "type": "integer"

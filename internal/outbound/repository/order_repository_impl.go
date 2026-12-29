@@ -137,10 +137,6 @@ func (r *OrderRepositoryImpl) FindByID(ctx context.Context, db *gorm.DB, order *
 		Preload("Seller", publicProfile).
 		Preload("Checkout").
 		Preload("Checkout.Orders", checkoutOrders).
-		Preload("Address", func(db *gorm.DB) *gorm.DB {
-			// The reason deleted rows are read is because the buyer can delete an address that an order still uses.
-			return db.Unscoped()
-		}).
 		Where(column.ID.Eq(id)).
 		Take(order).Error
 	if err != nil {
