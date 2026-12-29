@@ -33,6 +33,9 @@ var _ shipmentusecase.ShipmentUsecase = &ShipmentUsecaseMock{}
 //			CreateFunc: func(ctx context.Context, req dto.CreateShipmentRequest) (dto.ShipmentResponse, error) {
 //				panic("mock out the Create method")
 //			},
+//			DisputeOfBannedSellersFunc: func(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error) {
+//				panic("mock out the DisputeOfBannedSellers method")
+//			},
 //			DisputeReturnFunc: func(ctx context.Context, req dto.DisputeReturnRequest) (dto.ReturnResponse, error) {
 //				panic("mock out the DisputeReturn method")
 //			},
@@ -66,6 +69,9 @@ type ShipmentUsecaseMock struct {
 
 	// CreateFunc mocks the Create method.
 	CreateFunc func(ctx context.Context, req dto.CreateShipmentRequest) (dto.ShipmentResponse, error)
+
+	// DisputeOfBannedSellersFunc mocks the DisputeOfBannedSellers method.
+	DisputeOfBannedSellersFunc func(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error)
 
 	// DisputeReturnFunc mocks the DisputeReturn method.
 	DisputeReturnFunc func(ctx context.Context, req dto.DisputeReturnRequest) (dto.ReturnResponse, error)
@@ -116,6 +122,17 @@ type ShipmentUsecaseMock struct {
 			// Req is the req argument value.
 			Req dto.CreateShipmentRequest
 		}
+		// DisputeOfBannedSellers holds details about calls to the DisputeOfBannedSellers method.
+		DisputeOfBannedSellers []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Now is the now argument value.
+			Now time.Time
+			// Limit is the limit argument value.
+			Limit int
+			// ExcludeIDs is the excludeIDs argument value.
+			ExcludeIDs []int64
+		}
 		// DisputeReturn holds details about calls to the DisputeReturn method.
 		DisputeReturn []struct {
 			// Ctx is the ctx argument value.
@@ -156,15 +173,16 @@ type ShipmentUsecaseMock struct {
 			Req dto.RequestReturnRequest
 		}
 	}
-	lockApproveReturn sync.RWMutex
-	lockComplete      sync.RWMutex
-	lockCompleteDue   sync.RWMutex
-	lockCreate        sync.RWMutex
-	lockDisputeReturn sync.RWMutex
-	lockGetByOrderID  sync.RWMutex
-	lockRefundDue     sync.RWMutex
-	lockRejectReturn  sync.RWMutex
-	lockRequestReturn sync.RWMutex
+	lockApproveReturn          sync.RWMutex
+	lockComplete               sync.RWMutex
+	lockCompleteDue            sync.RWMutex
+	lockCreate                 sync.RWMutex
+	lockDisputeOfBannedSellers sync.RWMutex
+	lockDisputeReturn          sync.RWMutex
+	lockGetByOrderID           sync.RWMutex
+	lockRefundDue              sync.RWMutex
+	lockRejectReturn           sync.RWMutex
+	lockRequestReturn          sync.RWMutex
 }
 
 // ApproveReturn calls ApproveReturnFunc.
@@ -316,6 +334,50 @@ func (mock *ShipmentUsecaseMock) CreateCalls() []struct {
 	mock.lockCreate.RLock()
 	calls = mock.calls.Create
 	mock.lockCreate.RUnlock()
+	return calls
+}
+
+// DisputeOfBannedSellers calls DisputeOfBannedSellersFunc.
+func (mock *ShipmentUsecaseMock) DisputeOfBannedSellers(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error) {
+	if mock.DisputeOfBannedSellersFunc == nil {
+		panic("ShipmentUsecaseMock.DisputeOfBannedSellersFunc: method is nil but ShipmentUsecase.DisputeOfBannedSellers was just called")
+	}
+	callInfo := struct {
+		Ctx        context.Context
+		Now        time.Time
+		Limit      int
+		ExcludeIDs []int64
+	}{
+		Ctx:        ctx,
+		Now:        now,
+		Limit:      limit,
+		ExcludeIDs: excludeIDs,
+	}
+	mock.lockDisputeOfBannedSellers.Lock()
+	mock.calls.DisputeOfBannedSellers = append(mock.calls.DisputeOfBannedSellers, callInfo)
+	mock.lockDisputeOfBannedSellers.Unlock()
+	return mock.DisputeOfBannedSellersFunc(ctx, now, limit, excludeIDs)
+}
+
+// DisputeOfBannedSellersCalls gets all the calls that were made to DisputeOfBannedSellers.
+// Check the length with:
+//
+//	len(mockedShipmentUsecase.DisputeOfBannedSellersCalls())
+func (mock *ShipmentUsecaseMock) DisputeOfBannedSellersCalls() []struct {
+	Ctx        context.Context
+	Now        time.Time
+	Limit      int
+	ExcludeIDs []int64
+} {
+	var calls []struct {
+		Ctx        context.Context
+		Now        time.Time
+		Limit      int
+		ExcludeIDs []int64
+	}
+	mock.lockDisputeOfBannedSellers.RLock()
+	calls = mock.calls.DisputeOfBannedSellers
+	mock.lockDisputeOfBannedSellers.RUnlock()
 	return calls
 }
 

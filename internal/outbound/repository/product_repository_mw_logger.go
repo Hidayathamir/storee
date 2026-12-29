@@ -268,3 +268,36 @@ func (r *ProductRepositoryMwLogger) CountBySellerID(ctx context.Context, db *gor
 
 	return total, err
 }
+
+func (r *ProductRepositoryMwLogger) ChangeStatusOfSeller(ctx context.Context, db *gorm.DB, ids *[]int64, sellerID int64, from string, to string) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.ChangeStatusOfSeller(ctx, db, ids, sellerID, from, to)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"seller_id": sellerID,
+		"to":        to,
+		"count":     len(*ids),
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}
+
+func (r *ProductRepositoryMwLogger) LockSeller(ctx context.Context, db *gorm.DB, banned *bool, sellerID int64) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.LockSeller(ctx, db, banned, sellerID)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"seller_id": sellerID,
+		"banned":    *banned,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}

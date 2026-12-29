@@ -1443,7 +1443,7 @@ func TestNewUserUsecase(t *testing.T) {
 
 	var AvatarStorage storage.AvatarStorage = &mock.AvatarStorageMock{}
 
-	u := userusecase.NewUserUsecase(Config, DB, UserRepository, ProductRepository, EmailProducer, EmailSender, UserCache, AvatarStorage)
+	u := userusecase.NewUserUsecase(Config, DB, UserRepository, ProductRepository, EmailProducer, &mock.ProductChangedProducerMock{}, EmailSender, UserCache, AvatarStorage)
 
 	require.NotEmpty(t, u)
 }

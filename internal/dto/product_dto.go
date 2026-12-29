@@ -6,11 +6,13 @@ import (
 )
 
 // SellerProfile is the public seller identity shown on product responses.
+// SellerProfile has Banned only in the public profile of a user.
 type SellerProfile struct {
 	ID        int64  `json:"id"`
 	Username  string `json:"username"`
 	Name      string `json:"name"`
 	AvatarURL string `json:"avatar_url"`
+	Banned    bool   `json:"banned,omitempty"`
 }
 
 type ProductResponse struct {

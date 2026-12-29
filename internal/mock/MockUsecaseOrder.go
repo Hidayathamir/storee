@@ -24,6 +24,9 @@ var _ orderusecase.OrderUsecase = &OrderUsecaseMock{}
 //			CancelFunc: func(ctx context.Context, req dto.CancelOrderRequest) (dto.OrderResponse, error) {
 //				panic("mock out the Cancel method")
 //			},
+//			CancelOfBannedSellersFunc: func(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error) {
+//				panic("mock out the CancelOfBannedSellers method")
+//			},
 //			CancelUnshippedFunc: func(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error) {
 //				panic("mock out the CancelUnshipped method")
 //			},
@@ -52,6 +55,9 @@ type OrderUsecaseMock struct {
 	// CancelFunc mocks the Cancel method.
 	CancelFunc func(ctx context.Context, req dto.CancelOrderRequest) (dto.OrderResponse, error)
 
+	// CancelOfBannedSellersFunc mocks the CancelOfBannedSellers method.
+	CancelOfBannedSellersFunc func(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error)
+
 	// CancelUnshippedFunc mocks the CancelUnshipped method.
 	CancelUnshippedFunc func(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error)
 
@@ -78,6 +84,17 @@ type OrderUsecaseMock struct {
 			Ctx context.Context
 			// Req is the req argument value.
 			Req dto.CancelOrderRequest
+		}
+		// CancelOfBannedSellers holds details about calls to the CancelOfBannedSellers method.
+		CancelOfBannedSellers []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Now is the now argument value.
+			Now time.Time
+			// Limit is the limit argument value.
+			Limit int
+			// ExcludeIDs is the excludeIDs argument value.
+			ExcludeIDs []int64
 		}
 		// CancelUnshipped holds details about calls to the CancelUnshipped method.
 		CancelUnshipped []struct {
@@ -130,13 +147,14 @@ type OrderUsecaseMock struct {
 			SellerID int64
 		}
 	}
-	lockCancel          sync.RWMutex
-	lockCancelUnshipped sync.RWMutex
-	lockCreate          sync.RWMutex
-	lockExpirePending   sync.RWMutex
-	lockGetByID         sync.RWMutex
-	lockList            sync.RWMutex
-	lockSellerBalance   sync.RWMutex
+	lockCancel                sync.RWMutex
+	lockCancelOfBannedSellers sync.RWMutex
+	lockCancelUnshipped       sync.RWMutex
+	lockCreate                sync.RWMutex
+	lockExpirePending         sync.RWMutex
+	lockGetByID               sync.RWMutex
+	lockList                  sync.RWMutex
+	lockSellerBalance         sync.RWMutex
 }
 
 // Cancel calls CancelFunc.
@@ -172,6 +190,50 @@ func (mock *OrderUsecaseMock) CancelCalls() []struct {
 	mock.lockCancel.RLock()
 	calls = mock.calls.Cancel
 	mock.lockCancel.RUnlock()
+	return calls
+}
+
+// CancelOfBannedSellers calls CancelOfBannedSellersFunc.
+func (mock *OrderUsecaseMock) CancelOfBannedSellers(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error) {
+	if mock.CancelOfBannedSellersFunc == nil {
+		panic("OrderUsecaseMock.CancelOfBannedSellersFunc: method is nil but OrderUsecase.CancelOfBannedSellers was just called")
+	}
+	callInfo := struct {
+		Ctx        context.Context
+		Now        time.Time
+		Limit      int
+		ExcludeIDs []int64
+	}{
+		Ctx:        ctx,
+		Now:        now,
+		Limit:      limit,
+		ExcludeIDs: excludeIDs,
+	}
+	mock.lockCancelOfBannedSellers.Lock()
+	mock.calls.CancelOfBannedSellers = append(mock.calls.CancelOfBannedSellers, callInfo)
+	mock.lockCancelOfBannedSellers.Unlock()
+	return mock.CancelOfBannedSellersFunc(ctx, now, limit, excludeIDs)
+}
+
+// CancelOfBannedSellersCalls gets all the calls that were made to CancelOfBannedSellers.
+// Check the length with:
+//
+//	len(mockedOrderUsecase.CancelOfBannedSellersCalls())
+func (mock *OrderUsecaseMock) CancelOfBannedSellersCalls() []struct {
+	Ctx        context.Context
+	Now        time.Time
+	Limit      int
+	ExcludeIDs []int64
+} {
+	var calls []struct {
+		Ctx        context.Context
+		Now        time.Time
+		Limit      int
+		ExcludeIDs []int64
+	}
+	mock.lockCancelOfBannedSellers.RLock()
+	calls = mock.calls.CancelOfBannedSellers
+	mock.lockCancelOfBannedSellers.RUnlock()
 	return calls
 }
 

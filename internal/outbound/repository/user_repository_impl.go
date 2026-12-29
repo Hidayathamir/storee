@@ -135,3 +135,29 @@ func (r *UserRepositoryImpl) FindByUsernames(ctx context.Context, db *gorm.DB, u
 	}
 	return nil
 }
+
+// FindByIDForUpdate locks the user row against other changes.
+func (r *UserRepositoryImpl) FindByIDForUpdate(ctx context.Context, db *gorm.DB, user *entity.User, id int64) error {
+	// The reason the lock is NO KEY UPDATE is because orders and products that refer to the user must not wait for it.
+	err := db.WithContext(ctx).Clauses(clause.Locking{Strength: "NO KEY UPDATE"}).Where(column.ID.Eq(id)).Take(user).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
+		return errkit.AddFuncName(err, "repository.(*UserRepositoryImpl).FindByIDForUpdate")
+	}
+	return nil
+}
+
+// FindBanned lists banned users by descending id, below beforeID when it is set.
+func (r *UserRepositoryImpl) FindBanned(ctx context.Context, db *gorm.DB, userList *entity.UserList, beforeID int64, limit int) error {
+	query := db.WithContext(ctx).Not(column.BannedAt.IsNull())
+	if beforeID > 0 {
+		query = query.Where(column.ID.Lt(beforeID))
+	}
+	err := query.Order(column.ID.Desc()).Limit(limit).Find(userList).Error
+	if err != nil {
+		return errkit.AddFuncName(err, "repository.(*UserRepositoryImpl).FindBanned")
+	}
+	return nil
+}

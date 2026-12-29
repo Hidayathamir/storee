@@ -60,7 +60,7 @@ func SetupUsecases(
 	idempotencyUsecase = idempotencyusecase.NewIdempotencyUsecaseMwLogger(idempotencyUsecase)
 
 	var userUsecase userusecase.UserUsecase
-	userUsecase = userusecase.NewUserUsecase(cfg, db, repositories.UserRepository, repositories.ProductRepository, messagings.EmailProducer, emails.UserEmailSender, caches.UserCache, storages.AvatarStorage)
+	userUsecase = userusecase.NewUserUsecase(cfg, db, repositories.UserRepository, repositories.ProductRepository, messagings.EmailProducer, messagings.ProductChangedProducer, emails.UserEmailSender, caches.UserCache, storages.AvatarStorage)
 	userUsecase = userusecase.NewUserUsecaseMwLogger(userUsecase)
 
 	var addressUsecase addressusecase.AddressUsecase

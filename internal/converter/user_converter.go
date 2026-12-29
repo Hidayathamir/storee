@@ -80,3 +80,12 @@ func EntityUserToDtoUserAuth(user entity.User, userAuth *dto.UserAuth) {
 	userAuth.UpdatedAt = user.UpdatedAt
 	userAuth.DeletedAt = user.DeletedAt
 }
+
+func EntityUserToDtoBannedUserResponse(user entity.User, res *dto.BannedUserResponse) {
+	res.ID = user.ID
+	res.Username = user.Username
+	res.Name = user.Name
+	res.AvatarURL = user.AvatarURL
+	res.Reason = user.BanReason
+	res.BannedAt = user.BannedAt
+}

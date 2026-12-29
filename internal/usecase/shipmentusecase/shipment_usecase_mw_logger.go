@@ -155,3 +155,21 @@ func (u *ShipmentUsecaseMwLogger) RefundDue(ctx context.Context, now time.Time, 
 	logkit.LogMw(ctx, fields, err)
 	return scanned, done, failedIDs, err
 }
+
+func (u *ShipmentUsecaseMwLogger) DisputeOfBannedSellers(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	scanned, done, failedIDs, err := u.Next.DisputeOfBannedSellers(ctx, now, limit, excludeIDs)
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"now":        now,
+		"limit":      limit,
+		"excludeIDs": excludeIDs,
+		"scanned":    scanned,
+		"done":       done,
+		"failedIDs":  failedIDs,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return scanned, done, failedIDs, err
+}

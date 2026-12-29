@@ -184,3 +184,33 @@ func userForLog(user *entity.User) *entity.User {
 	safe.VerificationToken = ""
 	return &safe
 }
+
+func (r *UserRepositoryMwLogger) FindByIDForUpdate(ctx context.Context, db *gorm.DB, user *entity.User, id int64) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.FindByIDForUpdate(ctx, db, user, id)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"id": id,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}
+
+func (r *UserRepositoryMwLogger) FindBanned(ctx context.Context, db *gorm.DB, userList *entity.UserList, beforeID int64, limit int) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.FindBanned(ctx, db, userList, beforeID, limit)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"count": len(*userList),
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}

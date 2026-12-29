@@ -23,6 +23,7 @@ type OrderRepository interface {
 	FindByIDForUpdate(ctx context.Context, db *gorm.DB, order *entity.Order, id int64) error
 	FindByCheckoutIDForUpdate(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, checkoutID int64) error
 	UpdateStatus(ctx context.Context, db *gorm.DB, order *entity.Order, status string) error
+	FindIDsOfBannedSellers(ctx context.Context, db *gorm.DB, ids *[]int64, status string, limit int, excludeIDs []int64) error
 	CreateRefund(ctx context.Context, db *gorm.DB, refund *entity.Refund) error
 	CreateReturn(ctx context.Context, db *gorm.DB, ret *entity.OrderReturn) error
 	FindReturnByOrderID(ctx context.Context, db *gorm.DB, ret *entity.OrderReturn, orderID int64) error

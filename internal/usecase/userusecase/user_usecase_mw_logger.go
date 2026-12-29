@@ -207,3 +207,42 @@ func (u *UserUsecaseMwLogger) Verify(ctx context.Context, req dto.VerifyUserRequ
 
 	return res, err
 }
+
+func (u *UserUsecaseMwLogger) Ban(ctx context.Context, req dto.BanUserRequest) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := u.Next.Ban(ctx, req)
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"req": req,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}
+
+func (u *UserUsecaseMwLogger) Unban(ctx context.Context, req dto.UnbanUserRequest) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := u.Next.Unban(ctx, req)
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"req": req,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}
+
+func (u *UserUsecaseMwLogger) ListBanned(ctx context.Context, req dto.ListBannedUsersRequest) (dto.ListBannedUsersResponse, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	res, err := u.Next.ListBanned(ctx, req)
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"count": len(res.Items),
+	}
+	logkit.LogMw(ctx, fields, err)
+	return res, err
+}

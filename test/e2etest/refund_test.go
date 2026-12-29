@@ -15,11 +15,16 @@ import (
 
 func (s twoShops) pay(t *testing.T, orderID int64) {
 	t.Helper()
-	status, data := doPaymentRequest(t, s.buyer, http.MethodPost, fmt.Sprintf("/api/orders/%d/pay", orderID), dto.CreatePaymentRequest{Method: "mock_card"})
+	pay(t, s.buyer, orderID)
+}
+
+func pay(t *testing.T, token string, orderID int64) {
+	t.Helper()
+	status, data := doPaymentRequest(t, token, http.MethodPost, fmt.Sprintf("/api/orders/%d/pay", orderID), dto.CreatePaymentRequest{Method: "mock_card"})
 	require.Equal(t, http.StatusOK, status, string(data))
 	payment := response.WebResponse[dto.PaymentResponse]{}
 	require.NoError(t, json.Unmarshal(data, &payment))
-	requireStatus(t, http.StatusOK, s.buyer, http.MethodPost, payment.Data.PaymentURL, nil)
+	requireStatus(t, http.StatusOK, token, http.MethodPost, payment.Data.PaymentURL, nil)
 }
 
 // ship buys at both shops, pays, and ships the lamp order.

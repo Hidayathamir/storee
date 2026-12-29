@@ -2430,6 +2430,42 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/users/_banned": {
+            "get": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "List the banned users with the reasons. Admins only.",
+                "tags": [
+                    "users"
+                ],
+                "summary": "List banned users",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Id of the last user of the previous page",
+                        "name": "before_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Limit",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListBannedUsersResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/users/_current": {
             "get": {
                 "security": [
@@ -2641,6 +2677,75 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_SellerProfile"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/users/{id}/ban": {
+            "put": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Sign the user out, refuse the next login with the reason, and hide the products of the user. Paid orders of the shop that are not shipped are cancelled and refunded. Admins only; an admin cannot be banned.",
+                "tags": [
+                    "users"
+                ],
+                "summary": "Ban a user",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "User ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Ban User Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.BanUserRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-bool"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Let the user log in again and show the hidden products. Cancelled orders stay cancelled. Admins only.",
+                "tags": [
+                    "users"
+                ],
+                "summary": "Remove the ban of a user",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "User ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-bool"
                         }
                     }
                 }
@@ -3150,6 +3255,41 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.BanUserRequest": {
+            "type": "object",
+            "required": [
+                "reason"
+            ],
+            "properties": {
+                "reason": {
+                    "type": "string",
+                    "maxLength": 500
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_dto.BannedUserResponse": {
+            "type": "object",
+            "properties": {
+                "avatar_url": {
+                    "type": "string"
+                },
+                "banned_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "username": {
+                    "type": "string"
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.CartItemResponse": {
             "type": "object",
             "properties": {
@@ -3381,6 +3521,9 @@ const docTemplate = `{
                 },
                 "reported": {
                     "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ChatPeer"
+                },
+                "reported_banned": {
+                    "type": "boolean"
                 },
                 "reporter": {
                     "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ChatPeer"
@@ -3909,6 +4052,20 @@ const docTemplate = `{
                 },
                 "variant_id": {
                     "type": "integer"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_dto.ListBannedUsersResponse": {
+            "type": "object",
+            "properties": {
+                "has_more": {
+                    "type": "boolean"
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.BannedUserResponse"
+                    }
                 }
             }
         },
@@ -4710,6 +4867,9 @@ const docTemplate = `{
             "properties": {
                 "avatar_url": {
                     "type": "string"
+                },
+                "banned": {
+                    "type": "boolean"
                 },
                 "id": {
                     "type": "integer"
@@ -5559,6 +5719,23 @@ const docTemplate = `{
             "properties": {
                 "data": {
                     "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.FlashSaleResponse"
+                },
+                "error_detail": {
+                    "type": "string"
+                },
+                "error_message": {
+                    "type": "string"
+                },
+                "paging": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListBannedUsersResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ListBannedUsersResponse"
                 },
                 "error_detail": {
                     "type": "string"

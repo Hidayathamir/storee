@@ -173,6 +173,38 @@ func (u *ShipmentUsecaseImpl) RefundDue(ctx context.Context, now time.Time, limi
 	})
 }
 
+// DisputeOfBannedSellers gives the open return requests of banned sellers to an admin,
+// because these sellers cannot log in to answer.
+func (u *ShipmentUsecaseImpl) DisputeOfBannedSellers(ctx context.Context, _ time.Time, limit int, excludeIDs []int64) (int, int, []int64, error) {
+	caller := "shipmentusecase.(*ShipmentUsecaseImpl).DisputeOfBannedSellers"
+	var ids []int64
+	if err := u.OrderRepository.FindIDsOfBannedSellers(ctx, u.DB, &ids, entity.OrderStatusReturnRequested, limit, excludeIDs); err != nil {
+		return 0, 0, nil, errkit.AddFuncName(err, caller)
+	}
+	done, failedIDs := sweepkit.Each(ctx, "dispute of banned sellers", ids, func(id int64) (bool, error) {
+		changed := false
+		err := u.DB.Transaction(func(tx *gorm.DB) error {
+			order := entity.Order{}
+			if err := u.OrderRepository.FindByIDForUpdate(ctx, tx, &order, id); err != nil {
+				return errkit.AddFuncName(err, caller)
+			}
+			if order.Status != entity.OrderStatusReturnRequested {
+				return nil
+			}
+			if err := u.OrderRepository.UpdateStatus(ctx, tx, &order, entity.OrderStatusReturnDisputed); err != nil {
+				return errkit.AddFuncName(err, caller)
+			}
+			if err := u.send(ctx, tx, order, dto.OrderEventReturnEscalated, ""); err != nil {
+				return errkit.AddFuncName(err, caller)
+			}
+			changed = true
+			return nil
+		})
+		return changed && err == nil, err
+	})
+	return len(ids), done, failedIDs, nil
+}
+
 // sweep runs step on each locked order in status with a deadline before now.
 func (u *ShipmentUsecaseImpl) sweep(ctx context.Context, name string, status string, now time.Time, limit int, excludeIDs []int64, step func(tx *gorm.DB, order *entity.Order) error) (int, int, []int64, error) {
 	caller := "shipmentusecase.(*ShipmentUsecaseImpl).sweep"

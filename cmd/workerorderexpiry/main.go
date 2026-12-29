@@ -84,8 +84,10 @@ func main() {
 	defer cancel()
 	runExpirySweep(ctx, cfg, []step{
 		{"unpaid orders cancelled", orderUsecase.ExpirePending},
+		{"orders of banned sellers refunded", orderUsecase.CancelOfBannedSellers},
 		{"unshipped orders refunded", orderUsecase.CancelUnshipped},
 		{"shipped orders completed", shipmentUsecase.CompleteDue},
+		{"returns of banned sellers disputed", shipmentUsecase.DisputeOfBannedSellers},
 		{"unanswered returns refunded", shipmentUsecase.RefundDue},
 	}, shutdown.Drain)
 }

@@ -97,3 +97,20 @@ func TestOrderUsecaseImpl_CancelUnshipped_SkipsAMovedDeadline(t *testing.T) {
 	require.Empty(t, failed)
 	require.Empty(t, *refunds)
 }
+
+func TestOrderUsecaseImpl_CancelOfBannedSellers(t *testing.T) {
+	now := time.Now()
+	f, refunds, _, events := stubUnshipped(t, now.Add(time.Hour), entity.OrderStatusPaid)
+	f.Order.FindIDsOfBannedSellersFunc = func(_ context.Context, _ *gorm.DB, ids *[]int64, status string, _ int, _ []int64) error {
+		require.Equal(t, entity.OrderStatusPaid, status)
+		*ids = []int64{1}
+		return nil
+	}
+	stubBeginCommit(f)
+	scanned, done, failed, err := f.Usecase.CancelOfBannedSellers(context.Background(), now, 10, nil)
+	require.NoError(t, err)
+	require.Equal(t, []int{1, 1}, []int{scanned, done}, "before the deadline to ship")
+	require.Empty(t, failed)
+	require.Equal(t, []entity.Refund{{OrderID: 1, UserID: 3, Amount: 900, Reason: entity.RefundReasonShopClosed}}, *refunds)
+	require.Equal(t, []string{dto.OrderEventShopClosed}, *events)
+}

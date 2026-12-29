@@ -19,6 +19,8 @@ const (
 	OrderEventNotShipped            = "not_shipped"
 	OrderEventLatePayment           = "late_payment"
 	OrderEventReturnDisputed        = "return_disputed"
+	OrderEventReturnEscalated       = "return_escalated"
+	OrderEventShopClosed            = "shop_closed"
 	OrderEventReturnRejected        = "return_rejected"
 	OrderEventRefunded              = "refunded"
 	OrderEventSellerToShip          = "seller_to_ship"

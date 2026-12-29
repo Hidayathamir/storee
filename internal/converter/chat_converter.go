@@ -38,6 +38,7 @@ func EntityChatReportToDtoChatReportResponse(report entity.ChatReport, reporter 
 	res.Reporter.ID = report.ReporterID
 	EntityUserToDtoChatPeer(reported, &res.Reported)
 	res.Reported.ID = report.ReportedID
+	res.ReportedBanned = reported.BannedAt != nil
 	res.Reason = report.Reason
 	res.Note = report.Note
 	res.ResolvedAt = report.ResolvedAt

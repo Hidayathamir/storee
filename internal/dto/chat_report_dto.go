@@ -31,13 +31,14 @@ type GetChatReportPhotoRequest struct {
 }
 
 type ChatReportResponse struct {
-	ID         int64      `json:"id"`
-	Reporter   ChatPeer   `json:"reporter"`
-	Reported   ChatPeer   `json:"reported"`
-	Reason     string     `json:"reason"`
-	Note       string     `json:"note"`
-	ResolvedAt *time.Time `json:"resolved_at"`
-	CreatedAt  time.Time  `json:"created_at"`
+	ID             int64      `json:"id"`
+	Reporter       ChatPeer   `json:"reporter"`
+	Reported       ChatPeer   `json:"reported"`
+	ReportedBanned bool       `json:"reported_banned"`
+	Reason         string     `json:"reason"`
+	Note           string     `json:"note"`
+	ResolvedAt     *time.Time `json:"resolved_at"`
+	CreatedAt      time.Time  `json:"created_at"`
 }
 
 type ListChatReportsResponse struct {

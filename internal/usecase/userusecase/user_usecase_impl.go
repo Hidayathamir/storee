@@ -183,6 +183,7 @@ func (u *UserUsecaseImpl) GetPublic(ctx context.Context, req dto.GetUserRequest)
 		Username:  user.Username,
 		Name:      user.Name,
 		AvatarURL: user.AvatarURL,
+		Banned:    user.BannedAt != nil,
 	}, nil
 }
 
@@ -334,6 +335,11 @@ func (u *UserUsecaseImpl) Login(ctx context.Context, req dto.LoginUserRequest) (
 	err = user.ValidatePassword(req.Password)
 	if err != nil {
 		err = errkit.SetMessage(errkit.SetCode(errors.New("invalid credentials"), http.StatusUnauthorized), "invalid credentials")
+		return dto.UserLoginResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Login")
+	}
+
+	if user.BannedAt != nil {
+		err = errkit.SetMessage(errkit.SetCode(errors.New("user is banned"), http.StatusForbidden), "Your account is banned: "+user.BanReason)
 		return dto.UserLoginResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Login")
 	}
 

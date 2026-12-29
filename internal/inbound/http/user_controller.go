@@ -369,3 +369,90 @@ func (c *UserController) UploadAvatar(ctx *fiber.Ctx) error {
 
 	return response.Data(ctx, http.StatusOK, res)
 }
+
+// Ban godoc
+//
+//	@Summary		Ban a user
+//	@Description	Sign the user out, refuse the next login with the reason, and hide the products of the user. Paid orders of the shop that are not shipped are cancelled and refunded. Admins only; an admin cannot be banned.
+//	@Tags			users
+//	@Security		SimpleApiKeyAuth
+//	@Param			id		path		int					true	"User ID"
+//	@Param			request	body		dto.BanUserRequest	true	"Ban User Request"
+//	@Success		200		{object}	response.WebResponse[bool]
+//	@Router			/api/users/{id}/ban [put]
+func (c *UserController) Ban(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	id, err := strconv.ParseInt(ctx.Params("id"), 10, 64)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*UserController).Ban")
+	}
+	req := dto.BanUserRequest{}
+	if err := ctx.BodyParser(&req); err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*UserController).Ban")
+	}
+	req.AdminID, req.UserID = ctxuserauth.Get(ctx.UserContext()).ID, id
+	err = c.Usecase.Ban(ctx.UserContext(), req)
+	if err != nil {
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*UserController).Ban")
+	}
+
+	return response.Data(ctx, http.StatusOK, true)
+}
+
+// Unban godoc
+//
+//	@Summary		Remove the ban of a user
+//	@Description	Let the user log in again and show the hidden products. Cancelled orders stay cancelled. Admins only.
+//	@Tags			users
+//	@Security		SimpleApiKeyAuth
+//	@Param			id	path		int	true	"User ID"
+//	@Success		200	{object}	response.WebResponse[bool]
+//	@Router			/api/users/{id}/ban [delete]
+func (c *UserController) Unban(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	id, err := strconv.ParseInt(ctx.Params("id"), 10, 64)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*UserController).Unban")
+	}
+	err = c.Usecase.Unban(ctx.UserContext(), dto.UnbanUserRequest{UserID: id})
+	if err != nil {
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*UserController).Unban")
+	}
+
+	return response.Data(ctx, http.StatusOK, true)
+}
+
+// ListBanned godoc
+//
+//	@Summary		List banned users
+//	@Description	List the banned users with the reasons. Admins only.
+//	@Tags			users
+//	@Security		SimpleApiKeyAuth
+//	@Param			before_id	query		int	false	"Id of the last user of the previous page"
+//	@Param			limit		query		int	false	"Limit"
+//	@Success		200			{object}	response.WebResponse[dto.ListBannedUsersResponse]
+//	@Router			/api/users/_banned [get]
+func (c *UserController) ListBanned(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	res, err := c.Usecase.ListBanned(ctx.UserContext(), dto.ListBannedUsersRequest{BeforeID: int64(ctx.QueryInt("before_id", 0)), Limit: ctx.QueryInt("limit", 0)})
+	if err != nil {
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*UserController).ListBanned")
+	}
+
+	return response.Data(ctx, http.StatusOK, res)
+}
