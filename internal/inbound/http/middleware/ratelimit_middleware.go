@@ -185,7 +185,10 @@ func newLoginRedisRateLimit(cfg *config.Config, redisClient *redis.Client) fiber
 			return errkit.AddFuncName(denyUnavailableLogin(), "middleware.newLoginRedisRateLimit")
 		}
 		if count > int64(max) {
-			return errkit.AddFuncName(errkit.SetCode(fmt.Errorf("too many requests"), http.StatusTooManyRequests), "middleware.newLoginRedisRateLimit")
+			const message = "too many login attempts, try again later"
+			err := errkit.SetMessage(errkit.SetCode(errors.New(message), http.StatusTooManyRequests), message)
+			left := int64(window) - time.Now().UnixNano()%int64(window)
+			return errkit.AddFuncName(errkit.SetRetryAfter(err, int(left/int64(time.Second))+1), "middleware.newLoginRedisRateLimit")
 		}
 		return ctx.Next()
 	}

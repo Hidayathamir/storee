@@ -686,3 +686,24 @@ func (c *Config) GetWebCORSAllowedOrigins() string {
 func (c *Config) SetWebCORSAllowedOrigins(value string) {
 	c.Set(WebCORSAllowedOrigins, value)
 }
+
+// GetWebTrustedProxies returns the addresses and ranges of the reverse proxies in front
+// of the API. Only they can tell the address of the client.
+func (c *Config) GetWebTrustedProxies() []string {
+	proxies := []string{}
+	for _, proxy := range strings.Split(c.GetString(WebTrustedProxies), ",") {
+		if proxy = strings.TrimSpace(proxy); proxy != "" {
+			proxies = append(proxies, proxy)
+		}
+	}
+	return proxies
+}
+
+func (c *Config) SetWebTrustedProxies(value string) {
+	c.Set(WebTrustedProxies, value)
+}
+
+// GetWebProxyHeader returns the header in which a trusted proxy sends the client address.
+func (c *Config) GetWebProxyHeader() string {
+	return c.GetString(WebProxyHeader)
+}
