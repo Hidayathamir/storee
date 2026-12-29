@@ -63,3 +63,36 @@ func (u *ProductSearchUsecaseMwLogger) Reindex(ctx context.Context) (dto.Reindex
 
 	return res, err
 }
+
+func (u *ProductSearchUsecaseMwLogger) ListViewed(ctx context.Context, req dto.ListViewedProductsRequest) (dto.ProductPicksResponse, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	res, err := u.Next.ListViewed(ctx, req)
+	telemetry.RecordError(span, err)
+
+	logkit.LogMw(ctx, logrus.Fields{"req": req, "count": len(res.Items)}, err)
+	return res, err
+}
+
+func (u *ProductSearchUsecaseMwLogger) Recommend(ctx context.Context, req dto.RecommendProductsRequest) (dto.ProductPicksResponse, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	res, err := u.Next.Recommend(ctx, req)
+	telemetry.RecordError(span, err)
+
+	logkit.LogMw(ctx, logrus.Fields{"req": req, "count": len(res.Items)}, err)
+	return res, err
+}
+
+func (u *ProductSearchUsecaseMwLogger) RecordView(ctx context.Context, req dto.ViewProductRequest) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := u.Next.RecordView(ctx, req)
+	telemetry.RecordError(span, err)
+
+	logkit.LogMw(ctx, logrus.Fields{"req": req}, err)
+	return err
+}

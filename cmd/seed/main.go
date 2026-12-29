@@ -33,7 +33,7 @@ func main() {
 	productSearcher = search.NewProductSearcher(cfg, elasticClient)
 	productSearcher = search.NewProductSearcherMwLogger(productSearcher)
 
-	productSearchUsecase := productsearchusecase.NewProductSearchUsecase(cfg, db, productRepository, productReviewRepository, productSearcher)
+	productSearchUsecase := productsearchusecase.NewProductSearchUsecase(cfg, db, productRepository, productReviewRepository, repository.NewProductViewRepositoryMwLogger(repository.NewProductViewRepository(cfg)), productSearcher)
 
 	seed.Seed(cfg, db, productSearchUsecase)
 }

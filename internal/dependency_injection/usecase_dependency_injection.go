@@ -118,7 +118,7 @@ func SetupUsecases(
 	productReviewUsecase = productreviewusecase.NewProductReviewUsecaseMwLogger(productReviewUsecase)
 
 	var productSearchUsecase productsearchusecase.ProductSearchUsecase
-	productSearchUsecase = productsearchusecase.NewProductSearchUsecase(cfg, db, repositories.ProductRepository, repositories.ProductReviewRepository, searches.ProductSearcher)
+	productSearchUsecase = productsearchusecase.NewProductSearchUsecase(cfg, db, repositories.ProductRepository, repositories.ProductReviewRepository, repositories.ProductViewRepository, searches.ProductSearcher)
 	productSearchUsecase = productsearchusecase.NewProductSearchUsecaseMwLogger(productSearchUsecase)
 
 	var wishlistUsecase wishlistusecase.WishlistUsecase

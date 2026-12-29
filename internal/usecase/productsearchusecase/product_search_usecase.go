@@ -16,6 +16,9 @@ type ProductSearchUsecase interface {
 	Search(ctx context.Context, req dto.SearchProductsRequest) (dto.SearchProductsResponse, error)
 	SyncProduct(ctx context.Context, event dto.ProductChangedEvent) error
 	Reindex(ctx context.Context) (dto.ReindexProductsResponse, error)
+	RecordView(ctx context.Context, req dto.ViewProductRequest) error
+	ListViewed(ctx context.Context, req dto.ListViewedProductsRequest) (dto.ProductPicksResponse, error)
+	Recommend(ctx context.Context, req dto.RecommendProductsRequest) (dto.ProductPicksResponse, error)
 }
 
 var _ ProductSearchUsecase = &ProductSearchUsecaseImpl{}
@@ -26,6 +29,7 @@ type ProductSearchUsecaseImpl struct {
 
 	ProductRepository       repository.ProductRepository
 	ProductReviewRepository repository.ProductReviewRepository
+	ProductViewRepository   repository.ProductViewRepository
 	ProductSearcher         search.ProductSearcher
 }
 
@@ -34,6 +38,7 @@ func NewProductSearchUsecase(
 	DB *gorm.DB,
 	ProductRepository repository.ProductRepository,
 	ProductReviewRepository repository.ProductReviewRepository,
+	ProductViewRepository repository.ProductViewRepository,
 	ProductSearcher search.ProductSearcher,
 ) *ProductSearchUsecaseImpl {
 	return &ProductSearchUsecaseImpl{
@@ -41,6 +46,7 @@ func NewProductSearchUsecase(
 		DB:                      DB,
 		ProductRepository:       ProductRepository,
 		ProductReviewRepository: ProductReviewRepository,
+		ProductViewRepository:   ProductViewRepository,
 		ProductSearcher:         ProductSearcher,
 	}
 }

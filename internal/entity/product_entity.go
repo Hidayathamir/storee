@@ -8,14 +8,14 @@ import (
 )
 
 type Product struct {
-	ID          int64  `gorm:"column:id;primaryKey"`
-	SellerID    *int64 `gorm:"column:seller_id"`
-	Name        string `gorm:"column:name"`
-	Slug        string `gorm:"column:slug"`
-	Description string `gorm:"column:description"`
-	CategoryID  int64  `gorm:"column:category_id"`
-	Status      string `gorm:"column:status"`
-	WeightGrams int64  `gorm:"column:weight_grams"`
+	ID          int64               `gorm:"column:id;primaryKey"`
+	SellerID    *int64              `gorm:"column:seller_id"`
+	Name        string              `gorm:"column:name"`
+	Slug        string              `gorm:"column:slug"`
+	Description string              `gorm:"column:description"`
+	CategoryID  int64               `gorm:"column:category_id"`
+	Status      string              `gorm:"column:status"`
+	WeightGrams int64               `gorm:"column:weight_grams"`
 	SoldCount   int64               `gorm:"column:sold_count;->"`
 	CreatedAt   time.Time           `gorm:"column:created_at;autoCreateTime"`
 	UpdatedAt   time.Time           `gorm:"column:updated_at;autoUpdateTime"`

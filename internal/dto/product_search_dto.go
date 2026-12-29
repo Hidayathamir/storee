@@ -97,3 +97,27 @@ type ReindexProductsResponse struct {
 type ProductChangedEvent struct {
 	ProductID int64 `json:"product_id" validate:"required"`
 }
+
+// ViewProductRequest says that a user opened a product.
+type ViewProductRequest struct {
+	UserID    int64 `json:"-" validate:"required"`
+	ProductID int64 `json:"-" validate:"required"`
+}
+
+// ListViewedProductsRequest asks for the products that a user opened.
+type ListViewedProductsRequest struct {
+	UserID int64 `json:"-"     validate:"required"`
+	Limit  int   `json:"limit" validate:"min=0,max=50"`
+}
+
+// RecommendProductsRequest asks for products like one product, or for one user.
+type RecommendProductsRequest struct {
+	UserID    int64  `json:"-"`
+	ProductID *int64 `json:"product_id"`
+	Limit     int    `json:"limit"      validate:"min=0,max=50"`
+}
+
+// ProductPicksResponse is a short list of products without pages.
+type ProductPicksResponse struct {
+	Items []ProductResponse `json:"items"`
+}

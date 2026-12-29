@@ -155,3 +155,74 @@ func (c *ProductSearchController) Reindex(ctx *fiber.Ctx) error {
 
 	return response.Data(ctx, http.StatusOK, res)
 }
+
+// RecordView godoc
+//
+//	@Summary	Remember that the user opened a product
+//	@Tags		products
+//	@Security	SimpleApiKeyAuth
+//	@Param		id	path		int	true	"Product ID"
+//	@Success	200	{object}	response.WebResponse[string]
+//	@Router		/api/products/{id}/views [post]
+func (c *ProductSearchController) RecordView(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	const site = "http.(*ProductSearchController).RecordView"
+	productID, err := strconv.ParseInt(ctx.Params("id"), 10, 64)
+	if err != nil {
+		return errkit.AddFuncName(errkit.SetCode(err, http.StatusBadRequest), site)
+	}
+	req := dto.ViewProductRequest{UserID: ctxuserauth.Get(ctx.UserContext()).ID, ProductID: productID}
+	if err := c.Usecase.RecordView(ctx.UserContext(), req); err != nil {
+		return errkit.AddFuncName(err, site)
+	}
+	return response.Data(ctx, http.StatusOK, "ok")
+}
+
+// ListViewed godoc
+//
+//	@Summary	List the products that the user opened, newest first
+//	@Tags		products
+//	@Security	SimpleApiKeyAuth
+//	@Param		limit	query		int	false	"1 to 50, default 12"
+//	@Success	200		{object}	response.WebResponse[dto.ProductPicksResponse]
+//	@Router		/api/products/_viewed [get]
+func (c *ProductSearchController) ListViewed(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	const site = "http.(*ProductSearchController).ListViewed"
+	req := dto.ListViewedProductsRequest{UserID: ctxuserauth.Get(ctx.UserContext()).ID, Limit: ctx.QueryInt("limit")}
+	res, err := c.Usecase.ListViewed(ctx.UserContext(), req)
+	if err != nil {
+		return errkit.AddFuncName(err, site)
+	}
+	return response.Data(ctx, http.StatusOK, res)
+}
+
+// Recommend godoc
+//
+//	@Summary		Recommend products
+//	@Description	With product_id: products like this one. Without: products for the user, or best sellers for a guest.
+//	@Tags			products
+//	@Param			product_id	query		int	false	"Product ID"
+//	@Param			limit		query		int	false	"1 to 50, default 12"
+//	@Success		200			{object}	response.WebResponse[dto.ProductPicksResponse]
+//	@Router			/api/products/_recommended [get]
+func (c *ProductSearchController) Recommend(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	const site = "http.(*ProductSearchController).Recommend"
+	productID, err := queryInt64(ctx, "product_id")
+	if err != nil {
+		return errkit.AddFuncName(errkit.SetCode(err, http.StatusBadRequest), site)
+	}
+	req := dto.RecommendProductsRequest{UserID: ctxuserauth.Actor(ctx.UserContext()).UserID, ProductID: productID, Limit: ctx.QueryInt("limit")}
+	res, err := c.Usecase.Recommend(ctx.UserContext(), req)
+	if err != nil {
+		return errkit.AddFuncName(err, site)
+	}
+	return response.Data(ctx, http.StatusOK, res)
+}

@@ -80,6 +80,7 @@ type Repositories struct {
 	VoucherRepository        repository.VoucherRepository
 	FlashSaleRepository      repository.FlashSaleRepository
 	WishlistRepository       repository.WishlistRepository
+	ProductViewRepository    repository.ProductViewRepository
 	SellerFollowRepository   repository.SellerFollowRepository
 	NotificationRepository   repository.NotificationRepository
 	ChatRepository           repository.ChatRepository
@@ -134,6 +135,9 @@ func SetupRepositories(cfg *config.Config) *Repositories {
 	var flashSaleRepository repository.FlashSaleRepository
 	flashSaleRepository = repository.NewFlashSaleRepository(cfg)
 	flashSaleRepository = repository.NewFlashSaleRepositoryMwLogger(flashSaleRepository)
+	var productViewRepository repository.ProductViewRepository
+	productViewRepository = repository.NewProductViewRepository(cfg)
+	productViewRepository = repository.NewProductViewRepositoryMwLogger(productViewRepository)
 	var wishlistRepository repository.WishlistRepository
 	wishlistRepository = repository.NewWishlistRepository(cfg)
 	wishlistRepository = repository.NewWishlistRepositoryMwLogger(wishlistRepository)
@@ -179,6 +183,7 @@ func SetupRepositories(cfg *config.Config) *Repositories {
 		VoucherRepository:        voucherRepository,
 		FlashSaleRepository:      flashSaleRepository,
 		WishlistRepository:       wishlistRepository,
+		ProductViewRepository:    productViewRepository,
 		SellerFollowRepository:   sellerFollowRepository,
 		NotificationRepository:   notificationRepository,
 		ChatRepository:           chatRepository,
