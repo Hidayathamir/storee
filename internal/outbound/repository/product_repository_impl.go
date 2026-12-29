@@ -62,6 +62,8 @@ func (r *ProductRepositoryImpl) FindByID(ctx context.Context, db *gorm.DB, produ
 		return db.Order(column.Position.Str()).Order(column.ID.Str())
 	}).Preload("Variants", func(db *gorm.DB) *gorm.DB {
 		return db.Order(column.ID.Str())
+	}).Preload("Variants.Options", func(db *gorm.DB) *gorm.DB {
+		return db.Order(column.ID.Str())
 	}).Where(column.ID.Eq(id)).Take(product).Error
 	if err != nil {
 		// The reason only ErrRecordNotFound is tagged 404 is because a DB failure must surface as 500, not a fake missing product.
