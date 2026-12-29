@@ -36,7 +36,7 @@ type DeliveryAddress struct {
 // seller, or when an order from before the split has items of several shops.
 // ExpiresAt is the deadline of the current status: to pay, to ship, to complete by
 // itself, or to answer a return request. SellerAmount is what the seller gets when
-// the order completes.
+// the order completes. Total contains ShippingCost, SellerAmount does not.
 type Order struct {
 	ID              int64            `gorm:"column:id;primaryKey"`
 	CheckoutID      int64            `gorm:"column:checkout_id"`
@@ -47,6 +47,9 @@ type Order struct {
 	Total           int64            `gorm:"column:total"`
 	Subtotal        int64            `gorm:"column:subtotal"`
 	SellerAmount    int64            `gorm:"column:seller_amount"`
+	ShippingCost    int64            `gorm:"column:shipping_cost"`
+	ShippingCourier string           `gorm:"column:shipping_courier"`
+	ShippingService string           `gorm:"column:shipping_service"`
 	VoucherID       *int64           `gorm:"column:voucher_id"`
 	ExpiresAt       time.Time        `gorm:"column:expires_at"`
 	VoucherCode     string           `gorm:"column:voucher_code"`

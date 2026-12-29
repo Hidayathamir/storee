@@ -24,6 +24,7 @@ func stubAddressFound(t *testing.T, f orderFakes) {
 		require.Equal(t, int64(1), userID)
 		address.ID = id
 		address.UserID = userID
+		address.Province = "DKI Jakarta"
 		return nil
 	}
 }
@@ -88,7 +89,8 @@ func TestOrderUsecaseImpl_Create_Success_SnapshotsAndDecrements(t *testing.T) {
 		require.Equal(t, int64(1), order.UserID)
 		require.Equal(t, int64(5), order.AddressID)
 		require.Equal(t, entity.OrderStatusPendingPayment, order.Status)
-		require.Equal(t, int64(350000), order.Total)
+		require.Equal(t, int64(362000), order.Total)
+		require.Equal(t, []any{int64(12000), "JNE", "REG", int64(350000)}, []any{order.ShippingCost, order.ShippingCourier, order.ShippingService, order.SellerAmount})
 		return nil
 	}
 	f.Order.CreateItemsFunc = func(ctx context.Context, db *gorm.DB, itemList *entity.OrderItemList) error {
@@ -129,7 +131,7 @@ func TestOrderUsecaseImpl_Create_Success_SnapshotsAndDecrements(t *testing.T) {
 	res := placed.Orders[0]
 	require.Equal(t, int64(99), res.ID)
 	require.Equal(t, entity.OrderStatusPendingPayment, res.Status)
-	require.Equal(t, int64(350000), res.Total)
+	require.Equal(t, int64(362000), res.Total)
 	require.Len(t, res.Items, 2)
 	require.Equal(t, "Phone X", res.Items[0].ProductName)
 	require.Equal(t, "https://example.com/phone.jpg", res.Items[0].ImageURL)
@@ -424,7 +426,7 @@ func TestOrderUsecaseImpl_Create_WithVoucher_Success(t *testing.T) {
 	require.True(t, redeemed)
 	require.Equal(t, int64(350000), res.Subtotal)
 	require.Equal(t, int64(50000), res.DiscountAmount)
-	require.Equal(t, int64(300000), res.Total)
+	require.Equal(t, int64(312000), res.Total)
 	require.NotNil(t, res.VoucherID)
 	require.Equal(t, int64(11), *res.VoucherID)
 	require.Equal(t, "SAVE10", res.VoucherCode)
@@ -451,7 +453,7 @@ func TestOrderUsecaseImpl_Create_WithPercentVoucher_Success(t *testing.T) {
 	res := placed.Orders[0]
 	require.Equal(t, int64(350000), res.Subtotal)
 	require.Equal(t, int64(35000), res.DiscountAmount)
-	require.Equal(t, int64(315000), res.Total)
+	require.Equal(t, int64(327000), res.Total)
 }
 
 func TestOrderUsecaseImpl_Create_Fail_VoucherExpired(t *testing.T) {
@@ -559,7 +561,7 @@ func TestOrderUsecaseImpl_Create_WithFlashSale_Success(t *testing.T) {
 	require.Equal(t, int64(1), item0.FlashQuantity)
 	require.Equal(t, int64(250000), item0.Subtotal)
 	require.Equal(t, int64(300000), res.Subtotal)
-	require.Equal(t, int64(300000), res.Total)
+	require.Equal(t, int64(312000), res.Total)
 	require.Equal(t, int64(0), res.DiscountAmount)
 }
 
@@ -583,7 +585,7 @@ func TestOrderUsecaseImpl_Create_AmountDiscountCappedAtSubtotal(t *testing.T) {
 	res := placed.Orders[0]
 	require.Equal(t, int64(350000), res.Subtotal)
 	require.Equal(t, int64(350000), res.DiscountAmount)
-	require.Equal(t, int64(0), res.Total)
+	require.Equal(t, int64(12000), res.Total, "a voucher does not pay the shipping")
 }
 
 func TestOrderUsecaseImpl_Create_Fail_FlashRedeemConflict(t *testing.T) {

@@ -133,7 +133,7 @@ func TestShopVoucher(t *testing.T) {
 
 	createdID(t, buyer, "/api/cart/items", dto.AddCartItemRequest{VariantID: lamp, Quantity: 1})
 	placed := placeOrder(t, buyer, order)
-	require.Equal(t, []int64{6000, 100, 5900}, []int64{placed.Subtotal, placed.DiscountAmount, placed.Total})
+	require.Equal(t, []int64{6000, 100, 24000, 29900}, []int64{placed.Subtotal, placed.DiscountAmount, placed.ShippingCost, placed.Total})
 	for _, o := range placed.Orders {
 		require.Equal(t, o.Items[0].VariantID == lamp, o.DiscountAmount == 100, "only the shop of the voucher gives the discount")
 	}

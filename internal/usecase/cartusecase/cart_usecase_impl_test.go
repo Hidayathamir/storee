@@ -456,7 +456,7 @@ func TestCartUsecaseImpl_Preview_NoCart_Empty(t *testing.T) {
 	res, err := f.Usecase.Preview(context.Background(), dto.CartPreviewRequest{UserID: 1})
 
 	require.NoError(t, err)
-	require.Equal(t, dto.CartPreviewResponse{ShippingMethod: "manual", ShippingCost: 0, Total: 0}, res)
+	require.Equal(t, dto.CartPreviewResponse{Shipping: []dto.ShippingQuote{}}, res)
 }
 
 func TestCartUsecaseImpl_Preview_Fail_VoucherExpired(t *testing.T) {
@@ -519,18 +519,62 @@ func TestCartUsecaseImpl_Preview_FlashSubtotalOverflowGuard(t *testing.T) {
 	require.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
 }
 
-func TestCartUsecaseImpl_Preview_ManualShipping(t *testing.T) {
-	f := newCartUsecase(t)
-	stubPreviewCart(t, f)
+func TestCartUsecaseImpl_Preview_Shipping(t *testing.T) {
+	seller := int64(77)
+	for name, tc := range map[string]struct {
+		addressID int64
+		code      string
+		grams     int64
+		want      []int64
+		message   string
+	}{
+		"no address yet":   {0, "", 600, nil, ""},
+		"default courier":  {5, "", 600, []int64{50000, 25000}, ""},
+		"chosen courier":   {5, "sicepat_halu", 600, []int64{40000, 25000}, ""},
+		"unknown courier":  {5, "pigeon", 600, nil, "unknown shipping option"},
+		"parcel too heavy": {5, "", entity.MaxParcelGrams, nil, "order is too heavy"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newCartUsecase(t)
+			stubPreviewCart(t, f)
+			attach := f.Cart.AttachLiveDataFunc
+			f.Cart.AttachLiveDataFunc = func(ctx context.Context, db *gorm.DB, itemList *entity.CartItemList) error {
+				require.NoError(t, attach(ctx, db, itemList))
+				(*itemList)[0].Variant.Product = &entity.Product{SellerID: &seller, Seller: &entity.User{Name: "Lamp shop"}, WeightGrams: tc.grams}
+				return nil
+			}
+			f.Address.FindByIDFunc = func(_ context.Context, _ *gorm.DB, address *entity.Address, id int64, userID int64) error {
+				require.Equal(t, []int64{5, 1}, []int64{id, userID})
+				address.Province = "Lampung"
+				return nil
+			}
+			req := dto.CartPreviewRequest{UserID: 1, AddressID: tc.addressID}
+			if tc.code != "" {
+				req.Shipping = []dto.ShippingChoice{{SellerID: seller, Code: tc.code}}
+			}
 
-	res, err := f.Usecase.Preview(context.Background(), dto.CartPreviewRequest{UserID: 1})
-
-	require.NoError(t, err)
-	require.Equal(t, int64(350000), res.Subtotal)
-	require.Equal(t, int64(0), res.ShippingCost)
-	require.Equal(t, "manual", res.ShippingMethod)
-	require.Equal(t, res.Subtotal-res.DiscountAmount+res.ShippingCost, res.Total)
-	require.Equal(t, int64(350000), res.Total)
+			res, err := f.Usecase.Preview(context.Background(), req)
+			if tc.message != "" {
+				require.Error(t, err)
+				require.Equal(t, tc.message, errkit.GetHTTPError(err).Message)
+				return
+			}
+			require.NoError(t, err)
+			require.Len(t, res.Shipping, len(tc.want))
+			var sum int64
+			for i, cost := range tc.want {
+				require.Equal(t, cost, res.Shipping[i].Cost)
+				require.Len(t, res.Shipping[i].Options, 3)
+				sum += cost
+			}
+			if tc.want != nil {
+				require.Equal(t, []any{seller, "Lamp shop", int64(1200)}, []any{res.Shipping[0].SellerID, res.Shipping[0].SellerName, res.Shipping[0].WeightGrams})
+				require.Equal(t, int64(0), res.Shipping[1].SellerID, "the platform has its own parcel")
+			}
+			require.Equal(t, sum, res.ShippingCost)
+			require.Equal(t, int64(350000)+sum, res.Total)
+		})
+	}
 }
 
 func TestCartUsecaseImpl_Preview_ShopVoucherAndUserLimit(t *testing.T) {

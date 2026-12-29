@@ -22,6 +22,7 @@ type ProductResponse struct {
 	Description   string                   `json:"description"`
 	CategoryID    int64                    `json:"category_id"`
 	Status        string                   `json:"status"`
+	WeightGrams   int64                    `json:"weight_grams"`
 	Price         *int64                   `json:"price"`
 	AverageRating float64                  `json:"average_rating"`
 	ReviewCount   int64                    `json:"review_count"`
@@ -33,6 +34,7 @@ type ProductResponse struct {
 
 const MaxProductImages = 5
 
+// CreateProductRequest creates a product. Without WeightGrams it weighs 1 kg.
 type CreateProductRequest struct {
 	SellerID    int64    `json:"-"           validate:"required"`
 	Name        string   `json:"name"        validate:"required,max=255"`
@@ -40,9 +42,11 @@ type CreateProductRequest struct {
 	Description string   `json:"description" validate:"max=5000"`
 	CategoryID  int64    `json:"category_id" validate:"required"`
 	Status      string   `json:"status"      validate:"omitempty,oneof=draft active"`
+	WeightGrams int64    `json:"weight_grams" validate:"omitempty,min=1,max=100000"`
 	Images      []string `json:"images"      validate:"max=5"`
 }
 
+// UpdateProductRequest changes a product. Without WeightGrams the weight stays the same.
 type UpdateProductRequest struct {
 	Actor       Actor    `json:"-"`
 	ID          int64    `json:"-"           validate:"required"`
@@ -51,6 +55,7 @@ type UpdateProductRequest struct {
 	Description string   `json:"description" validate:"max=5000"`
 	CategoryID  int64    `json:"category_id" validate:"required"`
 	Status      string   `json:"status"      validate:"omitempty,oneof=draft active"`
+	WeightGrams int64    `json:"weight_grams" validate:"omitempty,min=1,max=100000"`
 	Images      []string `json:"images"      validate:"omitempty,max=5"`
 }
 

@@ -79,6 +79,12 @@ definitions:
     type: object
   github_com_Hidayathamir_storee_internal_dto.CartPreviewRequest:
     properties:
+      address_id:
+        type: integer
+      shipping:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ShippingChoice'
+        type: array
       voucher_code:
         maxLength: 100
         type: string
@@ -87,10 +93,12 @@ definitions:
     properties:
       discount_amount:
         type: integer
+      shipping:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ShippingQuote'
+        type: array
       shipping_cost:
         type: integer
-      shipping_method:
-        type: string
       subtotal:
         type: integer
       total:
@@ -151,6 +159,8 @@ definitions:
         items:
           $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.OrderResponse'
         type: array
+      shipping_cost:
+        type: integer
       subtotal:
         type: integer
       total:
@@ -237,6 +247,10 @@ definitions:
     properties:
       address_id:
         type: integer
+      shipping:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ShippingChoice'
+        type: array
       voucher_code:
         maxLength: 100
         type: string
@@ -274,6 +288,10 @@ definitions:
         - draft
         - active
         type: string
+      weight_grams:
+        maximum: 100000
+        minimum: 1
+        type: integer
     required:
     - category_id
     - name
@@ -324,7 +342,6 @@ definitions:
         maxLength: 255
         type: string
     required:
-    - courier
     - tracking_number
     type: object
   github_com_Hidayathamir_storee_internal_dto.CreateVoucherRequest:
@@ -671,6 +688,12 @@ definitions:
         type: integer
       seller_id:
         type: integer
+      shipping_cost:
+        type: integer
+      shipping_courier:
+        type: string
+      shipping_service:
+        type: string
       status:
         type: string
       subtotal:
@@ -756,6 +779,8 @@ definitions:
         items:
           $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ProductVariantResponse'
         type: array
+      weight_grams:
+        type: integer
     type: object
   github_com_Hidayathamir_storee_internal_dto.ProductReviewResponse:
     properties:
@@ -990,6 +1015,44 @@ definitions:
       updated_at:
         type: string
     type: object
+  github_com_Hidayathamir_storee_internal_dto.ShippingChoice:
+    properties:
+      code:
+        maxLength: 50
+        type: string
+      seller_id:
+        type: integer
+    required:
+    - code
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.ShippingOption:
+    properties:
+      code:
+        type: string
+      cost:
+        type: integer
+      courier:
+        type: string
+      service:
+        type: string
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.ShippingQuote:
+    properties:
+      code:
+        type: string
+      cost:
+        type: integer
+      options:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ShippingOption'
+        type: array
+      seller_id:
+        type: integer
+      seller_name:
+        type: string
+      weight_grams:
+        type: integer
+    type: object
   github_com_Hidayathamir_storee_internal_dto.UnreadCountResponse:
     properties:
       unread_count:
@@ -1094,6 +1157,10 @@ definitions:
         - draft
         - active
         type: string
+      weight_grams:
+        maximum: 100000
+        minimum: 1
+        type: integer
     required:
     - category_id
     - name

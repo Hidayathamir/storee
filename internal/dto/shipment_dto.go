@@ -15,10 +15,12 @@ type ShipmentResponse struct {
 	UpdatedAt      time.Time  `json:"updated_at"`
 }
 
+// CreateShipmentRequest ships an order. The buyer chose the courier at checkout, so
+// Courier is necessary only for an order from before shipping costs.
 type CreateShipmentRequest struct {
 	Actor          Actor  `json:"-"`
 	OrderID        int64  `json:"-"               validate:"required"`
-	Courier        string `json:"courier"         validate:"required,max=100"`
+	Courier        string `json:"courier"         validate:"omitempty,max=100"`
 	Service        string `json:"service"         validate:"omitempty,max=100"`
 	TrackingNumber string `json:"tracking_number" validate:"required,max=255"`
 }

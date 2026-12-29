@@ -25,18 +25,44 @@ type CartItemResponse struct {
 }
 
 type CartPreviewRequest struct {
-	UserID      int64  `json:"-"            validate:"required"`
-	VoucherCode string `json:"voucher_code" validate:"omitempty,max=100"`
+	UserID      int64            `json:"-"            validate:"required"`
+	VoucherCode string           `json:"voucher_code" validate:"omitempty,max=100"`
+	AddressID   int64            `json:"address_id"`
+	Shipping    []ShippingChoice `json:"shipping" validate:"omitempty,dive"`
 }
 
-// CartPreviewResponse carries the manual shipping fields; shipping_cost is 0
-// and shipping_method is "manual" until a courier rate engine exists.
+// ShippingChoice is the courier service for the parcel of one shop. SellerID 0 is
+// the platform.
+type ShippingChoice struct {
+	SellerID int64  `json:"seller_id"`
+	Code     string `json:"code"      validate:"required,max=50"`
+}
+
+type ShippingOption struct {
+	Code    string `json:"code"`
+	Courier string `json:"courier"`
+	Service string `json:"service"`
+	Cost    int64  `json:"cost"`
+}
+
+// ShippingQuote is the parcel of one shop. Code is the chosen or the default option.
+type ShippingQuote struct {
+	SellerID    int64            `json:"seller_id"`
+	SellerName  string           `json:"seller_name"`
+	WeightGrams int64            `json:"weight_grams"`
+	Code        string           `json:"code"`
+	Cost        int64            `json:"cost"`
+	Options     []ShippingOption `json:"options"`
+}
+
+// CartPreviewResponse is what a checkout would cost. Without an address there are no
+// shipping quotes, and the total has no shipping cost.
 type CartPreviewResponse struct {
-	Subtotal       int64  `json:"subtotal"`
-	DiscountAmount int64  `json:"discount_amount"`
-	ShippingCost   int64  `json:"shipping_cost"`
-	ShippingMethod string `json:"shipping_method"`
-	Total          int64  `json:"total"`
+	Subtotal       int64           `json:"subtotal"`
+	DiscountAmount int64           `json:"discount_amount"`
+	ShippingCost   int64           `json:"shipping_cost"`
+	Shipping       []ShippingQuote `json:"shipping"`
+	Total          int64           `json:"total"`
 }
 
 type CartResponse struct {

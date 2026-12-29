@@ -77,7 +77,7 @@ func SetupUsecases(
 	productVariantUsecase = productvariantusecase.NewProductVariantUsecaseMwLogger(productVariantUsecase)
 
 	var cartUsecase cartusecase.CartUsecase
-	cartUsecase = cartusecase.NewCartUsecase(cfg, db, repositories.CartRepository, repositories.ProductVariantRepository, repositories.FlashSaleRepository, repositories.VoucherRepository)
+	cartUsecase = cartusecase.NewCartUsecase(cfg, db, repositories.CartRepository, repositories.ProductVariantRepository, repositories.FlashSaleRepository, repositories.VoucherRepository, repositories.AddressRepository)
 	cartUsecase = cartusecase.NewCartUsecaseMwLogger(cartUsecase)
 
 	var voucherUsecase voucherusecase.VoucherUsecase

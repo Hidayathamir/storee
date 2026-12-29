@@ -98,7 +98,7 @@ func TestOrderFlow(t *testing.T) {
 	require.NotZero(t, order.ID)
 	require.Equal(t, addressID, order.AddressID)
 	require.Equal(t, "pending_payment", order.Status)
-	require.Equal(t, int64(350000), order.Total)
+	require.Equal(t, int64(386000), order.Total)
 	require.Len(t, order.Items, 2)
 	require.Equal(t, "Phone X", order.Items[0].ProductName)
 	require.Equal(t, "PHONE-RED-M", order.Items[0].VariantSKU)
@@ -143,7 +143,7 @@ func TestOrderFlow(t *testing.T) {
 	require.Equal(t, http.StatusOK, status, string(data))
 	fetched := &response.WebResponse[dto.OrderResponse]{}
 	require.NoError(t, json.Unmarshal(data, fetched))
-	require.Equal(t, int64(350000), fetched.Data.Total)
+	require.Equal(t, int64(386000), fetched.Data.Total)
 	require.Equal(t, "Phone X", fetched.Data.Items[0].ProductName)
 	require.Equal(t, int64(150000), fetched.Data.Items[0].UnitPrice)
 	require.Equal(t, []dto.VariantOption{{Name: "color", Value: "red"}, {Name: "size", Value: "M"}}, fetched.Data.Items[0].Options)

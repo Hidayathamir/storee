@@ -170,10 +170,55 @@ func TestShipmentUsecaseImpl_Create_Fail_OrderNotFound(t *testing.T) {
 func TestShipmentUsecaseImpl_Create_Fail_Validation(t *testing.T) {
 	f := newShipmentUsecase(t)
 
-	_, err := f.Usecase.Create(context.Background(), dto.CreateShipmentRequest{Actor: dto.Actor{UserID: 1, IsAdmin: true}, OrderID: 99, TrackingNumber: "TRK-1"})
+	_, err := f.Usecase.Create(context.Background(), dto.CreateShipmentRequest{Actor: dto.Actor{UserID: 1, IsAdmin: true}, OrderID: 99, Courier: "jne"})
 	require.Error(t, err)
 	assert.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
 	require.NoError(t, f.DB.ExpectationsWereMet())
+}
+
+func TestShipmentUsecaseImpl_Create_Courier(t *testing.T) {
+	for name, tc := range map[string]struct {
+		chosen, courier, service string
+		want                     []string
+	}{
+		"the buyer's choice":               {"J&T", "", "", []string{"J&T", "EZ"}},
+		"the same courier":                 {"J&T", "j&t", "ez", []string{"J&T", "EZ"}},
+		"another courier":                  {"J&T", "JNE", "", nil},
+		"another service":                  {"J&T", "J&T", "ECO", nil},
+		"an old order names its courier":   {"", "JNE", "", []string{"JNE", ""}},
+		"an old order without any courier": {"", "", "", nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newShipmentUsecase(t)
+			f.DB.ExpectBegin()
+			if tc.want == nil {
+				f.DB.ExpectRollback()
+			} else {
+				f.DB.ExpectCommit()
+			}
+			stubOrderLocked(t, f, entity.OrderStatusPaid, 1)
+			find := f.Order.FindByIDForUpdateFunc
+			f.Order.FindByIDForUpdateFunc = func(ctx context.Context, db *gorm.DB, order *entity.Order, id int64) error {
+				if tc.chosen != "" {
+					order.ShippingCourier, order.ShippingService = tc.chosen, "EZ"
+				}
+				return find(ctx, db, order, id)
+			}
+			stubNoShipment(t, f)
+			f.Shipment.CreateFunc = func(context.Context, *gorm.DB, *entity.Shipment) error { return nil }
+			f.Order.UpdateStatusFunc = func(context.Context, *gorm.DB, *entity.Order, string) error { return nil }
+
+			res, err := f.Usecase.Create(context.Background(), dto.CreateShipmentRequest{Actor: dto.Actor{UserID: 1, IsAdmin: true}, OrderID: 99, Courier: tc.courier, Service: tc.service, TrackingNumber: "T1"})
+			require.NoError(t, f.DB.ExpectationsWereMet())
+			if tc.want == nil {
+				require.Error(t, err)
+				require.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, tc.want, []string{res.Courier, res.Service})
+		})
+	}
 }
 
 func stubShipmentLocked(t *testing.T, f shipmentFakes, orderStatus, shipmentStatus string, userID int64) {

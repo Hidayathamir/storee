@@ -78,6 +78,9 @@ type OrderResponse struct {
 	Total           int64               `json:"total"`
 	Subtotal        int64               `json:"subtotal"`
 	SellerAmount    int64               `json:"seller_amount"`
+	ShippingCost    int64               `json:"shipping_cost"`
+	ShippingCourier string              `json:"shipping_courier"`
+	ShippingService string              `json:"shipping_service"`
 	Refund          *RefundResponse     `json:"refund"`
 	Return          *ReturnResponse     `json:"return_request"`
 	VoucherID       *int64              `json:"voucher_id"`
@@ -94,16 +97,20 @@ type CheckoutResponse struct {
 	ID             int64           `json:"id"`
 	Subtotal       int64           `json:"subtotal"`
 	DiscountAmount int64           `json:"discount_amount"`
+	ShippingCost   int64           `json:"shipping_cost"`
 	Total          int64           `json:"total"`
 	VoucherCode    string          `json:"voucher_code"`
 	ExpiresAt      time.Time       `json:"expires_at"`
 	Orders         []OrderResponse `json:"orders"`
 }
 
+// CreateOrderRequest checks out the cart. A shop without a choice in Shipping gets the
+// default courier.
 type CreateOrderRequest struct {
-	UserID      int64  `json:"-"            validate:"required"`
-	AddressID   int64  `json:"address_id"   validate:"required"`
-	VoucherCode string `json:"voucher_code" validate:"omitempty,max=100"`
+	UserID      int64            `json:"-"            validate:"required"`
+	AddressID   int64            `json:"address_id"   validate:"required"`
+	VoucherCode string           `json:"voucher_code" validate:"omitempty,max=100"`
+	Shipping    []ShippingChoice `json:"shipping" validate:"omitempty,dive"`
 }
 
 type GetOrderRequest struct {
