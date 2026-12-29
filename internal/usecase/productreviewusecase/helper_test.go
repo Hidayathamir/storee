@@ -38,6 +38,7 @@ type productReviewFakes struct {
 	Review  *mock.ProductReviewRepositoryMock
 	Product *mock.ProductRepositoryMock
 	Storage *mock.ReviewStorageMock
+	Notices *mock.NotificationUsecaseMock
 	DB      sqlmock.Sqlmock
 }
 
@@ -87,6 +88,9 @@ func newProductReviewUsecase(t *testing.T) productReviewFakes {
 		DeletePhotoFunc: func(context.Context, string) error { return nil },
 	}
 	changed := newChangedMock()
+	notices := &mock.NotificationUsecaseMock{
+		RecordReviewReplyFunc: func(context.Context, dto.ReviewRepliedEvent) error { return nil },
+	}
 	u := &productreviewusecase.ProductReviewUsecaseImpl{
 		ProductChangedProducer:  changed,
 		Config:                  config.NewConfig(),
@@ -95,9 +99,10 @@ func newProductReviewUsecase(t *testing.T) productReviewFakes {
 		ProductRepository:       productRepo,
 		UserRepository:          userRepo,
 		ReviewStorage:           storage,
+		NotificationUsecase:     notices,
 	}
 
-	return productReviewFakes{Usecase: u, Changed: changed, Review: reviewRepo, Product: productRepo, Storage: storage, DB: sqlMockDB}
+	return productReviewFakes{Usecase: u, Changed: changed, Review: reviewRepo, Product: productRepo, Storage: storage, Notices: notices, DB: sqlMockDB}
 }
 
 func stubBeginCommit(f productReviewFakes) {

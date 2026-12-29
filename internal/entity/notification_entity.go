@@ -6,10 +6,13 @@ import (
 	"github.com/Hidayathamir/storee/pkg/constant/table"
 )
 
+// Notification is news about an order or about a product. The other ID is 0, and null in
+// the database.
 type Notification struct {
 	ID        int64      `gorm:"column:id;primaryKey"`
 	UserID    int64      `gorm:"column:user_id"`
-	OrderID   int64      `gorm:"column:order_id"`
+	OrderID   int64      `gorm:"column:order_id;default:null"`
+	ProductID int64      `gorm:"column:product_id;default:null"`
 	Type      string     `gorm:"column:type"`
 	Title     string     `gorm:"column:title"`
 	Message   string     `gorm:"column:message"`
@@ -25,6 +28,8 @@ func (n *Notification) TableName() string {
 type NotificationList []Notification
 
 const (
+	NotificationTypeReviewReplied = "review_replied"
+
 	NotificationTypeOrderPaid      = "order_paid"
 	NotificationTypeOrderShipped   = "order_shipped"
 	NotificationTypeOrderCompleted = "order_completed"

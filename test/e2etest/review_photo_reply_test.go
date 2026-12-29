@@ -89,6 +89,18 @@ func TestReviewPhotosAndReply(t *testing.T) {
 	requireStatus(t, http.StatusOK, s.owner, http.MethodPut, review+"/reply", reply)
 	require.Equal(t, reply.Text, list().SellerReply)
 	require.Equal(t, before.UpdatedAt, list().UpdatedAt, "a reply does not change the review")
+	reply.Text = "We send a new lamp today."
+	requireStatus(t, http.StatusOK, s.owner, http.MethodPut, review+"/reply", reply)
+	news := []dto.NotificationResponse{}
+	for _, item := range listNotifications(t, s.buyer).Items {
+		if item.Type == entity.NotificationTypeReviewReplied {
+			news = append(news, item)
+		}
+	}
+	require.Len(t, news, 1, "only the first reply is news")
+	require.Equal(t, productID, news[0].ProductID)
+	require.Zero(t, news[0].OrderID)
+	require.Equal(t, "The seller of Quokka Lamp answered your review.", news[0].Message)
 	require.Empty(t, unanswered(s.owner))
 	require.Len(t, getData[dto.ListProductReviewsResponse](t, s.owner, "/api/products/_reviews").Items, 1)
 

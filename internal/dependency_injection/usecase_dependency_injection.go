@@ -103,8 +103,12 @@ func SetupUsecases(
 	shipmentUsecase = shipmentusecase.NewShipmentUsecase(cfg, db, repositories.ShipmentRepository, repositories.OrderRepository, repositories.ProductRepository, messagings.OrderStatusProducer)
 	shipmentUsecase = shipmentusecase.NewShipmentUsecaseMwLogger(shipmentUsecase)
 
+	var notificationUsecase notificationusecase.NotificationUsecase
+	notificationUsecase = notificationusecase.NewNotificationUsecase(cfg, db, repositories.NotificationRepository)
+	notificationUsecase = notificationusecase.NewNotificationUsecaseMwLogger(notificationUsecase)
+
 	var productReviewUsecase productreviewusecase.ProductReviewUsecase
-	productReviewUsecase = productreviewusecase.NewProductReviewUsecase(cfg, db, repositories.ProductReviewRepository, repositories.ProductRepository, repositories.UserRepository, storages.ReviewStorage, messagings.ProductChangedProducer)
+	productReviewUsecase = productreviewusecase.NewProductReviewUsecase(cfg, db, repositories.ProductReviewRepository, repositories.ProductRepository, repositories.UserRepository, storages.ReviewStorage, messagings.ProductChangedProducer, notificationUsecase)
 	productReviewUsecase = productreviewusecase.NewProductReviewUsecaseMwLogger(productReviewUsecase)
 
 	var productSearchUsecase productsearchusecase.ProductSearchUsecase
@@ -118,10 +122,6 @@ func SetupUsecases(
 	var sellerFollowUsecase sellerfollowusecase.SellerFollowUsecase
 	sellerFollowUsecase = sellerfollowusecase.NewSellerFollowUsecase(cfg, db, repositories.SellerFollowRepository, repositories.UserRepository)
 	sellerFollowUsecase = sellerfollowusecase.NewSellerFollowUsecaseMwLogger(sellerFollowUsecase)
-
-	var notificationUsecase notificationusecase.NotificationUsecase
-	notificationUsecase = notificationusecase.NewNotificationUsecase(cfg, db, repositories.NotificationRepository)
-	notificationUsecase = notificationusecase.NewNotificationUsecaseMwLogger(notificationUsecase)
 
 	var chatUsecase chatusecase.ChatUsecase
 	chatUsecase = chatusecase.NewChatUsecase(cfg, db, repositories.ChatRepository, repositories.UserRepository, repositories.ProductRepository, storages.ChatStorage, repositories.ChatBlockRepository, caches.ChatPublisher)

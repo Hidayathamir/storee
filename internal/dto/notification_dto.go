@@ -2,10 +2,12 @@ package dto
 
 import "time"
 
+// NotificationResponse is news about an order or about a product. The other ID is 0.
 type NotificationResponse struct {
 	ID        int64      `json:"id"`
 	UserID    int64      `json:"user_id"`
 	OrderID   int64      `json:"order_id"`
+	ProductID int64      `json:"product_id"`
 	Type      string     `json:"type"`
 	Title     string     `json:"title"`
 	Message   string     `json:"message"`
@@ -65,4 +67,11 @@ type MarkNotificationReadRequest struct {
 
 type MarkAllNotificationsReadRequest struct {
 	UserID int64 `json:"-" validate:"required"`
+}
+
+// ReviewRepliedEvent tells the author of a review that the seller answered it.
+type ReviewRepliedEvent struct {
+	UserID      int64  `json:"user_id"      validate:"required"`
+	ProductID   int64  `json:"product_id"   validate:"required"`
+	ProductName string `json:"product_name" validate:"required"`
 }

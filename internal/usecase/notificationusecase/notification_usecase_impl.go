@@ -40,6 +40,26 @@ func (u *NotificationUsecaseImpl) Record(ctx context.Context, req dto.OrderStatu
 	return nil
 }
 
+// RecordReviewReply stores the news in the transaction of ctx, so it exists only
+// together with the reply.
+func (u *NotificationUsecaseImpl) RecordReviewReply(ctx context.Context, req dto.ReviewRepliedEvent) error {
+	if err := validatorkit.Validate.Struct(&req); err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		return errkit.AddFuncName(err, "notificationusecase.(*NotificationUsecaseImpl).RecordReviewReply")
+	}
+	item := entity.Notification{
+		UserID:    req.UserID,
+		ProductID: req.ProductID,
+		Type:      entity.NotificationTypeReviewReplied,
+		Title:     "Reply to your review",
+		Message:   fmt.Sprintf("The seller of %s answered your review.", req.ProductName),
+	}
+	if err := u.NotificationRepository.Create(ctx, ctxtx.DB(ctx, u.DB), &item); err != nil {
+		return errkit.AddFuncName(err, "notificationusecase.(*NotificationUsecaseImpl).RecordReviewReply")
+	}
+	return nil
+}
+
 func notificationText(req dto.OrderStatusEvent) (string, string, string) {
 	switch req.Status {
 	case entity.OrderStatusShipped:

@@ -4625,6 +4625,9 @@ const docTemplate = `{
                 "order_id": {
                     "type": "integer"
                 },
+                "product_id": {
+                    "type": "integer"
+                },
                 "read_at": {
                     "type": "string"
                 },

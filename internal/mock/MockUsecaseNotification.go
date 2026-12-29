@@ -32,6 +32,9 @@ var _ notificationusecase.NotificationUsecase = &NotificationUsecaseMock{}
 //			RecordFunc: func(ctx context.Context, req dto.OrderStatusEvent) error {
 //				panic("mock out the Record method")
 //			},
+//			RecordReviewReplyFunc: func(ctx context.Context, req dto.ReviewRepliedEvent) error {
+//				panic("mock out the RecordReviewReply method")
+//			},
 //			UnreadCountFunc: func(ctx context.Context, req dto.GetUnreadCountRequest) (dto.UnreadCountResponse, error) {
 //				panic("mock out the UnreadCount method")
 //			},
@@ -53,6 +56,9 @@ type NotificationUsecaseMock struct {
 
 	// RecordFunc mocks the Record method.
 	RecordFunc func(ctx context.Context, req dto.OrderStatusEvent) error
+
+	// RecordReviewReplyFunc mocks the RecordReviewReply method.
+	RecordReviewReplyFunc func(ctx context.Context, req dto.ReviewRepliedEvent) error
 
 	// UnreadCountFunc mocks the UnreadCount method.
 	UnreadCountFunc func(ctx context.Context, req dto.GetUnreadCountRequest) (dto.UnreadCountResponse, error)
@@ -87,6 +93,13 @@ type NotificationUsecaseMock struct {
 			// Req is the req argument value.
 			Req dto.OrderStatusEvent
 		}
+		// RecordReviewReply holds details about calls to the RecordReviewReply method.
+		RecordReviewReply []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.ReviewRepliedEvent
+		}
 		// UnreadCount holds details about calls to the UnreadCount method.
 		UnreadCount []struct {
 			// Ctx is the ctx argument value.
@@ -95,11 +108,12 @@ type NotificationUsecaseMock struct {
 			Req dto.GetUnreadCountRequest
 		}
 	}
-	lockList        sync.RWMutex
-	lockMarkAllRead sync.RWMutex
-	lockMarkRead    sync.RWMutex
-	lockRecord      sync.RWMutex
-	lockUnreadCount sync.RWMutex
+	lockList              sync.RWMutex
+	lockMarkAllRead       sync.RWMutex
+	lockMarkRead          sync.RWMutex
+	lockRecord            sync.RWMutex
+	lockRecordReviewReply sync.RWMutex
+	lockUnreadCount       sync.RWMutex
 }
 
 // List calls ListFunc.
@@ -243,6 +257,42 @@ func (mock *NotificationUsecaseMock) RecordCalls() []struct {
 	mock.lockRecord.RLock()
 	calls = mock.calls.Record
 	mock.lockRecord.RUnlock()
+	return calls
+}
+
+// RecordReviewReply calls RecordReviewReplyFunc.
+func (mock *NotificationUsecaseMock) RecordReviewReply(ctx context.Context, req dto.ReviewRepliedEvent) error {
+	if mock.RecordReviewReplyFunc == nil {
+		panic("NotificationUsecaseMock.RecordReviewReplyFunc: method is nil but NotificationUsecase.RecordReviewReply was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.ReviewRepliedEvent
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockRecordReviewReply.Lock()
+	mock.calls.RecordReviewReply = append(mock.calls.RecordReviewReply, callInfo)
+	mock.lockRecordReviewReply.Unlock()
+	return mock.RecordReviewReplyFunc(ctx, req)
+}
+
+// RecordReviewReplyCalls gets all the calls that were made to RecordReviewReply.
+// Check the length with:
+//
+//	len(mockedNotificationUsecase.RecordReviewReplyCalls())
+func (mock *NotificationUsecaseMock) RecordReviewReplyCalls() []struct {
+	Ctx context.Context
+	Req dto.ReviewRepliedEvent
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.ReviewRepliedEvent
+	}
+	mock.lockRecordReviewReply.RLock()
+	calls = mock.calls.RecordReviewReply
+	mock.lockRecordReviewReply.RUnlock()
 	return calls
 }
 

@@ -13,6 +13,7 @@ import (
 
 type NotificationUsecase interface {
 	Record(ctx context.Context, req dto.OrderStatusEvent) error
+	RecordReviewReply(ctx context.Context, req dto.ReviewRepliedEvent) error
 	List(ctx context.Context, req dto.ListNotificationsRequest) (dto.ListNotificationsResponse, error)
 	UnreadCount(ctx context.Context, req dto.GetUnreadCountRequest) (dto.UnreadCountResponse, error)
 	MarkRead(ctx context.Context, req dto.MarkNotificationReadRequest) (dto.NotificationResponse, error)
