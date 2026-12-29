@@ -103,6 +103,9 @@ func (u *ProductSearchUsecaseImpl) loadProducts(ctx context.Context, ids []int64
 			if err := u.ProductReviewRepository.AttachReviewStats(ctx, u.DB, &ordered); err != nil {
 				return nil, errkit.AddFuncName(err, "productsearchusecase.(*ProductSearchUsecaseImpl).loadProducts")
 			}
+			if err := u.FlashSaleRepository.AttachActiveForProducts(ctx, u.DB, &ordered, time.Now()); err != nil {
+				return nil, errkit.AddFuncName(err, "productsearchusecase.(*ProductSearchUsecaseImpl).loadProducts")
+			}
 			if err := u.ProductRepository.AttachSellers(ctx, u.DB, &ordered); err != nil {
 				return nil, errkit.AddFuncName(err, "productsearchusecase.(*ProductSearchUsecaseImpl).loadProducts")
 			}

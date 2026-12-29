@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/Hidayathamir/storee/internal/converter"
 	"github.com/Hidayathamir/storee/internal/dto"
@@ -95,6 +96,9 @@ func (u *WishlistUsecaseImpl) List(ctx context.Context, req dto.ListWishlistRequ
 			ids = append(ids, item.ProductID)
 		}
 		if err := u.ProductRepository.FindByIDs(ctx, u.DB, &products, ids); err != nil {
+			return dto.ListWishlistResponse{}, errkit.AddFuncName(err, "wishlistusecase.(*WishlistUsecaseImpl).List")
+		}
+		if err := u.FlashSaleRepository.AttachActiveForProducts(ctx, u.DB, &products, time.Now()); err != nil {
 			return dto.ListWishlistResponse{}, errkit.AddFuncName(err, "wishlistusecase.(*WishlistUsecaseImpl).List")
 		}
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"testing"
+	"time"
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/Hidayathamir/storee/internal/config"
@@ -64,11 +65,17 @@ func newWishlistUsecase(t *testing.T) wishlistFakes {
 		return nil
 	}
 
+	flashRepo := &mock.FlashSaleRepositoryMock{}
+	flashRepo.AttachActiveForProductsFunc = func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, now time.Time) error {
+		return nil
+	}
+
 	u := &wishlistusecase.WishlistUsecaseImpl{
-		Config:             config.NewConfig(),
-		DB:                 gormDB,
-		WishlistRepository: wishlistRepo,
-		ProductRepository:  productRepo,
+		Config:              config.NewConfig(),
+		DB:                  gormDB,
+		WishlistRepository:  wishlistRepo,
+		ProductRepository:   productRepo,
+		FlashSaleRepository: flashRepo,
 	}
 
 	return wishlistFakes{Usecase: u, Wishlist: wishlistRepo, Product: productRepo, DB: sqlMockDB}

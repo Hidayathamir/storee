@@ -27,6 +27,7 @@ type BundleDealUsecaseImpl struct {
 
 	BundleDealRepository repository.BundleDealRepository
 	ProductRepository    repository.ProductRepository
+	FlashSaleRepository  repository.FlashSaleRepository
 }
 
 func NewBundleDealUsecase(
@@ -34,6 +35,7 @@ func NewBundleDealUsecase(
 	DB *gorm.DB,
 	BundleDealRepository repository.BundleDealRepository,
 	ProductRepository repository.ProductRepository,
+	FlashSaleRepository repository.FlashSaleRepository,
 ) *BundleDealUsecaseImpl {
 	return &BundleDealUsecaseImpl{
 		Config: Cfg,
@@ -41,5 +43,6 @@ func NewBundleDealUsecase(
 
 		BundleDealRepository: BundleDealRepository,
 		ProductRepository:    ProductRepository,
+		FlashSaleRepository:  FlashSaleRepository,
 	}
 }

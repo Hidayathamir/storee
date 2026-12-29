@@ -22,6 +22,7 @@ type FlashSaleRepository interface {
 	RedeemFlash(ctx context.Context, db *gorm.DB, linkID int64, quantity int64) error
 	ReleaseFlash(ctx context.Context, db *gorm.DB, linkID int64, quantity int64) error
 	AttachActiveForVariants(ctx context.Context, db *gorm.DB, variantList *entity.ProductVariantList, now time.Time) error
+	AttachActiveForProducts(ctx context.Context, db *gorm.DB, productList *entity.ProductList, now time.Time) error
 	AttachActiveForVariantsForUpdate(ctx context.Context, db *gorm.DB, variantList *entity.ProductVariantList, now time.Time) error
 	FindActiveByVariantIDForUpdate(ctx context.Context, db *gorm.DB, variant *entity.ProductVariant, variantID int64, now time.Time) error
 }

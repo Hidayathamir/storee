@@ -127,6 +127,40 @@ func TestFlashPriceAboveRegularPriceIsIgnored(t *testing.T) {
 	require.Zero(t, flashUsedCount(t, variantID))
 }
 
+func TestSalePriceShowsInEveryProductList(t *testing.T) {
+	token, _, productID := seedShop(t)
+	buyer, _ := seedBuyer(t)
+	addVariant(t, token, productID, "LAMP-FULL", 100, 10)
+	onSale := addVariant(t, token, productID, "LAMP-SALE", 100, 10)
+	createdID(t, token, "/api/flash-sales", dto.CreateFlashSaleRequest{
+		Name: "Sale", StartsAt: time.Now().Add(-time.Hour), EndsAt: time.Now().Add(time.Hour),
+		Variants: []dto.FlashSaleVariantRequest{{VariantID: onSale, FlashPrice: 80, FlashStock: 5}},
+	})
+	createdID(t, buyer, fmt.Sprintf("/api/products/%d/wishlist", productID), nil)
+
+	requireSale := func(products []dto.ProductResponse) {
+		t.Helper()
+		require.Len(t, products, 1)
+		require.Len(t, products[0].Variants, 2)
+		for _, variant := range products[0].Variants {
+			if variant.ID != onSale {
+				require.Nil(t, variant.FlashSalePrice)
+				continue
+			}
+			require.NotNil(t, variant.FlashSalePrice)
+			require.Equal(t, int64(80), *variant.FlashSalePrice)
+		}
+	}
+	requireSale(getData[dto.ListProductsResponse](t, buyer, "/api/products").Items)
+	require.Eventually(t, func() bool {
+		return len(getData[dto.SearchProductsResponse](t, buyer, "/api/products/_search").Items) == 1
+	}, 30*time.Second, 500*time.Millisecond)
+	requireSale(getData[dto.SearchProductsResponse](t, buyer, "/api/products/_search").Items)
+	wishlist := getData[dto.ListWishlistResponse](t, buyer, "/api/wishlist").Items
+	require.Len(t, wishlist, 1)
+	requireSale([]dto.ProductResponse{*wishlist[0].Product})
+}
+
 func TestBuyerCanRemoveDeletedVariantAndCheckOut(t *testing.T) {
 	token, _, productID := seedShop(t)
 	buyer, addressID := seedBuyer(t)

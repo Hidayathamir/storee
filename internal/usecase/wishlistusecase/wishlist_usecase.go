@@ -24,8 +24,9 @@ type WishlistUsecaseImpl struct {
 	Config *config.Config
 	DB     *gorm.DB
 
-	WishlistRepository repository.WishlistRepository
-	ProductRepository  repository.ProductRepository
+	WishlistRepository  repository.WishlistRepository
+	ProductRepository   repository.ProductRepository
+	FlashSaleRepository repository.FlashSaleRepository
 }
 
 func NewWishlistUsecase(
@@ -33,11 +34,13 @@ func NewWishlistUsecase(
 	DB *gorm.DB,
 	WishlistRepository repository.WishlistRepository,
 	ProductRepository repository.ProductRepository,
+	FlashSaleRepository repository.FlashSaleRepository,
 ) *WishlistUsecaseImpl {
 	return &WishlistUsecaseImpl{
-		Config:             Cfg,
-		DB:                 DB,
-		WishlistRepository: WishlistRepository,
-		ProductRepository:  ProductRepository,
+		Config:              Cfg,
+		DB:                  DB,
+		WishlistRepository:  WishlistRepository,
+		ProductRepository:   ProductRepository,
+		FlashSaleRepository: FlashSaleRepository,
 	}
 }

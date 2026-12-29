@@ -165,6 +165,24 @@ func (r *FlashSaleRepositoryMwLogger) AttachActiveForVariants(ctx context.Contex
 	return err
 }
 
+func (r *FlashSaleRepositoryMwLogger) AttachActiveForProducts(ctx context.Context, db *gorm.DB, productList *entity.ProductList, now time.Time) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.AttachActiveForProducts(ctx, db, productList, now)
+	})
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"count": len(*productList),
+		"now":   now,
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return err
+}
+
 func (r *FlashSaleRepositoryMwLogger) AttachActiveForVariantsForUpdate(ctx context.Context, db *gorm.DB, variantList *entity.ProductVariantList, now time.Time) error {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()

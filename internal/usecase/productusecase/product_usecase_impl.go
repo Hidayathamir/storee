@@ -292,6 +292,10 @@ func (u *ProductUsecaseImpl) List(ctx context.Context, req dto.ListProductsReque
 		return dto.ListProductsResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).List")
 	}
 
+	if err := u.FlashSaleRepository.AttachActiveForProducts(ctx, u.DB, &productList, time.Now()); err != nil {
+		return dto.ListProductsResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).List")
+	}
+
 	if err := u.ProductRepository.AttachSellers(ctx, u.DB, &productList); err != nil {
 		return dto.ListProductsResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).List")
 	}

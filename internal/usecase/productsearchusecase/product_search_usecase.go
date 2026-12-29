@@ -30,6 +30,7 @@ type ProductSearchUsecaseImpl struct {
 	ProductRepository       repository.ProductRepository
 	ProductReviewRepository repository.ProductReviewRepository
 	ProductViewRepository   repository.ProductViewRepository
+	FlashSaleRepository     repository.FlashSaleRepository
 	ProductSearcher         search.ProductSearcher
 }
 
@@ -39,6 +40,7 @@ func NewProductSearchUsecase(
 	ProductRepository repository.ProductRepository,
 	ProductReviewRepository repository.ProductReviewRepository,
 	ProductViewRepository repository.ProductViewRepository,
+	FlashSaleRepository repository.FlashSaleRepository,
 	ProductSearcher search.ProductSearcher,
 ) *ProductSearchUsecaseImpl {
 	return &ProductSearchUsecaseImpl{
@@ -47,6 +49,7 @@ func NewProductSearchUsecase(
 		ProductRepository:       ProductRepository,
 		ProductReviewRepository: ProductReviewRepository,
 		ProductViewRepository:   ProductViewRepository,
+		FlashSaleRepository:     FlashSaleRepository,
 		ProductSearcher:         ProductSearcher,
 	}
 }
