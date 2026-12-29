@@ -76,8 +76,8 @@ func TestChatSocket_SendsOnlyASignal(t *testing.T) {
 	require.Equal(t, http.StatusSwitchingProtocols, status)
 	start := time.Now()
 	time.AfterFunc(400*time.Millisecond, func() {
-		socket.Hub.Notify(8)
-		socket.Hub.Notify(7)
+		socket.Hub.Notify(8, websocket.KindChat)
+		socket.Hub.Notify(7, websocket.KindChat)
 	})
 	require.NoError(t, conn.SetReadDeadline(time.Now().Add(5*time.Second)))
 	alive := 0

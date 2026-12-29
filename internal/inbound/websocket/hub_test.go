@@ -15,17 +15,20 @@ func TestHub(t *testing.T) {
 	second, _ := hub.Register(1)
 	other, _ := hub.Register(2)
 
-	hub.Notify(1)
-	hub.Notify(1)
-	hub.Notify(9)
-	require.Len(t, first.Changed, 1, "several signals become one, and the sender never waits")
-	require.Len(t, second.Changed, 1)
-	require.Empty(t, other.Changed)
+	hub.Notify(1, websocket.KindChat)
+	hub.Notify(1, websocket.KindChat)
+	hub.Notify(9, websocket.KindChat)
+	require.Len(t, first.Changed[websocket.KindChat], 1, "several signals become one, and the sender never waits")
+	require.Len(t, second.Changed[websocket.KindChat], 1)
+	require.Empty(t, other.Changed[websocket.KindChat])
+	require.Empty(t, first.Changed[websocket.KindNotification])
+	hub.Notify(1, websocket.KindNotification)
+	require.Len(t, first.Changed[websocket.KindNotification], 1, "a waiting chat signal does not hide the other kind")
 
 	hub.Unregister(1, second)
-	<-second.Changed
-	hub.Notify(1)
-	require.Empty(t, second.Changed)
+	<-second.Changed[websocket.KindChat]
+	hub.Notify(1, websocket.KindChat)
+	require.Empty(t, second.Changed[websocket.KindChat])
 
 	for range 19 {
 		_, ok = hub.Register(1)

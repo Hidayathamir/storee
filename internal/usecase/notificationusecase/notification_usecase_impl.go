@@ -4,12 +4,14 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/Hidayathamir/storee/internal/converter"
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/ctx/ctxtx"
 	"github.com/Hidayathamir/storee/pkg/errkit"
+	"github.com/Hidayathamir/storee/pkg/logkit"
 	"github.com/Hidayathamir/storee/pkg/pagination"
 	"github.com/Hidayathamir/storee/pkg/validatorkit"
 )
@@ -34,7 +36,7 @@ func (u *NotificationUsecaseImpl) Record(ctx context.Context, req dto.OrderStatu
 		Title:   title,
 		Message: message,
 	}
-	if err := u.NotificationRepository.Create(ctx, ctxtx.DB(ctx, u.DB), &item); err != nil {
+	if err := u.create(ctx, &item); err != nil {
 		return errkit.AddFuncName(err, "notificationusecase.(*NotificationUsecaseImpl).Record")
 	}
 	return nil
@@ -54,9 +56,26 @@ func (u *NotificationUsecaseImpl) RecordReviewReply(ctx context.Context, req dto
 		Title:     "Reply to your review",
 		Message:   fmt.Sprintf("The seller of %s answered your review.", req.ProductName),
 	}
-	if err := u.NotificationRepository.Create(ctx, ctxtx.DB(ctx, u.DB), &item); err != nil {
+	if err := u.create(ctx, &item); err != nil {
 		return errkit.AddFuncName(err, "notificationusecase.(*NotificationUsecaseImpl).RecordReviewReply")
 	}
+	return nil
+}
+
+// create stores the notification and then tells the open pages of the user to load it.
+func (u *NotificationUsecaseImpl) create(ctx context.Context, item *entity.Notification) error {
+	if err := u.NotificationRepository.Create(ctx, ctxtx.DB(ctx, u.DB), item); err != nil {
+		return errkit.AddFuncName(err, "notificationusecase.(*NotificationUsecaseImpl).create")
+	}
+	// The reason the signal waits for the commit is because a page that loads earlier does not see the notification.
+	ctxtx.AfterCommit(ctx, func() {
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
+		defer cancel()
+		// The reason the error is only logged is because the notification is stored already, and the pages also ask for it by themselves.
+		if err := u.NotificationPublisher.PublishCreated(ctx, item.UserID); err != nil {
+			logkit.Logger.WithContext(ctx).WithError(err).Warn("could not publish a notification")
+		}
+	})
 	return nil
 }
 

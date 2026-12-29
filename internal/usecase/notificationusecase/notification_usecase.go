@@ -5,6 +5,7 @@ import (
 
 	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/outbound/cache"
 	"github.com/Hidayathamir/storee/internal/outbound/repository"
 	"gorm.io/gorm"
 )
@@ -27,16 +28,19 @@ type NotificationUsecaseImpl struct {
 	DB     *gorm.DB
 
 	NotificationRepository repository.NotificationRepository
+	NotificationPublisher  cache.NotificationPublisher
 }
 
 func NewNotificationUsecase(
 	Cfg *config.Config,
 	DB *gorm.DB,
 	NotificationRepository repository.NotificationRepository,
+	NotificationPublisher cache.NotificationPublisher,
 ) *NotificationUsecaseImpl {
 	return &NotificationUsecaseImpl{
 		Config:                 Cfg,
 		DB:                     DB,
 		NotificationRepository: NotificationRepository,
+		NotificationPublisher:  NotificationPublisher,
 	}
 }

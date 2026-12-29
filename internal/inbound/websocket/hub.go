@@ -8,10 +8,18 @@ import (
 // maxClients is the number of pages that one user can keep connected.
 const maxClients = 20
 
-// Client is one connection. Changed holds at most one signal, because a signal has no
-// content and one is enough to load everything again.
+// Kind is what a page must load again.
+type Kind string
+
+const (
+	KindChat         Kind = "chat"
+	KindNotification Kind = "notification"
+)
+
+// Client is one connection. It holds at most one signal of each kind, because a signal
+// has no content and one is enough to load everything of that kind again.
 type Client struct {
-	Changed chan struct{}
+	Changed map[Kind]chan struct{}
 }
 
 // Hub finds the connections of a user.
@@ -37,7 +45,10 @@ func (h *Hub) Register(userID int64) (*Client, bool) {
 	if h.clients[userID] == nil {
 		h.clients[userID] = map[*Client]struct{}{}
 	}
-	client := &Client{Changed: make(chan struct{}, 1)}
+	client := &Client{Changed: map[Kind]chan struct{}{
+		KindChat:         make(chan struct{}, 1),
+		KindNotification: make(chan struct{}, 1),
+	}}
 	h.clients[userID][client] = struct{}{}
 	return client, true
 }
@@ -52,12 +63,12 @@ func (h *Hub) Unregister(userID int64, client *Client) {
 }
 
 // Notify signals every connection of the user and never waits.
-func (h *Hub) Notify(userID int64) {
+func (h *Hub) Notify(userID int64, kind Kind) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	for client := range h.clients[userID] {
 		select {
-		case client.Changed <- struct{}{}:
+		case client.Changed[kind] <- struct{}{}:
 		default:
 		}
 	}

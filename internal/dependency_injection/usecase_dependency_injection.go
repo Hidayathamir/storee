@@ -104,7 +104,7 @@ func SetupUsecases(
 	shipmentUsecase = shipmentusecase.NewShipmentUsecaseMwLogger(shipmentUsecase)
 
 	var notificationUsecase notificationusecase.NotificationUsecase
-	notificationUsecase = notificationusecase.NewNotificationUsecase(cfg, db, repositories.NotificationRepository)
+	notificationUsecase = notificationusecase.NewNotificationUsecase(cfg, db, repositories.NotificationRepository, caches.NotificationPublisher)
 	notificationUsecase = notificationusecase.NewNotificationUsecaseMwLogger(notificationUsecase)
 
 	var productReviewUsecase productreviewusecase.ProductReviewUsecase

@@ -35,6 +35,7 @@ func newFakeDB(t *testing.T) (gormDB *gorm.DB, sqlMockDB sqlmock.Sqlmock) {
 type notificationFakes struct {
 	Usecase      *notificationusecase.NotificationUsecaseImpl
 	Notification *mock.NotificationRepositoryMock
+	Publisher    *mock.NotificationPublisherMock
 	DB           sqlmock.Sqlmock
 }
 
@@ -70,11 +71,13 @@ func newNotificationUsecase(t *testing.T) notificationFakes {
 		return 2, nil
 	}
 
+	publisher := &mock.NotificationPublisherMock{PublishCreatedFunc: func(context.Context, int64) error { return nil }}
 	u := &notificationusecase.NotificationUsecaseImpl{
 		Config:                 config.NewConfig(),
 		DB:                     gormDB,
 		NotificationRepository: notificationRepo,
+		NotificationPublisher:  publisher,
 	}
 
-	return notificationFakes{Usecase: u, Notification: notificationRepo, DB: sqlMockDB}
+	return notificationFakes{Usecase: u, Notification: notificationRepo, Publisher: publisher, DB: sqlMockDB}
 }

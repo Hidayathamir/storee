@@ -117,7 +117,9 @@ func (u *ProductReviewUsecaseImpl) Reply(ctx context.Context, req dto.ReplyToRev
 		return dto.ProductReviewResponse{}, errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).Reply")
 	}
 	review := entity.ProductReview{}
+	txCtx := ctx
 	err := u.DB.Transaction(func(tx *gorm.DB) error {
+		txCtx = ctxtx.WithTx(ctx, tx)
 		if err := u.findReview(ctx, tx, &review, req.ReviewID, req.ProductID); err != nil {
 			return errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).Reply")
 		}
@@ -131,7 +133,7 @@ func (u *ProductReviewUsecaseImpl) Reply(ctx context.Context, req dto.ReplyToRev
 			return nil
 		}
 		event := dto.ReviewRepliedEvent{UserID: review.UserID, ProductID: product.ID, ProductName: product.Name}
-		if err := u.NotificationUsecase.RecordReviewReply(ctxtx.WithTx(ctx, tx), event); err != nil {
+		if err := u.NotificationUsecase.RecordReviewReply(txCtx, event); err != nil {
 			return errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).Reply")
 		}
 		return nil
@@ -139,6 +141,7 @@ func (u *ProductReviewUsecaseImpl) Reply(ctx context.Context, req dto.ReplyToRev
 	if err != nil {
 		return dto.ProductReviewResponse{}, errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).Reply")
 	}
+	ctxtx.RunAfterCommitHooks(txCtx)
 	return u.response(ctx, review, "productreviewusecase.(*ProductReviewUsecaseImpl).Reply")
 }
 
