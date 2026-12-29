@@ -29,4 +29,16 @@ const (
 	NotificationTypeOrderShipped   = "order_shipped"
 	NotificationTypeOrderCompleted = "order_completed"
 	NotificationTypeOrderCancelled = "order_cancelled"
+
+	NotificationTypeOrderNotShipped     = "order_not_shipped"
+	NotificationTypeOrderLatePayment    = "order_late_payment"
+	NotificationTypeOrderReturnDisputed = "order_return_disputed"
+	NotificationTypeOrderReturnRejected = "order_return_rejected"
+	NotificationTypeOrderRefunded       = "order_refunded"
+
+	NotificationTypeSellerToShip          = "seller_to_ship"
+	NotificationTypeSellerNotShipped      = "seller_not_shipped"
+	NotificationTypeSellerReturnRequested = "seller_return_requested"
+	NotificationTypeSellerRefunded        = "seller_refunded"
+	NotificationTypeSellerPaidOut         = "seller_paid_out"
 )

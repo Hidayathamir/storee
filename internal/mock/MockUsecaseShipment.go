@@ -8,6 +8,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/usecase/shipmentusecase"
 	"sync"
+	"time"
 )
 
 // Ensure, that ShipmentUsecaseMock does implement shipmentusecase.ShipmentUsecase.
@@ -20,14 +21,32 @@ var _ shipmentusecase.ShipmentUsecase = &ShipmentUsecaseMock{}
 //
 //		// make and configure a mocked shipmentusecase.ShipmentUsecase
 //		mockedShipmentUsecase := &ShipmentUsecaseMock{
+//			ApproveReturnFunc: func(ctx context.Context, req dto.DecideReturnRequest) (dto.ReturnResponse, error) {
+//				panic("mock out the ApproveReturn method")
+//			},
 //			CompleteFunc: func(ctx context.Context, req dto.CompleteShipmentRequest) (dto.ShipmentResponse, error) {
 //				panic("mock out the Complete method")
+//			},
+//			CompleteDueFunc: func(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error) {
+//				panic("mock out the CompleteDue method")
 //			},
 //			CreateFunc: func(ctx context.Context, req dto.CreateShipmentRequest) (dto.ShipmentResponse, error) {
 //				panic("mock out the Create method")
 //			},
+//			DisputeReturnFunc: func(ctx context.Context, req dto.DisputeReturnRequest) (dto.ReturnResponse, error) {
+//				panic("mock out the DisputeReturn method")
+//			},
 //			GetByOrderIDFunc: func(ctx context.Context, req dto.GetShipmentRequest) (dto.ShipmentResponse, error) {
 //				panic("mock out the GetByOrderID method")
+//			},
+//			RefundDueFunc: func(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error) {
+//				panic("mock out the RefundDue method")
+//			},
+//			RejectReturnFunc: func(ctx context.Context, req dto.DecideReturnRequest) (dto.ReturnResponse, error) {
+//				panic("mock out the RejectReturn method")
+//			},
+//			RequestReturnFunc: func(ctx context.Context, req dto.RequestReturnRequest) (dto.ReturnResponse, error) {
+//				panic("mock out the RequestReturn method")
 //			},
 //		}
 //
@@ -36,23 +55,59 @@ var _ shipmentusecase.ShipmentUsecase = &ShipmentUsecaseMock{}
 //
 //	}
 type ShipmentUsecaseMock struct {
+	// ApproveReturnFunc mocks the ApproveReturn method.
+	ApproveReturnFunc func(ctx context.Context, req dto.DecideReturnRequest) (dto.ReturnResponse, error)
+
 	// CompleteFunc mocks the Complete method.
 	CompleteFunc func(ctx context.Context, req dto.CompleteShipmentRequest) (dto.ShipmentResponse, error)
+
+	// CompleteDueFunc mocks the CompleteDue method.
+	CompleteDueFunc func(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error)
 
 	// CreateFunc mocks the Create method.
 	CreateFunc func(ctx context.Context, req dto.CreateShipmentRequest) (dto.ShipmentResponse, error)
 
+	// DisputeReturnFunc mocks the DisputeReturn method.
+	DisputeReturnFunc func(ctx context.Context, req dto.DisputeReturnRequest) (dto.ReturnResponse, error)
+
 	// GetByOrderIDFunc mocks the GetByOrderID method.
 	GetByOrderIDFunc func(ctx context.Context, req dto.GetShipmentRequest) (dto.ShipmentResponse, error)
 
+	// RefundDueFunc mocks the RefundDue method.
+	RefundDueFunc func(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error)
+
+	// RejectReturnFunc mocks the RejectReturn method.
+	RejectReturnFunc func(ctx context.Context, req dto.DecideReturnRequest) (dto.ReturnResponse, error)
+
+	// RequestReturnFunc mocks the RequestReturn method.
+	RequestReturnFunc func(ctx context.Context, req dto.RequestReturnRequest) (dto.ReturnResponse, error)
+
 	// calls tracks calls to the methods.
 	calls struct {
+		// ApproveReturn holds details about calls to the ApproveReturn method.
+		ApproveReturn []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.DecideReturnRequest
+		}
 		// Complete holds details about calls to the Complete method.
 		Complete []struct {
 			// Ctx is the ctx argument value.
 			Ctx context.Context
 			// Req is the req argument value.
 			Req dto.CompleteShipmentRequest
+		}
+		// CompleteDue holds details about calls to the CompleteDue method.
+		CompleteDue []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Now is the now argument value.
+			Now time.Time
+			// Limit is the limit argument value.
+			Limit int
+			// ExcludeIDs is the excludeIDs argument value.
+			ExcludeIDs []int64
 		}
 		// Create holds details about calls to the Create method.
 		Create []struct {
@@ -61,6 +116,13 @@ type ShipmentUsecaseMock struct {
 			// Req is the req argument value.
 			Req dto.CreateShipmentRequest
 		}
+		// DisputeReturn holds details about calls to the DisputeReturn method.
+		DisputeReturn []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.DisputeReturnRequest
+		}
 		// GetByOrderID holds details about calls to the GetByOrderID method.
 		GetByOrderID []struct {
 			// Ctx is the ctx argument value.
@@ -68,10 +130,77 @@ type ShipmentUsecaseMock struct {
 			// Req is the req argument value.
 			Req dto.GetShipmentRequest
 		}
+		// RefundDue holds details about calls to the RefundDue method.
+		RefundDue []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Now is the now argument value.
+			Now time.Time
+			// Limit is the limit argument value.
+			Limit int
+			// ExcludeIDs is the excludeIDs argument value.
+			ExcludeIDs []int64
+		}
+		// RejectReturn holds details about calls to the RejectReturn method.
+		RejectReturn []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.DecideReturnRequest
+		}
+		// RequestReturn holds details about calls to the RequestReturn method.
+		RequestReturn []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.RequestReturnRequest
+		}
 	}
-	lockComplete     sync.RWMutex
-	lockCreate       sync.RWMutex
-	lockGetByOrderID sync.RWMutex
+	lockApproveReturn sync.RWMutex
+	lockComplete      sync.RWMutex
+	lockCompleteDue   sync.RWMutex
+	lockCreate        sync.RWMutex
+	lockDisputeReturn sync.RWMutex
+	lockGetByOrderID  sync.RWMutex
+	lockRefundDue     sync.RWMutex
+	lockRejectReturn  sync.RWMutex
+	lockRequestReturn sync.RWMutex
+}
+
+// ApproveReturn calls ApproveReturnFunc.
+func (mock *ShipmentUsecaseMock) ApproveReturn(ctx context.Context, req dto.DecideReturnRequest) (dto.ReturnResponse, error) {
+	if mock.ApproveReturnFunc == nil {
+		panic("ShipmentUsecaseMock.ApproveReturnFunc: method is nil but ShipmentUsecase.ApproveReturn was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.DecideReturnRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockApproveReturn.Lock()
+	mock.calls.ApproveReturn = append(mock.calls.ApproveReturn, callInfo)
+	mock.lockApproveReturn.Unlock()
+	return mock.ApproveReturnFunc(ctx, req)
+}
+
+// ApproveReturnCalls gets all the calls that were made to ApproveReturn.
+// Check the length with:
+//
+//	len(mockedShipmentUsecase.ApproveReturnCalls())
+func (mock *ShipmentUsecaseMock) ApproveReturnCalls() []struct {
+	Ctx context.Context
+	Req dto.DecideReturnRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.DecideReturnRequest
+	}
+	mock.lockApproveReturn.RLock()
+	calls = mock.calls.ApproveReturn
+	mock.lockApproveReturn.RUnlock()
+	return calls
 }
 
 // Complete calls CompleteFunc.
@@ -107,6 +236,50 @@ func (mock *ShipmentUsecaseMock) CompleteCalls() []struct {
 	mock.lockComplete.RLock()
 	calls = mock.calls.Complete
 	mock.lockComplete.RUnlock()
+	return calls
+}
+
+// CompleteDue calls CompleteDueFunc.
+func (mock *ShipmentUsecaseMock) CompleteDue(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error) {
+	if mock.CompleteDueFunc == nil {
+		panic("ShipmentUsecaseMock.CompleteDueFunc: method is nil but ShipmentUsecase.CompleteDue was just called")
+	}
+	callInfo := struct {
+		Ctx        context.Context
+		Now        time.Time
+		Limit      int
+		ExcludeIDs []int64
+	}{
+		Ctx:        ctx,
+		Now:        now,
+		Limit:      limit,
+		ExcludeIDs: excludeIDs,
+	}
+	mock.lockCompleteDue.Lock()
+	mock.calls.CompleteDue = append(mock.calls.CompleteDue, callInfo)
+	mock.lockCompleteDue.Unlock()
+	return mock.CompleteDueFunc(ctx, now, limit, excludeIDs)
+}
+
+// CompleteDueCalls gets all the calls that were made to CompleteDue.
+// Check the length with:
+//
+//	len(mockedShipmentUsecase.CompleteDueCalls())
+func (mock *ShipmentUsecaseMock) CompleteDueCalls() []struct {
+	Ctx        context.Context
+	Now        time.Time
+	Limit      int
+	ExcludeIDs []int64
+} {
+	var calls []struct {
+		Ctx        context.Context
+		Now        time.Time
+		Limit      int
+		ExcludeIDs []int64
+	}
+	mock.lockCompleteDue.RLock()
+	calls = mock.calls.CompleteDue
+	mock.lockCompleteDue.RUnlock()
 	return calls
 }
 
@@ -146,6 +319,42 @@ func (mock *ShipmentUsecaseMock) CreateCalls() []struct {
 	return calls
 }
 
+// DisputeReturn calls DisputeReturnFunc.
+func (mock *ShipmentUsecaseMock) DisputeReturn(ctx context.Context, req dto.DisputeReturnRequest) (dto.ReturnResponse, error) {
+	if mock.DisputeReturnFunc == nil {
+		panic("ShipmentUsecaseMock.DisputeReturnFunc: method is nil but ShipmentUsecase.DisputeReturn was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.DisputeReturnRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockDisputeReturn.Lock()
+	mock.calls.DisputeReturn = append(mock.calls.DisputeReturn, callInfo)
+	mock.lockDisputeReturn.Unlock()
+	return mock.DisputeReturnFunc(ctx, req)
+}
+
+// DisputeReturnCalls gets all the calls that were made to DisputeReturn.
+// Check the length with:
+//
+//	len(mockedShipmentUsecase.DisputeReturnCalls())
+func (mock *ShipmentUsecaseMock) DisputeReturnCalls() []struct {
+	Ctx context.Context
+	Req dto.DisputeReturnRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.DisputeReturnRequest
+	}
+	mock.lockDisputeReturn.RLock()
+	calls = mock.calls.DisputeReturn
+	mock.lockDisputeReturn.RUnlock()
+	return calls
+}
+
 // GetByOrderID calls GetByOrderIDFunc.
 func (mock *ShipmentUsecaseMock) GetByOrderID(ctx context.Context, req dto.GetShipmentRequest) (dto.ShipmentResponse, error) {
 	if mock.GetByOrderIDFunc == nil {
@@ -179,5 +388,121 @@ func (mock *ShipmentUsecaseMock) GetByOrderIDCalls() []struct {
 	mock.lockGetByOrderID.RLock()
 	calls = mock.calls.GetByOrderID
 	mock.lockGetByOrderID.RUnlock()
+	return calls
+}
+
+// RefundDue calls RefundDueFunc.
+func (mock *ShipmentUsecaseMock) RefundDue(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error) {
+	if mock.RefundDueFunc == nil {
+		panic("ShipmentUsecaseMock.RefundDueFunc: method is nil but ShipmentUsecase.RefundDue was just called")
+	}
+	callInfo := struct {
+		Ctx        context.Context
+		Now        time.Time
+		Limit      int
+		ExcludeIDs []int64
+	}{
+		Ctx:        ctx,
+		Now:        now,
+		Limit:      limit,
+		ExcludeIDs: excludeIDs,
+	}
+	mock.lockRefundDue.Lock()
+	mock.calls.RefundDue = append(mock.calls.RefundDue, callInfo)
+	mock.lockRefundDue.Unlock()
+	return mock.RefundDueFunc(ctx, now, limit, excludeIDs)
+}
+
+// RefundDueCalls gets all the calls that were made to RefundDue.
+// Check the length with:
+//
+//	len(mockedShipmentUsecase.RefundDueCalls())
+func (mock *ShipmentUsecaseMock) RefundDueCalls() []struct {
+	Ctx        context.Context
+	Now        time.Time
+	Limit      int
+	ExcludeIDs []int64
+} {
+	var calls []struct {
+		Ctx        context.Context
+		Now        time.Time
+		Limit      int
+		ExcludeIDs []int64
+	}
+	mock.lockRefundDue.RLock()
+	calls = mock.calls.RefundDue
+	mock.lockRefundDue.RUnlock()
+	return calls
+}
+
+// RejectReturn calls RejectReturnFunc.
+func (mock *ShipmentUsecaseMock) RejectReturn(ctx context.Context, req dto.DecideReturnRequest) (dto.ReturnResponse, error) {
+	if mock.RejectReturnFunc == nil {
+		panic("ShipmentUsecaseMock.RejectReturnFunc: method is nil but ShipmentUsecase.RejectReturn was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.DecideReturnRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockRejectReturn.Lock()
+	mock.calls.RejectReturn = append(mock.calls.RejectReturn, callInfo)
+	mock.lockRejectReturn.Unlock()
+	return mock.RejectReturnFunc(ctx, req)
+}
+
+// RejectReturnCalls gets all the calls that were made to RejectReturn.
+// Check the length with:
+//
+//	len(mockedShipmentUsecase.RejectReturnCalls())
+func (mock *ShipmentUsecaseMock) RejectReturnCalls() []struct {
+	Ctx context.Context
+	Req dto.DecideReturnRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.DecideReturnRequest
+	}
+	mock.lockRejectReturn.RLock()
+	calls = mock.calls.RejectReturn
+	mock.lockRejectReturn.RUnlock()
+	return calls
+}
+
+// RequestReturn calls RequestReturnFunc.
+func (mock *ShipmentUsecaseMock) RequestReturn(ctx context.Context, req dto.RequestReturnRequest) (dto.ReturnResponse, error) {
+	if mock.RequestReturnFunc == nil {
+		panic("ShipmentUsecaseMock.RequestReturnFunc: method is nil but ShipmentUsecase.RequestReturn was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.RequestReturnRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockRequestReturn.Lock()
+	mock.calls.RequestReturn = append(mock.calls.RequestReturn, callInfo)
+	mock.lockRequestReturn.Unlock()
+	return mock.RequestReturnFunc(ctx, req)
+}
+
+// RequestReturnCalls gets all the calls that were made to RequestReturn.
+// Check the length with:
+//
+//	len(mockedShipmentUsecase.RequestReturnCalls())
+func (mock *ShipmentUsecaseMock) RequestReturnCalls() []struct {
+	Ctx context.Context
+	Req dto.RequestReturnRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.RequestReturnRequest
+	}
+	mock.lockRequestReturn.RLock()
+	calls = mock.calls.RequestReturn
+	mock.lockRequestReturn.RUnlock()
 	return calls
 }

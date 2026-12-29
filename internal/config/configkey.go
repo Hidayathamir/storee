@@ -54,6 +54,9 @@ const (
 	IdempotencyCleanupIntervalSeconds = "idempotency.cleanup_interval_seconds"
 
 	OrderPaymentTTLSeconds         = "order.payment_ttl_seconds"
+	OrderShipTTLSeconds            = "order.ship_ttl_seconds"
+	OrderAutoCompleteSeconds       = "order.auto_complete_seconds"
+	OrderReturnAnswerSeconds       = "order.return_answer_seconds"
 	OrderExpiryPollIntervalSeconds = "order.expiry_poll_interval_seconds"
 	OrderExpiryBatchSize           = "order.expiry_batch_size"
 	OrderExpiryMaxBatches          = "order.expiry_max_batches"

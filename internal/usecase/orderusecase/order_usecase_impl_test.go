@@ -345,9 +345,9 @@ func TestOrderUsecaseImpl_GetByID_Fail_NotFound(t *testing.T) {
 func TestOrderUsecaseImpl_List_Paginates(t *testing.T) {
 	f := newOrderUsecase(t)
 	now := time.Now()
-	f.Order.FindPageFunc = func(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, userID int64, sellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
+	f.Order.FindPageFunc = func(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, scope string, userID int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
 		require.Equal(t, int64(1), userID)
-		require.Nil(t, sellerID)
+		require.Equal(t, dto.ListOrdersScopeBuyer, scope)
 		require.Equal(t, 3, limit)
 		*orderList = entity.OrderList{
 			{ID: 3, UserID: 1, Status: entity.OrderStatusPendingPayment, Total: 10, CreatedAt: now},
@@ -617,10 +617,10 @@ func TestOrderUsecaseImpl_List_SellerScopePassesSellerAndStatus(t *testing.T) {
 	f := newOrderUsecase(t)
 	now := time.Now()
 	sellerID := int64(77)
-	f.Order.FindPageFunc = func(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, userID int64, gotSellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
+	f.Order.FindPageFunc = func(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, scope string, userID int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
 		require.Equal(t, int64(77), userID)
-		require.NotNil(t, gotSellerID)
-		require.Equal(t, int64(77), *gotSellerID)
+		require.Equal(t, dto.ListOrdersScopeSeller, scope)
+		require.Equal(t, int64(77), userID)
 		require.Equal(t, entity.OrderStatusPaid, status)
 		*orderList = entity.OrderList{
 			{ID: 68, UserID: 1, Status: entity.OrderStatusPaid, Total: 10, CreatedAt: now},
@@ -640,7 +640,7 @@ func TestOrderUsecaseImpl_List_SellerScopePassesSellerAndStatus(t *testing.T) {
 func TestOrderUsecaseImpl_List_SellerScopeMismatchFails(t *testing.T) {
 	f := newOrderUsecase(t)
 	sellerID := int64(88)
-	f.Order.FindPageFunc = func(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, userID int64, gotSellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
+	f.Order.FindPageFunc = func(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, scope string, userID int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
 		t.Fatal("must not query another seller scope")
 		return nil
 	}
@@ -656,8 +656,8 @@ func TestOrderUsecaseImpl_List_SellerScopeMismatchFails(t *testing.T) {
 func TestOrderUsecaseImpl_List_BuyerScopePassesNilSeller(t *testing.T) {
 	f := newOrderUsecase(t)
 	now := time.Now()
-	f.Order.FindPageFunc = func(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, userID int64, sellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
-		require.Nil(t, sellerID)
+	f.Order.FindPageFunc = func(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, scope string, userID int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
+		require.Equal(t, dto.ListOrdersScopeBuyer, scope)
 		require.Equal(t, "", status)
 		*orderList = entity.OrderList{
 			{ID: 1, UserID: userID, Status: entity.OrderStatusPaid, Total: 5, CreatedAt: now},

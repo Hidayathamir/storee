@@ -41,6 +41,14 @@ func EntityOrderToDtoOrderResponse(order entity.Order, res *dto.OrderResponse) {
 		address := dto.DeliveryAddress(*order.DeliveryAddress)
 		res.DeliveryAddress = &address
 	}
+	res.SellerAmount = order.SellerAmount
+	if order.Refund != nil {
+		res.Refund = &dto.RefundResponse{Amount: order.Refund.Amount, Reason: order.Refund.Reason, CreatedAt: order.Refund.CreatedAt}
+	}
+	if order.Return != nil {
+		res.Return = &dto.ReturnResponse{}
+		EntityOrderReturnToDtoReturnResponse(*order.Return, res.Return)
+	}
 	res.UserID = order.UserID
 	res.AddressID = order.AddressID
 	res.Status = order.Status
@@ -61,6 +69,15 @@ func EntityOrderToDtoOrderResponse(order entity.Order, res *dto.OrderResponse) {
 	}
 	res.CreatedAt = order.CreatedAt
 	res.UpdatedAt = order.UpdatedAt
+}
+
+func EntityOrderReturnToDtoReturnResponse(ret entity.OrderReturn, res *dto.ReturnResponse) {
+	res.OrderID = ret.OrderID
+	res.Reason = ret.Reason
+	res.Detail = ret.Detail
+	res.SellerNote = ret.SellerNote
+	res.Decision = ret.Decision
+	res.CreatedAt = ret.CreatedAt
 }
 
 func orderCheckout(checkout entity.Checkout) *dto.OrderCheckout {

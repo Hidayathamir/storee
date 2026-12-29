@@ -28,5 +28,6 @@ type PaymentList []Payment
 const (
 	PaymentStatusPending = "pending"
 	PaymentStatusPaid    = "paid"
-	PaymentStatusFailed  = "failed"
+	// PaymentStatusRefunded is a payment that came after its orders ended.
+	PaymentStatusRefunded = "refunded"
 )

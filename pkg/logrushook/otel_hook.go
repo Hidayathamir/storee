@@ -48,7 +48,7 @@ func (h *OtelHook) Fire(entry *logrus.Entry) error {
 			}
 		case "source", "topic", "partition", "offset", "consumer_group", "attempt", "rows", "elapsed", "outbox_id", "next_attempt_at", "service", "deleted",
 			"stack", "panic_type", "attempts", "status", "produced", "total", "idempotency_key", "retry_topic", "retry_count", "dlq_topic",
-			"order_id", "product_id", "variant_id", "flash_quantity", "trigger", "scanned", "cancelled", "failed":
+			"order_id", "product_id", "variant_id", "flash_quantity", "trigger", "scanned", "done", "step", "sweep", "failed":
 		default:
 			delete(entry.Data, key)
 		}

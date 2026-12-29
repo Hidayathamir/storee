@@ -30,11 +30,11 @@ var _ repository.PaymentRepository = &PaymentRepositoryMock{}
 //			FindPendingByCheckoutIDFunc: func(ctx context.Context, db *gorm.DB, payment *entity.Payment, checkoutID int64) error {
 //				panic("mock out the FindPendingByCheckoutID method")
 //			},
-//			MarkFailedFunc: func(ctx context.Context, db *gorm.DB, payment *entity.Payment) error {
-//				panic("mock out the MarkFailed method")
-//			},
 //			MarkPaidFunc: func(ctx context.Context, db *gorm.DB, payment *entity.Payment) error {
 //				panic("mock out the MarkPaid method")
+//			},
+//			MarkRefundedFunc: func(ctx context.Context, db *gorm.DB, payment *entity.Payment) error {
+//				panic("mock out the MarkRefunded method")
 //			},
 //		}
 //
@@ -52,11 +52,11 @@ type PaymentRepositoryMock struct {
 	// FindPendingByCheckoutIDFunc mocks the FindPendingByCheckoutID method.
 	FindPendingByCheckoutIDFunc func(ctx context.Context, db *gorm.DB, payment *entity.Payment, checkoutID int64) error
 
-	// MarkFailedFunc mocks the MarkFailed method.
-	MarkFailedFunc func(ctx context.Context, db *gorm.DB, payment *entity.Payment) error
-
 	// MarkPaidFunc mocks the MarkPaid method.
 	MarkPaidFunc func(ctx context.Context, db *gorm.DB, payment *entity.Payment) error
+
+	// MarkRefundedFunc mocks the MarkRefunded method.
+	MarkRefundedFunc func(ctx context.Context, db *gorm.DB, payment *entity.Payment) error
 
 	// calls tracks calls to the methods.
 	calls struct {
@@ -91,8 +91,8 @@ type PaymentRepositoryMock struct {
 			// CheckoutID is the checkoutID argument value.
 			CheckoutID int64
 		}
-		// MarkFailed holds details about calls to the MarkFailed method.
-		MarkFailed []struct {
+		// MarkPaid holds details about calls to the MarkPaid method.
+		MarkPaid []struct {
 			// Ctx is the ctx argument value.
 			Ctx context.Context
 			// Db is the db argument value.
@@ -100,8 +100,8 @@ type PaymentRepositoryMock struct {
 			// Payment is the payment argument value.
 			Payment *entity.Payment
 		}
-		// MarkPaid holds details about calls to the MarkPaid method.
-		MarkPaid []struct {
+		// MarkRefunded holds details about calls to the MarkRefunded method.
+		MarkRefunded []struct {
 			// Ctx is the ctx argument value.
 			Ctx context.Context
 			// Db is the db argument value.
@@ -113,8 +113,8 @@ type PaymentRepositoryMock struct {
 	lockCreate                  sync.RWMutex
 	lockFindByIDForUpdate       sync.RWMutex
 	lockFindPendingByCheckoutID sync.RWMutex
-	lockMarkFailed              sync.RWMutex
 	lockMarkPaid                sync.RWMutex
+	lockMarkRefunded            sync.RWMutex
 }
 
 // Create calls CreateFunc.
@@ -245,46 +245,6 @@ func (mock *PaymentRepositoryMock) FindPendingByCheckoutIDCalls() []struct {
 	return calls
 }
 
-// MarkFailed calls MarkFailedFunc.
-func (mock *PaymentRepositoryMock) MarkFailed(ctx context.Context, db *gorm.DB, payment *entity.Payment) error {
-	if mock.MarkFailedFunc == nil {
-		panic("PaymentRepositoryMock.MarkFailedFunc: method is nil but PaymentRepository.MarkFailed was just called")
-	}
-	callInfo := struct {
-		Ctx     context.Context
-		Db      *gorm.DB
-		Payment *entity.Payment
-	}{
-		Ctx:     ctx,
-		Db:      db,
-		Payment: payment,
-	}
-	mock.lockMarkFailed.Lock()
-	mock.calls.MarkFailed = append(mock.calls.MarkFailed, callInfo)
-	mock.lockMarkFailed.Unlock()
-	return mock.MarkFailedFunc(ctx, db, payment)
-}
-
-// MarkFailedCalls gets all the calls that were made to MarkFailed.
-// Check the length with:
-//
-//	len(mockedPaymentRepository.MarkFailedCalls())
-func (mock *PaymentRepositoryMock) MarkFailedCalls() []struct {
-	Ctx     context.Context
-	Db      *gorm.DB
-	Payment *entity.Payment
-} {
-	var calls []struct {
-		Ctx     context.Context
-		Db      *gorm.DB
-		Payment *entity.Payment
-	}
-	mock.lockMarkFailed.RLock()
-	calls = mock.calls.MarkFailed
-	mock.lockMarkFailed.RUnlock()
-	return calls
-}
-
 // MarkPaid calls MarkPaidFunc.
 func (mock *PaymentRepositoryMock) MarkPaid(ctx context.Context, db *gorm.DB, payment *entity.Payment) error {
 	if mock.MarkPaidFunc == nil {
@@ -322,5 +282,45 @@ func (mock *PaymentRepositoryMock) MarkPaidCalls() []struct {
 	mock.lockMarkPaid.RLock()
 	calls = mock.calls.MarkPaid
 	mock.lockMarkPaid.RUnlock()
+	return calls
+}
+
+// MarkRefunded calls MarkRefundedFunc.
+func (mock *PaymentRepositoryMock) MarkRefunded(ctx context.Context, db *gorm.DB, payment *entity.Payment) error {
+	if mock.MarkRefundedFunc == nil {
+		panic("PaymentRepositoryMock.MarkRefundedFunc: method is nil but PaymentRepository.MarkRefunded was just called")
+	}
+	callInfo := struct {
+		Ctx     context.Context
+		Db      *gorm.DB
+		Payment *entity.Payment
+	}{
+		Ctx:     ctx,
+		Db:      db,
+		Payment: payment,
+	}
+	mock.lockMarkRefunded.Lock()
+	mock.calls.MarkRefunded = append(mock.calls.MarkRefunded, callInfo)
+	mock.lockMarkRefunded.Unlock()
+	return mock.MarkRefundedFunc(ctx, db, payment)
+}
+
+// MarkRefundedCalls gets all the calls that were made to MarkRefunded.
+// Check the length with:
+//
+//	len(mockedPaymentRepository.MarkRefundedCalls())
+func (mock *PaymentRepositoryMock) MarkRefundedCalls() []struct {
+	Ctx     context.Context
+	Db      *gorm.DB
+	Payment *entity.Payment
+} {
+	var calls []struct {
+		Ctx     context.Context
+		Db      *gorm.DB
+		Payment *entity.Payment
+	}
+	mock.lockMarkRefunded.RLock()
+	calls = mock.calls.MarkRefunded
+	mock.lockMarkRefunded.RUnlock()
 	return calls
 }

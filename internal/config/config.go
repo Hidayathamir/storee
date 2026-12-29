@@ -8,6 +8,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/spf13/viper"
 
@@ -517,6 +518,34 @@ func (c *Config) GetOrderPaymentTTLSeconds() int {
 		return 86400
 	}
 	return v
+}
+
+// GetOrderShipTTL returns how long a seller has to ship a paid order. After it
+// the order is cancelled and refunded.
+func (c *Config) GetOrderShipTTL() time.Duration {
+	return c.orderPeriod(OrderShipTTLSeconds, 3*24*time.Hour)
+}
+
+// GetOrderAutoComplete returns how long a shipped order waits for the buyer
+// before it completes by itself.
+func (c *Config) GetOrderAutoComplete() time.Duration {
+	return c.orderPeriod(OrderAutoCompleteSeconds, 7*24*time.Hour)
+}
+
+// GetOrderReturnAnswer returns how long a seller has to answer a return request.
+// After it the buyer gets the refund.
+func (c *Config) GetOrderReturnAnswer() time.Duration {
+	return c.orderPeriod(OrderReturnAnswerSeconds, 3*24*time.Hour)
+}
+
+// orderPeriod reads seconds. Zero or less gives the fallback, and the maximum is
+// 90 days.
+func (c *Config) orderPeriod(key string, fallback time.Duration) time.Duration {
+	v := c.GetInt(key)
+	if v <= 0 {
+		return fallback
+	}
+	return time.Duration(min(v, 90*24*60*60)) * time.Second
 }
 
 func (c *Config) GetOrderExpiryPollIntervalSeconds() int {

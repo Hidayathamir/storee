@@ -57,7 +57,7 @@ func TestPaymentUsecaseImpl_Pay_Success_NotYetExpired(t *testing.T) {
 	require.NoError(t, f.DB.ExpectationsWereMet())
 }
 
-func TestPaymentUsecaseImpl_Confirm_ExpiredOrderFailsPaymentNoPaid(t *testing.T) {
+func TestPaymentUsecaseImpl_Confirm_ExpiredOrderIsRefunded(t *testing.T) {
 	f := newPaymentUsecase(t)
 	stubBeginCommit(f)
 	stubPaymentLocked(t, f, entity.PaymentStatusPending)
@@ -73,15 +73,19 @@ func TestPaymentUsecaseImpl_Confirm_ExpiredOrderFailsPaymentNoPaid(t *testing.T)
 		t.Fatal("expired payment must never be marked paid")
 		return nil
 	}
-	failed := false
-	f.Payment.MarkFailedFunc = func(ctx context.Context, db *gorm.DB, payment *entity.Payment) error {
-		failed = true
-		payment.Status = entity.PaymentStatusFailed
+	refunded := false
+	f.Payment.MarkRefundedFunc = func(ctx context.Context, db *gorm.DB, payment *entity.Payment) error {
+		refunded = true
+		payment.Status = entity.PaymentStatusRefunded
 		return nil
 	}
 	res, err := f.Usecase.Confirm(context.Background(), dto.ConfirmPaymentRequest{ID: 77, Token: "tok-1"})
-	require.NoError(t, err, "expired confirm mirrors cancelled confirm: fail payment, succeed as no-op")
-	require.True(t, failed)
-	require.Equal(t, entity.PaymentStatusFailed, res.Status)
+	require.NoError(t, err, "the money came, so the answer is a refund")
+	require.True(t, refunded)
+	require.Equal(t, entity.PaymentStatusRefunded, res.Status)
+	require.Len(t, *f.Refunds, 1)
+	require.Equal(t, int64(350000), (*f.Refunds)[0].Amount)
+	require.Equal(t, entity.RefundReasonLatePayment, (*f.Refunds)[0].Reason)
+	require.Equal(t, dto.OrderEventLatePayment, (*f.Events)[0].Status)
 	require.NoError(t, f.DB.ExpectationsWereMet())
 }

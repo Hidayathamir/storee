@@ -43,6 +43,7 @@ type orderFakes struct {
 	Product *mock.ProductRepositoryMock
 	Voucher *mock.VoucherRepositoryMock
 	Flash   *mock.FlashSaleRepositoryMock
+	Status  *mock.OrderStatusProducerMock
 	DB      sqlmock.Sqlmock
 }
 
@@ -79,6 +80,7 @@ func newOrderUsecase(t *testing.T) orderFakes {
 	}
 
 	changed := newChangedMock()
+	producer := &mock.OrderStatusProducerMock{}
 	u := &orderusecase.OrderUsecaseImpl{
 		ProductChangedProducer:   changed,
 		Config:                   config.NewConfig(),
@@ -90,9 +92,10 @@ func newOrderUsecase(t *testing.T) orderFakes {
 		ProductRepository:        productRepo,
 		VoucherRepository:        voucherRepo,
 		FlashSaleRepository:      flashRepo,
+		OrderStatusProducer:      producer,
 	}
 
-	return orderFakes{Usecase: u, Changed: changed, Order: orderRepo, Cart: cartRepo, Address: addressRepo, Variant: variantRepo, Product: productRepo, Voucher: voucherRepo, Flash: flashRepo, DB: sqlMockDB}
+	return orderFakes{Usecase: u, Changed: changed, Order: orderRepo, Cart: cartRepo, Address: addressRepo, Variant: variantRepo, Product: productRepo, Voucher: voucherRepo, Flash: flashRepo, Status: producer, DB: sqlMockDB}
 }
 
 func stubBeginCommit(f orderFakes) {

@@ -85,12 +85,12 @@ func (r *PaymentRepositoryMwLogger) MarkPaid(ctx context.Context, db *gorm.DB, p
 	return err
 }
 
-func (r *PaymentRepositoryMwLogger) MarkFailed(ctx context.Context, db *gorm.DB, payment *entity.Payment) error {
+func (r *PaymentRepositoryMwLogger) MarkRefunded(ctx context.Context, db *gorm.DB, payment *entity.Payment) error {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()
 
 	err := retrykit.DBRetry(ctx, func() error {
-		return r.Next.MarkFailed(ctx, db, payment)
+		return r.Next.MarkRefunded(ctx, db, payment)
 	})
 	telemetry.RecordError(span, err)
 	fields := logrus.Fields{

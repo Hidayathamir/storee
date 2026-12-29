@@ -18,13 +18,18 @@ type OrderRepository interface {
 	CreateItems(ctx context.Context, db *gorm.DB, itemList *entity.OrderItemList) error
 	CreateItemOptions(ctx context.Context, db *gorm.DB, optionList *entity.OrderItemOptionList) error
 	FindPageByUserID(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, userID int64, cursor pagination.Cursor, hasCursor bool, limit int) error
-	FindPage(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, userID int64, sellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error
+	FindPage(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, scope string, userID int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error
 	FindByID(ctx context.Context, db *gorm.DB, order *entity.Order, id int64) error
 	FindByIDForUpdate(ctx context.Context, db *gorm.DB, order *entity.Order, id int64) error
 	FindByCheckoutIDForUpdate(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, checkoutID int64) error
 	UpdateStatus(ctx context.Context, db *gorm.DB, order *entity.Order, status string) error
+	CreateRefund(ctx context.Context, db *gorm.DB, refund *entity.Refund) error
+	CreateReturn(ctx context.Context, db *gorm.DB, ret *entity.OrderReturn) error
+	FindReturnByOrderID(ctx context.Context, db *gorm.DB, ret *entity.OrderReturn, orderID int64) error
+	UpdateReturn(ctx context.Context, db *gorm.DB, ret *entity.OrderReturn) error
+	SumSellerAmount(ctx context.Context, db *gorm.DB, sellerID int64, statuses []string) (int64, error)
 	FindItemsByOrderID(ctx context.Context, db *gorm.DB, itemList *entity.OrderItemList, orderID int64) error
-	FindExpiredPendingIDs(ctx context.Context, db *gorm.DB, ids *[]int64, due time.Time, limit int, excludeIDs []int64) error
+	FindDueIDs(ctx context.Context, db *gorm.DB, ids *[]int64, status string, due time.Time, limit int, excludeIDs []int64) error
 }
 
 var _ OrderRepository = &OrderRepositoryImpl{}

@@ -138,7 +138,7 @@ func TestPaymentFlow(t *testing.T) {
 	require.Equal(t, http.StatusConflict, status)
 }
 
-func TestPaymentConfirmCancelledOrderFailsPayment(t *testing.T) {
+func TestPaymentConfirmCancelledOrderIsRefunded(t *testing.T) {
 	ClearAll()
 
 	token := registerAndLoginDefaultUser(t)
@@ -151,7 +151,7 @@ func TestPaymentConfirmCancelledOrderFailsPayment(t *testing.T) {
 	payment := paymentBody.Data
 	require.Equal(t, "pending", payment.Status)
 
-	// Cancel the order directly (no cancel endpoint in MVP); confirming must fail the payment and leave the order cancelled.
+	// Cancel the order directly (no cancel endpoint in MVP); confirming must refund the payment and leave the order cancelled.
 	require.NoError(t, db.Model(&entity.Order{}).Where("id = ?", order.ID).Update("status", entity.OrderStatusCancelled).Error)
 
 	confirmPath := fmt.Sprintf("/api/payments/%d/confirm?token=%s", payment.ID, url.QueryEscape(payment.Token))
@@ -159,7 +159,7 @@ func TestPaymentConfirmCancelledOrderFailsPayment(t *testing.T) {
 	require.Equal(t, http.StatusOK, status, string(data))
 	confirmed := &response.WebResponse[dto.PaymentResponse]{}
 	require.NoError(t, json.Unmarshal(data, confirmed))
-	require.Equal(t, "failed", confirmed.Data.Status)
+	require.Equal(t, "refunded", confirmed.Data.Status)
 	require.Empty(t, confirmed.Data.Token)
 
 	stored := entity.Order{}
@@ -168,14 +168,17 @@ func TestPaymentConfirmCancelledOrderFailsPayment(t *testing.T) {
 
 	var storedPayment entity.Payment
 	require.NoError(t, db.First(&storedPayment, payment.ID).Error)
-	require.Equal(t, entity.PaymentStatusFailed, storedPayment.Status)
+	require.Equal(t, entity.PaymentStatusRefunded, storedPayment.Status)
 
-	// Replay stays failed.
+	require.Equal(t, "late_payment", getOrder(t, token, order.ID).Refund.Reason)
+	require.Equal(t, order.Total, getOrder(t, token, order.ID).Refund.Amount)
+
+	// Replay gives the same answer and no second refund.
 	status, data = doPaymentRequest(t, "", http.MethodPost, confirmPath, nil)
 	require.Equal(t, http.StatusOK, status, string(data))
 	replayed := &response.WebResponse[dto.PaymentResponse]{}
 	require.NoError(t, json.Unmarshal(data, replayed))
-	require.Equal(t, "failed", replayed.Data.Status)
+	require.Equal(t, "refunded", replayed.Data.Status)
 }
 
 func TestPaymentAccessControl(t *testing.T) {

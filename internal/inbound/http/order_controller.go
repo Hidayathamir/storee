@@ -94,11 +94,12 @@ func (c *OrderController) GetByID(ctx *fiber.Ctx) error {
 // List godoc
 //
 //	@Summary		List orders
-//	@Description	List orders of the current user with cursor pagination; seller_id scopes to orders containing the caller's items
+//	@Description	List orders of the current user with cursor pagination; seller_id scopes to orders containing the caller's items, and scope=all gives an admin every order
 //	@Tags			orders
 //	@Security		SimpleApiKeyAuth
 //	@Param			seller_id	query		int		false	"Seller scope; must equal the current user"
-//	@Param			status		query		string	false	"Status filter (pending_payment, paid, cancelled, shipped, completed)"
+//	@Param			scope		query		string	false	"all, for admins only"
+//	@Param			status		query		string	false	"Status filter (pending_payment, paid, cancelled, shipped, completed, return_requested, return_disputed, refunded)"
 //	@Param			cursor		query		string	false	"Cursor from previous page"
 //	@Param			limit		query		int		false	"Page size (default 20, max 100)"
 //	@Success		200			{object}	response.WebResponse[dto.ListOrdersResponse]
@@ -110,10 +111,15 @@ func (c *OrderController) List(ctx *fiber.Ctx) error {
 	userAuth := ctxuserauth.Get(ctx.UserContext())
 
 	req := dto.ListOrdersRequest{
+		Actor:  ctxuserauth.Actor(ctx.UserContext()),
 		UserID: userAuth.ID,
 		Scope:  dto.ListOrdersScopeBuyer,
 		Status: ctx.Query("status"),
 		Cursor: ctx.Query("cursor"),
+	}
+
+	if ctx.Query("scope") == dto.ListOrdersScopeAll {
+		req.Scope = dto.ListOrdersScopeAll
 	}
 
 	// The reason seller_id is stamped from the session is because a query
@@ -179,6 +185,27 @@ func (c *OrderController) Cancel(ctx *fiber.Ctx) error {
 	if err != nil {
 		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
 		return errkit.AddFuncName(err, "http.(*OrderController).Cancel")
+	}
+
+	return response.Data(ctx, http.StatusOK, res)
+}
+
+// Balance godoc
+//
+//	@Summary		Get seller balance
+//	@Description	Money of the current user's own shop: held until an order completes, and released after it
+//	@Tags			orders
+//	@Security		SimpleApiKeyAuth
+//	@Success		200	{object}	response.WebResponse[dto.SellerBalanceResponse]
+//	@Router			/api/orders/_balance [get]
+func (c *OrderController) Balance(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	res, err := c.Usecase.SellerBalance(ctx.UserContext(), ctxuserauth.Get(ctx.UserContext()).ID)
+	if err != nil {
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*OrderController).Balance")
 	}
 
 	return response.Data(ctx, http.StatusOK, res)

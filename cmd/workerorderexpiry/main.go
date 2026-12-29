@@ -10,6 +10,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/outbound/repository"
 	"github.com/Hidayathamir/storee/internal/provider"
 	"github.com/Hidayathamir/storee/internal/usecase/orderusecase"
+	"github.com/Hidayathamir/storee/internal/usecase/shipmentusecase"
 	"github.com/Hidayathamir/storee/pkg/logkit"
 	"github.com/Hidayathamir/storee/pkg/shutdown"
 	"github.com/Hidayathamir/storee/pkg/telemetry"
@@ -65,6 +66,14 @@ func main() {
 	orderUsecase = orderusecase.NewOrderUsecase(cfg, db, orderRepo, nil, nil, variantRepo, nil, voucherRepo, flashRepo, paymentRepo, orderStatusProducer, productChangedProducer)
 	orderUsecase = orderusecase.NewOrderUsecaseMwLogger(orderUsecase)
 
+	var shipmentRepo repository.ShipmentRepository
+	shipmentRepo = repository.NewShipmentRepository(cfg)
+	shipmentRepo = repository.NewShipmentRepositoryMwLogger(shipmentRepo)
+
+	var shipmentUsecase shipmentusecase.ShipmentUsecase
+	shipmentUsecase = shipmentusecase.NewShipmentUsecase(cfg, db, shipmentRepo, orderRepo, orderStatusProducer)
+	shipmentUsecase = shipmentusecase.NewShipmentUsecaseMwLogger(shipmentUsecase)
+
 	stopTraceProvider := telemetry.InitTraceProvider(cfg)
 	defer stopTraceProvider()
 
@@ -73,15 +82,26 @@ func main() {
 
 	ctx, cancel := shutdown.Signal()
 	defer cancel()
-	runExpirySweep(ctx, cfg, orderUsecase, shutdown.Drain)
+	runExpirySweep(ctx, cfg, []step{
+		{"unpaid orders cancelled", orderUsecase.ExpirePending},
+		{"unshipped orders refunded", orderUsecase.CancelUnshipped},
+		{"shipped orders completed", shipmentUsecase.CompleteDue},
+		{"unanswered returns refunded", shipmentUsecase.RefundDue},
+	}, shutdown.Drain)
 }
 
-// runExpirySweep ticks the shared cancel core over due pending_payment
-// orders. The first sweep runs immediately so a restart does not strand
+// step ends one kind of overdue order. Run returns how many orders it found and
+// changed, and the ids that failed.
+type step struct {
+	name string
+	run  func(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error)
+}
+
+// runExpirySweep runs all steps on each tick. The first sweep runs immediately so a restart does not strand
 // already-expired orders for a full interval; each tick drains up to
 // expiry_max_batches batches before waiting. Duplicate ticks across
-// replicas are safe: the row lock + status flip make cancels exactly-once.
-func runExpirySweep(ctx context.Context, cfg *config.Config, usecase orderusecase.OrderUsecase, budget time.Duration) {
+// replicas are safe: the row lock + status flip make each step exactly-once.
+func runExpirySweep(ctx context.Context, cfg *config.Config, steps []step, budget time.Duration) {
 	wg := &sync.WaitGroup{}
 
 	logkit.Logger.Info("starting order expiry worker")
@@ -94,29 +114,9 @@ func runExpirySweep(ctx context.Context, cfg *config.Config, usecase orderusecas
 	go func() {
 		defer wg.Done()
 		sweep := func(trigger string) {
-			limit := cfg.GetOrderExpiryBatchSize()
-			// The reason failed ids are excluded from later batches of THIS
-			// tick is because a full head of poisons would otherwise starve
-			// later due orders; the set resets next tick, so poisons get one
-			// retry per interval.
-			var failed []int64
-			for batch := 0; batch < cfg.GetOrderExpiryMaxBatches() && ctx.Err() == nil; batch++ {
-				scanned, cancelled, failedIDs, err := usecase.ExpirePending(ctx, time.Now(), limit, failed)
-				if err != nil {
-					logkit.Logger.WithContext(ctx).WithError(err).WithField("trigger", trigger).
-						Error("order expiry sweep failed")
-					return
-				}
-				failed = append(failed, failedIDs...)
-				if cancelled > 0 {
-					logkit.Logger.WithContext(ctx).WithField("cancelled", cancelled).
-						WithField("scanned", scanned).
-						WithField("failed", len(failed)).
-						WithField("trigger", trigger).Info("expired orders cancelled")
-				}
-				if scanned < limit {
-					return
-				}
+			// The reason each step has its own limit and error is because one failing kind of order must not stop the others.
+			for _, st := range steps {
+				runStep(ctx, cfg, st, trigger)
 			}
 		}
 		sweep("startup")
@@ -138,4 +138,30 @@ func runExpirySweep(ctx context.Context, cfg *config.Config, usecase orderusecas
 	}
 
 	logkit.Logger.Info("end process of order expiry worker")
+}
+
+func runStep(ctx context.Context, cfg *config.Config, st step, trigger string) {
+	limit := cfg.GetOrderExpiryBatchSize()
+	// The reason failed ids are excluded from later batches of THIS tick is
+	// because a full head of poisons would otherwise starve later due orders;
+	// the set resets next tick, so poisons get one retry per interval.
+	var failed []int64
+	for batch := 0; batch < cfg.GetOrderExpiryMaxBatches() && ctx.Err() == nil; batch++ {
+		scanned, done, failedIDs, err := st.run(ctx, time.Now(), limit, failed)
+		if err != nil {
+			logkit.Logger.WithContext(ctx).WithError(err).WithField("step", st.name).WithField("trigger", trigger).
+				Error("order expiry sweep failed")
+			return
+		}
+		failed = append(failed, failedIDs...)
+		if done > 0 {
+			logkit.Logger.WithContext(ctx).WithField("done", done).
+				WithField("scanned", scanned).
+				WithField("failed", len(failed)).
+				WithField("trigger", trigger).Info(st.name)
+		}
+		if scanned < limit {
+			return
+		}
+	}
 }
