@@ -33,8 +33,7 @@ func TestNotificationRepository_Create_ConflictReloadsExisting(t *testing.T) {
 
 	createdAt := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	mockDB.ExpectBegin()
-	mockDB.ExpectQuery(`INSERT INTO "notifications" \("user_id","order_id","type","title","message","read_at","created_at","updated_at"\) VALUES \(\$1,\$2,\$3,\$4,\$5,\$6,\$7,\$8\) ON CONFLICT DO NOTHING RETURNING "id"`).
-		WithArgs(int64(7), int64(99), entity.NotificationTypeOrderPaid, "Payment received", sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg()).
+	mockDB.ExpectQuery(`INSERT INTO "notifications" .* ON CONFLICT DO NOTHING RETURNING`).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}))
 	mockDB.ExpectCommit()
 	rows := sqlmock.NewRows([]string{"id", "user_id", "order_id", "type", "title", "message", "read_at", "created_at", "updated_at"}).

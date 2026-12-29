@@ -9,6 +9,7 @@ func EntityNotificationToDtoNotificationResponse(notification entity.Notificatio
 	res.ID = notification.ID
 	res.UserID = notification.UserID
 	res.OrderID = notification.OrderID
+	res.ProductID = notification.ProductID
 	res.Type = notification.Type
 	res.Title = notification.Title
 	res.Message = notification.Message

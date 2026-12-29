@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/entity"
@@ -183,7 +184,7 @@ func TestProductReviewUsecaseImpl_Reply(t *testing.T) {
 		f := newProductReviewUsecase(t)
 		stubReview(f, 0)
 		f.Product.FindByIDFunc = func(_ context.Context, _ *gorm.DB, product *entity.Product, id int64) error {
-			*product = entity.Product{ID: id, SellerID: &seller}
+			*product = entity.Product{ID: id, Name: "Lamp", SellerID: &seller}
 			return nil
 		}
 		f.Review.SetReplyFunc = func(context.Context, *gorm.DB, *entity.ProductReview) error { return nil }
@@ -196,6 +197,21 @@ func TestProductReviewUsecaseImpl_Reply(t *testing.T) {
 	require.Equal(t, "Thank you", res.SellerReply)
 	require.NotNil(t, res.SellerRepliedAt)
 	require.Equal(t, "Thank you", f.Review.SetReplyCalls()[0].Review.SellerReply)
+	require.Len(t, f.Notices.RecordReviewReplyCalls(), 1)
+	require.Equal(t, dto.ReviewRepliedEvent{UserID: res.UserID, ProductID: 5, ProductName: "Lamp"}, f.Notices.RecordReviewReplyCalls()[0].Req)
+
+	find := f.Review.FindByIDForUpdateFunc
+	f.Review.FindByIDForUpdateFunc = func(ctx context.Context, db *gorm.DB, review *entity.ProductReview, id int64) error {
+		now := time.Now()
+		review.SellerRepliedAt = &now
+		err := find(ctx, db, review, id)
+		review.SellerRepliedAt = &now
+		return err
+	}
+	stubBeginCommit(f)
+	_, err = f.Usecase.Reply(context.Background(), dto.ReplyToReviewRequest{ReviewID: 42, ProductID: 5, UserID: seller, Text: "Thanks again"})
+	require.NoError(t, err)
+	require.Len(t, f.Notices.RecordReviewReplyCalls(), 1, "a changed reply is no news")
 
 	for name, tc := range map[string]struct {
 		req  dto.ReplyToReviewRequest

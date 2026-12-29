@@ -12,6 +12,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/constant/s3key"
+	"github.com/Hidayathamir/storee/pkg/ctx/ctxtx"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/Hidayathamir/storee/pkg/logkit"
 	"github.com/Hidayathamir/storee/pkg/validatorkit"
@@ -99,7 +100,8 @@ func (u *ProductReviewUsecaseImpl) DeletePhoto(ctx context.Context, req dto.Dele
 	return u.response(ctx, review, "productreviewusecase.(*ProductReviewUsecaseImpl).DeletePhoto")
 }
 
-// Reply stores the one public answer of the seller. A second reply replaces the first.
+// Reply stores the one public answer of the seller. A second reply replaces the first,
+// and only the first one is news for the buyer.
 func (u *ProductReviewUsecaseImpl) Reply(ctx context.Context, req dto.ReplyToReviewRequest) (dto.ProductReviewResponse, error) {
 	req.Text = strings.TrimSpace(req.Text)
 	if err := validatorkit.Validate.Struct(&req); err != nil {
@@ -119,9 +121,17 @@ func (u *ProductReviewUsecaseImpl) Reply(ctx context.Context, req dto.ReplyToRev
 		if err := u.findReview(ctx, tx, &review, req.ReviewID, req.ProductID); err != nil {
 			return errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).Reply")
 		}
+		isFirst := review.SellerRepliedAt == nil
 		now := time.Now()
 		review.SellerReply, review.SellerRepliedAt = req.Text, &now
 		if err := u.ProductReviewRepository.SetReply(ctx, tx, &review); err != nil {
+			return errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).Reply")
+		}
+		if !isFirst {
+			return nil
+		}
+		event := dto.ReviewRepliedEvent{UserID: review.UserID, ProductID: product.ID, ProductName: product.Name}
+		if err := u.NotificationUsecase.RecordReviewReply(ctxtx.WithTx(ctx, tx), event); err != nil {
 			return errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).Reply")
 		}
 		return nil

@@ -8,6 +8,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/outbound/messaging"
 	"github.com/Hidayathamir/storee/internal/outbound/repository"
 	"github.com/Hidayathamir/storee/internal/outbound/storage"
+	"github.com/Hidayathamir/storee/internal/usecase/notificationusecase"
 	"gorm.io/gorm"
 )
 
@@ -37,6 +38,7 @@ type ProductReviewUsecaseImpl struct {
 	UserRepository          repository.UserRepository
 	ReviewStorage           storage.ReviewStorage
 	ProductChangedProducer  messaging.ProductChangedProducer
+	NotificationUsecase     notificationusecase.NotificationUsecase
 }
 
 func NewProductReviewUsecase(
@@ -47,6 +49,7 @@ func NewProductReviewUsecase(
 	UserRepository repository.UserRepository,
 	ReviewStorage storage.ReviewStorage,
 	ProductChangedProducer messaging.ProductChangedProducer,
+	NotificationUsecase notificationusecase.NotificationUsecase,
 ) *ProductReviewUsecaseImpl {
 	return &ProductReviewUsecaseImpl{
 		Config:                  Cfg,
@@ -56,5 +59,6 @@ func NewProductReviewUsecase(
 		UserRepository:          UserRepository,
 		ReviewStorage:           ReviewStorage,
 		ProductChangedProducer:  ProductChangedProducer,
+		NotificationUsecase:     NotificationUsecase,
 	}
 }
