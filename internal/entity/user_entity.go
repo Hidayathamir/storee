@@ -52,3 +52,11 @@ func (u *User) ValidatePassword(password string) error {
 }
 
 type UserList []User
+
+// ShopStats holds the public numbers of one shop.
+type ShopStats struct {
+	ProductCount  int64   `gorm:"column:product_count"`
+	FollowerCount int64   `gorm:"column:follower_count"`
+	ReviewCount   int64   `gorm:"column:review_count"`
+	AverageRating float64 `gorm:"column:average_rating"`
+}

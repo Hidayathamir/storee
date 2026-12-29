@@ -2908,6 +2908,32 @@
                 }
             }
         },
+        "/api/users/{id}/shop": {
+            "get": {
+                "description": "Name, description, rating, and number of products and followers of a shop; a banned shop has only its name",
+                "tags": [
+                    "users"
+                ],
+                "summary": "Get public shop page",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "User ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ShopResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/variants/{id}": {
             "put": {
                 "security": [
@@ -5017,6 +5043,44 @@
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.ShopResponse": {
+            "type": "object",
+            "properties": {
+                "avatar_url": {
+                    "type": "string"
+                },
+                "average_rating": {
+                    "type": "number"
+                },
+                "banned": {
+                    "type": "boolean"
+                },
+                "bio": {
+                    "type": "string"
+                },
+                "follower_count": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "joined_at": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "product_count": {
+                    "type": "integer"
+                },
+                "review_count": {
+                    "type": "integer"
+                },
+                "username": {
+                    "type": "string"
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.ThreadResponse": {
             "type": "object",
             "properties": {
@@ -6185,6 +6249,23 @@
             "properties": {
                 "data": {
                     "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ShipmentResponse"
+                },
+                "error_detail": {
+                    "type": "string"
+                },
+                "error_message": {
+                    "type": "string"
+                },
+                "paging": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ShopResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ShopResponse"
                 },
                 "error_detail": {
                     "type": "string"

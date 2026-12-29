@@ -25,6 +25,7 @@ type UserUsecase interface {
 	Logout(ctx context.Context, req dto.LogoutUserRequest) error
 	Current(ctx context.Context, req dto.GetUserRequest) (dto.UserResponse, error)
 	GetPublic(ctx context.Context, req dto.GetUserRequest) (dto.SellerProfile, error)
+	GetShop(ctx context.Context, req dto.GetUserRequest) (dto.ShopResponse, error)
 	Ban(ctx context.Context, req dto.BanUserRequest) error
 	Unban(ctx context.Context, req dto.UnbanUserRequest) error
 	ListBanned(ctx context.Context, req dto.ListBannedUsersRequest) (dto.ListBannedUsersResponse, error)

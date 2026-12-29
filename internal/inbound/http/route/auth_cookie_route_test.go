@@ -347,6 +347,9 @@ func TestPublicUserRoute_GuestAndCurrentPrecedence(t *testing.T) {
 	usecase.GetPublicFunc = func(_ context.Context, req dto.GetUserRequest) (dto.SellerProfile, error) {
 		return dto.SellerProfile{ID: req.ID, Username: "alice", Name: "Alice Store", AvatarURL: "https://cdn.example/a.png"}, nil
 	}
+	usecase.GetShopFunc = func(_ context.Context, req dto.GetUserRequest) (dto.ShopResponse, error) {
+		return dto.ShopResponse{SellerProfile: dto.SellerProfile{ID: req.ID, Username: "alice"}, FollowerCount: 5}, nil
+	}
 	usecase.CurrentFunc = func(_ context.Context, req dto.GetUserRequest) (dto.UserResponse, error) {
 		return dto.UserResponse{ID: req.ID, Username: "me", IsSeller: true}, nil
 	}
@@ -365,6 +368,16 @@ func TestPublicUserRoute_GuestAndCurrentPrecedence(t *testing.T) {
 	require.Equal(t, http.StatusOK, res.StatusCode)
 	assert.Contains(t, string(body), `"username":"alice"`)
 	assert.NotContains(t, string(body), `"email"`)
+
+	req = httptest.NewRequest(http.MethodGet, "/api/users/129/shop", nil)
+	res, err = app.Test(req)
+	require.NoError(t, err)
+	defer func() { _ = res.Body.Close() }()
+	body, err = io.ReadAll(res.Body)
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, res.StatusCode)
+	assert.Contains(t, string(body), `"id":129,"username":"alice"`)
+	assert.Contains(t, string(body), `"follower_count":5`)
 
 	req = httptest.NewRequest(http.MethodGet, "/api/users/_current", nil)
 	req.Header.Set("Authorization", "Bearer good-token")

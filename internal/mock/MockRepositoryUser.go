@@ -51,6 +51,9 @@ var _ repository.UserRepository = &UserRepositoryMock{}
 //			FindByVerificationTokenFunc: func(ctx context.Context, db *gorm.DB, user *entity.User, token string) error {
 //				panic("mock out the FindByVerificationToken method")
 //			},
+//			FindShopStatsFunc: func(ctx context.Context, db *gorm.DB, stats *entity.ShopStats, sellerID int64) error {
+//				panic("mock out the FindShopStats method")
+//			},
 //			UpdateFunc: func(ctx context.Context, db *gorm.DB, user *entity.User) error {
 //				panic("mock out the Update method")
 //			},
@@ -90,6 +93,9 @@ type UserRepositoryMock struct {
 
 	// FindByVerificationTokenFunc mocks the FindByVerificationToken method.
 	FindByVerificationTokenFunc func(ctx context.Context, db *gorm.DB, user *entity.User, token string) error
+
+	// FindShopStatsFunc mocks the FindShopStats method.
+	FindShopStatsFunc func(ctx context.Context, db *gorm.DB, stats *entity.ShopStats, sellerID int64) error
 
 	// UpdateFunc mocks the Update method.
 	UpdateFunc func(ctx context.Context, db *gorm.DB, user *entity.User) error
@@ -204,6 +210,17 @@ type UserRepositoryMock struct {
 			// Token is the token argument value.
 			Token string
 		}
+		// FindShopStats holds details about calls to the FindShopStats method.
+		FindShopStats []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// Stats is the stats argument value.
+			Stats *entity.ShopStats
+			// SellerID is the sellerID argument value.
+			SellerID int64
+		}
 		// Update holds details about calls to the Update method.
 		Update []struct {
 			// Ctx is the ctx argument value.
@@ -224,6 +241,7 @@ type UserRepositoryMock struct {
 	lockFindByUsername          sync.RWMutex
 	lockFindByUsernames         sync.RWMutex
 	lockFindByVerificationToken sync.RWMutex
+	lockFindShopStats           sync.RWMutex
 	lockUpdate                  sync.RWMutex
 }
 
@@ -660,6 +678,50 @@ func (mock *UserRepositoryMock) FindByVerificationTokenCalls() []struct {
 	mock.lockFindByVerificationToken.RLock()
 	calls = mock.calls.FindByVerificationToken
 	mock.lockFindByVerificationToken.RUnlock()
+	return calls
+}
+
+// FindShopStats calls FindShopStatsFunc.
+func (mock *UserRepositoryMock) FindShopStats(ctx context.Context, db *gorm.DB, stats *entity.ShopStats, sellerID int64) error {
+	if mock.FindShopStatsFunc == nil {
+		panic("UserRepositoryMock.FindShopStatsFunc: method is nil but UserRepository.FindShopStats was just called")
+	}
+	callInfo := struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		Stats    *entity.ShopStats
+		SellerID int64
+	}{
+		Ctx:      ctx,
+		Db:       db,
+		Stats:    stats,
+		SellerID: sellerID,
+	}
+	mock.lockFindShopStats.Lock()
+	mock.calls.FindShopStats = append(mock.calls.FindShopStats, callInfo)
+	mock.lockFindShopStats.Unlock()
+	return mock.FindShopStatsFunc(ctx, db, stats, sellerID)
+}
+
+// FindShopStatsCalls gets all the calls that were made to FindShopStats.
+// Check the length with:
+//
+//	len(mockedUserRepository.FindShopStatsCalls())
+func (mock *UserRepositoryMock) FindShopStatsCalls() []struct {
+	Ctx      context.Context
+	Db       *gorm.DB
+	Stats    *entity.ShopStats
+	SellerID int64
+} {
+	var calls []struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		Stats    *entity.ShopStats
+		SellerID int64
+	}
+	mock.lockFindShopStats.RLock()
+	calls = mock.calls.FindShopStats
+	mock.lockFindShopStats.RUnlock()
 	return calls
 }
 

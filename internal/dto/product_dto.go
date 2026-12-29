@@ -15,6 +15,17 @@ type SellerProfile struct {
 	Banned    bool   `json:"banned,omitempty"`
 }
 
+// ShopResponse is the public page of a shop. A banned shop has only its name.
+type ShopResponse struct {
+	SellerProfile
+	Bio           string     `json:"bio"`
+	JoinedAt      *time.Time `json:"joined_at"`
+	ProductCount  int64      `json:"product_count"`
+	FollowerCount int64      `json:"follower_count"`
+	ReviewCount   int64      `json:"review_count"`
+	AverageRating float64    `json:"average_rating"`
+}
+
 type ProductResponse struct {
 	ID            int64                    `json:"id"`
 	SellerID      *int64                   `json:"seller_id"`

@@ -115,7 +115,8 @@ go test -count=1 -run '^TestLoginBackend.*Redis$' ./internal/inbound/http/middle
 go test -count=1 -run '^TestDisposableKafkaReset$' ./internal/provider
 go test -count=1 -run '^TestS3' ./internal/outbound/storage
 set +e
-go test -count=1 -timeout 30m -v ./test/e2etest/... > logs/go_e2e_test.jsonl 2>&1
+# The reason E2E_RUN exists is because one test must be checkable without the 15 minutes of the full suite.
+go test -count=1 -timeout 30m -v -run "${E2E_RUN:-.}" ./test/e2etest/... > logs/go_e2e_test.jsonl 2>&1
 test_status=$?
 set -e
 

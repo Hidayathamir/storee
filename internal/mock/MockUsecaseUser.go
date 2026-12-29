@@ -32,6 +32,9 @@ var _ userusecase.UserUsecase = &UserUsecaseMock{}
 //			GetPublicFunc: func(ctx context.Context, req dto.GetUserRequest) (dto.SellerProfile, error) {
 //				panic("mock out the GetPublic method")
 //			},
+//			GetShopFunc: func(ctx context.Context, req dto.GetUserRequest) (dto.ShopResponse, error) {
+//				panic("mock out the GetShop method")
+//			},
 //			ListBannedFunc: func(ctx context.Context, req dto.ListBannedUsersRequest) (dto.ListBannedUsersResponse, error) {
 //				panic("mock out the ListBanned method")
 //			},
@@ -80,6 +83,9 @@ type UserUsecaseMock struct {
 
 	// GetPublicFunc mocks the GetPublic method.
 	GetPublicFunc func(ctx context.Context, req dto.GetUserRequest) (dto.SellerProfile, error)
+
+	// GetShopFunc mocks the GetShop method.
+	GetShopFunc func(ctx context.Context, req dto.GetUserRequest) (dto.ShopResponse, error)
 
 	// ListBannedFunc mocks the ListBanned method.
 	ListBannedFunc func(ctx context.Context, req dto.ListBannedUsersRequest) (dto.ListBannedUsersResponse, error)
@@ -136,6 +142,13 @@ type UserUsecaseMock struct {
 		}
 		// GetPublic holds details about calls to the GetPublic method.
 		GetPublic []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.GetUserRequest
+		}
+		// GetShop holds details about calls to the GetShop method.
+		GetShop []struct {
 			// Ctx is the ctx argument value.
 			Ctx context.Context
 			// Req is the req argument value.
@@ -216,6 +229,7 @@ type UserUsecaseMock struct {
 	lockCreate                sync.RWMutex
 	lockCurrent               sync.RWMutex
 	lockGetPublic             sync.RWMutex
+	lockGetShop               sync.RWMutex
 	lockListBanned            sync.RWMutex
 	lockLogin                 sync.RWMutex
 	lockLogout                sync.RWMutex
@@ -369,6 +383,42 @@ func (mock *UserUsecaseMock) GetPublicCalls() []struct {
 	mock.lockGetPublic.RLock()
 	calls = mock.calls.GetPublic
 	mock.lockGetPublic.RUnlock()
+	return calls
+}
+
+// GetShop calls GetShopFunc.
+func (mock *UserUsecaseMock) GetShop(ctx context.Context, req dto.GetUserRequest) (dto.ShopResponse, error) {
+	if mock.GetShopFunc == nil {
+		panic("UserUsecaseMock.GetShopFunc: method is nil but UserUsecase.GetShop was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.GetUserRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockGetShop.Lock()
+	mock.calls.GetShop = append(mock.calls.GetShop, callInfo)
+	mock.lockGetShop.Unlock()
+	return mock.GetShopFunc(ctx, req)
+}
+
+// GetShopCalls gets all the calls that were made to GetShop.
+// Check the length with:
+//
+//	len(mockedUserUsecase.GetShopCalls())
+func (mock *UserUsecaseMock) GetShopCalls() []struct {
+	Ctx context.Context
+	Req dto.GetUserRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.GetUserRequest
+	}
+	mock.lockGetShop.RLock()
+	calls = mock.calls.GetShop
+	mock.lockGetShop.RUnlock()
 	return calls
 }
 

@@ -161,3 +161,21 @@ func (r *UserRepositoryImpl) FindBanned(ctx context.Context, db *gorm.DB, userLi
 	}
 	return nil
 }
+
+// FindShopStats counts the active products, the followers and the reviews of a shop.
+func (r *UserRepositoryImpl) FindShopStats(ctx context.Context, db *gorm.DB, stats *entity.ShopStats, sellerID int64) error {
+	const q = `
+select
+    (select count(*) from products where seller_id = @seller and status = 'active' and deleted_at is null) as product_count,
+    (select count(*) from seller_follows where following_id = @seller) as follower_count,
+    count(r.id) as review_count,
+    coalesce(avg(r.rating), 0) as average_rating
+from product_reviews r
+join products p on p.id = r.product_id
+where p.seller_id = @seller and p.deleted_at is null`
+	err := db.WithContext(ctx).Raw(q, map[string]any{"seller": sellerID}).Scan(stats).Error
+	if err != nil {
+		return errkit.AddFuncName(err, "repository.(*UserRepositoryImpl).FindShopStats")
+	}
+	return nil
+}
