@@ -658,11 +658,11 @@ const docTemplate = `{
                         "SimpleApiKeyAuth": []
                     }
                 ],
-                "description": "WebSocket. It sends {\"type\":\"chat\"} when a chat of the current user changed; the client then loads the chats again. It sends {\"type\":\"alive\"} every 30 seconds. The Origin must be an allowed web origin.",
+                "description": "WebSocket. It sends {\"type\":\"chat\"} when a chat of the current user changed, and {\"type\":\"notification\"} when there is a new notification; the client then loads them again. It sends {\"type\":\"alive\"} every 30 seconds. The Origin must be an allowed web origin.",
                 "tags": [
                     "chats"
                 ],
-                "summary": "Wait for chat changes",
+                "summary": "Wait for chat changes and notifications",
                 "responses": {
                     "101": {
                         "description": "Switching Protocols"

@@ -2,6 +2,7 @@ package notificationusecase_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/Hidayathamir/storee/internal/dto"
@@ -46,4 +47,24 @@ func TestNotificationUsecaseImpl_Record_NoCtxTxFallsBackToBareDB(t *testing.T) {
 	err := f.Usecase.Record(context.Background(), dto.OrderStatusEvent{UserID: 7, OrderID: 99, Status: entity.OrderStatusPaid})
 	require.NoError(t, err)
 	assert.True(t, usedBare, "without a ctx tx, Record keeps today's bare u.DB behaviour")
+}
+
+func TestNotificationUsecaseImpl_Record_SignalsAfterCommit(t *testing.T) {
+	f := newNotificationUsecase(t)
+	event := dto.OrderStatusEvent{UserID: 7, OrderID: 99, Status: entity.OrderStatusPaid}
+
+	ctx := ctxtx.WithTx(context.Background(), &gorm.DB{})
+	require.NoError(t, f.Usecase.Record(ctx, event))
+	require.Empty(t, f.Publisher.PublishCreatedCalls(), "the page cannot see the row before the commit")
+	ctxtx.RunAfterCommitHooks(ctx)
+	require.Len(t, f.Publisher.PublishCreatedCalls(), 1)
+	require.Equal(t, int64(7), f.Publisher.PublishCreatedCalls()[0].UserID)
+
+	f.Publisher.PublishCreatedFunc = func(context.Context, int64) error { return errors.New("redis is down") }
+	require.NoError(t, f.Usecase.Record(context.Background(), event), "the notification is stored, so the event is done")
+	require.Len(t, f.Publisher.PublishCreatedCalls(), 2)
+
+	f.Notification.CreateFunc = func(context.Context, *gorm.DB, *entity.Notification) error { return errors.New("no database") }
+	require.Error(t, f.Usecase.Record(context.Background(), event))
+	require.Len(t, f.Publisher.PublishCreatedCalls(), 2)
 }

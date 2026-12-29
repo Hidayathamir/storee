@@ -4,12 +4,15 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/internal/inbound/http/response"
+	"github.com/fasthttp/websocket"
 	"github.com/stretchr/testify/require"
 )
 
@@ -144,4 +147,55 @@ func TestNotificationRejectsForeignAndUnknown(t *testing.T) {
 
 	status, _ = doNotificationRequest(t, otherToken, http.MethodPut, "/api/notifications/999999/read", nil)
 	require.Equal(t, http.StatusNotFound, status)
+}
+
+// TestNotificationSignal waits on an open connection and loads the news at the signal.
+func TestNotificationSignal(t *testing.T) {
+	s := seedTwoShops(t)
+	open := func(token string) *websocket.Conn {
+		url := "ws" + strings.TrimPrefix(e2eBaseURL(), "http") + "/api/chats/_ws"
+		conn, _, err := websocket.DefaultDialer.Dial(url, http.Header{"Origin": {"http://localhost:5173"}, "Cookie": {"access_token=" + token}})
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = conn.Close() })
+		return conn
+	}
+	signal := func(page *websocket.Conn, wait time.Duration) {
+		t.Helper()
+		require.NoError(t, page.SetReadDeadline(time.Now().Add(wait)))
+		for {
+			_, data, err := page.ReadMessage()
+			require.NoError(t, err)
+			if string(data) != `{"type":"alive"}` {
+				require.JSONEq(t, `{"type":"notification"}`, string(data))
+				return
+			}
+		}
+	}
+	types := func(token string) []string {
+		found := []string{}
+		for _, item := range listNotifications(t, token).Items {
+			found = append(found, item.Type)
+		}
+		return found
+	}
+	owner, buyer := open(s.owner), open(s.buyer)
+	lamp, _ := s.ship(t, "")
+	signal(owner, 30*time.Second)
+	require.Contains(t, types(s.owner), entity.NotificationTypeSellerToShip)
+	signal(buyer, 30*time.Second)
+	require.NotEmpty(t, types(s.buyer))
+
+	requireStatus(t, http.StatusOK, s.buyer, http.MethodPost, fmt.Sprintf("/api/orders/%d/complete", lamp.ID), nil)
+	var productID int64
+	require.NoError(t, db.Raw("select id from products where slug = 'quokka-lamp'").Scan(&productID).Error)
+	reviews := fmt.Sprintf("/api/products/%d/reviews", productID)
+	id := createdID(t, s.buyer, reviews, dto.CreateProductReviewRequest{Rating: 5})
+	require.Eventually(t, func() bool {
+		return slices.Contains(types(s.buyer), entity.NotificationTypeOrderCompleted)
+	}, 30*time.Second, 500*time.Millisecond)
+	page := open(s.buyer)
+	time.Sleep(time.Second)
+	requireStatus(t, http.StatusOK, s.owner, http.MethodPut, fmt.Sprintf("%s/%d/reply", reviews, id), dto.ReplyToReviewRequest{Text: "Thank you"})
+	signal(page, 2*time.Second)
+	require.Contains(t, types(s.buyer), entity.NotificationTypeReviewReplied)
 }

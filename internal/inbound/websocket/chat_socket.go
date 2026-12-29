@@ -23,8 +23,9 @@ import (
 
 const writeWait = 10 * time.Second
 
-// ChatSocket tells an open page that the chats of its user changed. It never sends the
-// messages: the page loads them from the API, which checks what the user can see.
+// ChatSocket tells an open page that the chats or the notifications of its user changed.
+// It never sends the content: the page loads it from the API, which checks what the user
+// can see.
 // CheckEvery is the time between two checks of the login and of the connection.
 type ChatSocket struct {
 	Config      *config.Config
@@ -41,7 +42,8 @@ func NewChatSocket(cfg *config.Config, redisClient *redis.Client, usecase userus
 // Run passes the changes from Redis to the connections until ctx ends. Then it ends
 // the connections.
 func (s *ChatSocket) Run(ctx context.Context) {
-	pubsub := s.RedisClient.Subscribe(ctx, cachekey.ChatChanged)
+	kinds := map[string]Kind{cachekey.ChatChanged: KindChat, cachekey.NotificationCreated: KindNotification}
+	pubsub := s.RedisClient.Subscribe(ctx, cachekey.ChatChanged, cachekey.NotificationCreated)
 	defer func() {
 		// The reason the pages come first is because a hanging Redis must not stop them from getting the close message.
 		s.Hub.Close(2 * time.Second)
@@ -58,18 +60,18 @@ func (s *ChatSocket) Run(ctx context.Context) {
 			}
 			userID, err := strconv.ParseInt(message.Payload, 10, 64)
 			if err != nil {
-				logkit.Logger.WithContext(ctx).WithError(err).Error("invalid chat change")
+				logkit.Logger.WithContext(ctx).WithError(err).Error("invalid change")
 				continue
 			}
-			s.Hub.Notify(userID)
+			s.Hub.Notify(userID, kinds[message.Channel])
 		}
 	}
 }
 
 // Handle godoc
 //
-//	@Summary		Wait for chat changes
-//	@Description	WebSocket. It sends {"type":"chat"} when a chat of the current user changed; the client then loads the chats again. It sends {"type":"alive"} every 30 seconds. The Origin must be an allowed web origin.
+//	@Summary		Wait for chat changes and notifications
+//	@Description	WebSocket. It sends {"type":"chat"} when a chat of the current user changed, and {"type":"notification"} when there is a new notification; the client then loads them again. It sends {"type":"alive"} every 30 seconds. The Origin must be an allowed web origin.
 //	@Tags			chats
 //	@Security		SimpleApiKeyAuth
 //	@Success		101
@@ -157,8 +159,12 @@ func (s *ChatSocket) serve(conn *websocket.Conn, userID int64, token string) {
 		case <-s.Hub.Closed:
 			end(websocket.CloseGoingAway, "server stops")
 			return
-		case <-client.Changed:
+		case <-client.Changed[KindChat]:
 			if err := send(`{"type":"chat"}`); err != nil {
+				return
+			}
+		case <-client.Changed[KindNotification]:
+			if err := send(`{"type":"notification"}`); err != nil {
 				return
 			}
 		case <-check.C:
