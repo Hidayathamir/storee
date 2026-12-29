@@ -30,6 +30,9 @@ var _ repository.ChatRepository = &ChatRepositoryMock{}
 //			CreateFunc: func(ctx context.Context, db *gorm.DB, chat *entity.Chat) error {
 //				panic("mock out the Create method")
 //			},
+//			FindByClientMessageIDFunc: func(ctx context.Context, db *gorm.DB, chat *entity.Chat, senderID int64, clientMessageID string) (bool, error) {
+//				panic("mock out the FindByClientMessageID method")
+//			},
 //			FindThreadFunc: func(ctx context.Context, db *gorm.DB, chatList *entity.ChatList, userID int64, peerID int64, beforeID int64, limit int) error {
 //				panic("mock out the FindThread method")
 //			},
@@ -54,6 +57,9 @@ type ChatRepositoryMock struct {
 
 	// CreateFunc mocks the Create method.
 	CreateFunc func(ctx context.Context, db *gorm.DB, chat *entity.Chat) error
+
+	// FindByClientMessageIDFunc mocks the FindByClientMessageID method.
+	FindByClientMessageIDFunc func(ctx context.Context, db *gorm.DB, chat *entity.Chat, senderID int64, clientMessageID string) (bool, error)
 
 	// FindThreadFunc mocks the FindThread method.
 	FindThreadFunc func(ctx context.Context, db *gorm.DB, chatList *entity.ChatList, userID int64, peerID int64, beforeID int64, limit int) error
@@ -94,6 +100,19 @@ type ChatRepositoryMock struct {
 			Db *gorm.DB
 			// Chat is the chat argument value.
 			Chat *entity.Chat
+		}
+		// FindByClientMessageID holds details about calls to the FindByClientMessageID method.
+		FindByClientMessageID []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// Chat is the chat argument value.
+			Chat *entity.Chat
+			// SenderID is the senderID argument value.
+			SenderID int64
+			// ClientMessageID is the clientMessageID argument value.
+			ClientMessageID string
 		}
 		// FindThread holds details about calls to the FindThread method.
 		FindThread []struct {
@@ -141,12 +160,13 @@ type ChatRepositoryMock struct {
 			UpToID int64
 		}
 	}
-	lockCanWrite          sync.RWMutex
-	lockCountUnread       sync.RWMutex
-	lockCreate            sync.RWMutex
-	lockFindThread        sync.RWMutex
-	lockListConversations sync.RWMutex
-	lockMarkThreadRead    sync.RWMutex
+	lockCanWrite              sync.RWMutex
+	lockCountUnread           sync.RWMutex
+	lockCreate                sync.RWMutex
+	lockFindByClientMessageID sync.RWMutex
+	lockFindThread            sync.RWMutex
+	lockListConversations     sync.RWMutex
+	lockMarkThreadRead        sync.RWMutex
 }
 
 // CanWrite calls CanWriteFunc.
@@ -270,6 +290,54 @@ func (mock *ChatRepositoryMock) CreateCalls() []struct {
 	mock.lockCreate.RLock()
 	calls = mock.calls.Create
 	mock.lockCreate.RUnlock()
+	return calls
+}
+
+// FindByClientMessageID calls FindByClientMessageIDFunc.
+func (mock *ChatRepositoryMock) FindByClientMessageID(ctx context.Context, db *gorm.DB, chat *entity.Chat, senderID int64, clientMessageID string) (bool, error) {
+	if mock.FindByClientMessageIDFunc == nil {
+		panic("ChatRepositoryMock.FindByClientMessageIDFunc: method is nil but ChatRepository.FindByClientMessageID was just called")
+	}
+	callInfo := struct {
+		Ctx             context.Context
+		Db              *gorm.DB
+		Chat            *entity.Chat
+		SenderID        int64
+		ClientMessageID string
+	}{
+		Ctx:             ctx,
+		Db:              db,
+		Chat:            chat,
+		SenderID:        senderID,
+		ClientMessageID: clientMessageID,
+	}
+	mock.lockFindByClientMessageID.Lock()
+	mock.calls.FindByClientMessageID = append(mock.calls.FindByClientMessageID, callInfo)
+	mock.lockFindByClientMessageID.Unlock()
+	return mock.FindByClientMessageIDFunc(ctx, db, chat, senderID, clientMessageID)
+}
+
+// FindByClientMessageIDCalls gets all the calls that were made to FindByClientMessageID.
+// Check the length with:
+//
+//	len(mockedChatRepository.FindByClientMessageIDCalls())
+func (mock *ChatRepositoryMock) FindByClientMessageIDCalls() []struct {
+	Ctx             context.Context
+	Db              *gorm.DB
+	Chat            *entity.Chat
+	SenderID        int64
+	ClientMessageID string
+} {
+	var calls []struct {
+		Ctx             context.Context
+		Db              *gorm.DB
+		Chat            *entity.Chat
+		SenderID        int64
+		ClientMessageID string
+	}
+	mock.lockFindByClientMessageID.RLock()
+	calls = mock.calls.FindByClientMessageID
+	mock.lockFindByClientMessageID.RUnlock()
 	return calls
 }
 

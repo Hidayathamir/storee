@@ -40,6 +40,22 @@ func (r *ChatRepositoryMwLogger) Create(ctx context.Context, db *gorm.DB, chat *
 	return err
 }
 
+func (r *ChatRepositoryMwLogger) FindByClientMessageID(ctx context.Context, db *gorm.DB, chat *entity.Chat, senderID int64, clientMessageID string) (bool, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	res, err := retrykit.DBRetryWithData(ctx, func() (bool, error) {
+		return r.Next.FindByClientMessageID(ctx, db, chat, senderID, clientMessageID)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"id":      chat.ID,
+		"user_id": senderID,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return res, err
+}
+
 func (r *ChatRepositoryMwLogger) CanWrite(ctx context.Context, db *gorm.DB, senderID int64, recipientID int64) (bool, error) {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()

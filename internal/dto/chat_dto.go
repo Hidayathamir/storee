@@ -3,7 +3,7 @@ package dto
 import "time"
 
 // ChatResponse is one message. Product is null when the message has no ProductID, or
-// when the product is not for sale any more.
+// when the product is not for sale any more. The list of conversations does not fill it.
 type ChatResponse struct {
 	ID          int64        `json:"id"`
 	SenderID    int64        `json:"sender_id"`

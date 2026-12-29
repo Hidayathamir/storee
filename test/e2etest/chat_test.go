@@ -126,6 +126,9 @@ func TestChatShowsTheProduct(t *testing.T) {
 	chat = getData[dto.ThreadResponse](t, s.owner, path).Items[0]
 	require.Equal(t, *lamp, *chat.ProductID)
 	require.Nil(t, chat.Product)
+	require.Equal(t, id, createdID(t, s.buyer, "/api/chats", ask), "a repeated request after the product is gone")
+	ask.ClientMessageID = "p2"
+	requireStatus(t, http.StatusNotFound, s.buyer, http.MethodPost, "/api/chats", ask)
 }
 
 func TestShopMayWriteFirstToItsCustomer(t *testing.T) {

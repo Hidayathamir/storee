@@ -24,17 +24,30 @@ func (r *ChatRepositoryImpl) Create(ctx context.Context, db *gorm.DB, chat *enti
 		return errkit.AddFuncName(err, "repository.(*ChatRepositoryImpl).Create")
 	}
 	if result.RowsAffected == 0 {
-		existing := entity.Chat{}
-		err := db.WithContext(ctx).
-			Where(column.SenderID.Eq(chat.SenderID)).
-			Where(column.ClientMessageID.Eq(chat.ClientMessageID)).
-			Take(&existing).Error
-		if err != nil {
+		if _, err := r.FindByClientMessageID(ctx, db, chat, chat.SenderID, chat.ClientMessageID); err != nil {
 			return errkit.AddFuncName(err, "repository.(*ChatRepositoryImpl).Create")
 		}
-		*chat = existing
 	}
 	return nil
+}
+
+// FindByClientMessageID replaces chat with the message that the sender stored with
+// this id. It returns false, and does not change chat, when there is none.
+func (r *ChatRepositoryImpl) FindByClientMessageID(ctx context.Context, db *gorm.DB, chat *entity.Chat, senderID int64, clientMessageID string) (bool, error) {
+	stored := entity.ChatList{}
+	err := db.WithContext(ctx).
+		Where(column.SenderID.Eq(senderID)).
+		Where(column.ClientMessageID.Eq(clientMessageID)).
+		Limit(1).
+		Find(&stored).Error
+	if err != nil {
+		return false, errkit.AddFuncName(err, "repository.(*ChatRepositoryImpl).FindByClientMessageID")
+	}
+	if len(stored) == 0 {
+		return false, nil
+	}
+	*chat = stored[0]
+	return true, nil
 }
 
 // CanWrite tells whether the sender may write to the recipient: the recipient has a

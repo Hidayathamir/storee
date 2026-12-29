@@ -30,37 +30,56 @@ func (u *ChatUsecaseImpl) Send(ctx context.Context, req dto.SendChatRequest) (dt
 		return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).Send")
 	}
 
-	recipient := entity.User{}
-	if err := u.UserRepository.FindByID(ctx, u.DB, &recipient, req.RecipientID); err != nil {
-		return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).Send")
-	}
-	ok, err := u.ChatRepository.CanWrite(ctx, u.DB, req.UserID, req.RecipientID)
-	if err != nil {
-		return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).Send")
-	}
-	if !ok {
-		err := errkit.SetMessage(errkit.SetCode(errors.New("recipient is not a shop or a customer"), http.StatusForbidden), "you can write only to a shop or to your customers")
-		return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).Send")
-	}
-
+	// The reason a repeated message skips the checks is because the shop or the product can be gone since the first request.
 	chat := entity.Chat{SenderID: req.UserID, RecipientID: req.RecipientID, Content: req.Content, ClientMessageID: req.ClientMessageID, ProductID: req.ProductID}
-	cards, err := u.productCards(ctx, chat)
+	repeated, err := u.ChatRepository.FindByClientMessageID(ctx, u.DB, &chat, req.UserID, req.ClientMessageID)
 	if err != nil {
 		return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).Send")
 	}
-	if req.ProductID != nil && cards[*req.ProductID] == nil {
-		err := errkit.SetMessage(errkit.SetCode(errors.New("product is not for sale in this chat"), http.StatusNotFound), "product not found")
-		return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).Send")
-	}
-	if err := u.ChatRepository.Create(ctx, u.DB, &chat); err != nil {
-		return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).Send")
+	if !repeated {
+		if err := u.checkNew(ctx, chat); err != nil {
+			return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).Send")
+		}
+		if err := u.ChatRepository.Create(ctx, u.DB, &chat); err != nil {
+			return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).Send")
+		}
 	}
 	if chat.RecipientID != req.RecipientID || chat.Content != req.Content || !sameID(chat.ProductID, req.ProductID) {
 		err := errkit.SetMessage(errkit.SetCode(errors.New("client message id already used"), http.StatusConflict), "client_message_id was used for another message")
 		return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).Send")
 	}
 
+	cards, err := u.productCards(ctx, chat)
+	if err != nil {
+		return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).Send")
+	}
 	return chatResponse(chat, cards), nil
+}
+
+// checkNew refuses a message to a user that the sender may not write to, and a
+// product that is not for sale by one of the two users.
+func (u *ChatUsecaseImpl) checkNew(ctx context.Context, chat entity.Chat) error {
+	recipient := entity.User{}
+	if err := u.UserRepository.FindByID(ctx, u.DB, &recipient, chat.RecipientID); err != nil {
+		return errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).checkNew")
+	}
+	ok, err := u.ChatRepository.CanWrite(ctx, u.DB, chat.SenderID, chat.RecipientID)
+	if err != nil {
+		return errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).checkNew")
+	}
+	if !ok {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("recipient is not a shop or a customer"), http.StatusForbidden), "you can write only to a shop or to your customers")
+		return errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).checkNew")
+	}
+	cards, err := u.productCards(ctx, chat)
+	if err != nil {
+		return errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).checkNew")
+	}
+	if chat.ProductID != nil && cards[*chat.ProductID] == nil {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("product is not for sale in this chat"), http.StatusNotFound), "product not found")
+		return errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).checkNew")
+	}
+	return nil
 }
 
 func (u *ChatUsecaseImpl) ListConversations(ctx context.Context, req dto.ListConversationsRequest) (dto.ListConversationsResponse, error) {
@@ -94,19 +113,11 @@ func (u *ChatUsecaseImpl) ListConversations(ctx context.Context, req dto.ListCon
 	for _, user := range users {
 		userByID[user.ID] = user
 	}
-	chats := make([]entity.Chat, 0, len(conversations))
-	for _, conversation := range conversations {
-		chats = append(chats, conversation.Chat)
-	}
-	cards, err := u.productCards(ctx, chats...)
-	if err != nil {
-		return dto.ListConversationsResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).ListConversations")
-	}
 	for i, conversation := range conversations {
 		item := dto.ConversationResponse{UnreadCount: conversation.UnreadCount}
 		converter.EntityUserToDtoChatPeer(userByID[peerIDs[i]], &item.Peer)
 		item.Peer.ID = peerIDs[i]
-		item.LastChat = chatResponse(conversation.Chat, cards)
+		converter.EntityChatToDtoChatResponse(conversation.Chat, &item.LastChat)
 		res.Items = append(res.Items, item)
 	}
 	return res, nil

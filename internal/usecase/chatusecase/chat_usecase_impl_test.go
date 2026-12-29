@@ -37,6 +37,9 @@ func newChatUsecase(t *testing.T) (*chatusecase.ChatUsecaseImpl, *mock.ChatRepos
 		CanWriteFunc: func(ctx context.Context, db *gorm.DB, senderID int64, recipientID int64) (bool, error) {
 			return true, nil
 		},
+		FindByClientMessageIDFunc: func(ctx context.Context, db *gorm.DB, chat *entity.Chat, senderID int64, clientMessageID string) (bool, error) {
+			return false, nil
+		},
 		CreateFunc: func(ctx context.Context, db *gorm.DB, chat *entity.Chat) error {
 			chat.ID = 1
 			return nil
@@ -152,6 +155,23 @@ func TestChatUsecaseImpl_Send_Product(t *testing.T) {
 	req.ProductID = new(lampID)
 	_, err = usecase.Send(context.Background(), req)
 	require.Equal(t, http.StatusConflict, errkit.GetHTTPError(err).HTTPCode, "the stored message has no product")
+}
+
+func TestChatUsecaseImpl_Send_RepeatedAfterTheShopClosed(t *testing.T) {
+	usecase, chats := newChatUsecase(t)
+	req := sendRequest()
+	req.ProductID = new(draftID)
+	chats.FindByClientMessageIDFunc = func(ctx context.Context, db *gorm.DB, chat *entity.Chat, senderID int64, clientMessageID string) (bool, error) {
+		*chat = entity.Chat{ID: 5, SenderID: buyerID, RecipientID: sellerID, Content: "Is it in stock?", ProductID: new(draftID)}
+		return true, nil
+	}
+	chats.CanWriteFunc = func(ctx context.Context, db *gorm.DB, senderID int64, recipientID int64) (bool, error) {
+		return false, nil
+	}
+	res, err := usecase.Send(context.Background(), req)
+	require.NoError(t, err)
+	require.Equal(t, int64(5), res.ID)
+	require.Empty(t, chats.CreateCalls())
 }
 
 func TestChatUsecaseImpl_ListConversations(t *testing.T) {
