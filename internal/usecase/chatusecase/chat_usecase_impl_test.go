@@ -240,6 +240,21 @@ func TestChatUsecaseImpl_SendPhoto_Refused(t *testing.T) {
 	}
 }
 
+func TestChatUsecaseImpl_SendPhoto_BlockedDuringTheUpload(t *testing.T) {
+	usecase, chats := newChatUsecase(t)
+	photos := usecase.ChatStorage.(*mock.ChatStorageMock)
+	usecase.ChatBlockRepository.(*mock.ChatBlockRepositoryMock).FindBetweenFunc = func(ctx context.Context, db *gorm.DB, blockList *entity.ChatBlockList, userID int64, peerID int64) error {
+		if len(photos.UploadPhotoCalls()) > 0 {
+			*blockList = entity.ChatBlockList{{BlockerID: sellerID, BlockedID: buyerID}}
+		}
+		return nil
+	}
+	_, err := usecase.SendPhoto(context.Background(), photoRequest())
+	require.Equal(t, http.StatusForbidden, errkit.GetHTTPError(err).HTTPCode)
+	require.Len(t, photos.UploadPhotoCalls(), 1)
+	require.Empty(t, chats.CreateCalls())
+}
+
 func TestChatUsecaseImpl_SendPhoto_SameIDWithAnotherPhoto(t *testing.T) {
 	usecase, chats := newChatUsecase(t)
 	first, err := usecase.SendPhoto(context.Background(), photoRequest())

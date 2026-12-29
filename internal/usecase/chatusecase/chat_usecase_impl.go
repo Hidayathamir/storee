@@ -85,6 +85,10 @@ func (u *ChatUsecaseImpl) SendPhoto(ctx context.Context, req dto.SendChatPhotoRe
 		if err := u.ChatStorage.UploadPhoto(ctx, key, req.Data); err != nil {
 			return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).SendPhoto")
 		}
+		// The reason the block is checked again is because the recipient can block the sender during a slow upload.
+		if err := u.checkBlock(ctx, chat); err != nil {
+			return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).SendPhoto")
+		}
 		if err := u.ChatRepository.Create(ctx, u.DB, &chat); err != nil {
 			return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).SendPhoto")
 		}
@@ -129,16 +133,7 @@ func (u *ChatUsecaseImpl) checkNew(ctx context.Context, chat entity.Chat) error 
 	if err := u.UserRepository.FindByID(ctx, u.DB, &recipient, chat.RecipientID); err != nil {
 		return errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).checkNew")
 	}
-	blocks := entity.ChatBlockList{}
-	if err := u.ChatBlockRepository.FindBetween(ctx, u.DB, &blocks, chat.SenderID, chat.RecipientID); err != nil {
-		return errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).checkNew")
-	}
-	if len(blocks) > 0 {
-		message := "this user does not get messages from you"
-		if blockedBy(blocks, chat.SenderID) {
-			message = "you blocked this user"
-		}
-		err := errkit.SetMessage(errkit.SetCode(errors.New("chat is blocked"), http.StatusForbidden), message)
+	if err := u.checkBlock(ctx, chat); err != nil {
 		return errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).checkNew")
 	}
 	ok, err := u.ChatRepository.CanWrite(ctx, u.DB, chat.SenderID, chat.RecipientID)
@@ -156,6 +151,22 @@ func (u *ChatUsecaseImpl) checkNew(ctx context.Context, chat entity.Chat) error 
 	if chat.ProductID != nil && cards[*chat.ProductID] == nil {
 		err := errkit.SetMessage(errkit.SetCode(errors.New("product is not for sale in this chat"), http.StatusNotFound), "product not found")
 		return errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).checkNew")
+	}
+	return nil
+}
+
+func (u *ChatUsecaseImpl) checkBlock(ctx context.Context, chat entity.Chat) error {
+	blocks := entity.ChatBlockList{}
+	if err := u.ChatBlockRepository.FindBetween(ctx, u.DB, &blocks, chat.SenderID, chat.RecipientID); err != nil {
+		return errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).checkBlock")
+	}
+	if len(blocks) > 0 {
+		message := "this user does not get messages from you"
+		if blockedBy(blocks, chat.SenderID) {
+			message = "you blocked this user"
+		}
+		err := errkit.SetMessage(errkit.SetCode(errors.New("chat is blocked"), http.StatusForbidden), message)
+		return errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).checkBlock")
 	}
 	return nil
 }
