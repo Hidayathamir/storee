@@ -96,10 +96,12 @@ type DeleteProductReviewRequest struct {
 }
 
 type ListProductReviewsRequest struct {
-	ProductID int64  `json:"-"      validate:"required"`
-	Cursor    string `json:"cursor"`
-	Limit     int    `json:"limit"  validate:"min=0"`
-	Actor     Actor  `json:"-"`
+	ProductID  int64  `json:"-"      validate:"required"`
+	Rating     int    `json:"rating" validate:"min=0,max=5"`
+	WithPhotos bool   `json:"with_photos"`
+	Cursor     string `json:"cursor"`
+	Limit      int    `json:"limit"  validate:"min=0"`
+	Actor      Actor  `json:"-"`
 }
 
 type ListProductReviewsResponse struct {
@@ -108,10 +110,14 @@ type ListProductReviewsResponse struct {
 	HasMore    bool                    `json:"has_more"`
 }
 
+// ProductReviewSummaryResponse counts the reviews of a product. RatingCounts has all
+// ratings from 1 to 5.
 type ProductReviewSummaryResponse struct {
-	ProductID     int64   `json:"product_id"`
-	AverageRating float64 `json:"average_rating"`
-	ReviewCount   int64   `json:"review_count"`
+	ProductID        int64         `json:"product_id"`
+	AverageRating    float64       `json:"average_rating"`
+	ReviewCount      int64         `json:"review_count"`
+	RatingCounts     map[int]int64 `json:"rating_counts"`
+	PhotoReviewCount int64         `json:"photo_review_count"`
 }
 
 type GetProductReviewSummaryRequest struct {

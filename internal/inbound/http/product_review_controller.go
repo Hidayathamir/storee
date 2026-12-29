@@ -159,10 +159,12 @@ func (c *ProductReviewController) Delete(ctx *fiber.Ctx) error {
 //	@Summary		List product reviews
 //	@Description	List reviews of one product, newest first, cursor paginated
 //	@Tags			product-reviews
-//	@Param			id		path		int		true	"Product ID"
-//	@Param			cursor	query		string	false	"Cursor"
-//	@Param			limit	query		int		false	"Limit"
-//	@Success		200		{object}	response.WebResponse[dto.ListProductReviewsResponse]
+//	@Param			id			path		int		true	"Product ID"
+//	@Param			rating		query		int		false	"Only reviews with this many stars (1 to 5)"
+//	@Param			with_photos	query		bool	false	"Only reviews with photos"
+//	@Param			cursor		query		string	false	"Cursor"
+//	@Param			limit		query		int		false	"Limit"
+//	@Success		200			{object}	response.WebResponse[dto.ListProductReviewsResponse]
 //	@Router			/api/products/{id}/reviews [get]
 func (c *ProductReviewController) ListByProduct(ctx *fiber.Ctx) error {
 	span := telemetry.StartController(ctx)
@@ -174,10 +176,12 @@ func (c *ProductReviewController) ListByProduct(ctx *fiber.Ctx) error {
 	}
 
 	req := dto.ListProductReviewsRequest{
-		ProductID: productID,
-		Cursor:    ctx.Query("cursor"),
-		Limit:     ctx.QueryInt("limit", 0),
-		Actor:     ctxuserauth.Actor(ctx.UserContext()),
+		ProductID:  productID,
+		Rating:     ctx.QueryInt("rating", 0),
+		WithPhotos: ctx.QueryBool("with_photos", false),
+		Cursor:     ctx.Query("cursor"),
+		Limit:      ctx.QueryInt("limit", 0),
+		Actor:      ctxuserauth.Actor(ctx.UserContext()),
 	}
 
 	res, err := c.Usecase.ListByProduct(ctx.UserContext(), req)

@@ -42,3 +42,16 @@ type ProductReviewStats struct {
 	AverageRating float64 `gorm:"column:average_rating"`
 	ReviewCount   int64   `gorm:"column:review_count"`
 }
+
+// ProductReviewFilter limits a list of reviews. Rating 0 means all ratings.
+type ProductReviewFilter struct {
+	Rating     int
+	WithPhotos bool
+}
+
+// ProductReviewRatingCount is the number of reviews of a product with one rating.
+type ProductReviewRatingCount struct {
+	Rating           int   `gorm:"column:rating"`
+	ReviewCount      int64 `gorm:"column:review_count"`
+	PhotoReviewCount int64 `gorm:"column:photo_review_count"`
+}

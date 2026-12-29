@@ -975,8 +975,15 @@ definitions:
     properties:
       average_rating:
         type: number
+      photo_review_count:
+        type: integer
       product_id:
         type: integer
+      rating_counts:
+        additionalProperties:
+          format: int64
+          type: integer
+        type: object
       review_count:
         type: integer
     type: object
@@ -3638,6 +3645,14 @@ paths:
         name: id
         required: true
         type: integer
+      - description: Only reviews with this many stars (1 to 5)
+        in: query
+        name: rating
+        type: integer
+      - description: Only reviews with photos
+        in: query
+        name: with_photos
+        type: boolean
       - description: Cursor
         in: query
         name: cursor

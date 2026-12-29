@@ -131,8 +131,9 @@ func TestProductReviewUsecaseImpl_Update_Fail_WrongProduct(t *testing.T) {
 func TestProductReviewUsecaseImpl_ListByProduct_Success_Pagination(t *testing.T) {
 	f := newProductReviewUsecase(t)
 	now := time.Now()
-	f.Review.FindPageByProductIDFunc = func(ctx context.Context, db *gorm.DB, reviewList *entity.ProductReviewList, productID int64, cursor pagination.Cursor, hasCursor bool, limit int) error {
+	f.Review.FindPageByProductIDFunc = func(ctx context.Context, db *gorm.DB, reviewList *entity.ProductReviewList, productID int64, filter entity.ProductReviewFilter, cursor pagination.Cursor, hasCursor bool, limit int) error {
 		require.Equal(t, 3, limit)
+		require.Equal(t, entity.ProductReviewFilter{Rating: 4, WithPhotos: true}, filter)
 		*reviewList = entity.ProductReviewList{
 			{ID: 3, ProductID: productID, UserID: 1, Rating: 5, CreatedAt: now},
 			{ID: 2, ProductID: productID, UserID: 2, Rating: 4, CreatedAt: now},
@@ -141,7 +142,7 @@ func TestProductReviewUsecaseImpl_ListByProduct_Success_Pagination(t *testing.T)
 		return nil
 	}
 
-	res, err := f.Usecase.ListByProduct(context.Background(), dto.ListProductReviewsRequest{ProductID: 5, Limit: 2})
+	res, err := f.Usecase.ListByProduct(context.Background(), dto.ListProductReviewsRequest{ProductID: 5, Rating: 4, WithPhotos: true, Limit: 2})
 	require.NoError(t, err)
 	require.Len(t, res.Items, 2)
 	require.True(t, res.HasMore)
@@ -150,6 +151,13 @@ func TestProductReviewUsecaseImpl_ListByProduct_Success_Pagination(t *testing.T)
 	require.NoError(t, derr)
 	require.True(t, ok)
 	require.Equal(t, int64(2), decoded.ID)
+}
+
+func TestProductReviewUsecaseImpl_ListByProduct_Fail_UnknownRating(t *testing.T) {
+	f := newProductReviewUsecase(t)
+	_, err := f.Usecase.ListByProduct(context.Background(), dto.ListProductReviewsRequest{ProductID: 5, Rating: 6})
+	require.Error(t, err)
+	assert.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
 }
 
 func TestProductReviewUsecaseImpl_ListByProduct_Fail_DraftHiddenFromGuest(t *testing.T) {
@@ -185,6 +193,8 @@ func TestProductReviewUsecaseImpl_GetSummary_Success(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, int64(5), res.ProductID)
 	require.InDelta(t, 4.5, res.AverageRating, 0.001)
+	require.Equal(t, map[int]int64{1: 0, 2: 0, 3: 0, 4: 1, 5: 1}, res.RatingCounts)
+	require.Equal(t, int64(1), res.PhotoReviewCount)
 	require.Equal(t, int64(2), res.ReviewCount)
 }
 

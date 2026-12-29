@@ -25,6 +25,9 @@ var _ repository.ProductReviewRepository = &ProductReviewRepositoryMock{}
 //			AttachReviewStatsFunc: func(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error {
 //				panic("mock out the AttachReviewStats method")
 //			},
+//			CountByRatingFunc: func(ctx context.Context, db *gorm.DB, counts *[]entity.ProductReviewRatingCount, productID int64) error {
+//				panic("mock out the CountByRating method")
+//			},
 //			CountCompletedPurchaseFunc: func(ctx context.Context, db *gorm.DB, productID int64, userID int64) (int64, error) {
 //				panic("mock out the CountCompletedPurchase method")
 //			},
@@ -49,7 +52,7 @@ var _ repository.ProductReviewRepository = &ProductReviewRepositoryMock{}
 //			FindByProductIDAndUserIDFunc: func(ctx context.Context, db *gorm.DB, review *entity.ProductReview, productID int64, userID int64) error {
 //				panic("mock out the FindByProductIDAndUserID method")
 //			},
-//			FindPageByProductIDFunc: func(ctx context.Context, db *gorm.DB, reviewList *entity.ProductReviewList, productID int64, cursor pagination.Cursor, hasCursor bool, limit int) error {
+//			FindPageByProductIDFunc: func(ctx context.Context, db *gorm.DB, reviewList *entity.ProductReviewList, productID int64, filter entity.ProductReviewFilter, cursor pagination.Cursor, hasCursor bool, limit int) error {
 //				panic("mock out the FindPageByProductID method")
 //			},
 //			FindPageBySellerIDFunc: func(ctx context.Context, db *gorm.DB, reviewList *entity.ProductReviewList, sellerID int64, unanswered bool, cursor pagination.Cursor, hasCursor bool, limit int) error {
@@ -73,6 +76,9 @@ var _ repository.ProductReviewRepository = &ProductReviewRepositoryMock{}
 type ProductReviewRepositoryMock struct {
 	// AttachReviewStatsFunc mocks the AttachReviewStats method.
 	AttachReviewStatsFunc func(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error
+
+	// CountByRatingFunc mocks the CountByRating method.
+	CountByRatingFunc func(ctx context.Context, db *gorm.DB, counts *[]entity.ProductReviewRatingCount, productID int64) error
 
 	// CountCompletedPurchaseFunc mocks the CountCompletedPurchase method.
 	CountCompletedPurchaseFunc func(ctx context.Context, db *gorm.DB, productID int64, userID int64) (int64, error)
@@ -99,7 +105,7 @@ type ProductReviewRepositoryMock struct {
 	FindByProductIDAndUserIDFunc func(ctx context.Context, db *gorm.DB, review *entity.ProductReview, productID int64, userID int64) error
 
 	// FindPageByProductIDFunc mocks the FindPageByProductID method.
-	FindPageByProductIDFunc func(ctx context.Context, db *gorm.DB, reviewList *entity.ProductReviewList, productID int64, cursor pagination.Cursor, hasCursor bool, limit int) error
+	FindPageByProductIDFunc func(ctx context.Context, db *gorm.DB, reviewList *entity.ProductReviewList, productID int64, filter entity.ProductReviewFilter, cursor pagination.Cursor, hasCursor bool, limit int) error
 
 	// FindPageBySellerIDFunc mocks the FindPageBySellerID method.
 	FindPageBySellerIDFunc func(ctx context.Context, db *gorm.DB, reviewList *entity.ProductReviewList, sellerID int64, unanswered bool, cursor pagination.Cursor, hasCursor bool, limit int) error
@@ -123,6 +129,17 @@ type ProductReviewRepositoryMock struct {
 			Db *gorm.DB
 			// ProductList is the productList argument value.
 			ProductList *entity.ProductList
+		}
+		// CountByRating holds details about calls to the CountByRating method.
+		CountByRating []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// Counts is the counts argument value.
+			Counts *[]entity.ProductReviewRatingCount
+			// ProductID is the productID argument value.
+			ProductID int64
 		}
 		// CountCompletedPurchase holds details about calls to the CountCompletedPurchase method.
 		CountCompletedPurchase []struct {
@@ -220,6 +237,8 @@ type ProductReviewRepositoryMock struct {
 			ReviewList *entity.ProductReviewList
 			// ProductID is the productID argument value.
 			ProductID int64
+			// Filter is the filter argument value.
+			Filter entity.ProductReviewFilter
 			// Cursor is the cursor argument value.
 			Cursor pagination.Cursor
 			// HasCursor is the hasCursor argument value.
@@ -277,6 +296,7 @@ type ProductReviewRepositoryMock struct {
 		}
 	}
 	lockAttachReviewStats        sync.RWMutex
+	lockCountByRating            sync.RWMutex
 	lockCountCompletedPurchase   sync.RWMutex
 	lockCreate                   sync.RWMutex
 	lockCreatePhoto              sync.RWMutex
@@ -329,6 +349,50 @@ func (mock *ProductReviewRepositoryMock) AttachReviewStatsCalls() []struct {
 	mock.lockAttachReviewStats.RLock()
 	calls = mock.calls.AttachReviewStats
 	mock.lockAttachReviewStats.RUnlock()
+	return calls
+}
+
+// CountByRating calls CountByRatingFunc.
+func (mock *ProductReviewRepositoryMock) CountByRating(ctx context.Context, db *gorm.DB, counts *[]entity.ProductReviewRatingCount, productID int64) error {
+	if mock.CountByRatingFunc == nil {
+		panic("ProductReviewRepositoryMock.CountByRatingFunc: method is nil but ProductReviewRepository.CountByRating was just called")
+	}
+	callInfo := struct {
+		Ctx       context.Context
+		Db        *gorm.DB
+		Counts    *[]entity.ProductReviewRatingCount
+		ProductID int64
+	}{
+		Ctx:       ctx,
+		Db:        db,
+		Counts:    counts,
+		ProductID: productID,
+	}
+	mock.lockCountByRating.Lock()
+	mock.calls.CountByRating = append(mock.calls.CountByRating, callInfo)
+	mock.lockCountByRating.Unlock()
+	return mock.CountByRatingFunc(ctx, db, counts, productID)
+}
+
+// CountByRatingCalls gets all the calls that were made to CountByRating.
+// Check the length with:
+//
+//	len(mockedProductReviewRepository.CountByRatingCalls())
+func (mock *ProductReviewRepositoryMock) CountByRatingCalls() []struct {
+	Ctx       context.Context
+	Db        *gorm.DB
+	Counts    *[]entity.ProductReviewRatingCount
+	ProductID int64
+} {
+	var calls []struct {
+		Ctx       context.Context
+		Db        *gorm.DB
+		Counts    *[]entity.ProductReviewRatingCount
+		ProductID int64
+	}
+	mock.lockCountByRating.RLock()
+	calls = mock.calls.CountByRating
+	mock.lockCountByRating.RUnlock()
 	return calls
 }
 
@@ -681,7 +745,7 @@ func (mock *ProductReviewRepositoryMock) FindByProductIDAndUserIDCalls() []struc
 }
 
 // FindPageByProductID calls FindPageByProductIDFunc.
-func (mock *ProductReviewRepositoryMock) FindPageByProductID(ctx context.Context, db *gorm.DB, reviewList *entity.ProductReviewList, productID int64, cursor pagination.Cursor, hasCursor bool, limit int) error {
+func (mock *ProductReviewRepositoryMock) FindPageByProductID(ctx context.Context, db *gorm.DB, reviewList *entity.ProductReviewList, productID int64, filter entity.ProductReviewFilter, cursor pagination.Cursor, hasCursor bool, limit int) error {
 	if mock.FindPageByProductIDFunc == nil {
 		panic("ProductReviewRepositoryMock.FindPageByProductIDFunc: method is nil but ProductReviewRepository.FindPageByProductID was just called")
 	}
@@ -690,6 +754,7 @@ func (mock *ProductReviewRepositoryMock) FindPageByProductID(ctx context.Context
 		Db         *gorm.DB
 		ReviewList *entity.ProductReviewList
 		ProductID  int64
+		Filter     entity.ProductReviewFilter
 		Cursor     pagination.Cursor
 		HasCursor  bool
 		Limit      int
@@ -698,6 +763,7 @@ func (mock *ProductReviewRepositoryMock) FindPageByProductID(ctx context.Context
 		Db:         db,
 		ReviewList: reviewList,
 		ProductID:  productID,
+		Filter:     filter,
 		Cursor:     cursor,
 		HasCursor:  hasCursor,
 		Limit:      limit,
@@ -705,7 +771,7 @@ func (mock *ProductReviewRepositoryMock) FindPageByProductID(ctx context.Context
 	mock.lockFindPageByProductID.Lock()
 	mock.calls.FindPageByProductID = append(mock.calls.FindPageByProductID, callInfo)
 	mock.lockFindPageByProductID.Unlock()
-	return mock.FindPageByProductIDFunc(ctx, db, reviewList, productID, cursor, hasCursor, limit)
+	return mock.FindPageByProductIDFunc(ctx, db, reviewList, productID, filter, cursor, hasCursor, limit)
 }
 
 // FindPageByProductIDCalls gets all the calls that were made to FindPageByProductID.
@@ -717,6 +783,7 @@ func (mock *ProductReviewRepositoryMock) FindPageByProductIDCalls() []struct {
 	Db         *gorm.DB
 	ReviewList *entity.ProductReviewList
 	ProductID  int64
+	Filter     entity.ProductReviewFilter
 	Cursor     pagination.Cursor
 	HasCursor  bool
 	Limit      int
@@ -726,6 +793,7 @@ func (mock *ProductReviewRepositoryMock) FindPageByProductIDCalls() []struct {
 		Db         *gorm.DB
 		ReviewList *entity.ProductReviewList
 		ProductID  int64
+		Filter     entity.ProductReviewFilter
 		Cursor     pagination.Cursor
 		HasCursor  bool
 		Limit      int
