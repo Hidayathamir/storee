@@ -56,16 +56,42 @@ func seedShop(t *testing.T) (token string, addressID, productID int64) {
 	return token, addressID, productID
 }
 
+// seedBuyer registers a user who can buy from the shop of seedShop.
+func seedBuyer(t *testing.T) (token string, addressID int64) {
+	t.Helper()
+	token = otherUser(t, "buyer")
+	return token, createdID(t, token, "/api/addresses", addressRequest("Bob", "home", true))
+}
+
+// TestSellerCannotBuyFromThemselves tries the cart, and then a cart from before the
+// rule: the product changes its owner while it is in the cart.
+func TestSellerCannotBuyFromThemselves(t *testing.T) {
+	owner, _, productID := seedShop(t)
+	buyer, addressID := seedBuyer(t)
+	variantID := addVariant(t, owner, productID, "LAMP", 100, 10)
+	item := dto.AddCartItemRequest{VariantID: variantID, Quantity: 1}
+	requireStatus(t, http.StatusConflict, owner, http.MethodPost, "/api/cart/items", item)
+	require.Empty(t, getCart(t, owner).Items)
+
+	createdID(t, buyer, "/api/cart/items", item)
+	require.NoError(t, db.Exec("update products set seller_id = (select id from users where username = 'buyer') where id = ?", productID).Error)
+	status, data := doOrderRequest(t, buyer, http.MethodPost, "/api/orders", dto.CreateOrderRequest{AddressID: addressID})
+	require.Equal(t, http.StatusConflict, status, string(data))
+	require.Contains(t, string(data), "you cannot buy your own product: Quokka Lamp")
+	require.Equal(t, int64(10), stockOf(t, variantID))
+}
+
 func addVariant(t *testing.T, token string, productID int64, sku string, price, stock int64) int64 {
 	t.Helper()
 	return createdID(t, token, fmt.Sprintf("/api/products/%d/variants", productID), dto.CreateProductVariantRequest{SKU: sku, Price: price, Stock: stock})
 }
 
 func TestSellerEditKeepsSoldStock(t *testing.T) {
-	token, addressID, productID := seedShop(t)
+	token, _, productID := seedShop(t)
+	buyer, addressID := seedBuyer(t)
 	variantID := addVariant(t, token, productID, "LAMP", 100, 10)
-	createdID(t, token, "/api/cart/items", dto.AddCartItemRequest{VariantID: variantID, Quantity: 3})
-	createdID(t, token, "/api/orders", dto.CreateOrderRequest{AddressID: addressID})
+	createdID(t, buyer, "/api/cart/items", dto.AddCartItemRequest{VariantID: variantID, Quantity: 3})
+	createdID(t, buyer, "/api/orders", dto.CreateOrderRequest{AddressID: addressID})
 
 	path := fmt.Sprintf("/api/variants/%d", variantID)
 	edit := dto.UpdateProductVariantRequest{SKU: "LAMP", Price: 90, Stock: new(int64(10)), ExpectedStock: new(int64(10))}
@@ -81,19 +107,20 @@ func TestSellerEditKeepsSoldStock(t *testing.T) {
 }
 
 func TestFlashPriceAboveRegularPriceIsIgnored(t *testing.T) {
-	token, addressID, productID := seedShop(t)
+	token, _, productID := seedShop(t)
+	buyer, addressID := seedBuyer(t)
 	variantID := addVariant(t, token, productID, "LAMP", 100, 10)
 	createdID(t, token, "/api/flash-sales", dto.CreateFlashSaleRequest{
 		Name: "Sale", StartsAt: time.Now().Add(-time.Hour), EndsAt: time.Now().Add(time.Hour),
 		Variants: []dto.FlashSaleVariantRequest{{VariantID: variantID, FlashPrice: 80, FlashStock: 5}},
 	})
-	createdID(t, token, "/api/cart/items", dto.AddCartItemRequest{VariantID: variantID, Quantity: 1})
-	require.Equal(t, int64(80), getCart(t, token).Total)
+	createdID(t, buyer, "/api/cart/items", dto.AddCartItemRequest{VariantID: variantID, Quantity: 1})
+	require.Equal(t, int64(80), getCart(t, buyer).Total)
 
 	status, data := doVariantRequest(t, token, http.MethodPut, fmt.Sprintf("/api/variants/%d", variantID), dto.UpdateProductVariantRequest{SKU: "LAMP", Price: 50})
 	require.Equal(t, http.StatusOK, status, string(data))
-	require.Equal(t, int64(50), getCart(t, token).Total)
-	orderID := placeOrder(t, token, dto.CreateOrderRequest{AddressID: addressID}).Orders[0].ID
+	require.Equal(t, int64(50), getCart(t, buyer).Total)
+	orderID := placeOrder(t, buyer, dto.CreateOrderRequest{AddressID: addressID}).Orders[0].ID
 	order := entity.Order{}
 	require.NoError(t, db.Take(&order, orderID).Error)
 	require.Equal(t, int64(50), order.Total)
@@ -101,39 +128,41 @@ func TestFlashPriceAboveRegularPriceIsIgnored(t *testing.T) {
 }
 
 func TestBuyerCanRemoveDeletedVariantAndCheckOut(t *testing.T) {
-	token, addressID, productID := seedShop(t)
+	token, _, productID := seedShop(t)
+	buyer, addressID := seedBuyer(t)
 	kept := addVariant(t, token, productID, "LAMP-KEPT", 100, 10)
 	gone := addVariant(t, token, productID, "LAMP-GONE", 100, 10)
 	for _, id := range []int64{kept, gone} {
-		createdID(t, token, "/api/cart/items", dto.AddCartItemRequest{VariantID: id, Quantity: 1})
+		createdID(t, buyer, "/api/cart/items", dto.AddCartItemRequest{VariantID: id, Quantity: 1})
 	}
 	status, data := doVariantRequest(t, token, http.MethodDelete, fmt.Sprintf("/api/variants/%d", gone), nil)
 	require.Equal(t, http.StatusOK, status, string(data))
-	status, _ = doOrderRequest(t, token, http.MethodPost, "/api/orders", dto.CreateOrderRequest{AddressID: addressID})
+	status, _ = doOrderRequest(t, buyer, http.MethodPost, "/api/orders", dto.CreateOrderRequest{AddressID: addressID})
 	require.Equal(t, http.StatusConflict, status)
 
-	cart := getCart(t, token)
+	cart := getCart(t, buyer)
 	require.Len(t, cart.Items, 2)
 	require.Equal(t, int64(100), cart.Total)
 	for _, item := range cart.Items {
 		require.Equal(t, item.VariantID == gone, item.Unavailable)
 		if item.Unavailable {
-			status, data = doCartRequest(t, token, http.MethodDelete, fmt.Sprintf("/api/cart/items/%d", item.ID), nil)
+			status, data = doCartRequest(t, buyer, http.MethodDelete, fmt.Sprintf("/api/cart/items/%d", item.ID), nil)
 			require.Equal(t, http.StatusOK, status, string(data))
 		}
 	}
-	createdID(t, token, "/api/orders", dto.CreateOrderRequest{AddressID: addressID})
+	createdID(t, buyer, "/api/orders", dto.CreateOrderRequest{AddressID: addressID})
 }
 
 // TestCrossedCheckoutsDoNotDeadlock uses variants 1..4 of products A, B, A and
 // B: cart X holds 1 and 4, cart Y holds 2 and 3, so their product order differs.
 func TestCrossedCheckoutsDoNotDeadlock(t *testing.T) {
-	tokenX, addressX, productA := seedShop(t)
+	owner, _, productA := seedShop(t)
+	tokenX, addressX := seedBuyer(t)
 	categoryID := createdID(t, adminToken(t), "/api/categories", categoryRequest("Second", "second", nil))
-	productB := createdID(t, tokenX, "/api/products", dto.CreateProductRequest{Name: "B", Slug: "b", Description: "b", CategoryID: categoryID, Status: "active"})
+	productB := createdID(t, owner, "/api/products", dto.CreateProductRequest{Name: "B", Slug: "b", Description: "b", CategoryID: categoryID, Status: "active"})
 	variants := make([]int64, 0, 4)
 	for i, productID := range []int64{productA, productB, productA, productB} {
-		variants = append(variants, addVariant(t, tokenX, productID, fmt.Sprintf("SKU-%d", i), 100, 1000))
+		variants = append(variants, addVariant(t, owner, productID, fmt.Sprintf("SKU-%d", i), 100, 1000))
 	}
 	registerUser(t, "crossed", defaultUserPassword, "Crossed")
 	tokenY := loginUser(t, "crossed", defaultUserPassword)
@@ -159,7 +188,8 @@ func TestCrossedCheckoutsDoNotDeadlock(t *testing.T) {
 }
 
 func TestSearchFollowsStock(t *testing.T) {
-	token, addressID, productID := seedShop(t)
+	token, _, productID := seedShop(t)
+	buyer, addressID := seedBuyer(t)
 	variantID := addVariant(t, token, productID, "LAMP", 100, 1)
 	inStock := func() []int64 {
 		WaitForAsyncEventsToDrain()
@@ -167,11 +197,11 @@ func TestSearchFollowsStock(t *testing.T) {
 	}
 	require.Contains(t, inStock(), productID)
 
-	createdID(t, token, "/api/cart/items", dto.AddCartItemRequest{VariantID: variantID, Quantity: 1})
-	orderID := placeOrder(t, token, dto.CreateOrderRequest{AddressID: addressID}).Orders[0].ID
+	createdID(t, buyer, "/api/cart/items", dto.AddCartItemRequest{VariantID: variantID, Quantity: 1})
+	orderID := placeOrder(t, buyer, dto.CreateOrderRequest{AddressID: addressID}).Orders[0].ID
 	require.NotContains(t, inStock(), productID, "a sold-out product must leave the in-stock filter")
 
-	status, data := doOrderRequest(t, token, http.MethodPost, fmt.Sprintf("/api/orders/%d/cancel", orderID), nil)
+	status, data := doOrderRequest(t, buyer, http.MethodPost, fmt.Sprintf("/api/orders/%d/cancel", orderID), nil)
 	require.Equal(t, http.StatusOK, status, string(data))
 	require.Contains(t, inStock(), productID, "a cancelled order must return the stock to search")
 
@@ -180,7 +210,8 @@ func TestSearchFollowsStock(t *testing.T) {
 }
 
 func TestDeletedImageFileStaysWhileAnOrderShowsIt(t *testing.T) {
-	token, addressID, productID := seedShop(t)
+	token, _, productID := seedShop(t)
+	buyer, addressID := seedBuyer(t)
 	variantID := addVariant(t, token, productID, "LAMP", 100, 10)
 	path := fmt.Sprintf("/api/products/%d/images", productID)
 	upload := func() string {
@@ -213,8 +244,8 @@ func TestDeletedImageFileStaysWhileAnOrderShowsIt(t *testing.T) {
 	}
 
 	ordered := upload()
-	createdID(t, token, "/api/cart/items", dto.AddCartItemRequest{VariantID: variantID, Quantity: 1})
-	createdID(t, token, "/api/orders", dto.CreateOrderRequest{AddressID: addressID})
+	createdID(t, buyer, "/api/cart/items", dto.AddCartItemRequest{VariantID: variantID, Quantity: 1})
+	createdID(t, buyer, "/api/orders", dto.CreateOrderRequest{AddressID: addressID})
 	require.Equal(t, http.StatusOK, remove(ordered))
 	require.Equal(t, http.StatusNotFound, remove(upload()))
 }

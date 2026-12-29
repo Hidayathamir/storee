@@ -48,10 +48,10 @@ func TestNotificationFlow(t *testing.T) {
 	token := registerAndLoginDefaultUser(t)
 	order := seedPaidOrder(t, token)
 
-	// Paid notification arrives via outbox -> Kafka -> consumer. This user is the
-	// buyer and the seller, so the news for the seller arrives too.
-	list := waitForNotifications(t, token, 2)
-	require.Equal(t, int64(2), list.UnreadCount)
+	// Paid notification arrives via outbox -> Kafka -> consumer. The
+	// seller gets other news, so it does not count here.
+	list := waitForNotifications(t, token, 1)
+	require.Equal(t, int64(1), list.UnreadCount)
 	var paid *dto.NotificationResponse
 	for i := range list.Items {
 		if list.Items[i].Type == entity.NotificationTypeOrderPaid {
@@ -63,15 +63,15 @@ func TestNotificationFlow(t *testing.T) {
 	require.Nil(t, paid.ReadAt)
 
 	// Ship: shipped notification with the tracking number.
-	status, data := doShipmentRequest(t, token, http.MethodPost, fmt.Sprintf("/api/orders/%d/shipments", order.ID), dto.CreateShipmentRequest{Courier: "jne", Service: "REG", TrackingNumber: "TRK-NOTIF-1"})
+	status, data := doShipmentRequest(t, shopToken(t), http.MethodPost, fmt.Sprintf("/api/orders/%d/shipments", order.ID), dto.CreateShipmentRequest{Courier: "jne", Service: "REG", TrackingNumber: "TRK-NOTIF-1"})
 	require.Equal(t, http.StatusOK, status, string(data))
 
 	// Complete: completed notification.
 	status, data = doShipmentRequest(t, token, http.MethodPost, fmt.Sprintf("/api/orders/%d/complete", order.ID), nil)
 	require.Equal(t, http.StatusOK, status, string(data))
 
-	list = waitForNotifications(t, token, 5)
-	require.Equal(t, int64(5), list.UnreadCount)
+	list = waitForNotifications(t, token, 3)
+	require.Equal(t, int64(3), list.UnreadCount)
 	types := map[string]dto.NotificationResponse{}
 	for _, item := range list.Items {
 		types[item.Type] = item
@@ -85,7 +85,7 @@ func TestNotificationFlow(t *testing.T) {
 	require.Equal(t, http.StatusOK, status, string(data))
 	countBody := &response.WebResponse[dto.UnreadCountResponse]{}
 	require.NoError(t, json.Unmarshal(data, countBody))
-	require.Equal(t, int64(5), countBody.Data.UnreadCount)
+	require.Equal(t, int64(3), countBody.Data.UnreadCount)
 
 	// Mark one read: count drops, replay is a no-op.
 	status, data = doNotificationRequest(t, token, http.MethodPut, fmt.Sprintf("/api/notifications/%d/read", paid.ID), nil)
@@ -102,7 +102,7 @@ func TestNotificationFlow(t *testing.T) {
 	status, data = doNotificationRequest(t, token, http.MethodGet, "/api/notifications/unread-count", nil)
 	require.Equal(t, http.StatusOK, status, string(data))
 	require.NoError(t, json.Unmarshal(data, countBody))
-	require.Equal(t, int64(4), countBody.Data.UnreadCount)
+	require.Equal(t, int64(2), countBody.Data.UnreadCount)
 
 	// Mark all read: count reaches zero.
 	status, data = doNotificationRequest(t, token, http.MethodPut, "/api/notifications/read-all", nil)
@@ -113,7 +113,9 @@ func TestNotificationFlow(t *testing.T) {
 	require.NoError(t, json.Unmarshal(data, countBody))
 	require.Equal(t, int64(0), countBody.Data.UnreadCount)
 
-	// Exactly one row per event for this order.
+	waitForNotifications(t, shopToken(t), 2)
+
+	// Exactly one row per event for this order: three for the buyer, two for the seller.
 	var count int64
 	require.NoError(t, db.Model(&entity.Notification{}).Where("order_id = ?", order.ID).Count(&count).Error)
 	require.Equal(t, int64(5), count)

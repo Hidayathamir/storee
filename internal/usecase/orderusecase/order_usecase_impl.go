@@ -66,6 +66,14 @@ func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderReques
 		if err != nil {
 			return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
 		}
+		for _, product := range products {
+			if product.SellerID != nil && *product.SellerID == req.UserID {
+				// The reason the checkout checks this too is because the cart can hold items from before the rule.
+				msg := "you cannot buy your own product: " + product.Name
+				err := errkit.SetMessage(errkit.SetCode(errors.New("you cannot buy your own product"), http.StatusConflict), msg)
+				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
+			}
+		}
 		orderItems := make(entity.OrderItemList, 0, len(itemList))
 		rowSubtotals := make([]int64, 0, len(itemList))
 		var subtotal int64

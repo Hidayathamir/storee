@@ -130,6 +130,20 @@ func adminToken(t *testing.T) string {
 	return loginUser(t, username, defaultUserPassword)
 }
 
+// shopToken logs in the seller of the products that a test buys. A buyer cannot buy
+// their own products.
+func shopToken(t *testing.T) string {
+	t.Helper()
+
+	const username = "shopkeeper"
+	var count int64
+	require.NoError(t, db.Model(&entity.User{}).Where("username = ?", username).Count(&count).Error)
+	if count == 0 {
+		registerUser(t, username, defaultUserPassword, "Shopkeeper")
+	}
+	return loginUser(t, username, defaultUserPassword)
+}
+
 func bearerToken(token string) string {
 	return "Bearer " + token
 }

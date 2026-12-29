@@ -22,7 +22,7 @@ func seedCompletedOrder(t *testing.T, token string) dto.OrderResponse {
 
 	order := seedPaidOrder(t, token)
 
-	status, data := doShipmentRequest(t, token, http.MethodPost, fmt.Sprintf("/api/orders/%d/shipments", order.ID), dto.CreateShipmentRequest{Courier: "jne", Service: "REG", TrackingNumber: "TRK-1"})
+	status, data := doShipmentRequest(t, shopToken(t), http.MethodPost, fmt.Sprintf("/api/orders/%d/shipments", order.ID), dto.CreateShipmentRequest{Courier: "jne", Service: "REG", TrackingNumber: "TRK-1"})
 	require.Equal(t, http.StatusOK, status, string(data))
 
 	status, data = doShipmentRequest(t, token, http.MethodPost, fmt.Sprintf("/api/orders/%d/complete", order.ID), nil)
@@ -222,9 +222,9 @@ func TestProductReviewRejectsDraftProductReads(t *testing.T) {
 	status, _ = doReviewRequest(t, "", http.MethodGet, fmt.Sprintf("/api/products/%d/reviews/summary", productID), nil)
 	require.Equal(t, http.StatusNotFound, status)
 
-	status, data = doReviewRequest(t, token, http.MethodGet, fmt.Sprintf("/api/products/%d/reviews", productID), nil)
+	status, data = doReviewRequest(t, shopToken(t), http.MethodGet, fmt.Sprintf("/api/products/%d/reviews", productID), nil)
 	require.Equal(t, http.StatusOK, status, string(data))
-	status, data = doReviewRequest(t, token, http.MethodGet, fmt.Sprintf("/api/products/%d/reviews/summary", productID), nil)
+	status, data = doReviewRequest(t, shopToken(t), http.MethodGet, fmt.Sprintf("/api/products/%d/reviews/summary", productID), nil)
 	require.Equal(t, http.StatusOK, status, string(data))
 }
 

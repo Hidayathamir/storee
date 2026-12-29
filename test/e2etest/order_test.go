@@ -40,7 +40,7 @@ func TestOrderFlow(t *testing.T) {
 	categoryID := categoryBody.Data.ID
 	require.NotZero(t, categoryID)
 
-	status, data = doProductRequest(t, token, http.MethodPost, "/api/products", dto.CreateProductRequest{
+	status, data = doProductRequest(t, shopToken(t), http.MethodPost, "/api/products", dto.CreateProductRequest{
 		Name: "Phone X", Slug: "phone-x", Description: "A phone", CategoryID: categoryID, Status: "active",
 		Images: []string{"https://example.com/phone.jpg"},
 	})
@@ -50,7 +50,7 @@ func TestOrderFlow(t *testing.T) {
 	productID := productBody.Data.ID
 	require.NotZero(t, productID)
 
-	status, data = doVariantRequest(t, token, http.MethodPost, fmt.Sprintf("/api/products/%d/variants", productID), dto.CreateProductVariantRequest{
+	status, data = doVariantRequest(t, shopToken(t), http.MethodPost, fmt.Sprintf("/api/products/%d/variants", productID), dto.CreateProductVariantRequest{
 		SKU: "PHONE-RED-M", Price: 150000, Stock: 5,
 		Options: []dto.VariantOption{{Name: "color", Value: "red"}, {Name: "size", Value: "M"}},
 	})
@@ -60,7 +60,7 @@ func TestOrderFlow(t *testing.T) {
 	variantID := variantBody.Data.ID
 	require.NotZero(t, variantID)
 
-	status, data = doProductRequest(t, token, http.MethodPost, "/api/products", dto.CreateProductRequest{
+	status, data = doProductRequest(t, shopToken(t), http.MethodPost, "/api/products", dto.CreateProductRequest{
 		Name: "Phone Case", Slug: "phone-case", Description: "A case", CategoryID: categoryID, Status: "active",
 	})
 	require.Equal(t, http.StatusOK, status, string(data))
@@ -69,7 +69,7 @@ func TestOrderFlow(t *testing.T) {
 	caseProductID := caseProductBody.Data.ID
 	require.NotZero(t, caseProductID)
 
-	status, data = doVariantRequest(t, token, http.MethodPost, fmt.Sprintf("/api/products/%d/variants", caseProductID), dto.CreateProductVariantRequest{
+	status, data = doVariantRequest(t, shopToken(t), http.MethodPost, fmt.Sprintf("/api/products/%d/variants", caseProductID), dto.CreateProductVariantRequest{
 		SKU: "CASE-BLUE", Price: 50000, Stock: 3,
 		Options: []dto.VariantOption{{Name: "color", Value: "blue"}},
 	})
@@ -129,11 +129,11 @@ func TestOrderFlow(t *testing.T) {
 	require.Equal(t, http.StatusConflict, status, string(data))
 
 	// Editing the product later does not change the order snapshot.
-	status, data = doProductRequest(t, token, http.MethodPut, fmt.Sprintf("/api/products/%d", productID), dto.UpdateProductRequest{
+	status, data = doProductRequest(t, shopToken(t), http.MethodPut, fmt.Sprintf("/api/products/%d", productID), dto.UpdateProductRequest{
 		Name: "Phone Y", Slug: "phone-x", Description: "A phone", CategoryID: categoryID, Status: "active",
 	})
 	require.Equal(t, http.StatusOK, status, string(data))
-	status, data = doVariantRequest(t, token, http.MethodPut, fmt.Sprintf("/api/variants/%d", variantID), dto.UpdateProductVariantRequest{
+	status, data = doVariantRequest(t, shopToken(t), http.MethodPut, fmt.Sprintf("/api/variants/%d", variantID), dto.UpdateProductVariantRequest{
 		SKU: "PHONE-RED-M", Price: 999999,
 		Options: []dto.VariantOption{{Name: "color", Value: "green"}},
 	})
@@ -162,7 +162,7 @@ func TestOrderFlow(t *testing.T) {
 	// Checkout fails when stock was lowered after the cart add.
 	var left int64
 	require.NoError(t, db.Model(&entity.ProductVariant{}).Where("id = ?", variantID).Select("stock").Scan(&left).Error)
-	status, data = doVariantRequest(t, token, http.MethodPut, fmt.Sprintf("/api/variants/%d", variantID), dto.UpdateProductVariantRequest{
+	status, data = doVariantRequest(t, shopToken(t), http.MethodPut, fmt.Sprintf("/api/variants/%d", variantID), dto.UpdateProductVariantRequest{
 		SKU: "PHONE-RED-M", Price: 999999, Stock: new(int64(1)), ExpectedStock: &left,
 		Options: []dto.VariantOption{{Name: "color", Value: "green"}},
 	})

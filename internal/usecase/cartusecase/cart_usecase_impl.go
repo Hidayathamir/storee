@@ -46,6 +46,11 @@ func (u *CartUsecaseImpl) AddItem(ctx context.Context, req dto.AddCartItemReques
 			err := errkit.SetMessage(errkit.SetCode(errors.New("product not found"), http.StatusNotFound), "product not found")
 			return errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).AddItem")
 		}
+		if product := live[0].Variant.Product; product != nil && product.SellerID != nil && *product.SellerID == req.UserID {
+			// The reason sellers cannot buy from themselves is because a platform voucher would then pay them its discount.
+			err := errkit.SetMessage(errkit.SetCode(errors.New("you cannot buy your own product"), http.StatusConflict), "you cannot buy your own product")
+			return errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).AddItem")
+		}
 		if quantity > variant.Stock {
 			err := errkit.SetMessage(errkit.SetCode(errors.New("insufficient stock"), http.StatusConflict), "insufficient stock")
 			return errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).AddItem")

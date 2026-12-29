@@ -44,7 +44,7 @@ func TestShipmentFlow(t *testing.T) {
 	order := seedPaidOrder(t, token)
 
 	// Ship creates one shipped shipment with courier/service/tracking and flips the order.
-	status, data := doShipmentRequest(t, token, http.MethodPost, fmt.Sprintf("/api/orders/%d/shipments", order.ID), dto.CreateShipmentRequest{Courier: "jne", Service: "REG", TrackingNumber: "TRK-1"})
+	status, data := doShipmentRequest(t, shopToken(t), http.MethodPost, fmt.Sprintf("/api/orders/%d/shipments", order.ID), dto.CreateShipmentRequest{Courier: "jne", Service: "REG", TrackingNumber: "TRK-1"})
 	require.Equal(t, http.StatusOK, status, string(data))
 	shipmentBody := &response.WebResponse[dto.ShipmentResponse]{}
 	require.NoError(t, json.Unmarshal(data, shipmentBody))
@@ -65,7 +65,7 @@ func TestShipmentFlow(t *testing.T) {
 	require.NotNil(t, storedShipment.ShippedAt)
 
 	// Second ship attempt is a conflict; still one shipment row.
-	status, _ = doShipmentRequest(t, token, http.MethodPost, fmt.Sprintf("/api/orders/%d/shipments", order.ID), dto.CreateShipmentRequest{Courier: "jne", TrackingNumber: "TRK-2"})
+	status, _ = doShipmentRequest(t, shopToken(t), http.MethodPost, fmt.Sprintf("/api/orders/%d/shipments", order.ID), dto.CreateShipmentRequest{Courier: "jne", TrackingNumber: "TRK-2"})
 	require.Equal(t, http.StatusConflict, status)
 	var shipmentCount int64
 	require.NoError(t, db.Model(&entity.Shipment{}).Where("order_id = ?", order.ID).Count(&shipmentCount).Error)
@@ -101,7 +101,7 @@ func TestShipmentFlow(t *testing.T) {
 	require.Equal(t, "completed", getOrder(t, token, order.ID).Status)
 
 	// A completed order cannot be shipped again.
-	status, _ = doShipmentRequest(t, token, http.MethodPost, fmt.Sprintf("/api/orders/%d/shipments", order.ID), dto.CreateShipmentRequest{Courier: "jne", TrackingNumber: "TRK-3"})
+	status, _ = doShipmentRequest(t, shopToken(t), http.MethodPost, fmt.Sprintf("/api/orders/%d/shipments", order.ID), dto.CreateShipmentRequest{Courier: "jne", TrackingNumber: "TRK-3"})
 	require.Equal(t, http.StatusConflict, status)
 	require.NoError(t, db.Model(&entity.Shipment{}).Where("order_id = ?", order.ID).Count(&shipmentCount).Error)
 	require.Equal(t, int64(1), shipmentCount)
@@ -114,7 +114,7 @@ func TestShipmentRejectsWrongStates(t *testing.T) {
 	order, _ := seedPendingOrder(t, token)
 
 	// A pending_payment order cannot be shipped or completed.
-	status, _ := doShipmentRequest(t, token, http.MethodPost, fmt.Sprintf("/api/orders/%d/shipments", order.ID), dto.CreateShipmentRequest{Courier: "jne", TrackingNumber: "TRK-1"})
+	status, _ := doShipmentRequest(t, shopToken(t), http.MethodPost, fmt.Sprintf("/api/orders/%d/shipments", order.ID), dto.CreateShipmentRequest{Courier: "jne", TrackingNumber: "TRK-1"})
 	require.Equal(t, http.StatusConflict, status)
 	require.Equal(t, "pending_payment", getOrder(t, token, order.ID).Status)
 
@@ -148,7 +148,7 @@ func TestShipmentRejectsPaidAndCancelledOrders(t *testing.T) {
 
 	// A cancelled order cannot be shipped.
 	require.NoError(t, db.Model(&entity.Order{}).Where("id = ?", paidOrder.ID).Update("status", entity.OrderStatusCancelled).Error)
-	status, _ = doShipmentRequest(t, token, http.MethodPost, fmt.Sprintf("/api/orders/%d/shipments", paidOrder.ID), dto.CreateShipmentRequest{Courier: "jne", TrackingNumber: "TRK-1"})
+	status, _ = doShipmentRequest(t, shopToken(t), http.MethodPost, fmt.Sprintf("/api/orders/%d/shipments", paidOrder.ID), dto.CreateShipmentRequest{Courier: "jne", TrackingNumber: "TRK-1"})
 	require.Equal(t, http.StatusConflict, status)
 	var cancelledShipments int64
 	require.NoError(t, db.Model(&entity.Shipment{}).Where("order_id = ?", paidOrder.ID).Count(&cancelledShipments).Error)
@@ -161,7 +161,7 @@ func TestShipmentAccessControl(t *testing.T) {
 	ownerToken := registerAndLoginDefaultUser(t)
 	order := seedPaidOrder(t, ownerToken)
 
-	status, data := doShipmentRequest(t, ownerToken, http.MethodPost, fmt.Sprintf("/api/orders/%d/shipments", order.ID), dto.CreateShipmentRequest{Courier: "jne", TrackingNumber: "TRK-1"})
+	status, data := doShipmentRequest(t, shopToken(t), http.MethodPost, fmt.Sprintf("/api/orders/%d/shipments", order.ID), dto.CreateShipmentRequest{Courier: "jne", TrackingNumber: "TRK-1"})
 	require.Equal(t, http.StatusOK, status, string(data))
 
 	registerUser(t, "bob", defaultUserPassword, "Bob")
@@ -174,7 +174,7 @@ func TestShipmentAccessControl(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, status)
 
 	// Unknown order is 404 for ship, complete, and read.
-	status, _ = doShipmentRequest(t, ownerToken, http.MethodPost, "/api/orders/999999999/shipments", dto.CreateShipmentRequest{Courier: "jne", TrackingNumber: "TRK-1"})
+	status, _ = doShipmentRequest(t, shopToken(t), http.MethodPost, "/api/orders/999999999/shipments", dto.CreateShipmentRequest{Courier: "jne", TrackingNumber: "TRK-1"})
 	require.Equal(t, http.StatusNotFound, status)
 	status, _ = doShipmentRequest(t, ownerToken, http.MethodPost, "/api/orders/999999999/complete", nil)
 	require.Equal(t, http.StatusNotFound, status)
