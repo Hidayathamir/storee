@@ -45,6 +45,9 @@ var _ orderusecase.OrderUsecase = &OrderUsecaseMock{}
 //			SellerBalanceFunc: func(ctx context.Context, sellerID int64) (dto.SellerBalanceResponse, error) {
 //				panic("mock out the SellerBalance method")
 //			},
+//			SellerDashboardFunc: func(ctx context.Context, req dto.GetSellerDashboardRequest) (dto.SellerDashboardResponse, error) {
+//				panic("mock out the SellerDashboard method")
+//			},
 //		}
 //
 //		// use mockedOrderUsecase in code that requires orderusecase.OrderUsecase
@@ -75,6 +78,9 @@ type OrderUsecaseMock struct {
 
 	// SellerBalanceFunc mocks the SellerBalance method.
 	SellerBalanceFunc func(ctx context.Context, sellerID int64) (dto.SellerBalanceResponse, error)
+
+	// SellerDashboardFunc mocks the SellerDashboard method.
+	SellerDashboardFunc func(ctx context.Context, req dto.GetSellerDashboardRequest) (dto.SellerDashboardResponse, error)
 
 	// calls tracks calls to the methods.
 	calls struct {
@@ -146,6 +152,13 @@ type OrderUsecaseMock struct {
 			// SellerID is the sellerID argument value.
 			SellerID int64
 		}
+		// SellerDashboard holds details about calls to the SellerDashboard method.
+		SellerDashboard []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.GetSellerDashboardRequest
+		}
 	}
 	lockCancel                sync.RWMutex
 	lockCancelOfBannedSellers sync.RWMutex
@@ -155,6 +168,7 @@ type OrderUsecaseMock struct {
 	lockGetByID               sync.RWMutex
 	lockList                  sync.RWMutex
 	lockSellerBalance         sync.RWMutex
+	lockSellerDashboard       sync.RWMutex
 }
 
 // Cancel calls CancelFunc.
@@ -466,5 +480,41 @@ func (mock *OrderUsecaseMock) SellerBalanceCalls() []struct {
 	mock.lockSellerBalance.RLock()
 	calls = mock.calls.SellerBalance
 	mock.lockSellerBalance.RUnlock()
+	return calls
+}
+
+// SellerDashboard calls SellerDashboardFunc.
+func (mock *OrderUsecaseMock) SellerDashboard(ctx context.Context, req dto.GetSellerDashboardRequest) (dto.SellerDashboardResponse, error) {
+	if mock.SellerDashboardFunc == nil {
+		panic("OrderUsecaseMock.SellerDashboardFunc: method is nil but OrderUsecase.SellerDashboard was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.GetSellerDashboardRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockSellerDashboard.Lock()
+	mock.calls.SellerDashboard = append(mock.calls.SellerDashboard, callInfo)
+	mock.lockSellerDashboard.Unlock()
+	return mock.SellerDashboardFunc(ctx, req)
+}
+
+// SellerDashboardCalls gets all the calls that were made to SellerDashboard.
+// Check the length with:
+//
+//	len(mockedOrderUsecase.SellerDashboardCalls())
+func (mock *OrderUsecaseMock) SellerDashboardCalls() []struct {
+	Ctx context.Context
+	Req dto.GetSellerDashboardRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.GetSellerDashboardRequest
+	}
+	mock.lockSellerDashboard.RLock()
+	calls = mock.calls.SellerDashboard
+	mock.lockSellerDashboard.RUnlock()
 	return calls
 }

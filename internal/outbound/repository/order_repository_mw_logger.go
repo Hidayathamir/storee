@@ -320,3 +320,52 @@ func (r *OrderRepositoryMwLogger) FindIDsOfBannedSellers(ctx context.Context, db
 	logkit.LogMw(ctx, fields, err)
 	return err
 }
+
+func (r *OrderRepositoryMwLogger) FindSellerDays(ctx context.Context, db *gorm.DB, days *[]entity.SellerDay, sellerID int64, since time.Time) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.FindSellerDays(ctx, db, days, sellerID, since)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"seller_id": sellerID,
+		"since":     since,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}
+
+func (r *OrderRepositoryMwLogger) FindSellerBestProducts(ctx context.Context, db *gorm.DB, products *[]entity.SellerBestProduct, sellerID int64, since time.Time, limit int) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.FindSellerBestProducts(ctx, db, products, sellerID, since, limit)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"seller_id": sellerID,
+		"since":     since,
+		"limit":     limit,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}
+
+func (r *OrderRepositoryMwLogger) FindSellerToDo(ctx context.Context, db *gorm.DB, toDo *entity.SellerToDo, sellerID int64) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.FindSellerToDo(ctx, db, toDo, sellerID)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"seller_id": sellerID,
+		"to_do":     toDo,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}

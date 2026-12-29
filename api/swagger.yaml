@@ -1136,6 +1136,49 @@ definitions:
       released:
         type: integer
     type: object
+  github_com_Hidayathamir_storee_internal_dto.SellerBestProduct:
+    properties:
+      image_url:
+        type: string
+      product_id:
+        type: integer
+      product_name:
+        type: string
+      sales:
+        type: integer
+      units:
+        type: integer
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.SellerDashboardResponse:
+    properties:
+      best_products:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.SellerBestProduct'
+        type: array
+      current:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.SellerSales'
+      daily:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.SellerDaySales'
+        type: array
+      days:
+        type: integer
+      previous:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.SellerSales'
+      to_do:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.SellerToDo'
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.SellerDaySales:
+    properties:
+      date:
+        type: string
+      orders:
+        type: integer
+      sales:
+        type: integer
+      units:
+        type: integer
+    type: object
   github_com_Hidayathamir_storee_internal_dto.SellerFollowResponse:
     properties:
       created_at:
@@ -1187,6 +1230,26 @@ definitions:
         type: string
       username:
         type: string
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.SellerSales:
+    properties:
+      orders:
+        type: integer
+      sales:
+        type: integer
+      units:
+        type: integer
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.SellerToDo:
+    properties:
+      returns:
+        type: integer
+      sold_out:
+        type: integer
+      to_ship:
+        type: integer
+      unanswered_reviews:
+        type: integer
     type: object
   github_com_Hidayathamir_storee_internal_dto.SendChatRequest:
     properties:
@@ -2041,6 +2104,17 @@ definitions:
   : properties:
       data:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.SellerBalanceResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_SellerDashboardResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.SellerDashboardResponse'
       error_detail:
         type: string
       error_message:
@@ -3021,6 +3095,31 @@ paths:
       security:
       - SimpleApiKeyAuth: []
       summary: Get seller balance
+      tags:
+      - orders
+  /api/orders/_dashboard:
+    get:
+      description: Sales, best products and open tasks of the current user's own shop.
+        It counts paid orders that were not cancelled or refunded, by day of payment
+        (UTC+7).
+      parameters:
+      - default: 7
+        description: Length of the period, today included
+        enum:
+        - 7
+        - 30
+        - 90
+        in: query
+        name: days
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_SellerDashboardResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Get seller dashboard
       tags:
       - orders
   /api/orders/{id}:

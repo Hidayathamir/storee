@@ -29,6 +29,9 @@ type OrderRepository interface {
 	FindReturnByOrderID(ctx context.Context, db *gorm.DB, ret *entity.OrderReturn, orderID int64) error
 	UpdateReturn(ctx context.Context, db *gorm.DB, ret *entity.OrderReturn) error
 	SumSellerAmount(ctx context.Context, db *gorm.DB, sellerID int64, statuses []string) (int64, error)
+	FindSellerDays(ctx context.Context, db *gorm.DB, days *[]entity.SellerDay, sellerID int64, since time.Time) error
+	FindSellerBestProducts(ctx context.Context, db *gorm.DB, products *[]entity.SellerBestProduct, sellerID int64, since time.Time, limit int) error
+	FindSellerToDo(ctx context.Context, db *gorm.DB, toDo *entity.SellerToDo, sellerID int64) error
 	FindItemsByOrderID(ctx context.Context, db *gorm.DB, itemList *entity.OrderItemList, orderID int64) error
 	FindDueIDs(ctx context.Context, db *gorm.DB, ids *[]int64, status string, due time.Time, limit int, excludeIDs []int64) error
 }
