@@ -62,6 +62,25 @@ func (u *NotificationUsecaseImpl) RecordReviewReply(ctx context.Context, req dto
 	return nil
 }
 
+// RecordProductRemoved also stores the news in the transaction of ctx.
+func (u *NotificationUsecaseImpl) RecordProductRemoved(ctx context.Context, req dto.ProductRemovedEvent) error {
+	if err := validatorkit.Validate.Struct(&req); err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		return errkit.AddFuncName(err, "notificationusecase.(*NotificationUsecaseImpl).RecordProductRemoved")
+	}
+	item := entity.Notification{
+		UserID:    req.UserID,
+		ProductID: req.ProductID,
+		Type:      entity.NotificationTypeProductRemoved,
+		Title:     "Product removed",
+		Message:   fmt.Sprintf("An admin removed %s. Reason: %s", req.ProductName, req.Reason),
+	}
+	if err := u.create(ctx, &item); err != nil {
+		return errkit.AddFuncName(err, "notificationusecase.(*NotificationUsecaseImpl).RecordProductRemoved")
+	}
+	return nil
+}
+
 // create stores the notification and then tells the open pages of the user to load it.
 func (u *NotificationUsecaseImpl) create(ctx context.Context, item *entity.Notification) error {
 	if err := u.NotificationRepository.Create(ctx, ctxtx.DB(ctx, u.DB), item); err != nil {

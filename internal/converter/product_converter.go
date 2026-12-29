@@ -55,6 +55,7 @@ func EntityProductToDtoProductResponse(product entity.Product, res *dto.ProductR
 	res.Status = product.Status
 	res.WeightGrams = product.WeightGrams
 	res.SoldCount = product.SoldCount
+	res.RemovedReason = product.RemovedReason
 	if product.MinPrice != nil {
 		res.Price = product.MinPrice
 	} else if len(product.Variants) > 0 {
