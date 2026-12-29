@@ -126,6 +126,7 @@ type OrderResponse struct {
 	ShippingService     string              `json:"shipping_service"`
 	Refund              *RefundResponse     `json:"refund"`
 	Return              *ReturnResponse     `json:"return_request"`
+	BundleDiscount      int64               `json:"bundle_discount"`
 	VoucherID           *int64              `json:"voucher_id"`
 	VoucherCode         string              `json:"voucher_code"`
 	DiscountAmount      int64               `json:"discount_amount"`
@@ -141,6 +142,7 @@ type OrderResponse struct {
 type CheckoutResponse struct {
 	ID                  int64           `json:"id"`
 	Subtotal            int64           `json:"subtotal"`
+	BundleDiscount      int64           `json:"bundle_discount"`
 	DiscountAmount      int64           `json:"discount_amount"`
 	ShippingDiscount    int64           `json:"shipping_discount"`
 	ShippingCost        int64           `json:"shipping_cost"`

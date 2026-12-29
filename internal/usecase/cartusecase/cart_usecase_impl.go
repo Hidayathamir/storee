@@ -201,6 +201,14 @@ func (u *CartUsecaseImpl) GetCart(ctx context.Context, req dto.GetCartRequest) (
 
 	res := dto.CartResponse{}
 	converter.EntityCartToDtoCartResponse(cart, itemList, &res)
+	bundleDiscounts, err := u.bundleDiscounts(ctx, itemList)
+	if err != nil {
+		return dto.CartResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).GetCart")
+	}
+	for _, amount := range bundleDiscounts {
+		res.BundleDiscount += amount
+		res.Total -= amount
+	}
 	return res, nil
 }
 
@@ -288,9 +296,21 @@ func (u *CartUsecaseImpl) Preview(ctx context.Context, req dto.CartPreviewReques
 		}
 	}
 
+	bundleDiscounts, err := u.bundleDiscounts(ctx, items)
+	if err != nil {
+		return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
+	}
+	goods := subtotal
+	var bundleDiscount int64
+	for sellerID, amount := range bundleDiscounts {
+		sellerSubtotals[sellerID] -= amount
+		bundleDiscount += amount
+		goods -= amount
+	}
+
 	discount := int64(0)
 	if code := strings.TrimSpace(req.VoucherCode); code != "" {
-		voucher, eligible, err := u.checkVoucher(ctx, code, false, req.UserID, subtotal, sellerSubtotals)
+		voucher, eligible, err := u.checkVoucher(ctx, code, false, req.UserID, goods, sellerSubtotals)
 		if err != nil {
 			return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
 		}
@@ -303,13 +323,13 @@ func (u *CartUsecaseImpl) Preview(ctx context.Context, req dto.CartPreviewReques
 	}
 	shippingDiscount := int64(0)
 	if code := strings.TrimSpace(req.ShippingVoucherCode); code != "" {
-		voucher, _, err := u.checkVoucher(ctx, code, true, req.UserID, subtotal, sellerSubtotals)
+		voucher, _, err := u.checkVoucher(ctx, code, true, req.UserID, goods, sellerSubtotals)
 		if err != nil {
 			return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
 		}
 		shippingDiscount = min(voucher.DiscountValue, shippingCost)
 	}
-	total := subtotal - discount + shippingCost - shippingDiscount
+	total := goods - discount + shippingCost - shippingDiscount
 	if total < 0 {
 		err := errkit.SetMessage(errkit.SetCode(errors.New("order total overflow"), http.StatusBadRequest), "order total overflow")
 		return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
@@ -317,12 +337,33 @@ func (u *CartUsecaseImpl) Preview(ctx context.Context, req dto.CartPreviewReques
 
 	return dto.CartPreviewResponse{
 		Subtotal:         subtotal,
+		BundleDiscount:   bundleDiscount,
 		DiscountAmount:   discount,
 		ShippingCost:     shippingCost,
 		ShippingDiscount: shippingDiscount,
 		Shipping:         quotes,
 		Total:            total,
 	}, nil
+}
+
+// bundleDiscounts returns the discount of the bundle deals for each seller. Units at a flash
+// price do not count.
+func (u *CartUsecaseImpl) bundleDiscounts(ctx context.Context, items entity.CartItemList) (map[int64]int64, error) {
+	lines := make([]entity.BundleLine, 0, len(items))
+	productIDs := make([]int64, 0, len(items))
+	for _, item := range items {
+		if item.Variant == nil {
+			continue
+		}
+		regular := item.Quantity - item.Variant.FlashQuantity(item.Quantity)
+		productIDs = append(productIDs, item.Variant.ProductID)
+		lines = append(lines, entity.BundleLine{ProductID: item.Variant.ProductID, Quantity: regular, Amount: regular * item.Variant.Price})
+	}
+	deals := entity.BundleDealList{}
+	if err := u.BundleDealRepository.FindActive(ctx, u.DB, &deals, productIDs, time.Now()); err != nil {
+		return nil, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).bundleDiscounts")
+	}
+	return deals.Discounts(lines), nil
 }
 
 // checkVoucher finds a voucher that the buyer can use, without using it. It also returns

@@ -1,5 +1,7 @@
 -- +migrate Up
-alter table products add column removed_reason text not null default '';
+alter table products
+    add column removed_reason text    not null default '',
+    add column removed_draft  boolean not null default false;
 create table product_reports
 (
     id          bigserial   primary key,
@@ -19,4 +21,6 @@ create index idx_product_reports_product_id on product_reports (product_id);
 drop table product_reports;
 -- The old code does not know the status, and a draft stays hidden.
 update products set status = 'draft' where status = 'removed';
-alter table products drop column removed_reason;
+alter table products
+    drop column removed_draft,
+    drop column removed_reason;

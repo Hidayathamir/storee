@@ -55,6 +55,7 @@ type Order struct {
 	ExpiresAt           time.Time        `gorm:"column:expires_at"`
 	VoucherCode         string           `gorm:"column:voucher_code"`
 	DiscountAmount      int64            `gorm:"column:discount_amount"`
+	BundleDiscount      int64            `gorm:"column:bundle_discount"`
 	ShippingVoucherID   *int64           `gorm:"column:shipping_voucher_id"`
 	ShippingVoucherCode string           `gorm:"column:shipping_voucher_code"`
 	ShippingDiscount    int64            `gorm:"column:shipping_discount"`
@@ -67,6 +68,12 @@ type Order struct {
 	Return              *OrderReturn     `gorm:"foreignKey:OrderID;references:ID"`
 	Checkout            *Checkout        `gorm:"foreignKey:CheckoutID;references:ID"`
 	Items               []OrderItem      `gorm:"foreignKey:OrderID;references:ID"`
+}
+
+// GoodsTotal returns the price of the goods after the bundle deals, which the seller pays.
+// Vouchers discount this amount.
+func (o *Order) GoodsTotal() int64 {
+	return o.Subtotal - o.BundleDiscount
 }
 
 // SellerIDs returns the seller of every item.

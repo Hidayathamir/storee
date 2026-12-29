@@ -62,6 +62,7 @@ func EntityOrderToDtoOrderResponse(order entity.Order, res *dto.OrderResponse) {
 	}
 	res.VoucherID = order.VoucherID
 	res.VoucherCode = order.VoucherCode
+	res.BundleDiscount = order.BundleDiscount
 	res.DiscountAmount = order.DiscountAmount
 	res.ShippingVoucherCode = order.ShippingVoucherCode
 	res.ShippingDiscount = order.ShippingDiscount
@@ -103,6 +104,7 @@ func EntityCheckoutToDtoCheckoutResponse(checkout entity.Checkout, res *dto.Chec
 		orderRes.Checkout = orderCheckout(checkout)
 		res.Orders = append(res.Orders, orderRes)
 		res.Subtotal += order.Subtotal
+		res.BundleDiscount += order.BundleDiscount
 		res.DiscountAmount += order.DiscountAmount
 		res.ShippingCost += order.ShippingCost
 		res.ShippingDiscount += order.ShippingDiscount

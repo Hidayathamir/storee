@@ -385,6 +385,7 @@ func (r *ProductRepositoryImpl) SetStatus(ctx context.Context, db *gorm.DB, prod
 	err := db.WithContext(ctx).Table(table.Product).Where(q, arg).Updates(map[string]any{
 		column.Status.Str():        status,
 		column.RemovedReason.Str(): removedReason,
+		column.RemovedDraft.Str():  gorm.Expr("? and "+column.Status.Str()+" = ?", status == entity.ProductStatusRemoved, entity.ProductStatusDraft),
 		column.UpdatedAt.Str():     gorm.Expr("now()"),
 	}).Error
 	if err != nil {

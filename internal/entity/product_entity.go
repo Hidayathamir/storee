@@ -17,6 +17,7 @@ type Product struct {
 	Status        string              `gorm:"column:status"`
 	WeightGrams   int64               `gorm:"column:weight_grams"`
 	RemovedReason string              `gorm:"column:removed_reason;->"`
+	RemovedDraft  bool                `gorm:"column:removed_draft;->"`
 	SoldCount     int64               `gorm:"column:sold_count;->"`
 	CreatedAt     time.Time           `gorm:"column:created_at;autoCreateTime"`
 	UpdatedAt     time.Time           `gorm:"column:updated_at;autoUpdateTime"`

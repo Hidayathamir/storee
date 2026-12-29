@@ -26,6 +26,7 @@ type Controllers struct {
 	VoucherController        *http.VoucherController
 	FlashSaleController      *http.FlashSaleController
 	WishlistController       *http.WishlistController
+	BundleDealController     *http.BundleDealController
 	ProductReportController  *http.ProductReportController
 	SellerFollowController   *http.SellerFollowController
 	NotificationController   *http.NotificationController
@@ -50,6 +51,7 @@ func SetupControllers(cfg *config.Config, redisClient *redis.Client, usecases *U
 	voucherController := http.NewVoucherController(cfg, usecases.VoucherUsecase)
 	flashSaleController := http.NewFlashSaleController(cfg, usecases.FlashSaleUsecase)
 	productReportController := http.NewProductReportController(cfg, usecases.ProductReportUsecase)
+	bundleDealController := http.NewBundleDealController(cfg, usecases.BundleDealUsecase)
 	wishlistController := http.NewWishlistController(cfg, usecases.WishlistUsecase)
 	sellerFollowController := http.NewSellerFollowController(cfg, usecases.SellerFollowUsecase)
 	notificationController := http.NewNotificationController(cfg, usecases.NotificationUsecase)
@@ -73,6 +75,7 @@ func SetupControllers(cfg *config.Config, redisClient *redis.Client, usecases *U
 		VoucherController:        voucherController,
 		FlashSaleController:      flashSaleController,
 		WishlistController:       wishlistController,
+		BundleDealController:     bundleDealController,
 		ProductReportController:  productReportController,
 		SellerFollowController:   sellerFollowController,
 		NotificationController:   notificationController,

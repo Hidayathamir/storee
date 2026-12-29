@@ -168,6 +168,87 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/bundle-deals": {
+            "get": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "tags": [
+                    "bundle-deals"
+                ],
+                "summary": "List the bundle deals of your shop",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListBundleDealsResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "tags": [
+                    "bundle-deals"
+                ],
+                "summary": "Start or plan a bundle deal of your shop",
+                "parameters": [
+                    {
+                        "description": "Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.CreateBundleDealRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/bundle-deals/{id}": {
+            "delete": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "tags": [
+                    "bundle-deals"
+                ],
+                "summary": "Stop a bundle deal of your shop",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Deal ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string"
+                        }
+                    }
+                }
+            }
+        },
         "/api/cart": {
             "get": {
                 "security": [
@@ -2274,6 +2355,36 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/products/{id}/bundle-deals": {
+            "get": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "tags": [
+                    "bundle-deals"
+                ],
+                "summary": "Get the bundle deal of a product that runs now",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Product ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListBundleDealsResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/products/{id}/images": {
             "post": {
                 "security": [
@@ -3985,6 +4096,35 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.BundleDealResponse": {
+            "type": "object",
+            "properties": {
+                "ends_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "min_quantity": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "percent": {
+                    "type": "integer"
+                },
+                "products": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ProductResponse"
+                    }
+                },
+                "starts_at": {
+                    "type": "string"
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.CartItemResponse": {
             "type": "object",
             "properties": {
@@ -4069,6 +4209,9 @@ const docTemplate = `{
         "github_com_Hidayathamir_storee_internal_dto.CartPreviewResponse": {
             "type": "object",
             "properties": {
+                "bundle_discount": {
+                    "type": "integer"
+                },
                 "discount_amount": {
                     "type": "integer"
                 },
@@ -4095,6 +4238,9 @@ const docTemplate = `{
         "github_com_Hidayathamir_storee_internal_dto.CartResponse": {
             "type": "object",
             "properties": {
+                "bundle_discount": {
+                    "type": "integer"
+                },
                 "created_at": {
                     "type": "string"
                 },
@@ -4270,6 +4416,9 @@ const docTemplate = `{
         "github_com_Hidayathamir_storee_internal_dto.CheckoutResponse": {
             "type": "object",
             "properties": {
+                "bundle_discount": {
+                    "type": "integer"
+                },
                 "discount_amount": {
                     "type": "integer"
                 },
@@ -4369,6 +4518,45 @@ const docTemplate = `{
                 "recipient_name": {
                     "type": "string",
                     "maxLength": 100
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_dto.CreateBundleDealRequest": {
+            "type": "object",
+            "required": [
+                "ends_at",
+                "name",
+                "starts_at"
+            ],
+            "properties": {
+                "ends_at": {
+                    "type": "string"
+                },
+                "min_quantity": {
+                    "type": "integer",
+                    "maximum": 100,
+                    "minimum": 2
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 100
+                },
+                "percent": {
+                    "type": "integer",
+                    "maximum": 99,
+                    "minimum": 1
+                },
+                "product_ids": {
+                    "type": "array",
+                    "maxItems": 50,
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "starts_at": {
+                    "type": "string"
                 }
             }
         },
@@ -4847,6 +5035,17 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.ListBundleDealsResponse": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.BundleDealResponse"
+                    }
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.ListChatReportsResponse": {
             "type": "object",
             "properties": {
@@ -5228,6 +5427,9 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "address_id": {
+                    "type": "integer"
+                },
+                "bundle_discount": {
                     "type": "integer"
                 },
                 "checkout": {
@@ -6897,6 +7099,23 @@ const docTemplate = `{
             "properties": {
                 "data": {
                     "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ListBannedUsersResponse"
+                },
+                "error_detail": {
+                    "type": "string"
+                },
+                "error_message": {
+                    "type": "string"
+                },
+                "paging": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListBundleDealsResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ListBundleDealsResponse"
                 },
                 "error_detail": {
                     "type": "string"
