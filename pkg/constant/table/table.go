@@ -31,4 +31,5 @@ const (
 	Chat                 = "chats"
 	ChatBlock            = "chat_blocks"
 	ChatReport           = "chat_reports"
+	Payout               = "payouts"
 )

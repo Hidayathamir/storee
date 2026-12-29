@@ -11,6 +11,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/usecase/notificationusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/orderusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/paymentusecase"
+	"github.com/Hidayathamir/storee/internal/usecase/payoutusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/productreviewusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/productsearchusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/productusecase"
@@ -26,6 +27,7 @@ import (
 type Usecases struct {
 	UserUsecase           userusecase.UserUsecase
 	AddressUsecase        addressusecase.AddressUsecase
+	PayoutUsecase         payoutusecase.PayoutUsecase
 	CategoryUsecase       categoryusecase.CategoryUsecase
 	ProductUsecase        productusecase.ProductUsecase
 	ProductVariantUsecase productvariantusecase.ProductVariantUsecase
@@ -66,6 +68,10 @@ func SetupUsecases(
 	var addressUsecase addressusecase.AddressUsecase
 	addressUsecase = addressusecase.NewAddressUsecase(cfg, db, repositories.AddressRepository)
 	addressUsecase = addressusecase.NewAddressUsecaseMwLogger(addressUsecase)
+
+	var payoutUsecase payoutusecase.PayoutUsecase
+	payoutUsecase = payoutusecase.NewPayoutUsecase(cfg, db, repositories.PayoutRepository, repositories.OrderRepository, repositories.UserRepository)
+	payoutUsecase = payoutusecase.NewPayoutUsecaseMwLogger(payoutUsecase)
 
 	var categoryUsecase categoryusecase.CategoryUsecase
 	categoryUsecase = categoryusecase.NewCategoryUsecase(cfg, db, repositories.CategoryRepository)
@@ -134,6 +140,7 @@ func SetupUsecases(
 	return &Usecases{
 		UserUsecase:           userUsecase,
 		AddressUsecase:        addressUsecase,
+		PayoutUsecase:         payoutUsecase,
 		CategoryUsecase:       categoryUsecase,
 		ProductUsecase:        productUsecase,
 		ProductVariantUsecase: productVariantUsecase,

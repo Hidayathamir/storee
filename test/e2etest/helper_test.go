@@ -176,6 +176,7 @@ func ClearAll() {
 	ClearOrderItemOptions()
 	ClearOrderItems()
 	ClearRefunds()
+	ClearPayouts()
 	ClearOrders()
 	ClearCheckouts()
 	ClearVouchers()
@@ -302,6 +303,13 @@ func ClearRefunds() {
 	err := db.Where("id is not null").Delete(&entity.Refund{}).Error
 	if err != nil {
 		logkit.Logger.Panicf("Failed clear refunds data : %+v", err)
+	}
+}
+
+func ClearPayouts() {
+	err := db.Where("id is not null").Delete(&entity.Payout{}).Error
+	if err != nil {
+		logkit.Logger.Panicf("Failed clear payouts data : %+v", err)
 	}
 }
 

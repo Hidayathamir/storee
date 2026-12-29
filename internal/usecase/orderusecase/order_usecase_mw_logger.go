@@ -118,20 +118,6 @@ func (u *OrderUsecaseMwLogger) CancelUnshipped(ctx context.Context, now time.Tim
 	return scanned, done, failedIDs, err
 }
 
-func (u *OrderUsecaseMwLogger) SellerBalance(ctx context.Context, sellerID int64) (dto.SellerBalanceResponse, error) {
-	ctx, span := telemetry.Start(ctx)
-	defer span.End()
-
-	res, err := u.Next.SellerBalance(ctx, sellerID)
-	telemetry.RecordError(span, err)
-	fields := logrus.Fields{
-		"seller_id": sellerID,
-		"res":       res,
-	}
-	logkit.LogMw(ctx, fields, err)
-	return res, err
-}
-
 func (u *OrderUsecaseMwLogger) CancelOfBannedSellers(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error) {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()

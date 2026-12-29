@@ -849,20 +849,6 @@ func (u *OrderUsecaseImpl) cancelPaidTx(ctx context.Context, tx *gorm.DB, id int
 	return true, nil
 }
 
-// SellerBalance adds the money of the seller's orders: held until the order
-// completes, and released after it.
-func (u *OrderUsecaseImpl) SellerBalance(ctx context.Context, sellerID int64) (dto.SellerBalanceResponse, error) {
-	held, err := u.OrderRepository.SumSellerAmount(ctx, u.DB, sellerID, []string{entity.OrderStatusPaid, entity.OrderStatusShipped, entity.OrderStatusReturnRequested, entity.OrderStatusReturnDisputed})
-	if err != nil {
-		return dto.SellerBalanceResponse{}, errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).SellerBalance")
-	}
-	released, err := u.OrderRepository.SumSellerAmount(ctx, u.DB, sellerID, []string{entity.OrderStatusCompleted})
-	if err != nil {
-		return dto.SellerBalanceResponse{}, errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).SellerBalance")
-	}
-	return dto.SellerBalanceResponse{Held: held, Released: released}, nil
-}
-
 // returnStock gives the stock and the flash sale units of cancelled items back,
 // in ascending id order to match the lock sequence of Create.
 func (u *OrderUsecaseImpl) returnStock(ctx context.Context, tx *gorm.DB, itemList entity.OrderItemList) error {

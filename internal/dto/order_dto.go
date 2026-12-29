@@ -58,11 +58,6 @@ type ReturnResponse struct {
 	CreatedAt  time.Time `json:"created_at"`
 }
 
-type SellerBalanceResponse struct {
-	Held     int64 `json:"held"`
-	Released int64 `json:"released"`
-}
-
 // GetSellerDashboardRequest asks for the last Days days, today included.
 type GetSellerDashboardRequest struct {
 	SellerID int64 `json:"-" validate:"required"`

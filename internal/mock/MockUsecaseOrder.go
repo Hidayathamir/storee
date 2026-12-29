@@ -42,9 +42,6 @@ var _ orderusecase.OrderUsecase = &OrderUsecaseMock{}
 //			ListFunc: func(ctx context.Context, req dto.ListOrdersRequest) (dto.ListOrdersResponse, error) {
 //				panic("mock out the List method")
 //			},
-//			SellerBalanceFunc: func(ctx context.Context, sellerID int64) (dto.SellerBalanceResponse, error) {
-//				panic("mock out the SellerBalance method")
-//			},
 //			SellerDashboardFunc: func(ctx context.Context, req dto.GetSellerDashboardRequest) (dto.SellerDashboardResponse, error) {
 //				panic("mock out the SellerDashboard method")
 //			},
@@ -75,9 +72,6 @@ type OrderUsecaseMock struct {
 
 	// ListFunc mocks the List method.
 	ListFunc func(ctx context.Context, req dto.ListOrdersRequest) (dto.ListOrdersResponse, error)
-
-	// SellerBalanceFunc mocks the SellerBalance method.
-	SellerBalanceFunc func(ctx context.Context, sellerID int64) (dto.SellerBalanceResponse, error)
 
 	// SellerDashboardFunc mocks the SellerDashboard method.
 	SellerDashboardFunc func(ctx context.Context, req dto.GetSellerDashboardRequest) (dto.SellerDashboardResponse, error)
@@ -145,13 +139,6 @@ type OrderUsecaseMock struct {
 			// Req is the req argument value.
 			Req dto.ListOrdersRequest
 		}
-		// SellerBalance holds details about calls to the SellerBalance method.
-		SellerBalance []struct {
-			// Ctx is the ctx argument value.
-			Ctx context.Context
-			// SellerID is the sellerID argument value.
-			SellerID int64
-		}
 		// SellerDashboard holds details about calls to the SellerDashboard method.
 		SellerDashboard []struct {
 			// Ctx is the ctx argument value.
@@ -167,7 +154,6 @@ type OrderUsecaseMock struct {
 	lockExpirePending         sync.RWMutex
 	lockGetByID               sync.RWMutex
 	lockList                  sync.RWMutex
-	lockSellerBalance         sync.RWMutex
 	lockSellerDashboard       sync.RWMutex
 }
 
@@ -444,42 +430,6 @@ func (mock *OrderUsecaseMock) ListCalls() []struct {
 	mock.lockList.RLock()
 	calls = mock.calls.List
 	mock.lockList.RUnlock()
-	return calls
-}
-
-// SellerBalance calls SellerBalanceFunc.
-func (mock *OrderUsecaseMock) SellerBalance(ctx context.Context, sellerID int64) (dto.SellerBalanceResponse, error) {
-	if mock.SellerBalanceFunc == nil {
-		panic("OrderUsecaseMock.SellerBalanceFunc: method is nil but OrderUsecase.SellerBalance was just called")
-	}
-	callInfo := struct {
-		Ctx      context.Context
-		SellerID int64
-	}{
-		Ctx:      ctx,
-		SellerID: sellerID,
-	}
-	mock.lockSellerBalance.Lock()
-	mock.calls.SellerBalance = append(mock.calls.SellerBalance, callInfo)
-	mock.lockSellerBalance.Unlock()
-	return mock.SellerBalanceFunc(ctx, sellerID)
-}
-
-// SellerBalanceCalls gets all the calls that were made to SellerBalance.
-// Check the length with:
-//
-//	len(mockedOrderUsecase.SellerBalanceCalls())
-func (mock *OrderUsecaseMock) SellerBalanceCalls() []struct {
-	Ctx      context.Context
-	SellerID int64
-} {
-	var calls []struct {
-		Ctx      context.Context
-		SellerID int64
-	}
-	mock.lockSellerBalance.RLock()
-	calls = mock.calls.SellerBalance
-	mock.lockSellerBalance.RUnlock()
 	return calls
 }
 

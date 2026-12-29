@@ -13,6 +13,7 @@ import (
 type Controllers struct {
 	UserController           *http.UserController
 	AddressController        *http.AddressController
+	PayoutController         *http.PayoutController
 	CategoryController       *http.CategoryController
 	ProductController        *http.ProductController
 	ProductVariantController *http.ProductVariantController
@@ -35,6 +36,7 @@ type Controllers struct {
 func SetupControllers(cfg *config.Config, redisClient *redis.Client, usecases *Usecases) *Controllers {
 	userController := http.NewUserController(cfg, usecases.UserUsecase)
 	addressController := http.NewAddressController(cfg, usecases.AddressUsecase)
+	payoutController := http.NewPayoutController(cfg, usecases.PayoutUsecase)
 	categoryController := http.NewCategoryController(cfg, usecases.CategoryUsecase)
 	productController := http.NewProductController(cfg, usecases.ProductUsecase)
 	productVariantController := http.NewProductVariantController(cfg, usecases.ProductVariantUsecase)
@@ -56,6 +58,7 @@ func SetupControllers(cfg *config.Config, redisClient *redis.Client, usecases *U
 	return &Controllers{
 		UserController:           userController,
 		AddressController:        addressController,
+		PayoutController:         payoutController,
 		CategoryController:       categoryController,
 		ProductController:        productController,
 		ProductVariantController: productVariantController,

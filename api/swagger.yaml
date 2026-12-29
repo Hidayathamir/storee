@@ -383,6 +383,29 @@ definitions:
         - mock_bank
         type: string
     type: object
+  github_com_Hidayathamir_storee_internal_dto.CreatePayoutRequest:
+    properties:
+      account_name:
+        maxLength: 100
+        type: string
+      account_number:
+        maxLength: 20
+        minLength: 5
+        type: string
+      amount:
+        minimum: 10000
+        type: integer
+      bank_name:
+        maxLength: 100
+        type: string
+      request_id:
+        type: string
+    required:
+    - account_name
+    - account_number
+    - bank_name
+    - request_id
+    type: object
   github_com_Hidayathamir_storee_internal_dto.CreateProductRequest:
     properties:
       category_id:
@@ -647,6 +670,17 @@ definitions:
       next_cursor:
         type: string
     type: object
+  github_com_Hidayathamir_storee_internal_dto.ListPayoutsResponse:
+    properties:
+      has_more:
+        type: boolean
+      items:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.PayoutResponse'
+        type: array
+      next_cursor:
+        type: string
+    type: object
   github_com_Hidayathamir_storee_internal_dto.ListProductReviewsResponse:
     properties:
       has_more:
@@ -896,6 +930,21 @@ definitions:
       user_id:
         type: integer
     type: object
+  github_com_Hidayathamir_storee_internal_dto.PayoutResponse:
+    properties:
+      account_ending:
+        type: string
+      account_name:
+        type: string
+      amount:
+        type: integer
+      bank_name:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: integer
+    type: object
   github_com_Hidayathamir_storee_internal_dto.PriceRangeFacet:
     properties:
       count:
@@ -1140,7 +1189,11 @@ definitions:
     type: object
   github_com_Hidayathamir_storee_internal_dto.SellerBalanceResponse:
     properties:
+      available:
+        type: integer
       held:
+        type: integer
+      paid_out:
         type: integer
       released:
         type: integer
@@ -1911,6 +1964,17 @@ definitions:
       paging:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListPayoutsResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ListPayoutsResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
   ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListProductReviewsResponse
   : properties:
       data:
@@ -2025,6 +2089,17 @@ definitions:
   : properties:
       data:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.PaymentResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_PayoutResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.PayoutResponse'
       error_detail:
         type: string
       error_message:
@@ -3109,7 +3184,7 @@ paths:
   /api/orders/_balance:
     get:
       description: 'Money of the current user''s own shop: held until an order completes,
-        and released after it'
+        released after it, paid out, and still available'
       responses:
         "200":
           description: OK
@@ -3386,6 +3461,49 @@ paths:
       summary: Confirm payment
       tags:
       - payments
+  /api/payouts:
+    get:
+      description: List the payouts of the own shop, newest first, cursor paginated
+      parameters:
+      - description: Cursor
+        in: query
+        name: cursor
+        type: string
+      - description: Limit
+        in: query
+        name: limit
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListPayoutsResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: List payouts
+      tags:
+      - payouts
+    post:
+      description: 'Move available money of the own shop to a bank account. It is
+        only a record: no bank gets a request. The same request_id never makes a second
+        payout.'
+      parameters:
+      - description: Create Payout Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.CreatePayoutRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_PayoutResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Create payout
+      tags:
+      - payouts
   /api/products:
     get:
       description: List products with cursor pagination; guests see active only
