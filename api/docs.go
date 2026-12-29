@@ -777,7 +777,7 @@ const docTemplate = `{
                         "SimpleApiKeyAuth": []
                     }
                 ],
-                "description": "Create a pending_payment order from the current user cart, snapshotting items and decrementing stock",
+                "description": "Create one pending_payment order per shop from the current user cart, snapshotting items and decrementing stock. One payment covers all of them.",
                 "tags": [
                     "orders"
                 ],
@@ -797,7 +797,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_OrderResponse"
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_CheckoutResponse"
                         }
                     }
                 }
@@ -810,7 +810,7 @@ const docTemplate = `{
                         "SimpleApiKeyAuth": []
                     }
                 ],
-                "description": "Get one order of the current user with its item snapshots",
+                "description": "Get one order that the current user bought or sold, with its item snapshots",
                 "tags": [
                     "orders"
                 ],
@@ -841,7 +841,7 @@ const docTemplate = `{
                         "SimpleApiKeyAuth": []
                     }
                 ],
-                "description": "Cancel a pending_payment order of the current user, returning its stock, flash pool and voucher redemption exactly once. Repeating the call on a cancelled order returns 409.",
+                "description": "Cancel a pending_payment order of the current user and every other order of the same checkout, returning stock, flash pool and voucher redemption exactly once. Repeating the call on a cancelled order returns 409.",
                 "tags": [
                     "orders"
                 ],
@@ -903,7 +903,7 @@ const docTemplate = `{
                         "SimpleApiKeyAuth": []
                     }
                 ],
-                "description": "Create a mock payment for a pending_payment order, or return the existing pending one",
+                "description": "Create one mock payment for a pending_payment order and every other order of the same checkout, or return the existing pending one",
                 "tags": [
                     "payments"
                 ],
@@ -1008,7 +1008,7 @@ const docTemplate = `{
         },
         "/api/payments/{id}/confirm": {
             "post": {
-                "description": "Simulate the mock gateway callback; idempotent and flips the order to paid",
+                "description": "Simulate the mock gateway callback; idempotent and flips every order of the checkout to paid",
                 "tags": [
                     "payments"
                 ],
@@ -2638,6 +2638,35 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.CheckoutResponse": {
+            "type": "object",
+            "properties": {
+                "discount_amount": {
+                    "type": "integer"
+                },
+                "expires_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "orders": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.OrderResponse"
+                    }
+                },
+                "subtotal": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
+                },
+                "voucher_code": {
+                    "type": "string"
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.CreateAddressRequest": {
             "type": "object",
             "required": [
@@ -3229,6 +3258,23 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.OrderCheckout": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer"
+                },
+                "order_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.OrderItemResponse": {
             "type": "object",
             "properties": {
@@ -3291,8 +3337,14 @@ const docTemplate = `{
         "github_com_Hidayathamir_storee_internal_dto.OrderResponse": {
             "type": "object",
             "properties": {
+                "address": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.AddressResponse"
+                },
                 "address_id": {
                     "type": "integer"
+                },
+                "checkout": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.OrderCheckout"
                 },
                 "created_at": {
                     "type": "string"
@@ -3311,6 +3363,12 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.OrderItemResponse"
                     }
+                },
+                "seller": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.SellerProfile"
+                },
+                "seller_id": {
+                    "type": "integer"
                 },
                 "status": {
                     "type": "string"
@@ -3341,6 +3399,9 @@ const docTemplate = `{
                 "amount": {
                     "type": "integer"
                 },
+                "checkout_id": {
+                    "type": "integer"
+                },
                 "created_at": {
                     "type": "string"
                 },
@@ -3349,9 +3410,6 @@ const docTemplate = `{
                 },
                 "method": {
                     "type": "string"
-                },
-                "order_id": {
-                    "type": "integer"
                 },
                 "paid_at": {
                     "type": "string"
@@ -4289,6 +4347,23 @@ const docTemplate = `{
             "properties": {
                 "data": {
                     "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.CategoryResponse"
+                },
+                "error_detail": {
+                    "type": "string"
+                },
+                "error_message": {
+                    "type": "string"
+                },
+                "paging": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_CheckoutResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.CheckoutResponse"
                 },
                 "error_detail": {
                     "type": "string"

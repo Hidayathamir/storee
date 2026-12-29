@@ -327,9 +327,9 @@ func TestShipmentUsecaseImpl_Complete_Fail_ShipmentNotFound(t *testing.T) {
 
 func TestShipmentUsecaseImpl_GetByOrderID_Success(t *testing.T) {
 	f := newShipmentUsecase(t)
-	f.Order.FindByIDFunc = func(ctx context.Context, db *gorm.DB, order *entity.Order, id int64, userID int64) error {
+	f.Order.FindByIDFunc = func(ctx context.Context, db *gorm.DB, order *entity.Order, id int64) error {
 		order.ID = id
-		order.UserID = userID
+		order.UserID = 1
 		order.Status = entity.OrderStatusShipped
 		return nil
 	}
@@ -351,7 +351,7 @@ func TestShipmentUsecaseImpl_GetByOrderID_Success(t *testing.T) {
 
 func TestShipmentUsecaseImpl_GetByOrderID_Fail_ForeignOrder(t *testing.T) {
 	f := newShipmentUsecase(t)
-	f.Order.FindByIDFunc = func(ctx context.Context, db *gorm.DB, order *entity.Order, id int64, userID int64) error {
+	f.Order.FindByIDFunc = func(ctx context.Context, db *gorm.DB, order *entity.Order, id int64) error {
 		err := errkit.SetCode(gorm.ErrRecordNotFound, http.StatusNotFound)
 		return errkit.AddFuncName(err, "shipmentusecase_test.TestShipmentUsecaseImpl_GetByOrderID_Fail_ForeignOrder")
 	}
@@ -369,9 +369,9 @@ func TestShipmentUsecaseImpl_GetByOrderID_Fail_ForeignOrder(t *testing.T) {
 // The reason this test exists is because a paid order has no shipment yet and that state must not surface as a 5xx.
 func TestShipmentUsecaseImpl_GetByOrderID_PaidOrderNoShipment_ReturnsEmpty(t *testing.T) {
 	f := newShipmentUsecase(t)
-	f.Order.FindByIDFunc = func(ctx context.Context, db *gorm.DB, order *entity.Order, id int64, userID int64) error {
+	f.Order.FindByIDFunc = func(ctx context.Context, db *gorm.DB, order *entity.Order, id int64) error {
 		order.ID = id
-		order.UserID = userID
+		order.UserID = 1
 		order.Status = entity.OrderStatusPaid
 		return nil
 	}
@@ -390,9 +390,9 @@ func TestShipmentUsecaseImpl_GetByOrderID_PaidOrderNoShipment_ReturnsEmpty(t *te
 
 func TestShipmentUsecaseImpl_GetByOrderID_Fail_NoShipmentRepoError(t *testing.T) {
 	f := newShipmentUsecase(t)
-	f.Order.FindByIDFunc = func(ctx context.Context, db *gorm.DB, order *entity.Order, id int64, userID int64) error {
+	f.Order.FindByIDFunc = func(ctx context.Context, db *gorm.DB, order *entity.Order, id int64) error {
 		order.ID = id
-		order.UserID = userID
+		order.UserID = 1
 		order.Status = entity.OrderStatusPaid
 		return nil
 	}
@@ -547,4 +547,23 @@ func TestShipmentUsecaseImpl_Create_OnlySellerOfAnItemMayShip(t *testing.T) {
 		}
 		require.NoError(t, f.DB.ExpectationsWereMet())
 	}
+}
+
+func TestShipmentUsecaseImpl_GetByOrderID_Seller(t *testing.T) {
+	seller := int64(77)
+	f := newShipmentUsecase(t)
+	f.Order.FindByIDFunc = func(_ context.Context, _ *gorm.DB, order *entity.Order, id int64) error {
+		*order = entity.Order{ID: id, UserID: 1, Items: []entity.OrderItem{{SellerID: &seller}}}
+		return nil
+	}
+	f.Shipment.FindByOrderIDFunc = func(_ context.Context, _ *gorm.DB, shipment *entity.Shipment, _ int64) error {
+		shipment.ID = 55
+		return nil
+	}
+	res, err := f.Usecase.GetByOrderID(context.Background(), dto.GetShipmentRequest{Actor: dto.Actor{UserID: 77}, OrderID: 99, UserID: 77})
+	require.NoError(t, err)
+	require.Equal(t, int64(55), res.ID)
+
+	_, err = f.Usecase.GetByOrderID(context.Background(), dto.GetShipmentRequest{Actor: dto.Actor{UserID: 88}, OrderID: 99, UserID: 88})
+	require.Equal(t, http.StatusNotFound, errkit.GetHTTPError(err).HTTPCode)
 }

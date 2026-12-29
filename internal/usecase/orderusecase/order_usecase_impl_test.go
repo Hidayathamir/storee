@@ -123,8 +123,10 @@ func TestOrderUsecaseImpl_Create_Success_SnapshotsAndDecrements(t *testing.T) {
 		return nil
 	}
 
-	res, err := f.Usecase.Create(context.Background(), dto.CreateOrderRequest{UserID: 1, AddressID: 5})
+	placed, err := f.Usecase.Create(context.Background(), dto.CreateOrderRequest{UserID: 1, AddressID: 5})
 	require.NoError(t, err)
+	require.Len(t, placed.Orders, 1)
+	res := placed.Orders[0]
 	require.Equal(t, int64(99), res.ID)
 	require.Equal(t, entity.OrderStatusPendingPayment, res.Status)
 	require.Equal(t, int64(350000), res.Total)
@@ -305,9 +307,9 @@ func TestOrderUsecaseImpl_Create_Fail_InvalidRequest(t *testing.T) {
 
 func TestOrderUsecaseImpl_GetByID_Success(t *testing.T) {
 	f := newOrderUsecase(t)
-	f.Order.FindByIDFunc = func(ctx context.Context, db *gorm.DB, order *entity.Order, id int64, userID int64) error {
+	f.Order.FindByIDFunc = func(ctx context.Context, db *gorm.DB, order *entity.Order, id int64) error {
 		order.ID = id
-		order.UserID = userID
+		order.UserID = 1
 		order.AddressID = 5
 		order.Status = entity.OrderStatusPendingPayment
 		order.Total = 300000
@@ -330,7 +332,7 @@ func TestOrderUsecaseImpl_GetByID_Success(t *testing.T) {
 
 func TestOrderUsecaseImpl_GetByID_Fail_NotFound(t *testing.T) {
 	f := newOrderUsecase(t)
-	f.Order.FindByIDFunc = func(ctx context.Context, db *gorm.DB, order *entity.Order, id int64, userID int64) error {
+	f.Order.FindByIDFunc = func(ctx context.Context, db *gorm.DB, order *entity.Order, id int64) error {
 		err := errkit.SetCode(gorm.ErrRecordNotFound, http.StatusNotFound)
 		return errkit.AddFuncName(err, "orderusecase_test.TestOrderUsecaseImpl_GetByID_Fail_NotFound")
 	}
@@ -414,9 +416,11 @@ func TestOrderUsecaseImpl_Create_WithVoucher_Success(t *testing.T) {
 		return nil
 	}
 
-	res, err := f.Usecase.Create(context.Background(), dto.CreateOrderRequest{UserID: 1, AddressID: 5, VoucherCode: "SAVE10"})
+	placed, err := f.Usecase.Create(context.Background(), dto.CreateOrderRequest{UserID: 1, AddressID: 5, VoucherCode: "SAVE10"})
 
 	require.NoError(t, err)
+	require.Len(t, placed.Orders, 1)
+	res := placed.Orders[0]
 	require.True(t, redeemed)
 	require.Equal(t, int64(350000), res.Subtotal)
 	require.Equal(t, int64(50000), res.DiscountAmount)
@@ -440,9 +444,11 @@ func TestOrderUsecaseImpl_Create_WithPercentVoucher_Success(t *testing.T) {
 		return nil
 	}
 
-	res, err := f.Usecase.Create(context.Background(), dto.CreateOrderRequest{UserID: 1, AddressID: 5, VoucherCode: "PCT10"})
+	placed, err := f.Usecase.Create(context.Background(), dto.CreateOrderRequest{UserID: 1, AddressID: 5, VoucherCode: "PCT10"})
 
 	require.NoError(t, err)
+	require.Len(t, placed.Orders, 1)
+	res := placed.Orders[0]
 	require.Equal(t, int64(350000), res.Subtotal)
 	require.Equal(t, int64(35000), res.DiscountAmount)
 	require.Equal(t, int64(315000), res.Total)
@@ -539,9 +545,11 @@ func TestOrderUsecaseImpl_Create_WithFlashSale_Success(t *testing.T) {
 		return nil
 	}
 
-	res, err := f.Usecase.Create(context.Background(), dto.CreateOrderRequest{UserID: 1, AddressID: 5})
+	placed, err := f.Usecase.Create(context.Background(), dto.CreateOrderRequest{UserID: 1, AddressID: 5})
 
 	require.NoError(t, err)
+	require.Len(t, placed.Orders, 1)
+	res := placed.Orders[0]
 	require.Equal(t, int64(1), redeemedQty)
 	require.Len(t, res.Items, 2)
 	item0 := res.Items[0]
@@ -568,9 +576,11 @@ func TestOrderUsecaseImpl_Create_AmountDiscountCappedAtSubtotal(t *testing.T) {
 		return nil
 	}
 
-	res, err := f.Usecase.Create(context.Background(), dto.CreateOrderRequest{UserID: 1, AddressID: 5, VoucherCode: "BIGAMT"})
+	placed, err := f.Usecase.Create(context.Background(), dto.CreateOrderRequest{UserID: 1, AddressID: 5, VoucherCode: "BIGAMT"})
 
 	require.NoError(t, err)
+	require.Len(t, placed.Orders, 1)
+	res := placed.Orders[0]
 	require.Equal(t, int64(350000), res.Subtotal)
 	require.Equal(t, int64(350000), res.DiscountAmount)
 	require.Equal(t, int64(0), res.Total)

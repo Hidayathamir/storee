@@ -56,12 +56,12 @@ func seedPendingOrder(t *testing.T, token string) (dto.OrderResponse, int64) {
 
 	status, data = doOrderRequest(t, token, http.MethodPost, "/api/orders", dto.CreateOrderRequest{AddressID: addressID})
 	require.Equal(t, http.StatusOK, status, string(data))
-	orderBody := &response.WebResponse[dto.OrderResponse]{}
+	orderBody := &response.WebResponse[dto.CheckoutResponse]{}
 	require.NoError(t, json.Unmarshal(data, orderBody))
-	require.Equal(t, "pending_payment", orderBody.Data.Status)
+	require.Equal(t, "pending_payment", orderBody.Data.Orders[0].Status)
 	require.Equal(t, int64(300000), orderBody.Data.Total)
 
-	return orderBody.Data, addressID
+	return orderBody.Data.Orders[0], addressID
 }
 
 func getOrder(t *testing.T, token string, orderID int64) dto.OrderResponse {
@@ -86,7 +86,7 @@ func TestPaymentFlow(t *testing.T) {
 	require.NoError(t, json.Unmarshal(data, paymentBody))
 	payment := paymentBody.Data
 	require.NotZero(t, payment.ID)
-	require.Equal(t, order.ID, payment.OrderID)
+	require.Equal(t, order.Checkout.ID, payment.CheckoutID)
 	require.Equal(t, "pending", payment.Status)
 	require.Equal(t, int64(300000), payment.Amount)
 	require.NotEmpty(t, payment.Token)
@@ -101,7 +101,7 @@ func TestPaymentFlow(t *testing.T) {
 	require.Equal(t, payment.Token, secondBody.Data.Token)
 
 	var paymentCount int64
-	require.NoError(t, db.Model(&entity.Payment{}).Where("order_id = ?", order.ID).Count(&paymentCount).Error)
+	require.NoError(t, db.Model(&entity.Payment{}).Where("checkout_id = ?", order.Checkout.ID).Count(&paymentCount).Error)
 	require.Equal(t, int64(1), paymentCount)
 
 	// Confirm without the token and with a wrong token both fail; order stays pending.
@@ -130,7 +130,7 @@ func TestPaymentFlow(t *testing.T) {
 	require.NoError(t, json.Unmarshal(data, replayed))
 	require.Equal(t, "paid", replayed.Data.Status)
 	require.Equal(t, "paid", getOrder(t, token, order.ID).Status)
-	require.NoError(t, db.Model(&entity.Payment{}).Where("order_id = ?", order.ID).Count(&paymentCount).Error)
+	require.NoError(t, db.Model(&entity.Payment{}).Where("checkout_id = ?", order.Checkout.ID).Count(&paymentCount).Error)
 	require.Equal(t, int64(1), paymentCount)
 
 	// A paid order cannot be paid again.

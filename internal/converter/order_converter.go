@@ -30,6 +30,17 @@ func EntityOrderItemToDtoOrderItemResponse(item entity.OrderItem, res *dto.Order
 
 func EntityOrderToDtoOrderResponse(order entity.Order, res *dto.OrderResponse) {
 	res.ID = order.ID
+	res.SellerID = order.SellerID
+	if order.Seller != nil {
+		res.Seller = &dto.SellerProfile{ID: order.Seller.ID, Username: order.Seller.Username, Name: order.Seller.Name, AvatarURL: order.Seller.AvatarURL}
+	}
+	if order.Checkout != nil {
+		res.Checkout = orderCheckout(*order.Checkout)
+	}
+	if order.Address != nil {
+		res.Address = &dto.AddressResponse{}
+		EntityAddressToDtoAddressResponse(*order.Address, res.Address)
+	}
 	res.UserID = order.UserID
 	res.AddressID = order.AddressID
 	res.Status = order.Status
@@ -50,6 +61,32 @@ func EntityOrderToDtoOrderResponse(order entity.Order, res *dto.OrderResponse) {
 	}
 	res.CreatedAt = order.CreatedAt
 	res.UpdatedAt = order.UpdatedAt
+}
+
+func orderCheckout(checkout entity.Checkout) *dto.OrderCheckout {
+	ids := make([]int64, 0, len(checkout.Orders))
+	for _, order := range checkout.Orders {
+		ids = append(ids, order.ID)
+	}
+	return &dto.OrderCheckout{ID: checkout.ID, Total: checkout.Total, OrderIDs: ids}
+}
+
+func EntityCheckoutToDtoCheckoutResponse(checkout entity.Checkout, res *dto.CheckoutResponse) {
+	res.ID = checkout.ID
+	res.Total = checkout.Total
+	res.Orders = make([]dto.OrderResponse, 0, len(checkout.Orders))
+	for _, order := range checkout.Orders {
+		orderRes := dto.OrderResponse{}
+		EntityOrderToDtoOrderResponse(order, &orderRes)
+		orderRes.Checkout = orderCheckout(checkout)
+		res.Orders = append(res.Orders, orderRes)
+		res.Subtotal += order.Subtotal
+		res.DiscountAmount += order.DiscountAmount
+		res.ExpiresAt = order.ExpiresAt
+		if order.VoucherCode != "" {
+			res.VoucherCode = order.VoucherCode
+		}
+	}
 }
 
 func orderItemOptions(options []entity.OrderItemOption) []dto.VariantOption {

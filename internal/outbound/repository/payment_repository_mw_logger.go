@@ -54,17 +54,17 @@ func (r *PaymentRepositoryMwLogger) FindByIDForUpdate(ctx context.Context, db *g
 	return err
 }
 
-func (r *PaymentRepositoryMwLogger) FindPendingByOrderID(ctx context.Context, db *gorm.DB, payment *entity.Payment, orderID int64) error {
+func (r *PaymentRepositoryMwLogger) FindPendingByCheckoutID(ctx context.Context, db *gorm.DB, payment *entity.Payment, checkoutID int64) error {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()
 
 	err := retrykit.DBRetry(ctx, func() error {
-		return r.Next.FindPendingByOrderID(ctx, db, payment, orderID)
+		return r.Next.FindPendingByCheckoutID(ctx, db, payment, checkoutID)
 	})
 	telemetry.RecordError(span, err)
 	fields := logrus.Fields{
-		"order_id": orderID,
-		"payment":  payment,
+		"checkout_id": checkoutID,
+		"payment":     payment,
 	}
 	logkit.LogMw(ctx, fields, err)
 	return err

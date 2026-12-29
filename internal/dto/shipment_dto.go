@@ -29,6 +29,7 @@ type CompleteShipmentRequest struct {
 }
 
 type GetShipmentRequest struct {
+	Actor   Actor `json:"-"`
 	OrderID int64 `json:"-" validate:"required"`
 	UserID  int64 `json:"-" validate:"required"`
 }

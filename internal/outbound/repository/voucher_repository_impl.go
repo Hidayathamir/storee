@@ -144,8 +144,8 @@ func (r *VoucherRepositoryImpl) Release(ctx context.Context, db *gorm.DB, vouche
 	return nil
 }
 
-// CountUserRedemptions counts the orders of one user that hold the voucher. A
-// cancelled order gave its redemption back, so it does not count.
+// CountUserRedemptions counts the checkouts of one user that hold the voucher. A
+// cancelled checkout gave its redemption back, so it does not count.
 func (r *VoucherRepositoryImpl) CountUserRedemptions(ctx context.Context, db *gorm.DB, count *int64, voucherID int64, userID int64) error {
 	voucherQuery, voucherArg := column.VoucherID.Eq(voucherID)
 	userQuery, userArg := column.UserID.Eq(userID)
@@ -154,6 +154,7 @@ func (r *VoucherRepositoryImpl) CountUserRedemptions(ctx context.Context, db *go
 		Where(voucherQuery, voucherArg).
 		Where(userQuery, userArg).
 		Where(statusQuery, statusArg).
+		Distinct(column.CheckoutID.Str()).
 		Count(count).Error
 	if err != nil {
 		return errkit.AddFuncName(err, "repository.(*VoucherRepositoryImpl).CountUserRedemptions")

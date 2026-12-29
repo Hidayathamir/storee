@@ -3,6 +3,7 @@ package dto
 import (
 	"errors"
 	"net/http"
+	"slices"
 
 	"github.com/Hidayathamir/storee/pkg/errkit"
 )
@@ -17,6 +18,12 @@ type Actor struct {
 // A nil sellerID means that the platform owns it, so only an admin may.
 func (a Actor) Manages(sellerID *int64) bool {
 	return a.IsAdmin || (a.UserID != 0 && sellerID != nil && *sellerID == a.UserID)
+}
+
+// ManagesAny reports whether the actor may change something of at least one of
+// the sellers.
+func (a Actor) ManagesAny(sellerIDs []*int64) bool {
+	return a.IsAdmin || slices.ContainsFunc(sellerIDs, a.Manages)
 }
 
 // Authorize returns a 403 error when the actor does not manage sellerID.

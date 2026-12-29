@@ -26,13 +26,19 @@ var _ repository.OrderRepository = &OrderRepositoryMock{}
 //			CreateFunc: func(ctx context.Context, db *gorm.DB, order *entity.Order) error {
 //				panic("mock out the Create method")
 //			},
+//			CreateCheckoutFunc: func(ctx context.Context, db *gorm.DB, checkout *entity.Checkout) error {
+//				panic("mock out the CreateCheckout method")
+//			},
 //			CreateItemOptionsFunc: func(ctx context.Context, db *gorm.DB, optionList *entity.OrderItemOptionList) error {
 //				panic("mock out the CreateItemOptions method")
 //			},
 //			CreateItemsFunc: func(ctx context.Context, db *gorm.DB, itemList *entity.OrderItemList) error {
 //				panic("mock out the CreateItems method")
 //			},
-//			FindByIDFunc: func(ctx context.Context, db *gorm.DB, order *entity.Order, id int64, userID int64) error {
+//			FindByCheckoutIDForUpdateFunc: func(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, checkoutID int64) error {
+//				panic("mock out the FindByCheckoutIDForUpdate method")
+//			},
+//			FindByIDFunc: func(ctx context.Context, db *gorm.DB, order *entity.Order, id int64) error {
 //				panic("mock out the FindByID method")
 //			},
 //			FindByIDForUpdateFunc: func(ctx context.Context, db *gorm.DB, order *entity.Order, id int64) error {
@@ -63,14 +69,20 @@ type OrderRepositoryMock struct {
 	// CreateFunc mocks the Create method.
 	CreateFunc func(ctx context.Context, db *gorm.DB, order *entity.Order) error
 
+	// CreateCheckoutFunc mocks the CreateCheckout method.
+	CreateCheckoutFunc func(ctx context.Context, db *gorm.DB, checkout *entity.Checkout) error
+
 	// CreateItemOptionsFunc mocks the CreateItemOptions method.
 	CreateItemOptionsFunc func(ctx context.Context, db *gorm.DB, optionList *entity.OrderItemOptionList) error
 
 	// CreateItemsFunc mocks the CreateItems method.
 	CreateItemsFunc func(ctx context.Context, db *gorm.DB, itemList *entity.OrderItemList) error
 
+	// FindByCheckoutIDForUpdateFunc mocks the FindByCheckoutIDForUpdate method.
+	FindByCheckoutIDForUpdateFunc func(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, checkoutID int64) error
+
 	// FindByIDFunc mocks the FindByID method.
-	FindByIDFunc func(ctx context.Context, db *gorm.DB, order *entity.Order, id int64, userID int64) error
+	FindByIDFunc func(ctx context.Context, db *gorm.DB, order *entity.Order, id int64) error
 
 	// FindByIDForUpdateFunc mocks the FindByIDForUpdate method.
 	FindByIDForUpdateFunc func(ctx context.Context, db *gorm.DB, order *entity.Order, id int64) error
@@ -101,6 +113,15 @@ type OrderRepositoryMock struct {
 			// Order is the order argument value.
 			Order *entity.Order
 		}
+		// CreateCheckout holds details about calls to the CreateCheckout method.
+		CreateCheckout []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// Checkout is the checkout argument value.
+			Checkout *entity.Checkout
+		}
 		// CreateItemOptions holds details about calls to the CreateItemOptions method.
 		CreateItemOptions []struct {
 			// Ctx is the ctx argument value.
@@ -119,6 +140,17 @@ type OrderRepositoryMock struct {
 			// ItemList is the itemList argument value.
 			ItemList *entity.OrderItemList
 		}
+		// FindByCheckoutIDForUpdate holds details about calls to the FindByCheckoutIDForUpdate method.
+		FindByCheckoutIDForUpdate []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// OrderList is the orderList argument value.
+			OrderList *entity.OrderList
+			// CheckoutID is the checkoutID argument value.
+			CheckoutID int64
+		}
 		// FindByID holds details about calls to the FindByID method.
 		FindByID []struct {
 			// Ctx is the ctx argument value.
@@ -129,8 +161,6 @@ type OrderRepositoryMock struct {
 			Order *entity.Order
 			// ID is the id argument value.
 			ID int64
-			// UserID is the userID argument value.
-			UserID int64
 		}
 		// FindByIDForUpdate holds details about calls to the FindByIDForUpdate method.
 		FindByIDForUpdate []struct {
@@ -219,16 +249,18 @@ type OrderRepositoryMock struct {
 			Status string
 		}
 	}
-	lockCreate                sync.RWMutex
-	lockCreateItemOptions     sync.RWMutex
-	lockCreateItems           sync.RWMutex
-	lockFindByID              sync.RWMutex
-	lockFindByIDForUpdate     sync.RWMutex
-	lockFindExpiredPendingIDs sync.RWMutex
-	lockFindItemsByOrderID    sync.RWMutex
-	lockFindPage              sync.RWMutex
-	lockFindPageByUserID      sync.RWMutex
-	lockUpdateStatus          sync.RWMutex
+	lockCreate                    sync.RWMutex
+	lockCreateCheckout            sync.RWMutex
+	lockCreateItemOptions         sync.RWMutex
+	lockCreateItems               sync.RWMutex
+	lockFindByCheckoutIDForUpdate sync.RWMutex
+	lockFindByID                  sync.RWMutex
+	lockFindByIDForUpdate         sync.RWMutex
+	lockFindExpiredPendingIDs     sync.RWMutex
+	lockFindItemsByOrderID        sync.RWMutex
+	lockFindPage                  sync.RWMutex
+	lockFindPageByUserID          sync.RWMutex
+	lockUpdateStatus              sync.RWMutex
 }
 
 // Create calls CreateFunc.
@@ -268,6 +300,46 @@ func (mock *OrderRepositoryMock) CreateCalls() []struct {
 	mock.lockCreate.RLock()
 	calls = mock.calls.Create
 	mock.lockCreate.RUnlock()
+	return calls
+}
+
+// CreateCheckout calls CreateCheckoutFunc.
+func (mock *OrderRepositoryMock) CreateCheckout(ctx context.Context, db *gorm.DB, checkout *entity.Checkout) error {
+	if mock.CreateCheckoutFunc == nil {
+		panic("OrderRepositoryMock.CreateCheckoutFunc: method is nil but OrderRepository.CreateCheckout was just called")
+	}
+	callInfo := struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		Checkout *entity.Checkout
+	}{
+		Ctx:      ctx,
+		Db:       db,
+		Checkout: checkout,
+	}
+	mock.lockCreateCheckout.Lock()
+	mock.calls.CreateCheckout = append(mock.calls.CreateCheckout, callInfo)
+	mock.lockCreateCheckout.Unlock()
+	return mock.CreateCheckoutFunc(ctx, db, checkout)
+}
+
+// CreateCheckoutCalls gets all the calls that were made to CreateCheckout.
+// Check the length with:
+//
+//	len(mockedOrderRepository.CreateCheckoutCalls())
+func (mock *OrderRepositoryMock) CreateCheckoutCalls() []struct {
+	Ctx      context.Context
+	Db       *gorm.DB
+	Checkout *entity.Checkout
+} {
+	var calls []struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		Checkout *entity.Checkout
+	}
+	mock.lockCreateCheckout.RLock()
+	calls = mock.calls.CreateCheckout
+	mock.lockCreateCheckout.RUnlock()
 	return calls
 }
 
@@ -351,28 +423,70 @@ func (mock *OrderRepositoryMock) CreateItemsCalls() []struct {
 	return calls
 }
 
+// FindByCheckoutIDForUpdate calls FindByCheckoutIDForUpdateFunc.
+func (mock *OrderRepositoryMock) FindByCheckoutIDForUpdate(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, checkoutID int64) error {
+	if mock.FindByCheckoutIDForUpdateFunc == nil {
+		panic("OrderRepositoryMock.FindByCheckoutIDForUpdateFunc: method is nil but OrderRepository.FindByCheckoutIDForUpdate was just called")
+	}
+	callInfo := struct {
+		Ctx        context.Context
+		Db         *gorm.DB
+		OrderList  *entity.OrderList
+		CheckoutID int64
+	}{
+		Ctx:        ctx,
+		Db:         db,
+		OrderList:  orderList,
+		CheckoutID: checkoutID,
+	}
+	mock.lockFindByCheckoutIDForUpdate.Lock()
+	mock.calls.FindByCheckoutIDForUpdate = append(mock.calls.FindByCheckoutIDForUpdate, callInfo)
+	mock.lockFindByCheckoutIDForUpdate.Unlock()
+	return mock.FindByCheckoutIDForUpdateFunc(ctx, db, orderList, checkoutID)
+}
+
+// FindByCheckoutIDForUpdateCalls gets all the calls that were made to FindByCheckoutIDForUpdate.
+// Check the length with:
+//
+//	len(mockedOrderRepository.FindByCheckoutIDForUpdateCalls())
+func (mock *OrderRepositoryMock) FindByCheckoutIDForUpdateCalls() []struct {
+	Ctx        context.Context
+	Db         *gorm.DB
+	OrderList  *entity.OrderList
+	CheckoutID int64
+} {
+	var calls []struct {
+		Ctx        context.Context
+		Db         *gorm.DB
+		OrderList  *entity.OrderList
+		CheckoutID int64
+	}
+	mock.lockFindByCheckoutIDForUpdate.RLock()
+	calls = mock.calls.FindByCheckoutIDForUpdate
+	mock.lockFindByCheckoutIDForUpdate.RUnlock()
+	return calls
+}
+
 // FindByID calls FindByIDFunc.
-func (mock *OrderRepositoryMock) FindByID(ctx context.Context, db *gorm.DB, order *entity.Order, id int64, userID int64) error {
+func (mock *OrderRepositoryMock) FindByID(ctx context.Context, db *gorm.DB, order *entity.Order, id int64) error {
 	if mock.FindByIDFunc == nil {
 		panic("OrderRepositoryMock.FindByIDFunc: method is nil but OrderRepository.FindByID was just called")
 	}
 	callInfo := struct {
-		Ctx    context.Context
-		Db     *gorm.DB
-		Order  *entity.Order
-		ID     int64
-		UserID int64
+		Ctx   context.Context
+		Db    *gorm.DB
+		Order *entity.Order
+		ID    int64
 	}{
-		Ctx:    ctx,
-		Db:     db,
-		Order:  order,
-		ID:     id,
-		UserID: userID,
+		Ctx:   ctx,
+		Db:    db,
+		Order: order,
+		ID:    id,
 	}
 	mock.lockFindByID.Lock()
 	mock.calls.FindByID = append(mock.calls.FindByID, callInfo)
 	mock.lockFindByID.Unlock()
-	return mock.FindByIDFunc(ctx, db, order, id, userID)
+	return mock.FindByIDFunc(ctx, db, order, id)
 }
 
 // FindByIDCalls gets all the calls that were made to FindByID.
@@ -380,18 +494,16 @@ func (mock *OrderRepositoryMock) FindByID(ctx context.Context, db *gorm.DB, orde
 //
 //	len(mockedOrderRepository.FindByIDCalls())
 func (mock *OrderRepositoryMock) FindByIDCalls() []struct {
-	Ctx    context.Context
-	Db     *gorm.DB
-	Order  *entity.Order
-	ID     int64
-	UserID int64
+	Ctx   context.Context
+	Db    *gorm.DB
+	Order *entity.Order
+	ID    int64
 } {
 	var calls []struct {
-		Ctx    context.Context
-		Db     *gorm.DB
-		Order  *entity.Order
-		ID     int64
-		UserID int64
+		Ctx   context.Context
+		Db    *gorm.DB
+		Order *entity.Order
+		ID    int64
 	}
 	mock.lockFindByID.RLock()
 	calls = mock.calls.FindByID

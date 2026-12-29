@@ -60,12 +60,12 @@ func TestPaymentRoutes_PayAndConfirm(t *testing.T) {
 	usecase.PayFunc = func(ctx context.Context, req dto.CreatePaymentRequest) (dto.PaymentResponse, error) {
 		require.Equal(t, int64(99), req.OrderID)
 		require.Equal(t, int64(1), req.UserID)
-		return dto.PaymentResponse{ID: 77, OrderID: req.OrderID, Status: "pending", Amount: 350000, Token: "tok-1"}, nil
+		return dto.PaymentResponse{ID: 77, CheckoutID: 500, Status: "pending", Amount: 350000, Token: "tok-1"}, nil
 	}
 	usecase.ConfirmFunc = func(ctx context.Context, req dto.ConfirmPaymentRequest) (dto.PaymentResponse, error) {
 		require.Equal(t, int64(77), req.ID)
 		require.Equal(t, "tok-1", req.Token)
-		return dto.PaymentResponse{ID: req.ID, OrderID: 99, Status: "paid", Amount: 350000, Token: "tok-1"}, nil
+		return dto.PaymentResponse{ID: req.ID, CheckoutID: 500, Status: "paid", Amount: 350000, Token: "tok-1"}, nil
 	}
 
 	app := newPaymentRouteApp(t, usecase)

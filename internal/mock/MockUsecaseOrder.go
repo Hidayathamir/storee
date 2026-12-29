@@ -24,7 +24,7 @@ var _ orderusecase.OrderUsecase = &OrderUsecaseMock{}
 //			CancelFunc: func(ctx context.Context, req dto.CancelOrderRequest) (dto.OrderResponse, error) {
 //				panic("mock out the Cancel method")
 //			},
-//			CreateFunc: func(ctx context.Context, req dto.CreateOrderRequest) (dto.OrderResponse, error) {
+//			CreateFunc: func(ctx context.Context, req dto.CreateOrderRequest) (dto.CheckoutResponse, error) {
 //				panic("mock out the Create method")
 //			},
 //			ExpirePendingFunc: func(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error) {
@@ -47,7 +47,7 @@ type OrderUsecaseMock struct {
 	CancelFunc func(ctx context.Context, req dto.CancelOrderRequest) (dto.OrderResponse, error)
 
 	// CreateFunc mocks the Create method.
-	CreateFunc func(ctx context.Context, req dto.CreateOrderRequest) (dto.OrderResponse, error)
+	CreateFunc func(ctx context.Context, req dto.CreateOrderRequest) (dto.CheckoutResponse, error)
 
 	// ExpirePendingFunc mocks the ExpirePending method.
 	ExpirePendingFunc func(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error)
@@ -144,7 +144,7 @@ func (mock *OrderUsecaseMock) CancelCalls() []struct {
 }
 
 // Create calls CreateFunc.
-func (mock *OrderUsecaseMock) Create(ctx context.Context, req dto.CreateOrderRequest) (dto.OrderResponse, error) {
+func (mock *OrderUsecaseMock) Create(ctx context.Context, req dto.CreateOrderRequest) (dto.CheckoutResponse, error) {
 	if mock.CreateFunc == nil {
 		panic("OrderUsecaseMock.CreateFunc: method is nil but OrderUsecase.Create was just called")
 	}

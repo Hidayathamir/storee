@@ -64,6 +64,7 @@ func TestRunDedupeTx_RealPostgresRollbackInvisibility(t *testing.T) {
 	}).Error)
 	require.NoError(t, db.Clauses(seedIgnoreConflict()).Create(&entity.Order{
 		ID:        probeOrderID,
+		Checkout:  &entity.Checkout{UserID: probeUserID},
 		UserID:    probeUserID,
 		AddressID: probeAddressID,
 		Status:    entity.OrderStatusPaid,

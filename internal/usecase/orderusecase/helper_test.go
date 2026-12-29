@@ -51,6 +51,23 @@ func newOrderUsecase(t *testing.T) orderFakes {
 
 	gormDB, sqlMockDB := newFakeDB(t)
 	orderRepo := &mock.OrderRepositoryMock{}
+	// The reason these two read through FindByIDForUpdateFunc is because most tests need one order alone in its checkout.
+	orderRepo.FindByIDFunc = func(ctx context.Context, db *gorm.DB, order *entity.Order, id int64) error {
+		err := orderRepo.FindByIDForUpdateFunc(ctx, db, order, id)
+		order.CheckoutID = id
+		return err
+	}
+	orderRepo.FindByCheckoutIDForUpdateFunc = func(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, checkoutID int64) error {
+		order := entity.Order{}
+		err := orderRepo.FindByIDForUpdateFunc(ctx, db, &order, checkoutID)
+		order.CheckoutID = checkoutID
+		*orderList = entity.OrderList{order}
+		return err
+	}
+	orderRepo.CreateCheckoutFunc = func(_ context.Context, _ *gorm.DB, checkout *entity.Checkout) error {
+		checkout.ID = 500
+		return nil
+	}
 	cartRepo := &mock.CartRepositoryMock{}
 	addressRepo := &mock.AddressRepositoryMock{}
 	variantRepo := &mock.ProductVariantRepositoryMock{}

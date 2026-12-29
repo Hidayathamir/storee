@@ -14,7 +14,7 @@ import (
 //go:generate moq -out=../../mock/MockUsecaseOrder.go -pkg=mock . OrderUsecase
 
 type OrderUsecase interface {
-	Create(ctx context.Context, req dto.CreateOrderRequest) (dto.OrderResponse, error)
+	Create(ctx context.Context, req dto.CreateOrderRequest) (dto.CheckoutResponse, error)
 	GetByID(ctx context.Context, req dto.GetOrderRequest) (dto.OrderResponse, error)
 	List(ctx context.Context, req dto.ListOrdersRequest) (dto.ListOrdersResponse, error)
 	Cancel(ctx context.Context, req dto.CancelOrderRequest) (dto.OrderResponse, error)

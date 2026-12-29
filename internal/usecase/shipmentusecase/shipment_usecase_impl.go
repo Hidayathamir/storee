@@ -151,7 +151,11 @@ func (u *ShipmentUsecaseImpl) GetByOrderID(ctx context.Context, req dto.GetShipm
 	}
 
 	order := entity.Order{}
-	if err := u.OrderRepository.FindByID(ctx, u.DB, &order, req.OrderID, req.UserID); err != nil {
+	if err := u.OrderRepository.FindByID(ctx, u.DB, &order, req.OrderID); err != nil {
+		return dto.ShipmentResponse{}, errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).GetByOrderID")
+	}
+	if order.UserID != req.UserID && !req.Actor.ManagesAny(order.SellerIDs()) {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("order not found"), http.StatusNotFound), "order not found")
 		return dto.ShipmentResponse{}, errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).GetByOrderID")
 	}
 

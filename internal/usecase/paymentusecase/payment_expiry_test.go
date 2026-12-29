@@ -41,9 +41,9 @@ func TestPaymentUsecaseImpl_Pay_Success_NotYetExpired(t *testing.T) {
 	f := newPaymentUsecase(t)
 	stubBeginCommit(f)
 	stubOrderLockedExpired(t, f, entity.OrderStatusPendingPayment, time.Now().Add(time.Hour))
-	f.Payment.FindPendingByOrderIDFunc = func(ctx context.Context, db *gorm.DB, payment *entity.Payment, orderID int64) error {
+	f.Payment.FindPendingByCheckoutIDFunc = func(ctx context.Context, db *gorm.DB, payment *entity.Payment, checkoutID int64) error {
 		payment.ID = 77
-		payment.OrderID = orderID
+		payment.CheckoutID = checkoutID
 		payment.UserID = 1
 		payment.Method = "mock_card"
 		payment.Status = entity.PaymentStatusPending

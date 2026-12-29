@@ -25,6 +25,21 @@ func NewOrderRepositoryMwLogger(next OrderRepository) *OrderRepositoryMwLogger {
 	}
 }
 
+func (r *OrderRepositoryMwLogger) CreateCheckout(ctx context.Context, db *gorm.DB, checkout *entity.Checkout) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.CreateCheckout(ctx, db, checkout)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"checkout": checkout,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}
+
 func (r *OrderRepositoryMwLogger) Create(ctx context.Context, db *gorm.DB, order *entity.Order) error {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()
@@ -130,6 +145,22 @@ func (r *OrderRepositoryMwLogger) FindByIDForUpdate(ctx context.Context, db *gor
 	return err
 }
 
+func (r *OrderRepositoryMwLogger) FindByCheckoutIDForUpdate(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, checkoutID int64) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.FindByCheckoutIDForUpdate(ctx, db, orderList, checkoutID)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"checkout_id": checkoutID,
+		"count":       len(*orderList),
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}
+
 func (r *OrderRepositoryMwLogger) UpdateStatus(ctx context.Context, db *gorm.DB, order *entity.Order, status string) error {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()
@@ -146,19 +177,18 @@ func (r *OrderRepositoryMwLogger) UpdateStatus(ctx context.Context, db *gorm.DB,
 	return err
 }
 
-func (r *OrderRepositoryMwLogger) FindByID(ctx context.Context, db *gorm.DB, order *entity.Order, id int64, userID int64) error {
+func (r *OrderRepositoryMwLogger) FindByID(ctx context.Context, db *gorm.DB, order *entity.Order, id int64) error {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()
 
 	err := retrykit.DBRetry(ctx, func() error {
-		return r.Next.FindByID(ctx, db, order, id, userID)
+		return r.Next.FindByID(ctx, db, order, id)
 	})
 	telemetry.RecordError(span, err)
 
 	fields := logrus.Fields{
-		"id":      id,
-		"user_id": userID,
-		"order":   order,
+		"id":    id,
+		"order": order,
 	}
 	logkit.LogMw(ctx, fields, err)
 

@@ -17,6 +17,17 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// placeOrder checks the cart out.
+func placeOrder(t *testing.T, token string, req dto.CreateOrderRequest) dto.CheckoutResponse {
+	t.Helper()
+	status, data := doOrderRequest(t, token, http.MethodPost, "/api/orders", req)
+	require.Equal(t, http.StatusOK, status, string(data))
+	res := response.WebResponse[dto.CheckoutResponse]{}
+	require.NoError(t, json.Unmarshal(data, &res))
+	require.NotEmpty(t, res.Data.Orders)
+	return res.Data
+}
+
 // createdID sends a create request and returns the id of the new row.
 func createdID(t *testing.T, token, path string, body any) int64 {
 	t.Helper()
@@ -82,7 +93,7 @@ func TestFlashPriceAboveRegularPriceIsIgnored(t *testing.T) {
 	status, data := doVariantRequest(t, token, http.MethodPut, fmt.Sprintf("/api/variants/%d", variantID), dto.UpdateProductVariantRequest{SKU: "LAMP", Price: 50})
 	require.Equal(t, http.StatusOK, status, string(data))
 	require.Equal(t, int64(50), getCart(t, token).Total)
-	orderID := createdID(t, token, "/api/orders", dto.CreateOrderRequest{AddressID: addressID})
+	orderID := placeOrder(t, token, dto.CreateOrderRequest{AddressID: addressID}).Orders[0].ID
 	order := entity.Order{}
 	require.NoError(t, db.Take(&order, orderID).Error)
 	require.Equal(t, int64(50), order.Total)
@@ -157,7 +168,7 @@ func TestSearchFollowsStock(t *testing.T) {
 	require.Contains(t, inStock(), productID)
 
 	createdID(t, token, "/api/cart/items", dto.AddCartItemRequest{VariantID: variantID, Quantity: 1})
-	orderID := createdID(t, token, "/api/orders", dto.CreateOrderRequest{AddressID: addressID})
+	orderID := placeOrder(t, token, dto.CreateOrderRequest{AddressID: addressID}).Orders[0].ID
 	require.NotContains(t, inStock(), productID, "a sold-out product must leave the in-stock filter")
 
 	status, data := doOrderRequest(t, token, http.MethodPost, fmt.Sprintf("/api/orders/%d/cancel", orderID), nil)

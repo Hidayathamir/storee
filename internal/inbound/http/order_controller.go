@@ -30,11 +30,11 @@ func NewOrderController(cfg *config.Config, usecase orderusecase.OrderUsecase) *
 // Create godoc
 //
 //	@Summary		Create order from cart
-//	@Description	Create a pending_payment order from the current user cart, snapshotting items and decrementing stock
+//	@Description	Create one pending_payment order per shop from the current user cart, snapshotting items and decrementing stock. One payment covers all of them.
 //	@Tags			orders
 //	@Security		SimpleApiKeyAuth
 //	@Param			request	body		dto.CreateOrderRequest	true	"Create Order Request"
-//	@Success		200		{object}	response.WebResponse[dto.OrderResponse]
+//	@Success		200		{object}	response.WebResponse[dto.CheckoutResponse]
 //	@Router			/api/orders [post]
 func (c *OrderController) Create(ctx *fiber.Ctx) error {
 	span := telemetry.StartController(ctx)
@@ -63,7 +63,7 @@ func (c *OrderController) Create(ctx *fiber.Ctx) error {
 // GetByID godoc
 //
 //	@Summary		Get order
-//	@Description	Get one order of the current user with its item snapshots
+//	@Description	Get one order that the current user bought or sold, with its item snapshots
 //	@Tags			orders
 //	@Security		SimpleApiKeyAuth
 //	@Param			id	path		int	true	"Order ID"
@@ -82,7 +82,7 @@ func (c *OrderController) GetByID(ctx *fiber.Ctx) error {
 		return errkit.AddFuncName(err, "http.(*OrderController).GetByID")
 	}
 
-	res, err := c.Usecase.GetByID(ctx.UserContext(), dto.GetOrderRequest{ID: id, UserID: userAuth.ID})
+	res, err := c.Usecase.GetByID(ctx.UserContext(), dto.GetOrderRequest{Actor: ctxuserauth.Actor(ctx.UserContext()), ID: id, UserID: userAuth.ID})
 	if err != nil {
 		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
 		return errkit.AddFuncName(err, "http.(*OrderController).GetByID")
@@ -156,7 +156,7 @@ func (c *OrderController) List(ctx *fiber.Ctx) error {
 // Cancel godoc
 //
 //	@Summary		Cancel order
-//	@Description	Cancel a pending_payment order of the current user, returning its stock, flash pool and voucher redemption exactly once. Repeating the call on a cancelled order returns 409.
+//	@Description	Cancel a pending_payment order of the current user and every other order of the same checkout, returning stock, flash pool and voucher redemption exactly once. Repeating the call on a cancelled order returns 409.
 //	@Tags			orders
 //	@Security		SimpleApiKeyAuth
 //	@Param			id	path		int	true	"Order ID"

@@ -13,7 +13,7 @@ import (
 type PaymentRepository interface {
 	Create(ctx context.Context, db *gorm.DB, payment *entity.Payment) error
 	FindByIDForUpdate(ctx context.Context, db *gorm.DB, payment *entity.Payment, id int64) error
-	FindPendingByOrderID(ctx context.Context, db *gorm.DB, payment *entity.Payment, orderID int64) error
+	FindPendingByCheckoutID(ctx context.Context, db *gorm.DB, payment *entity.Payment, checkoutID int64) error
 	MarkPaid(ctx context.Context, db *gorm.DB, payment *entity.Payment) error
 	MarkFailed(ctx context.Context, db *gorm.DB, payment *entity.Payment) error
 }

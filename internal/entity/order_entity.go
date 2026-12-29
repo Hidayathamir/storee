@@ -6,8 +6,26 @@ import (
 	"github.com/Hidayathamir/storee/pkg/constant/table"
 )
 
+// Checkout is one payment. It holds one order per shop.
+type Checkout struct {
+	ID        int64     `gorm:"column:id;primaryKey"`
+	UserID    int64     `gorm:"column:user_id"`
+	Total     int64     `gorm:"column:total"`
+	CreatedAt time.Time `gorm:"column:created_at;autoCreateTime"`
+	UpdatedAt time.Time `gorm:"column:updated_at;autoUpdateTime"`
+	Orders    []Order   `gorm:"foreignKey:CheckoutID;references:ID"`
+}
+
+func (c *Checkout) TableName() string {
+	return table.Checkout
+}
+
+// Order holds the items of one shop. SellerID is nil when the items have no
+// seller, or when an order from before the split has items of several shops.
 type Order struct {
 	ID             int64       `gorm:"column:id;primaryKey"`
+	CheckoutID     int64       `gorm:"column:checkout_id"`
+	SellerID       *int64      `gorm:"column:seller_id"`
 	UserID         int64       `gorm:"column:user_id"`
 	AddressID      int64       `gorm:"column:address_id"`
 	Status         string      `gorm:"column:status"`
@@ -20,7 +38,18 @@ type Order struct {
 	CreatedAt      time.Time   `gorm:"column:created_at;autoCreateTime"`
 	UpdatedAt      time.Time   `gorm:"column:updated_at;autoUpdateTime"`
 	Address        *Address    `gorm:"foreignKey:AddressID;references:ID"`
+	Seller         *User       `gorm:"foreignKey:SellerID;references:ID"`
+	Checkout       *Checkout   `gorm:"foreignKey:CheckoutID;references:ID"`
 	Items          []OrderItem `gorm:"foreignKey:OrderID;references:ID"`
+}
+
+// SellerIDs returns the seller of every item.
+func (o *Order) SellerIDs() []*int64 {
+	ids := make([]*int64, 0, len(o.Items))
+	for _, item := range o.Items {
+		ids = append(ids, item.SellerID)
+	}
+	return ids
 }
 
 func (o *Order) TableName() string {

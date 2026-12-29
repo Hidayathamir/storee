@@ -30,13 +30,19 @@ func (u *PaymentUsecaseImpl) Pay(ctx context.Context, req dto.CreatePaymentReque
 	payment := entity.Payment{}
 	err = u.DB.Transaction(func(tx *gorm.DB) error {
 		order := entity.Order{}
-		if err := u.OrderRepository.FindByIDForUpdate(ctx, tx, &order, req.OrderID); err != nil {
+		if err := u.OrderRepository.FindByID(ctx, tx, &order, req.OrderID); err != nil {
 			return errkit.AddFuncName(err, "paymentusecase.(*PaymentUsecaseImpl).Pay")
 		}
 		if order.UserID != req.UserID {
 			err := errkit.SetMessage(errkit.SetCode(errors.New("order not found"), http.StatusNotFound), "order not found")
 			return errkit.AddFuncName(err, "paymentusecase.(*PaymentUsecaseImpl).Pay")
 		}
+		orders := entity.OrderList{}
+		if err := u.OrderRepository.FindByCheckoutIDForUpdate(ctx, tx, &orders, order.CheckoutID); err != nil {
+			return errkit.AddFuncName(err, "paymentusecase.(*PaymentUsecaseImpl).Pay")
+		}
+		// The reason the order is read again from the locked rows is because a cancel can change it before the lock.
+		order = orders[0]
 		if order.Status != entity.OrderStatusPendingPayment {
 			err := errkit.SetMessage(errkit.SetCode(errors.New("order cannot be paid"), http.StatusConflict), "order cannot be paid")
 			return errkit.AddFuncName(err, "paymentusecase.(*PaymentUsecaseImpl).Pay")
@@ -50,7 +56,7 @@ func (u *PaymentUsecaseImpl) Pay(ctx context.Context, req dto.CreatePaymentReque
 		}
 
 		existing := entity.Payment{}
-		if err := u.PaymentRepository.FindPendingByOrderID(ctx, tx, &existing, order.ID); err == nil {
+		if err := u.PaymentRepository.FindPendingByCheckoutID(ctx, tx, &existing, order.CheckoutID); err == nil {
 			payment = existing
 			return nil
 		} else if !errors.Is(err, gorm.ErrRecordNotFound) {
@@ -61,13 +67,17 @@ func (u *PaymentUsecaseImpl) Pay(ctx context.Context, req dto.CreatePaymentReque
 		if method == "" {
 			method = defaultPaymentMethod
 		}
+		var amount int64
+		for _, o := range orders {
+			amount += o.Total
+		}
 		payment = entity.Payment{
-			OrderID: order.ID,
-			UserID:  req.UserID,
-			Method:  method,
-			Status:  entity.PaymentStatusPending,
-			Amount:  order.Total,
-			Token:   uuid.NewString(),
+			CheckoutID: order.CheckoutID,
+			UserID:     req.UserID,
+			Method:     method,
+			Status:     entity.PaymentStatusPending,
+			Amount:     amount,
+			Token:      uuid.NewString(),
 		}
 		if err := u.PaymentRepository.Create(ctx, tx, &payment); err != nil {
 			return errkit.AddFuncName(err, "paymentusecase.(*PaymentUsecaseImpl).Pay")
@@ -118,10 +128,12 @@ func (u *PaymentUsecaseImpl) Confirm(ctx context.Context, req dto.ConfirmPayment
 			return nil
 		}
 
-		order := entity.Order{}
-		if err := u.OrderRepository.FindByIDForUpdate(ctx, tx, &order, payment.OrderID); err != nil {
+		orders := entity.OrderList{}
+		if err := u.OrderRepository.FindByCheckoutIDForUpdate(ctx, tx, &orders, payment.CheckoutID); err != nil {
 			return errkit.AddFuncName(err, "paymentusecase.(*PaymentUsecaseImpl).Confirm")
 		}
+		// The reason the first order decides is because all orders of a checkout stay pending_payment until one step pays or cancels all of them.
+		order := orders[0]
 
 		if order.Status == entity.OrderStatusCancelled {
 			if err := u.PaymentRepository.MarkFailed(ctx, tx, &payment); err != nil {
@@ -153,18 +165,16 @@ func (u *PaymentUsecaseImpl) Confirm(ctx context.Context, req dto.ConfirmPayment
 					}
 					return errkit.AddFuncName(err, "paymentusecase.(*PaymentUsecaseImpl).Confirm")
 				}
-				event := dto.OrderStatusEvent{UserID: order.UserID, OrderID: order.ID, Status: entity.OrderStatusPaid}
-				if err := u.OrderStatusProducer.SendOrderStatus(ctx, tx, &event); err != nil {
-					return errkit.AddFuncName(err, "paymentusecase.(*PaymentUsecaseImpl).Confirm")
-				}
-				return nil
+				return u.sendPaid(ctx, tx, orders)
 			}
 			err := errkit.SetMessage(errkit.SetCode(errors.New("order cannot be paid"), http.StatusConflict), "order cannot be paid")
 			return errkit.AddFuncName(err, "paymentusecase.(*PaymentUsecaseImpl).Confirm")
 		}
 
-		if err := u.OrderRepository.UpdateStatus(ctx, tx, &order, entity.OrderStatusPaid); err != nil {
-			return errkit.AddFuncName(err, "paymentusecase.(*PaymentUsecaseImpl).Confirm")
+		for i := range orders {
+			if err := u.OrderRepository.UpdateStatus(ctx, tx, &orders[i], entity.OrderStatusPaid); err != nil {
+				return errkit.AddFuncName(err, "paymentusecase.(*PaymentUsecaseImpl).Confirm")
+			}
 		}
 		if err := u.PaymentRepository.MarkPaid(ctx, tx, &payment); err != nil {
 			if isPaymentConflict(err) {
@@ -172,11 +182,7 @@ func (u *PaymentUsecaseImpl) Confirm(ctx context.Context, req dto.ConfirmPayment
 			}
 			return errkit.AddFuncName(err, "paymentusecase.(*PaymentUsecaseImpl).Confirm")
 		}
-		event := dto.OrderStatusEvent{UserID: order.UserID, OrderID: order.ID, Status: entity.OrderStatusPaid}
-		if err := u.OrderStatusProducer.SendOrderStatus(ctx, tx, &event); err != nil {
-			return errkit.AddFuncName(err, "paymentusecase.(*PaymentUsecaseImpl).Confirm")
-		}
-		return nil
+		return u.sendPaid(ctx, tx, orders)
 	})
 	if err != nil {
 		return dto.PaymentResponse{}, errkit.AddFuncName(err, "paymentusecase.(*PaymentUsecaseImpl).Confirm")
@@ -186,6 +192,17 @@ func (u *PaymentUsecaseImpl) Confirm(ctx context.Context, req dto.ConfirmPayment
 	res := dto.PaymentResponse{}
 	converter.EntityPaymentToDtoPaymentResponse(payment, &res)
 	return res, nil
+}
+
+// sendPaid tells the buyer that each order of the checkout is paid.
+func (u *PaymentUsecaseImpl) sendPaid(ctx context.Context, tx *gorm.DB, orders entity.OrderList) error {
+	for _, order := range orders {
+		event := dto.OrderStatusEvent{UserID: order.UserID, OrderID: order.ID, Status: entity.OrderStatusPaid}
+		if err := u.OrderStatusProducer.SendOrderStatus(ctx, tx, &event); err != nil {
+			return errkit.AddFuncName(err, "paymentusecase.(*PaymentUsecaseImpl).sendPaid")
+		}
+	}
+	return nil
 }
 
 func isPaymentConflict(err error) bool {

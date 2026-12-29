@@ -36,16 +36,16 @@ func (r *PaymentRepositoryImpl) FindByIDForUpdate(ctx context.Context, db *gorm.
 	return nil
 }
 
-func (r *PaymentRepositoryImpl) FindPendingByOrderID(ctx context.Context, db *gorm.DB, payment *entity.Payment, orderID int64) error {
+func (r *PaymentRepositoryImpl) FindPendingByCheckoutID(ctx context.Context, db *gorm.DB, payment *entity.Payment, checkoutID int64) error {
 	err := db.WithContext(ctx).
-		Where(column.OrderID.Eq(orderID)).
+		Where(column.CheckoutID.Eq(checkoutID)).
 		Where(column.Status.Eq(entity.PaymentStatusPending)).
 		Take(payment).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			err = errkit.SetCode(err, http.StatusNotFound)
 		}
-		return errkit.AddFuncName(err, "repository.(*PaymentRepositoryImpl).FindPendingByOrderID")
+		return errkit.AddFuncName(err, "repository.(*PaymentRepositoryImpl).FindPendingByCheckoutID")
 	}
 	return nil
 }
