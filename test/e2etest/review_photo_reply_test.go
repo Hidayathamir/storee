@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"testing"
 
 	"github.com/Hidayathamir/storee/internal/dto"
@@ -11,13 +12,17 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func fileOf(t *testing.T, url string) (int, []byte) {
+// fileOf loads a public file and returns the status and the data.
+func fileOf(t *testing.T, link string) (int, []byte) {
 	t.Helper()
-	res, err := http.Get(url)
+	res, err := http.Get(link)
 	require.NoError(t, err)
 	defer func() { require.NoError(t, res.Body.Close()) }()
 	data, err := io.ReadAll(res.Body)
 	require.NoError(t, err)
+	if res.StatusCode == http.StatusOK {
+		require.Equal(t, "image/png", res.Header.Get("Content-Type"), "the browser must show the photo")
+	}
 	return res.StatusCode, data
 }
 
@@ -26,9 +31,16 @@ func TestReviewPhotosAndReply(t *testing.T) {
 	s := seedTwoShops(t)
 	var productID int64
 	require.NoError(t, db.Raw("select id from products where slug = 'quokka-lamp'").Scan(&productID).Error)
-	lamp, _ := s.ship(t, "")
-	requireStatus(t, http.StatusOK, s.buyer, http.MethodPost, fmt.Sprintf("/api/orders/%d/complete", lamp.ID), nil)
 	reviews := fmt.Sprintf("/api/products/%d/reviews", productID)
+	mine := func(token string) dto.MyReviewResponse {
+		return getData[dto.MyReviewResponse](t, token, reviews+"/_mine")
+	}
+	lamp, _ := s.ship(t, "")
+	require.False(t, mine(s.buyer).CanReview, "the order is not completed")
+	requireStatus(t, http.StatusOK, s.buyer, http.MethodPost, fmt.Sprintf("/api/orders/%d/complete", lamp.ID), nil)
+	require.True(t, mine(s.buyer).CanReview)
+	require.False(t, mine(s.rival).CanReview)
+	requireStatus(t, http.StatusUnauthorized, "", http.MethodGet, reviews+"/_mine", nil)
 	id := createdID(t, s.buyer, reviews, dto.CreateProductReviewRequest{Rating: 2, ReviewText: "broken"})
 	review := fmt.Sprintf("%s/%d", reviews, id)
 	list := func() dto.ProductReviewResponse {
@@ -50,6 +62,9 @@ func TestReviewPhotosAndReply(t *testing.T) {
 	}
 	status, _ = uploadPhoto(t, s.buyer, review+"/photos", photo)
 	require.Equal(t, http.StatusConflict, status)
+	require.Equal(t, list(), *mine(s.buyer).Review)
+	require.False(t, mine(s.buyer).CanReview)
+	require.Nil(t, mine(s.rival).Review)
 	photos := list().Photos
 	require.Len(t, photos, dto.MaxReviewPhotos)
 	status, data := fileOf(t, photos[0].URL)
@@ -81,6 +96,21 @@ func TestReviewPhotosAndReply(t *testing.T) {
 	requireStatus(t, http.StatusOK, s.buyer, http.MethodPut, review, dto.UpdateProductReviewRequest{Rating: 5, ReviewText: "fixed"})
 	require.Len(t, list().Photos, dto.MaxReviewPhotos-1)
 	require.Equal(t, reply.Text, list().SellerReply)
+
+	// The seller has a second product with a review, and reads one review per page.
+	lights := createdID(t, s.owner, "/api/products", dto.CreateProductRequest{Name: "Light", Slug: "light", CategoryID: categoryOf(t, productID), Status: "active"})
+	createdID(t, s.buyer, "/api/cart/items", dto.AddCartItemRequest{VariantID: addVariant(t, s.owner, lights, "LIGHT", 1000, 5), Quantity: 1})
+	light := placeOrder(t, s.buyer, dto.CreateOrderRequest{AddressID: s.address}).Orders[0]
+	s.pay(t, light.ID)
+	requireStatus(t, http.StatusOK, s.owner, http.MethodPost, fmt.Sprintf("/api/orders/%d/shipments", light.ID), dto.CreateShipmentRequest{Courier: "JNE", TrackingNumber: "T2"})
+	requireStatus(t, http.StatusOK, s.buyer, http.MethodPost, fmt.Sprintf("/api/orders/%d/complete", light.ID), nil)
+	second := createdID(t, s.buyer, fmt.Sprintf("/api/products/%d/reviews", lights), dto.CreateProductReviewRequest{Rating: 4})
+	page := getData[dto.ListProductReviewsResponse](t, s.owner, "/api/products/_reviews?limit=1")
+	require.Equal(t, second, page.Items[0].ID, "newest first")
+	require.True(t, page.HasMore)
+	page = getData[dto.ListProductReviewsResponse](t, s.owner, "/api/products/_reviews?limit=1&cursor="+url.QueryEscape(page.NextCursor))
+	require.Equal(t, id, page.Items[0].ID)
+	require.False(t, page.HasMore)
 
 	// An admin removes the review with its photos.
 	requireStatus(t, http.StatusNotFound, s.rival, http.MethodDelete, review, nil)

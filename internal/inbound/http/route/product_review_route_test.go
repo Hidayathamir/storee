@@ -176,6 +176,10 @@ func TestProductReviewRoutes_PhotoReplyAndShopList(t *testing.T) {
 			return dto.ListProductReviewsResponse{}, nil
 		},
 	}
+	usecase.GetMineFunc = func(_ context.Context, req dto.GetMyReviewRequest) (dto.MyReviewResponse, error) {
+		require.Equal(t, dto.GetMyReviewRequest{ProductID: 99, UserID: 1}, req)
+		return dto.MyReviewResponse{}, nil
+	}
 	app := newProductReviewRouteApp(t, usecase)
 	do := func(method, path, contentType string, body io.Reader) int {
 		req := httptest.NewRequest(method, path, body)
@@ -200,4 +204,6 @@ func TestProductReviewRoutes_PhotoReplyAndShopList(t *testing.T) {
 	require.Equal(t, fiber.StatusOK, do(fiber.MethodPut, review+"/reply", fiber.MIMEApplicationJSON, strings.NewReader(`{"text":"Thanks"}`)))
 	require.Equal(t, fiber.StatusOK, do(fiber.MethodGet, "/api/products/_reviews?unanswered=true&cursor=abc&limit=5", "", nil))
 	require.Len(t, usecase.ListBySellerCalls(), 1)
+	require.Equal(t, fiber.StatusOK, do(fiber.MethodGet, "/api/products/99/reviews/_mine", "", nil))
+	require.Len(t, usecase.GetMineCalls(), 1)
 }

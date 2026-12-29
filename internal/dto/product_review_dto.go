@@ -61,6 +61,18 @@ type ListSellerReviewsRequest struct {
 	Limit      int    `json:"limit"  validate:"min=0"`
 }
 
+type GetMyReviewRequest struct {
+	ProductID int64 `json:"-" validate:"required"`
+	UserID    int64 `json:"-" validate:"required"`
+}
+
+// MyReviewResponse has the caller's own review of a product, or null. CanReview is
+// true when the caller has a completed order and no review yet.
+type MyReviewResponse struct {
+	Review    *ProductReviewResponse `json:"review"`
+	CanReview bool                   `json:"can_review"`
+}
+
 type CreateProductReviewRequest struct {
 	ProductID  int64  `json:"-"           validate:"required"`
 	UserID     int64  `json:"-"           validate:"required"`

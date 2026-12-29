@@ -354,3 +354,31 @@ func (c *ProductReviewController) ListBySeller(ctx *fiber.Ctx) error {
 
 	return response.Data(ctx, http.StatusOK, res)
 }
+
+// GetMine godoc
+//
+//	@Summary		Get my review of a product
+//	@Description	The current user's own review, or null, and if the current user can write one
+//	@Tags			product-reviews
+//	@Security		SimpleApiKeyAuth
+//	@Param			id	path		int	true	"Product ID"
+//	@Success		200	{object}	response.WebResponse[dto.MyReviewResponse]
+//	@Router			/api/products/{id}/reviews/_mine [get]
+func (c *ProductReviewController) GetMine(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	productID, _, err := parseProductReviewIDs(ctx, "http.(*ProductReviewController).GetMine")
+	if err != nil {
+		return err
+	}
+
+	req := dto.GetMyReviewRequest{ProductID: productID, UserID: ctxuserauth.Get(ctx.UserContext()).ID}
+	res, err := c.Usecase.GetMine(ctx.UserContext(), req)
+	if err != nil {
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ProductReviewController).GetMine")
+	}
+
+	return response.Data(ctx, http.StatusOK, res)
+}

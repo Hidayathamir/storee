@@ -16,6 +16,7 @@ type ProductReviewRepository interface {
 	Update(ctx context.Context, db *gorm.DB, review *entity.ProductReview) error
 	DeleteByIDAndUserID(ctx context.Context, db *gorm.DB, id int64, userID int64) error
 	FindByIDAndUserID(ctx context.Context, db *gorm.DB, review *entity.ProductReview, id int64, userID int64) error
+	FindByProductIDAndUserID(ctx context.Context, db *gorm.DB, review *entity.ProductReview, productID int64, userID int64) error
 	FindByIDForUpdate(ctx context.Context, db *gorm.DB, review *entity.ProductReview, id int64) error
 	SetReply(ctx context.Context, db *gorm.DB, review *entity.ProductReview) error
 	CreatePhoto(ctx context.Context, db *gorm.DB, photo *entity.ProductReviewPhoto) error

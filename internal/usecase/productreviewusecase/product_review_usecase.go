@@ -21,6 +21,7 @@ type ProductReviewUsecase interface {
 	AddPhoto(ctx context.Context, req dto.AddReviewPhotoRequest) (dto.ProductReviewResponse, error)
 	DeletePhoto(ctx context.Context, req dto.DeleteReviewPhotoRequest) (dto.ProductReviewResponse, error)
 	Reply(ctx context.Context, req dto.ReplyToReviewRequest) (dto.ProductReviewResponse, error)
+	GetMine(ctx context.Context, req dto.GetMyReviewRequest) (dto.MyReviewResponse, error)
 	ListBySeller(ctx context.Context, req dto.ListSellerReviewsRequest) (dto.ListProductReviewsResponse, error)
 	GetSummary(ctx context.Context, req dto.GetProductReviewSummaryRequest) (dto.ProductReviewSummaryResponse, error)
 }

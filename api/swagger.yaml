@@ -740,6 +740,13 @@ definitions:
     required:
     - up_to_id
     type: object
+  github_com_Hidayathamir_storee_internal_dto.MyReviewResponse:
+    properties:
+      can_review:
+        type: boolean
+      review:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ProductReviewResponse'
+    type: object
   github_com_Hidayathamir_storee_internal_dto.NotificationResponse:
     properties:
       created_at:
@@ -1902,6 +1909,17 @@ definitions:
   : properties:
       data:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ListWishlistResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_MyReviewResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.MyReviewResponse'
       error_detail:
         type: string
       error_message:
@@ -3546,6 +3564,26 @@ paths:
       security:
       - SimpleApiKeyAuth: []
       summary: Create product review
+      tags:
+      - product-reviews
+  /api/products/{id}/reviews/_mine:
+    get:
+      description: The current user's own review, or null, and if the current user
+        can write one
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_MyReviewResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Get my review of a product
       tags:
       - product-reviews
   /api/products/{id}/reviews/{review_id}:

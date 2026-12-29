@@ -2175,6 +2175,37 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/products/{id}/reviews/_mine": {
+            "get": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "The current user's own review, or null, and if the current user can write one",
+                "tags": [
+                    "product-reviews"
+                ],
+                "summary": "Get my review of a product",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Product ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_MyReviewResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/products/{id}/reviews/summary": {
             "get": {
                 "description": "Get average rating and review count for one product",
@@ -4501,6 +4532,17 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.MyReviewResponse": {
+            "type": "object",
+            "properties": {
+                "can_review": {
+                    "type": "boolean"
+                },
+                "review": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ProductReviewResponse"
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.NotificationResponse": {
             "type": "object",
             "properties": {
@@ -6238,6 +6280,23 @@ const docTemplate = `{
             "properties": {
                 "data": {
                     "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ListWishlistResponse"
+                },
+                "error_detail": {
+                    "type": "string"
+                },
+                "error_message": {
+                    "type": "string"
+                },
+                "paging": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_MyReviewResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.MyReviewResponse"
                 },
                 "error_detail": {
                     "type": "string"

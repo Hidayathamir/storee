@@ -243,3 +243,33 @@ func TestProductReviewUsecaseImpl_ListBySeller(t *testing.T) {
 	require.Len(t, res.Items, 1)
 	require.Equal(t, "Lamp", res.Items[0].ProductName)
 }
+
+func TestProductReviewUsecaseImpl_GetMine(t *testing.T) {
+	f := newProductReviewUsecase(t)
+	own, bought := int64(0), int64(0)
+	f.Review.FindByProductIDAndUserIDFunc = func(_ context.Context, _ *gorm.DB, review *entity.ProductReview, productID int64, userID int64) error {
+		require.Equal(t, []int64{5, 1}, []int64{productID, userID})
+		*review = entity.ProductReview{ID: own, ProductID: productID, UserID: userID, Rating: 4}
+		return nil
+	}
+	f.Review.CountCompletedPurchaseFunc = func(_ context.Context, _ *gorm.DB, productID int64, userID int64) (int64, error) {
+		require.Equal(t, []int64{5, 1}, []int64{productID, userID})
+		return bought, nil
+	}
+	req := dto.GetMyReviewRequest{ProductID: 5, UserID: 1}
+	res, err := f.Usecase.GetMine(context.Background(), req)
+	require.NoError(t, err)
+	require.Equal(t, dto.MyReviewResponse{}, res)
+
+	bought = 2
+	res, err = f.Usecase.GetMine(context.Background(), req)
+	require.NoError(t, err)
+	require.Equal(t, dto.MyReviewResponse{CanReview: true}, res)
+
+	own = 42
+	res, err = f.Usecase.GetMine(context.Background(), req)
+	require.NoError(t, err)
+	require.False(t, res.CanReview)
+	require.Equal(t, int64(42), res.Review.ID)
+	require.Equal(t, "Buyer", res.Review.Author.Name)
+}

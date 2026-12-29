@@ -111,3 +111,28 @@ func (u *ProductReviewUsecaseImpl) responses(ctx context.Context, list entity.Pr
 	}
 	return items, nil
 }
+
+// GetMine returns the caller's own review of a product, and tells if the caller can
+// write one.
+func (u *ProductReviewUsecaseImpl) GetMine(ctx context.Context, req dto.GetMyReviewRequest) (dto.MyReviewResponse, error) {
+	if err := validatorkit.Validate.Struct(&req); err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		return dto.MyReviewResponse{}, errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).GetMine")
+	}
+	review := entity.ProductReview{}
+	if err := u.ProductReviewRepository.FindByProductIDAndUserID(ctx, u.DB, &review, req.ProductID, req.UserID); err != nil {
+		return dto.MyReviewResponse{}, errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).GetMine")
+	}
+	if review.ID != 0 {
+		res, err := u.response(ctx, review, "productreviewusecase.(*ProductReviewUsecaseImpl).GetMine")
+		if err != nil {
+			return dto.MyReviewResponse{}, err
+		}
+		return dto.MyReviewResponse{Review: &res}, nil
+	}
+	count, err := u.ProductReviewRepository.CountCompletedPurchase(ctx, u.DB, req.ProductID, req.UserID)
+	if err != nil {
+		return dto.MyReviewResponse{}, errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).GetMine")
+	}
+	return dto.MyReviewResponse{CanReview: count > 0}, nil
+}

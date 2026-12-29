@@ -145,3 +145,17 @@ func (u *ProductReviewUsecaseMwLogger) ListBySeller(ctx context.Context, req dto
 	logkit.LogMw(ctx, fields, err)
 	return res, err
 }
+
+func (u *ProductReviewUsecaseMwLogger) GetMine(ctx context.Context, req dto.GetMyReviewRequest) (dto.MyReviewResponse, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	res, err := u.Next.GetMine(ctx, req)
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"req":        req,
+		"can_review": res.CanReview,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return res, err
+}

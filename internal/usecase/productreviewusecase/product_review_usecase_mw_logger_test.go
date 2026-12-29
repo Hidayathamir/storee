@@ -81,4 +81,11 @@ func TestProductReviewUsecaseMwLogger_CreateUpdateDeleteListSummary(t *testing.T
 	list, err = u.ListBySeller(context.Background(), dto.ListSellerReviewsRequest{})
 	require.True(t, list.HasMore)
 	require.Nil(t, err)
+
+	next.GetMineFunc = func(context.Context, dto.GetMyReviewRequest) (dto.MyReviewResponse, error) {
+		return dto.MyReviewResponse{CanReview: true}, nil
+	}
+	mine, err := u.GetMine(context.Background(), dto.GetMyReviewRequest{})
+	require.True(t, mine.CanReview)
+	require.Nil(t, err)
 }

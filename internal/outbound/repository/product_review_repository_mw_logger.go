@@ -226,3 +226,19 @@ func (r *ProductReviewRepositoryMwLogger) FindPageBySellerID(ctx context.Context
 	logkit.LogMw(ctx, fields, err)
 	return err
 }
+
+func (r *ProductReviewRepositoryMwLogger) FindByProductIDAndUserID(ctx context.Context, db *gorm.DB, review *entity.ProductReview, productID int64, userID int64) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.FindByProductIDAndUserID(ctx, db, review, productID, userID)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"product_id": productID,
+		"user_id":    userID,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}

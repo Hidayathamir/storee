@@ -244,3 +244,18 @@ func (r *ProductReviewRepositoryImpl) FindStatsByProductID(ctx context.Context, 
 	stats.AverageRating = roundAverageRating(stats.AverageRating)
 	return nil
 }
+
+// FindByProductIDAndUserID finds the only review that a user can have for a product.
+// Without one, review.ID stays 0.
+func (r *ProductReviewRepositoryImpl) FindByProductIDAndUserID(ctx context.Context, db *gorm.DB, review *entity.ProductReview, productID int64, userID int64) error {
+	err := db.WithContext(ctx).
+		Where(column.ProductID.Eq(productID)).
+		Where(column.UserID.Eq(userID)).
+		Preload("Photos", inIDOrder).
+		Limit(1).
+		Find(review).Error
+	if err != nil {
+		return errkit.AddFuncName(err, "repository.(*ProductReviewRepositoryImpl).FindByProductIDAndUserID")
+	}
+	return nil
+}

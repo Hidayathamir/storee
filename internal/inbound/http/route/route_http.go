@@ -69,6 +69,7 @@ func setupProductPublicRoute(router fiber.Router, controllers *dependency_inject
 		products.Get("/_reviews", middlewares.AuthMiddleware, controllers.ProductReviewController.ListBySeller)
 		products.Get("/:id", middlewares.OptionalAuthMiddleware, controllers.ProductController.GetByID)
 		products.Get("/:id/reviews", middlewares.OptionalAuthMiddleware, controllers.ProductReviewController.ListByProduct)
+		products.Get("/:id/reviews/_mine", middlewares.AuthMiddleware, controllers.ProductReviewController.GetMine)
 		products.Get("/:id/reviews/summary", middlewares.OptionalAuthMiddleware, controllers.ProductReviewController.GetSummary)
 	}
 	users := router.Group("/users")
