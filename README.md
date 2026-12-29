@@ -21,6 +21,103 @@ To request a verification link, send `POST /api/users/_resend_verification` with
 
 Use `APP_ENV=development DEV_INFRA=1 make run-all` to publish development services on loopback. Use the same flag with `make stop-all`. Live tests require `E2E_DISPOSABLE=1 make e2e-full` and use separate stores.
 
+## Release checklist
+
+Release `storee` and `storee-web` together. Run the commands in the `storee` folder on the server. They use the default project name `storee`.
+
+### 1. Check the running shop
+
+Each query must return no rows.
+
+```bash
+db() { docker compose -p storee exec -T postgres psql -U postgres -d storee "$@"; }
+
+# Names that differ only by case. The migration stops on them, and the shop stays down.
+db -c "select lower(username), count(*) from users where deleted_at is null group by 1 having count(*) > 1"
+
+# Open orders with items of several shops, from before one order per shop.
+db -c "select o.id, o.status from orders o join order_items i on i.order_id = o.id where o.status in ('pending_payment', 'paid', 'shipped') group by o.id having count(distinct coalesce(i.seller_id, 0)) > 1"
+```
+
+- Rename one account of each pair.
+- Finish or cancel the orders with several shops. After the upgrade one seller can ship the whole order, and its money is in no seller balance, so the sellers must be paid by hand.
+- Tell the sellers: paid orders that are not shipped get 3 new days, then the buyer gets a refund.
+
+### 2. Set the configuration
+
+Put these in `.env`:
+
+- `AUTH_JWT_SECRET`: random, 32 bytes or more. A new value signs out all users.
+- `WEB_CORS_ALLOWED_ORIGINS`: the address of `storee-web`.
+- `AWS_EXTERNAL_ENDPOINT`: the public address of the API, without a path.
+- `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`, `EMAIL_SMTP_USERNAME`, `EMAIL_SMTP_PASSWORD`, `EMAIL_FROM`: a real mail server.
+
+The API and `storee-web` must be on the same site (for example `api.example.com` and `www.example.com`), or the login cookie does not work.
+
+### 3. Build, stop and back up
+
+The shop still runs during the build. It is down from the `stop` command until the end of step 4.
+
+```bash
+git rev-parse HEAD > ../storee-old-version
+git pull --ff-only
+docker compose -p storee build
+
+docker compose -p storee stop webserver
+sleep 30   # the workers finish the open events
+db -c "select status, count(*) from outboxes where status <> 'produced' group by 1"
+docker compose -p storee exec -T kafka kafka-consumer-groups --bootstrap-server localhost:29092 --all-groups --describe
+```
+
+If both checks are good, continue:
+
+```bash
+docker compose -p storee stop workerconsumer workerproducer workerorderexpiry workeridempotencycleaner
+
+docker compose -p storee exec -T postgres pg_dump -U postgres -Fc storee > ../storee-backup.dump
+docker compose -p storee exec -T postgres pg_restore --list < ../storee-backup.dump | tail -3
+```
+
+- The first check must return no rows, and `LAG` must be 0 on each line. No lines at all is also correct. If not, wait and run both checks again before you stop the workers.
+- A `dead` event could not be sent. Read its `last_error` before you continue.
+- The last command must show a list. If it gives an error, the backup is not good: stop here.
+- The backup has the database only. The upgrade does not change the photos.
+
+### 4. Upgrade
+
+```bash
+make run-all
+docker compose -p storee ps -a
+```
+
+- `migrate` must show `Exited (0)`, and all other services must be `Up`. `workerorderexpiry` must run, or no refund and no payout happens.
+- If `migrate` failed, read `docker compose -p storee logs migrate`, correct the data, and run `make run-all` again.
+- Release `storee-web`.
+
+### 5. Check the new version
+
+```bash
+db -c "update users set is_admin = true where username = '<name>'"
+```
+
+- Log in on `storee-web`, open an old order, search for a product, and send a chat message.
+- Log in as the admin, and open the "Chat reports" and "Banned users" pages.
+
+### 6. Go back to the old version
+
+Do this only if the new version cannot be corrected. **All orders, payments and messages from after the backup are lost.**
+
+```bash
+docker compose -p storee stop webserver workerconsumer workerproducer workerorderexpiry workeridempotencycleaner
+docker compose -p storee exec -T postgres pg_dump -U postgres -Fc storee > ../storee-new-data.dump
+db -d postgres -c "drop database storee with (force)" -c "create database storee"
+docker compose -p storee exec -T postgres pg_restore -U postgres -d storee --exit-on-error < ../storee-backup.dump
+git checkout "$(cat ../storee-old-version)"
+make run-all
+```
+
+Release the old `storee-web` too. `storee-new-data.dump` keeps the lost data, so you can read it later.
+
 ## Frontend / CORS
 
 - The API allows `http://localhost:5173` and `http://127.0.0.1:5173` by default. Set `WEB_CORS_ALLOWED_ORIGINS` to your frontend origin, e.g. `WEB_CORS_ALLOWED_ORIGINS=https://app.example.com`.
