@@ -1906,6 +1906,37 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/products/_recommended": {
+            "get": {
+                "description": "With product_id: products like this one. Without: products for the user, or best sellers for a guest.",
+                "tags": [
+                    "products"
+                ],
+                "summary": "Recommend products",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Product ID",
+                        "name": "product_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "1 to 50, default 12",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ProductPicksResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/products/_reindex": {
             "post": {
                 "security": [
@@ -2044,6 +2075,35 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_SearchProductsResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/products/_viewed": {
+            "get": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "tags": [
+                    "products"
+                ],
+                "summary": "List the products that the user opened, newest first",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "1 to 50, default 12",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ProductPicksResponse"
                         }
                     }
                 }
@@ -2653,6 +2713,36 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ProductVariantResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/products/{id}/views": {
+            "post": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "tags": [
+                    "products"
+                ],
+                "summary": "Remember that the user opened a product",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Product ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string"
                         }
                     }
                 }
@@ -5054,6 +5144,17 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.ProductPicksResponse": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ProductResponse"
+                    }
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.ProductResponse": {
             "type": "object",
             "properties": {
@@ -6790,6 +6891,23 @@ const docTemplate = `{
             "properties": {
                 "data": {
                     "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.PayoutResponse"
+                },
+                "error_detail": {
+                    "type": "string"
+                },
+                "error_message": {
+                    "type": "string"
+                },
+                "paging": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ProductPicksResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ProductPicksResponse"
                 },
                 "error_detail": {
                     "type": "string"

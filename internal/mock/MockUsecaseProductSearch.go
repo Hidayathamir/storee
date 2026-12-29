@@ -20,6 +20,15 @@ var _ productsearchusecase.ProductSearchUsecase = &ProductSearchUsecaseMock{}
 //
 //		// make and configure a mocked productsearchusecase.ProductSearchUsecase
 //		mockedProductSearchUsecase := &ProductSearchUsecaseMock{
+//			ListViewedFunc: func(ctx context.Context, req dto.ListViewedProductsRequest) (dto.ProductPicksResponse, error) {
+//				panic("mock out the ListViewed method")
+//			},
+//			RecommendFunc: func(ctx context.Context, req dto.RecommendProductsRequest) (dto.ProductPicksResponse, error) {
+//				panic("mock out the Recommend method")
+//			},
+//			RecordViewFunc: func(ctx context.Context, req dto.ViewProductRequest) error {
+//				panic("mock out the RecordView method")
+//			},
 //			ReindexFunc: func(ctx context.Context) (dto.ReindexProductsResponse, error) {
 //				panic("mock out the Reindex method")
 //			},
@@ -36,6 +45,15 @@ var _ productsearchusecase.ProductSearchUsecase = &ProductSearchUsecaseMock{}
 //
 //	}
 type ProductSearchUsecaseMock struct {
+	// ListViewedFunc mocks the ListViewed method.
+	ListViewedFunc func(ctx context.Context, req dto.ListViewedProductsRequest) (dto.ProductPicksResponse, error)
+
+	// RecommendFunc mocks the Recommend method.
+	RecommendFunc func(ctx context.Context, req dto.RecommendProductsRequest) (dto.ProductPicksResponse, error)
+
+	// RecordViewFunc mocks the RecordView method.
+	RecordViewFunc func(ctx context.Context, req dto.ViewProductRequest) error
+
 	// ReindexFunc mocks the Reindex method.
 	ReindexFunc func(ctx context.Context) (dto.ReindexProductsResponse, error)
 
@@ -47,6 +65,27 @@ type ProductSearchUsecaseMock struct {
 
 	// calls tracks calls to the methods.
 	calls struct {
+		// ListViewed holds details about calls to the ListViewed method.
+		ListViewed []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.ListViewedProductsRequest
+		}
+		// Recommend holds details about calls to the Recommend method.
+		Recommend []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.RecommendProductsRequest
+		}
+		// RecordView holds details about calls to the RecordView method.
+		RecordView []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.ViewProductRequest
+		}
 		// Reindex holds details about calls to the Reindex method.
 		Reindex []struct {
 			// Ctx is the ctx argument value.
@@ -67,9 +106,120 @@ type ProductSearchUsecaseMock struct {
 			Event dto.ProductChangedEvent
 		}
 	}
+	lockListViewed  sync.RWMutex
+	lockRecommend   sync.RWMutex
+	lockRecordView  sync.RWMutex
 	lockReindex     sync.RWMutex
 	lockSearch      sync.RWMutex
 	lockSyncProduct sync.RWMutex
+}
+
+// ListViewed calls ListViewedFunc.
+func (mock *ProductSearchUsecaseMock) ListViewed(ctx context.Context, req dto.ListViewedProductsRequest) (dto.ProductPicksResponse, error) {
+	if mock.ListViewedFunc == nil {
+		panic("ProductSearchUsecaseMock.ListViewedFunc: method is nil but ProductSearchUsecase.ListViewed was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.ListViewedProductsRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockListViewed.Lock()
+	mock.calls.ListViewed = append(mock.calls.ListViewed, callInfo)
+	mock.lockListViewed.Unlock()
+	return mock.ListViewedFunc(ctx, req)
+}
+
+// ListViewedCalls gets all the calls that were made to ListViewed.
+// Check the length with:
+//
+//	len(mockedProductSearchUsecase.ListViewedCalls())
+func (mock *ProductSearchUsecaseMock) ListViewedCalls() []struct {
+	Ctx context.Context
+	Req dto.ListViewedProductsRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.ListViewedProductsRequest
+	}
+	mock.lockListViewed.RLock()
+	calls = mock.calls.ListViewed
+	mock.lockListViewed.RUnlock()
+	return calls
+}
+
+// Recommend calls RecommendFunc.
+func (mock *ProductSearchUsecaseMock) Recommend(ctx context.Context, req dto.RecommendProductsRequest) (dto.ProductPicksResponse, error) {
+	if mock.RecommendFunc == nil {
+		panic("ProductSearchUsecaseMock.RecommendFunc: method is nil but ProductSearchUsecase.Recommend was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.RecommendProductsRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockRecommend.Lock()
+	mock.calls.Recommend = append(mock.calls.Recommend, callInfo)
+	mock.lockRecommend.Unlock()
+	return mock.RecommendFunc(ctx, req)
+}
+
+// RecommendCalls gets all the calls that were made to Recommend.
+// Check the length with:
+//
+//	len(mockedProductSearchUsecase.RecommendCalls())
+func (mock *ProductSearchUsecaseMock) RecommendCalls() []struct {
+	Ctx context.Context
+	Req dto.RecommendProductsRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.RecommendProductsRequest
+	}
+	mock.lockRecommend.RLock()
+	calls = mock.calls.Recommend
+	mock.lockRecommend.RUnlock()
+	return calls
+}
+
+// RecordView calls RecordViewFunc.
+func (mock *ProductSearchUsecaseMock) RecordView(ctx context.Context, req dto.ViewProductRequest) error {
+	if mock.RecordViewFunc == nil {
+		panic("ProductSearchUsecaseMock.RecordViewFunc: method is nil but ProductSearchUsecase.RecordView was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.ViewProductRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockRecordView.Lock()
+	mock.calls.RecordView = append(mock.calls.RecordView, callInfo)
+	mock.lockRecordView.Unlock()
+	return mock.RecordViewFunc(ctx, req)
+}
+
+// RecordViewCalls gets all the calls that were made to RecordView.
+// Check the length with:
+//
+//	len(mockedProductSearchUsecase.RecordViewCalls())
+func (mock *ProductSearchUsecaseMock) RecordViewCalls() []struct {
+	Ctx context.Context
+	Req dto.ViewProductRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.ViewProductRequest
+	}
+	mock.lockRecordView.RLock()
+	calls = mock.calls.RecordView
+	mock.lockRecordView.RUnlock()
+	return calls
 }
 
 // Reindex calls ReindexFunc.

@@ -55,42 +55,9 @@ func (u *ProductSearchUsecaseImpl) Search(ctx context.Context, req dto.SearchPro
 	}
 	ids := result.IDs
 
-	items := make([]dto.ProductResponse, 0, len(ids))
-	if len(ids) > 0 {
-		productList := entity.ProductList{}
-		if err := u.ProductRepository.FindByIDs(ctx, u.DB, &productList, ids); err != nil {
-			return dto.SearchProductsResponse{}, errkit.AddFuncName(err, "productsearchusecase.(*ProductSearchUsecaseImpl).Search")
-		}
-
-		byID := make(map[int64]entity.Product, len(productList))
-		for _, product := range productList {
-			if !req.IsOwner && product.Status != entity.ProductStatusActive {
-				continue
-			}
-			byID[product.ID] = product
-		}
-
-		ordered := make(entity.ProductList, 0, len(ids))
-		for _, id := range ids {
-			if product, ok := byID[id]; ok {
-				ordered = append(ordered, product)
-			}
-		}
-
-		if len(ordered) > 0 {
-			if err := u.ProductReviewRepository.AttachReviewStats(ctx, u.DB, &ordered); err != nil {
-				return dto.SearchProductsResponse{}, errkit.AddFuncName(err, "productsearchusecase.(*ProductSearchUsecaseImpl).Search")
-			}
-			if err := u.ProductRepository.AttachSellers(ctx, u.DB, &ordered); err != nil {
-				return dto.SearchProductsResponse{}, errkit.AddFuncName(err, "productsearchusecase.(*ProductSearchUsecaseImpl).Search")
-			}
-		}
-
-		for _, product := range ordered {
-			res := dto.ProductResponse{}
-			converter.EntityProductToDtoProductResponse(product, &res)
-			items = append(items, res)
-		}
+	items, err := u.loadProducts(ctx, ids, req.IsOwner)
+	if err != nil {
+		return dto.SearchProductsResponse{}, errkit.AddFuncName(err, "productsearchusecase.(*ProductSearchUsecaseImpl).Search")
 	}
 
 	adjustedTotal := result.Total - int64(len(ids)-len(items))
@@ -106,6 +73,48 @@ func (u *ProductSearchUsecaseImpl) Search(ctx context.Context, req dto.SearchPro
 	}
 	facets.MinRating = req.MinRating
 	return dto.SearchProductsResponse{Items: items, Total: adjustedTotal, Limit: limit, Offset: offset, Facets: facets}, nil
+}
+
+// loadProducts keeps the order of the ids. It leaves out products that a visitor cannot see.
+func (u *ProductSearchUsecaseImpl) loadProducts(ctx context.Context, ids []int64, isOwner bool) ([]dto.ProductResponse, error) {
+	items := make([]dto.ProductResponse, 0, len(ids))
+	if len(ids) > 0 {
+		productList := entity.ProductList{}
+		if err := u.ProductRepository.FindByIDs(ctx, u.DB, &productList, ids); err != nil {
+			return nil, errkit.AddFuncName(err, "productsearchusecase.(*ProductSearchUsecaseImpl).loadProducts")
+		}
+
+		byID := make(map[int64]entity.Product, len(productList))
+		for _, product := range productList {
+			if !isOwner && product.Status != entity.ProductStatusActive {
+				continue
+			}
+			byID[product.ID] = product
+		}
+
+		ordered := make(entity.ProductList, 0, len(ids))
+		for _, id := range ids {
+			if product, ok := byID[id]; ok {
+				ordered = append(ordered, product)
+			}
+		}
+
+		if len(ordered) > 0 {
+			if err := u.ProductReviewRepository.AttachReviewStats(ctx, u.DB, &ordered); err != nil {
+				return nil, errkit.AddFuncName(err, "productsearchusecase.(*ProductSearchUsecaseImpl).loadProducts")
+			}
+			if err := u.ProductRepository.AttachSellers(ctx, u.DB, &ordered); err != nil {
+				return nil, errkit.AddFuncName(err, "productsearchusecase.(*ProductSearchUsecaseImpl).loadProducts")
+			}
+		}
+
+		for _, product := range ordered {
+			res := dto.ProductResponse{}
+			converter.EntityProductToDtoProductResponse(product, &res)
+			items = append(items, res)
+		}
+	}
+	return items, nil
 }
 
 func (u *ProductSearchUsecaseImpl) Reindex(ctx context.Context) (dto.ReindexProductsResponse, error) {
