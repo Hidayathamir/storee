@@ -162,7 +162,7 @@ Release the old `storee-web` too. `storee-new-data.dump` keeps the lost data, so
 - Block: a user can block a chat partner. Then neither of them can send messages to the other. Old messages stay, and orders still work.
 - Report: a user can report a partner who wrote to them (spam, fraud, abuse or other). An admin then sees the last 50 messages before the report, with their photos, but no later ones. Each user can have one open report about the same partner. To resolve a report only closes it; it does not ban the user.
 - Ban: an admin gives a reason. The user is signed out at once, and the login shows the reason. The products of the shop are hidden, and nobody can buy them. `workerorderexpiry` cancels and refunds the paid orders of the shop that are not shipped, also an order that is paid after the ban. Shipped orders continue, and an admin decides the returns. The purchases of the banned user at other shops continue. An admin can remove the ban: the products come back, but cancelled orders stay cancelled.
-- A product weighs `weight_grams` (default 1000). A voucher does not lower the shipping cost, the seller does not get it, and a refund gives it back.
+- A product weighs `weight_grams` (default 1000). Only a free shipping voucher lowers the shipping cost, the seller does not get it, and a refund gives it back.
 - The buyer chooses the courier at checkout. The seller ships with that courier and gives only the tracking number.
 - An order keeps a copy of the delivery address. A seller sees it only after payment.
 - A seller must ship within 3 days after payment (`order.ship_ttl_seconds`). Then the order is cancelled, the stock comes back, and the buyer gets a refund.
@@ -174,6 +174,7 @@ Release the old `storee-web` too. `storee-new-data.dump` keeps the lost data, so
 - Refunds and payouts are only records. No payment provider moves real money yet.
 - Request limits are on (`ratelimit.*`): one address can send 30 requests per minute to register, log in, verify an email, reset a password or confirm a payment, and can try one username 10 times in 5 minutes. Set `RATELIMIT_ENABLED=false` to turn them off for tests.
 - `workerorderexpiry` does all steps that depend on a deadline, so it must run.
+- A free shipping voucher (`discount_type` `shipping`) lowers the shipping cost by at most `discount_value`. Only an admin can make one, and the platform pays for it. A buyer can use one free shipping voucher (`shipping_voucher_code`) and one discount voucher (`voucher_code`) in the same checkout.
 - `per_user_limit` (1 to 5, default 1) limits how often one buyer can use a voucher. A cancelled order gives the use back.
 - Vouchers and flash sales from before this rule belong to the platform. Those vouchers have no limit per buyer.
 - There is no API to make an admin. Run this on the database: `update users set is_admin = true where username = '<name>';`

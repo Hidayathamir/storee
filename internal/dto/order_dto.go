@@ -110,50 +110,55 @@ type SellerDashboardResponse struct {
 // seller gets DeliveryAddress only after payment. ExpiresAt is the deadline of the
 // current status.
 type OrderResponse struct {
-	ID              int64               `json:"id"`
-	SellerID        *int64              `json:"seller_id"`
-	Seller          *SellerProfile      `json:"seller"`
-	Checkout        *OrderCheckout      `json:"checkout"`
-	DeliveryAddress *DeliveryAddress    `json:"delivery_address"`
-	UserID          int64               `json:"user_id"`
-	AddressID       int64               `json:"address_id"`
-	Status          string              `json:"status"`
-	Total           int64               `json:"total"`
-	Subtotal        int64               `json:"subtotal"`
-	SellerAmount    int64               `json:"seller_amount"`
-	ShippingCost    int64               `json:"shipping_cost"`
-	ShippingCourier string              `json:"shipping_courier"`
-	ShippingService string              `json:"shipping_service"`
-	Refund          *RefundResponse     `json:"refund"`
-	Return          *ReturnResponse     `json:"return_request"`
-	VoucherID       *int64              `json:"voucher_id"`
-	VoucherCode     string              `json:"voucher_code"`
-	DiscountAmount  int64               `json:"discount_amount"`
-	ExpiresAt       time.Time           `json:"expires_at"`
-	Items           []OrderItemResponse `json:"items"`
-	CreatedAt       time.Time           `json:"created_at"`
-	UpdatedAt       time.Time           `json:"updated_at"`
+	ID                  int64               `json:"id"`
+	SellerID            *int64              `json:"seller_id"`
+	Seller              *SellerProfile      `json:"seller"`
+	Checkout            *OrderCheckout      `json:"checkout"`
+	DeliveryAddress     *DeliveryAddress    `json:"delivery_address"`
+	UserID              int64               `json:"user_id"`
+	AddressID           int64               `json:"address_id"`
+	Status              string              `json:"status"`
+	Total               int64               `json:"total"`
+	Subtotal            int64               `json:"subtotal"`
+	SellerAmount        int64               `json:"seller_amount"`
+	ShippingCost        int64               `json:"shipping_cost"`
+	ShippingCourier     string              `json:"shipping_courier"`
+	ShippingService     string              `json:"shipping_service"`
+	Refund              *RefundResponse     `json:"refund"`
+	Return              *ReturnResponse     `json:"return_request"`
+	VoucherID           *int64              `json:"voucher_id"`
+	VoucherCode         string              `json:"voucher_code"`
+	DiscountAmount      int64               `json:"discount_amount"`
+	ShippingVoucherCode string              `json:"shipping_voucher_code"`
+	ShippingDiscount    int64               `json:"shipping_discount"`
+	ExpiresAt           time.Time           `json:"expires_at"`
+	Items               []OrderItemResponse `json:"items"`
+	CreatedAt           time.Time           `json:"created_at"`
+	UpdatedAt           time.Time           `json:"updated_at"`
 }
 
 // CheckoutResponse is the result of a checkout: one payment and one order per shop.
 type CheckoutResponse struct {
-	ID             int64           `json:"id"`
-	Subtotal       int64           `json:"subtotal"`
-	DiscountAmount int64           `json:"discount_amount"`
-	ShippingCost   int64           `json:"shipping_cost"`
-	Total          int64           `json:"total"`
-	VoucherCode    string          `json:"voucher_code"`
-	ExpiresAt      time.Time       `json:"expires_at"`
-	Orders         []OrderResponse `json:"orders"`
+	ID                  int64           `json:"id"`
+	Subtotal            int64           `json:"subtotal"`
+	DiscountAmount      int64           `json:"discount_amount"`
+	ShippingDiscount    int64           `json:"shipping_discount"`
+	ShippingCost        int64           `json:"shipping_cost"`
+	Total               int64           `json:"total"`
+	VoucherCode         string          `json:"voucher_code"`
+	ShippingVoucherCode string          `json:"shipping_voucher_code"`
+	ExpiresAt           time.Time       `json:"expires_at"`
+	Orders              []OrderResponse `json:"orders"`
 }
 
 // CreateOrderRequest checks out the cart. A shop without a choice in Shipping gets the
 // default courier.
 type CreateOrderRequest struct {
-	UserID      int64            `json:"-"            validate:"required"`
-	AddressID   int64            `json:"address_id"   validate:"required"`
-	VoucherCode string           `json:"voucher_code" validate:"omitempty,max=100"`
-	Shipping    []ShippingChoice `json:"shipping" validate:"omitempty,dive"`
+	UserID              int64            `json:"-"            validate:"required"`
+	AddressID           int64            `json:"address_id"   validate:"required"`
+	VoucherCode         string           `json:"voucher_code" validate:"omitempty,max=100"`
+	ShippingVoucherCode string           `json:"shipping_voucher_code" validate:"omitempty,max=100"`
+	Shipping            []ShippingChoice `json:"shipping" validate:"omitempty,dive"`
 }
 
 type GetOrderRequest struct {

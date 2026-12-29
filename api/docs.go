@@ -3878,6 +3878,10 @@ const docTemplate = `{
                         "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ShippingChoice"
                     }
                 },
+                "shipping_voucher_code": {
+                    "type": "string",
+                    "maxLength": 100
+                },
                 "voucher_code": {
                     "type": "string",
                     "maxLength": 100
@@ -3897,6 +3901,9 @@ const docTemplate = `{
                     }
                 },
                 "shipping_cost": {
+                    "type": "integer"
+                },
+                "shipping_discount": {
                     "type": "integer"
                 },
                 "subtotal": {
@@ -4103,6 +4110,12 @@ const docTemplate = `{
                 "shipping_cost": {
                     "type": "integer"
                 },
+                "shipping_discount": {
+                    "type": "integer"
+                },
+                "shipping_voucher_code": {
+                    "type": "string"
+                },
                 "subtotal": {
                     "type": "integer"
                 },
@@ -4265,6 +4278,10 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ShippingChoice"
                     }
+                },
+                "shipping_voucher_code": {
+                    "type": "string",
+                    "maxLength": 100
                 },
                 "voucher_code": {
                     "type": "string",
@@ -4442,7 +4459,8 @@ const docTemplate = `{
                     "type": "string",
                     "enum": [
                         "amount",
-                        "percent"
+                        "percent",
+                        "shipping"
                     ]
                 },
                 "discount_value": {
@@ -5043,7 +5061,13 @@ const docTemplate = `{
                 "shipping_courier": {
                     "type": "string"
                 },
+                "shipping_discount": {
+                    "type": "integer"
+                },
                 "shipping_service": {
+                    "type": "string"
+                },
+                "shipping_voucher_code": {
                     "type": "string"
                 },
                 "status": {
@@ -6146,7 +6170,8 @@ const docTemplate = `{
                     "type": "string",
                     "enum": [
                         "amount",
-                        "percent"
+                        "percent",
+                        "shipping"
                     ]
                 },
                 "discount_value": {

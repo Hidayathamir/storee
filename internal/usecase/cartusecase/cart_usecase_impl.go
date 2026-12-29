@@ -244,7 +244,6 @@ func (u *CartUsecaseImpl) Preview(ctx context.Context, req dto.CartPreviewReques
 		return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
 	}
 
-	code := strings.TrimSpace(req.VoucherCode)
 	var items entity.CartItemList
 	cart := entity.Cart{}
 	err = u.CartRepository.FindByUserID(ctx, u.DB, &cart, req.UserID)
@@ -290,37 +289,9 @@ func (u *CartUsecaseImpl) Preview(ctx context.Context, req dto.CartPreviewReques
 	}
 
 	discount := int64(0)
-	if code != "" {
-		voucher := entity.Voucher{}
-		if err := u.VoucherRepository.FindByCode(ctx, u.DB, &voucher, code); err != nil {
-			return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
-		}
-		now := time.Now()
-		if !voucher.ExpiresAt.After(now) {
-			err := errkit.SetMessage(errkit.SetCode(errors.New("voucher expired"), http.StatusBadRequest), "voucher expired")
-			return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
-		}
-		if voucher.UsageLimit > 0 && voucher.UsedCount >= voucher.UsageLimit {
-			err := errkit.SetMessage(errkit.SetCode(errors.New("voucher exhausted"), http.StatusConflict), "voucher exhausted")
-			return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
-		}
-		if voucher.PerUserLimit > 0 {
-			var used int64
-			if err := u.VoucherRepository.CountUserRedemptions(ctx, u.DB, &used, voucher.ID, req.UserID); err != nil {
-				return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
-			}
-			if used >= voucher.PerUserLimit {
-				err := errkit.SetMessage(errkit.SetCode(errors.New("voucher already used"), http.StatusConflict), "voucher already used")
-				return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
-			}
-		}
-		eligible, ok := voucher.EligibleSubtotal(subtotal, sellerSubtotals)
-		if !ok {
-			err := errkit.SetMessage(errkit.SetCode(errors.New("voucher is for another shop"), http.StatusBadRequest), "voucher is for another shop")
-			return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
-		}
-		if eligible < voucher.MinSpend {
-			err := errkit.SetMessage(errkit.SetCode(errors.New("voucher minimum spend not met"), http.StatusBadRequest), "voucher minimum spend not met")
+	if code := strings.TrimSpace(req.VoucherCode); code != "" {
+		voucher, eligible, err := u.checkVoucher(ctx, code, false, req.UserID, subtotal, sellerSubtotals)
+		if err != nil {
 			return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
 		}
 		discount = voucherDiscount(voucher.DiscountType, voucher.DiscountValue, eligible)
@@ -330,19 +301,49 @@ func (u *CartUsecaseImpl) Preview(ctx context.Context, req dto.CartPreviewReques
 	if err != nil {
 		return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
 	}
-	total := subtotal - discount + shippingCost
+	shippingDiscount := int64(0)
+	if code := strings.TrimSpace(req.ShippingVoucherCode); code != "" {
+		voucher, _, err := u.checkVoucher(ctx, code, true, req.UserID, subtotal, sellerSubtotals)
+		if err != nil {
+			return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
+		}
+		shippingDiscount = min(voucher.DiscountValue, shippingCost)
+	}
+	total := subtotal - discount + shippingCost - shippingDiscount
 	if total < 0 {
 		err := errkit.SetMessage(errkit.SetCode(errors.New("order total overflow"), http.StatusBadRequest), "order total overflow")
 		return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
 	}
 
 	return dto.CartPreviewResponse{
-		Subtotal:       subtotal,
-		DiscountAmount: discount,
-		ShippingCost:   shippingCost,
-		Shipping:       quotes,
-		Total:          total,
+		Subtotal:         subtotal,
+		DiscountAmount:   discount,
+		ShippingCost:     shippingCost,
+		ShippingDiscount: shippingDiscount,
+		Shipping:         quotes,
+		Total:            total,
 	}, nil
+}
+
+// checkVoucher finds a voucher that the buyer can use, without using it. It also returns
+// the part of the cart that the voucher discounts.
+func (u *CartUsecaseImpl) checkVoucher(ctx context.Context, code string, shipping bool, userID int64, subtotal int64, bySeller map[int64]int64) (entity.Voucher, int64, error) {
+	caller := "cartusecase.(*CartUsecaseImpl).checkVoucher"
+	voucher := entity.Voucher{}
+	if err := u.VoucherRepository.FindByCode(ctx, u.DB, &voucher, code); err != nil {
+		return entity.Voucher{}, 0, errkit.AddFuncName(err, caller)
+	}
+	var used int64
+	if voucher.PerUserLimit > 0 {
+		if err := u.VoucherRepository.CountUserRedemptions(ctx, u.DB, &used, voucher.ID, userID); err != nil {
+			return entity.Voucher{}, 0, errkit.AddFuncName(err, caller)
+		}
+	}
+	eligible, err := voucher.CheckUse(time.Now(), used, shipping, subtotal, bySeller)
+	if err != nil {
+		return entity.Voucher{}, 0, errkit.AddFuncName(err, caller)
+	}
+	return voucher, eligible, nil
 }
 
 // quoteShipping returns one quote per shop, in the order in which the shops first

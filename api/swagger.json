@@ -3868,6 +3868,10 @@
                         "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ShippingChoice"
                     }
                 },
+                "shipping_voucher_code": {
+                    "type": "string",
+                    "maxLength": 100
+                },
                 "voucher_code": {
                     "type": "string",
                     "maxLength": 100
@@ -3887,6 +3891,9 @@
                     }
                 },
                 "shipping_cost": {
+                    "type": "integer"
+                },
+                "shipping_discount": {
                     "type": "integer"
                 },
                 "subtotal": {
@@ -4093,6 +4100,12 @@
                 "shipping_cost": {
                     "type": "integer"
                 },
+                "shipping_discount": {
+                    "type": "integer"
+                },
+                "shipping_voucher_code": {
+                    "type": "string"
+                },
                 "subtotal": {
                     "type": "integer"
                 },
@@ -4255,6 +4268,10 @@
                     "items": {
                         "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ShippingChoice"
                     }
+                },
+                "shipping_voucher_code": {
+                    "type": "string",
+                    "maxLength": 100
                 },
                 "voucher_code": {
                     "type": "string",
@@ -4432,7 +4449,8 @@
                     "type": "string",
                     "enum": [
                         "amount",
-                        "percent"
+                        "percent",
+                        "shipping"
                     ]
                 },
                 "discount_value": {
@@ -5033,7 +5051,13 @@
                 "shipping_courier": {
                     "type": "string"
                 },
+                "shipping_discount": {
+                    "type": "integer"
+                },
                 "shipping_service": {
+                    "type": "string"
+                },
+                "shipping_voucher_code": {
                     "type": "string"
                 },
                 "status": {
@@ -6136,7 +6160,8 @@
                     "type": "string",
                     "enum": [
                         "amount",
-                        "percent"
+                        "percent",
+                        "shipping"
                     ]
                 },
                 "discount_value": {

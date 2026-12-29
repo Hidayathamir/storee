@@ -123,6 +123,11 @@ func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderReques
 			}
 			shopVoucher = voucher.SellerID != nil
 		}
+		if code := strings.TrimSpace(req.ShippingVoucherCode); code != "" {
+			if err := u.redeemShippingVoucher(ctx, tx, orders, code, req.UserID, subtotal); err != nil {
+				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
+			}
+		}
 
 		expiresAt := time.Now().Add(time.Duration(u.Config.GetOrderPaymentTTLSeconds()) * time.Second)
 		for i := range orders {
@@ -139,7 +144,7 @@ func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderReques
 			}
 			orders[i].Status = entity.OrderStatusPendingPayment
 			orders[i].ExpiresAt = expiresAt
-			orders[i].Total = orders[i].Subtotal - orders[i].DiscountAmount + orders[i].ShippingCost
+			orders[i].Total = orders[i].Subtotal - orders[i].DiscountAmount + orders[i].ShippingCost - orders[i].ShippingDiscount
 			orders[i].SellerAmount = orders[i].Subtotal - orders[i].DiscountAmount
 			if !shopVoucher {
 				// The reason the seller gets the discount back is because the platform pays its own vouchers.
@@ -257,31 +262,18 @@ func chooseShipping(orders entity.OrderList, parcels []int64, province string, c
 	return nil
 }
 
-// redeemVoucher uses the voucher one time for the checkout and puts the discount
-// on its orders: on the shop's own order, or on all orders by their subtotal.
-func (u *OrderUsecaseImpl) redeemVoucher(ctx context.Context, tx *gorm.DB, orders entity.OrderList, code string, userID int64, subtotal int64) (entity.Voucher, error) {
-	caller := "orderusecase.(*OrderUsecaseImpl).redeemVoucher"
+// useVoucher locks the voucher and uses it one time for the checkout. It returns the
+// part of the cart that the voucher discounts.
+func (u *OrderUsecaseImpl) useVoucher(ctx context.Context, tx *gorm.DB, orders entity.OrderList, code string, shipping bool, userID int64, subtotal int64) (entity.Voucher, int64, error) {
+	caller := "orderusecase.(*OrderUsecaseImpl).useVoucher"
 	voucher := entity.Voucher{}
 	if err := u.VoucherRepository.FindByCodeForUpdate(ctx, tx, &voucher, code); err != nil {
-		return entity.Voucher{}, errkit.AddFuncName(err, caller)
+		return entity.Voucher{}, 0, errkit.AddFuncName(err, caller)
 	}
-	now := time.Now()
-	if !voucher.ExpiresAt.After(now) {
-		err := errkit.SetMessage(errkit.SetCode(errors.New("voucher expired"), http.StatusBadRequest), "voucher expired")
-		return entity.Voucher{}, errkit.AddFuncName(err, caller)
-	}
-	if voucher.UsageLimit > 0 && voucher.UsedCount >= voucher.UsageLimit {
-		err := errkit.SetMessage(errkit.SetCode(errors.New("voucher exhausted"), http.StatusConflict), "voucher exhausted")
-		return entity.Voucher{}, errkit.AddFuncName(err, caller)
-	}
+	var used int64
 	if voucher.PerUserLimit > 0 {
-		var used int64
 		if err := u.VoucherRepository.CountUserRedemptions(ctx, tx, &used, voucher.ID, userID); err != nil {
-			return entity.Voucher{}, errkit.AddFuncName(err, caller)
-		}
-		if used >= voucher.PerUserLimit {
-			err := errkit.SetMessage(errkit.SetCode(errors.New("voucher already used"), http.StatusConflict), "voucher already used")
-			return entity.Voucher{}, errkit.AddFuncName(err, caller)
+			return entity.Voucher{}, 0, errkit.AddFuncName(err, caller)
 		}
 	}
 	bySeller := map[int64]int64{}
@@ -290,17 +282,48 @@ func (u *OrderUsecaseImpl) redeemVoucher(ctx context.Context, tx *gorm.DB, order
 			bySeller[*order.SellerID] = order.Subtotal
 		}
 	}
-	eligible, ok := voucher.EligibleSubtotal(subtotal, bySeller)
-	if !ok {
-		err := errkit.SetMessage(errkit.SetCode(errors.New("voucher is for another shop"), http.StatusBadRequest), "voucher is for another shop")
-		return entity.Voucher{}, errkit.AddFuncName(err, caller)
-	}
-	if eligible < voucher.MinSpend {
-		err := errkit.SetMessage(errkit.SetCode(errors.New("voucher minimum spend not met"), http.StatusBadRequest), "voucher minimum spend not met")
-		return entity.Voucher{}, errkit.AddFuncName(err, caller)
+	now := time.Now()
+	eligible, err := voucher.CheckUse(now, used, shipping, subtotal, bySeller)
+	if err != nil {
+		return entity.Voucher{}, 0, errkit.AddFuncName(err, caller)
 	}
 	if err := u.VoucherRepository.Redeem(ctx, tx, &voucher, now); err != nil {
-		return entity.Voucher{}, errkit.AddFuncName(err, caller)
+		return entity.Voucher{}, 0, errkit.AddFuncName(err, caller)
+	}
+	return voucher, eligible, nil
+}
+
+// redeemShippingVoucher puts the discount on the shipping cost of all orders. The
+// platform pays it, so the sellers do not notice it.
+func (u *OrderUsecaseImpl) redeemShippingVoucher(ctx context.Context, tx *gorm.DB, orders entity.OrderList, code string, userID int64, subtotal int64) error {
+	voucher, _, err := u.useVoucher(ctx, tx, orders, code, true, userID, subtotal)
+	if err != nil {
+		return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).redeemShippingVoucher")
+	}
+	var cost int64
+	for _, order := range orders {
+		cost += order.ShippingCost
+	}
+	discount := min(voucher.DiscountValue, cost)
+	var before, given int64
+	for i := range orders {
+		order := &orders[i]
+		before += order.ShippingCost
+		upTo := shareOf(discount, before, cost)
+		order.ShippingDiscount = upTo - given
+		given = upTo
+		order.ShippingVoucherID = &voucher.ID
+		order.ShippingVoucherCode = voucher.Code
+	}
+	return nil
+}
+
+// redeemVoucher uses the voucher one time for the checkout and puts the discount
+// on its orders: on the shop's own order, or on all orders by their subtotal.
+func (u *OrderUsecaseImpl) redeemVoucher(ctx context.Context, tx *gorm.DB, orders entity.OrderList, code string, userID int64, subtotal int64) (entity.Voucher, error) {
+	voucher, eligible, err := u.useVoucher(ctx, tx, orders, code, false, userID, subtotal)
+	if err != nil {
+		return entity.Voucher{}, errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).redeemVoucher")
 	}
 
 	discount := voucherDiscount(voucher.DiscountType, voucher.DiscountValue, eligible)
@@ -729,21 +752,24 @@ func (u *OrderUsecaseImpl) cancelOrderTx(ctx context.Context, tx *gorm.DB, order
 // releaseVoucher gives the voucher use of a checkout back when all orders with the
 // voucher are cancelled.
 func (u *OrderUsecaseImpl) releaseVoucher(ctx context.Context, tx *gorm.DB, orders entity.OrderList) error {
-	var voucherID *int64
+	used := map[int64]int64{}
 	for _, order := range orders {
-		if order.VoucherID == nil {
+		if order.VoucherID == nil && order.ShippingVoucherID == nil {
 			continue
 		}
 		if order.Status != entity.OrderStatusCancelled {
 			return nil
 		}
-		voucherID = order.VoucherID
+		for _, id := range []*int64{order.VoucherID, order.ShippingVoucherID} {
+			if id != nil {
+				used[*id] = 1
+			}
+		}
 	}
-	if voucherID == nil {
-		return nil
-	}
-	if err := u.VoucherRepository.Release(ctx, tx, *voucherID); err != nil {
-		return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).releaseVoucher")
+	for _, id := range sortedKeys(used) {
+		if err := u.VoucherRepository.Release(ctx, tx, id); err != nil {
+			return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).releaseVoucher")
+		}
 	}
 	return nil
 }

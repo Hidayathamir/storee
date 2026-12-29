@@ -1,9 +1,12 @@
 package entity
 
 import (
+	"errors"
+	"net/http"
 	"time"
 
 	"github.com/Hidayathamir/storee/pkg/constant/table"
+	"github.com/Hidayathamir/storee/pkg/errkit"
 	"gorm.io/gorm"
 )
 
@@ -37,9 +40,38 @@ func (v *Voucher) EligibleSubtotal(subtotal int64, bySeller map[int64]int64) (in
 	return eligible, ok
 }
 
+// CheckUse returns the part of the cart that the voucher discounts, or tells why the
+// buyer cannot use it. Used is how often this buyer used it before. Shipping is true
+// when the buyer gave the code as a free shipping voucher.
+func (v *Voucher) CheckUse(now time.Time, used int64, shipping bool, subtotal int64, bySeller map[int64]int64) (int64, error) {
+	eligible, ok := v.EligibleSubtotal(subtotal, bySeller)
+	code, message := http.StatusBadRequest, ""
+	switch {
+	case shipping && v.DiscountType != VoucherDiscountShipping:
+		message = "this is not a free shipping voucher"
+	case !shipping && v.DiscountType == VoucherDiscountShipping:
+		message = "this is a free shipping voucher"
+	case !v.ExpiresAt.After(now):
+		message = "voucher expired"
+	case v.UsageLimit > 0 && v.UsedCount >= v.UsageLimit:
+		code, message = http.StatusConflict, "voucher exhausted"
+	case v.PerUserLimit > 0 && used >= v.PerUserLimit:
+		code, message = http.StatusConflict, "voucher already used"
+	case !ok:
+		message = "voucher is for another shop"
+	case eligible < v.MinSpend:
+		message = "voucher minimum spend not met"
+	default:
+		return eligible, nil
+	}
+	err := errkit.SetMessage(errkit.SetCode(errors.New(message), code), message)
+	return 0, errkit.AddFuncName(err, "entity.(*Voucher).CheckUse")
+}
+
 type VoucherList []Voucher
 
 const (
-	VoucherDiscountAmount  = "amount"
-	VoucherDiscountPercent = "percent"
+	VoucherDiscountAmount   = "amount"
+	VoucherDiscountPercent  = "percent"
+	VoucherDiscountShipping = "shipping"
 )
