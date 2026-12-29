@@ -134,6 +134,12 @@ func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Contr
 		chats.Put("/:userId/read", middlewares.AuthMiddleware, controllers.ChatController.MarkRead)
 	}
 
+	payouts := router.Group("/payouts")
+	{
+		payouts.Post("", middlewares.AuthMiddleware, controllers.PayoutController.Create)
+		payouts.Get("", middlewares.AuthMiddleware, controllers.PayoutController.List)
+	}
+
 	addresses := router.Group("/addresses")
 	{
 		addresses.Post("", middlewares.AuthMiddleware, controllers.AddressController.Create)
@@ -207,7 +213,7 @@ func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Contr
 	{
 		orders.Post("", middlewares.AuthMiddleware, controllers.OrderController.Create)
 		orders.Get("", middlewares.AuthMiddleware, controllers.OrderController.List)
-		orders.Get("/_balance", middlewares.AuthMiddleware, controllers.OrderController.Balance)
+		orders.Get("/_balance", middlewares.AuthMiddleware, controllers.PayoutController.Balance)
 		orders.Get("/_dashboard", middlewares.AuthMiddleware, controllers.OrderController.Dashboard)
 		orders.Get("/:id", middlewares.AuthMiddleware, controllers.OrderController.GetByID)
 		orders.Post("/:id/pay", middlewares.AuthMiddleware, controllers.PaymentController.Pay)

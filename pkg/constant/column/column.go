@@ -83,6 +83,7 @@ const (
 	ParentID                   Column = "parent_id"
 	CategoryID                 Column = "category_id"
 	SellerID                   Column = "seller_id"
+	RequestID                  Column = "request_id"
 	SellerAmount               Column = "seller_amount"
 	SellerNote                 Column = "seller_note"
 	Decision                   Column = "decision"

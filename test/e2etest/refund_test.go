@@ -122,7 +122,7 @@ func TestShippedOrderCompletesByItself(t *testing.T) {
 
 	passDeadline(t, lamp.ID)
 	requireOrderStatusSoon(t, s.buyer, lamp.ID, "completed")
-	require.Equal(t, dto.SellerBalanceResponse{Released: 1900}, balanceOf(t, s.owner))
+	require.Equal(t, dto.SellerBalanceResponse{Released: 1900, Available: 1900}, balanceOf(t, s.owner))
 	requireStatus(t, http.StatusConflict, s.buyer, http.MethodPost, fmt.Sprintf("/api/orders/%d/return", lamp.ID), dto.RequestReturnRequest{Reason: "damaged"})
 	requireNotified(t, s.owner, "seller_paid_out")
 }

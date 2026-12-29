@@ -190,27 +190,6 @@ func (c *OrderController) Cancel(ctx *fiber.Ctx) error {
 	return response.Data(ctx, http.StatusOK, res)
 }
 
-// Balance godoc
-//
-//	@Summary		Get seller balance
-//	@Description	Money of the current user's own shop: held until an order completes, and released after it
-//	@Tags			orders
-//	@Security		SimpleApiKeyAuth
-//	@Success		200	{object}	response.WebResponse[dto.SellerBalanceResponse]
-//	@Router			/api/orders/_balance [get]
-func (c *OrderController) Balance(ctx *fiber.Ctx) error {
-	span := telemetry.StartController(ctx)
-	defer span.End()
-
-	res, err := c.Usecase.SellerBalance(ctx.UserContext(), ctxuserauth.Get(ctx.UserContext()).ID)
-	if err != nil {
-		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
-		return errkit.AddFuncName(err, "http.(*OrderController).Balance")
-	}
-
-	return response.Data(ctx, http.StatusOK, res)
-}
-
 // Dashboard godoc
 //
 //	@Summary		Get seller dashboard

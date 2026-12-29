@@ -1321,7 +1321,7 @@
                         "SimpleApiKeyAuth": []
                     }
                 ],
-                "description": "Money of the current user's own shop: held until an order completes, and released after it",
+                "description": "Money of the current user's own shop: held until an order completes, released after it, paid out, and still available",
                 "tags": [
                     "orders"
                 ],
@@ -1744,6 +1744,73 @@
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_PaymentResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/payouts": {
+            "get": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "List the payouts of the own shop, newest first, cursor paginated",
+                "tags": [
+                    "payouts"
+                ],
+                "summary": "List payouts",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Cursor",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Limit",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListPayoutsResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Move available money of the own shop to a bank account. It is only a record: no bank gets a request. The same request_id never makes a second payout.",
+                "tags": [
+                    "payouts"
+                ],
+                "summary": "Create payout",
+                "parameters": [
+                    {
+                        "description": "Create Payout Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.CreatePayoutRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_PayoutResponse"
                         }
                     }
                 }
@@ -4063,6 +4130,37 @@
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.CreatePayoutRequest": {
+            "type": "object",
+            "required": [
+                "account_name",
+                "account_number",
+                "bank_name",
+                "request_id"
+            ],
+            "properties": {
+                "account_name": {
+                    "type": "string",
+                    "maxLength": 100
+                },
+                "account_number": {
+                    "type": "string",
+                    "maxLength": 20,
+                    "minLength": 5
+                },
+                "amount": {
+                    "type": "integer",
+                    "minimum": 10000
+                },
+                "bank_name": {
+                    "type": "string",
+                    "maxLength": 100
+                },
+                "request_id": {
+                    "type": "string"
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.CreateProductRequest": {
             "type": "object",
             "required": [
@@ -4440,6 +4538,23 @@
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.OrderResponse"
+                    }
+                },
+                "next_cursor": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_dto.ListPayoutsResponse": {
+            "type": "object",
+            "properties": {
+                "has_more": {
+                    "type": "boolean"
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.PayoutResponse"
                     }
                 },
                 "next_cursor": {
@@ -4826,6 +4941,29 @@
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.PayoutResponse": {
+            "type": "object",
+            "properties": {
+                "account_ending": {
+                    "type": "string"
+                },
+                "account_name": {
+                    "type": "string"
+                },
+                "amount": {
+                    "type": "integer"
+                },
+                "bank_name": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.PriceRangeFacet": {
             "type": "object",
             "properties": {
@@ -5192,7 +5330,13 @@
         "github_com_Hidayathamir_storee_internal_dto.SellerBalanceResponse": {
             "type": "object",
             "properties": {
+                "available": {
+                    "type": "integer"
+                },
                 "held": {
+                    "type": "integer"
+                },
+                "paid_out": {
                     "type": "integer"
                 },
                 "released": {
@@ -6340,6 +6484,23 @@
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListPayoutsResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ListPayoutsResponse"
+                },
+                "error_detail": {
+                    "type": "string"
+                },
+                "error_message": {
+                    "type": "string"
+                },
+                "paging": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListProductReviewsResponse": {
             "type": "object",
             "properties": {
@@ -6515,6 +6676,23 @@
             "properties": {
                 "data": {
                     "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.PaymentResponse"
+                },
+                "error_detail": {
+                    "type": "string"
+                },
+                "error_message": {
+                    "type": "string"
+                },
+                "paging": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_PayoutResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.PayoutResponse"
                 },
                 "error_detail": {
                     "type": "string"

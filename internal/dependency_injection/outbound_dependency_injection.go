@@ -68,6 +68,7 @@ func SetupMessagings(cfg *config.Config, repositories *Repositories) *Messagings
 type Repositories struct {
 	UserRepository           repository.UserRepository
 	AddressRepository        repository.AddressRepository
+	PayoutRepository         repository.PayoutRepository
 	CategoryRepository       repository.CategoryRepository
 	ProductRepository        repository.ProductRepository
 	ProductVariantRepository repository.ProductVariantRepository
@@ -96,6 +97,9 @@ func SetupRepositories(cfg *config.Config) *Repositories {
 	var addressRepository repository.AddressRepository
 	addressRepository = repository.NewAddressRepository(cfg)
 	addressRepository = repository.NewAddressRepositoryMwLogger(addressRepository)
+	var payoutRepository repository.PayoutRepository
+	payoutRepository = repository.NewPayoutRepository(cfg)
+	payoutRepository = repository.NewPayoutRepositoryMwLogger(payoutRepository)
 
 	var categoryRepository repository.CategoryRepository
 	categoryRepository = repository.NewCategoryRepository(cfg)
@@ -163,6 +167,7 @@ func SetupRepositories(cfg *config.Config) *Repositories {
 	return &Repositories{
 		UserRepository:           userRepository,
 		AddressRepository:        addressRepository,
+		PayoutRepository:         payoutRepository,
 		CategoryRepository:       categoryRepository,
 		ProductRepository:        productRepository,
 		ProductVariantRepository: productVariantRepository,

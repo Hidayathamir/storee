@@ -138,6 +138,7 @@ Release the old `storee-web` too. `storee-new-data.dump` keeps the lost data, so
 | Decide a disputed return, list every order | no | no | yes |
 | Read reported chat messages, resolve a report | no | no | yes, but not about their own chat |
 | Ban a user, remove a ban | no | no | yes, but not another admin |
+| Pay out the money of a shop | no | own | no |
 | Reply to a review | no | own products | no |
 | Delete a review | own | no | all |
 | Manage categories, rebuild the search index | no | no | yes |
@@ -157,10 +158,11 @@ Release the old `storee-web` too. `storee-new-data.dump` keeps the lost data, so
 - The buyer chooses the courier at checkout. The seller ships with that courier and gives only the tracking number.
 - An order keeps a copy of the delivery address. A seller sees it only after payment.
 - A seller must ship within 3 days after payment (`order.ship_ttl_seconds`). Then the order is cancelled, the stock comes back, and the buyer gets a refund.
-- The platform holds the money until the buyer confirms the receipt, or until 7 days after shipping (`order.auto_complete_seconds`). `GET /api/orders/_balance` shows the held and the released money of a shop. A shop pays its own vouchers, and the platform pays the platform vouchers.
+- The platform holds the money until the buyer confirms the receipt, or until 7 days after shipping (`order.auto_complete_seconds`). `GET /api/orders/_balance` shows the held and the released money of a shop, and what is still available after payouts. A shop pays its own vouchers, and the platform pays the platform vouchers.
 - `GET /api/orders/_dashboard?days=7` (7, 30 or 90) shows a seller the sales of the own shop per day, the period before it, the 5 best products, and what waits for the seller: orders to ship, returns, reviews without a reply, and active products without stock. A sale is a paid order that was not cancelled or refunded. It counts on the day of payment in UTC+7, without shipping and minus the vouchers of the shop, so it agrees with the balance. The best products use the item prices before vouchers.
 - A buyer can ask for a return while the order is shipped. The seller approves it, or disputes it and then an admin decides. Without an answer in 3 days (`order.return_answer_seconds`) the buyer gets the refund.
 - A payment that comes after the deadline is refunded.
+- A seller moves available money to a bank account with `POST /api/payouts` (10,000 rupiah or more) and sees the list with `GET /api/payouts`. The client sends a `request_id`, so a request that is sent twice makes one payout. The list and the logs never show the full account number.
 - Refunds and payouts are only records. No payment provider moves real money yet.
 - `workerorderexpiry` does all steps that depend on a deadline, so it must run.
 - `per_user_limit` (1 to 5, default 1) limits how often one buyer can use a voucher. A cancelled order gives the use back.

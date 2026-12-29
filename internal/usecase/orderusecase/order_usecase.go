@@ -21,7 +21,6 @@ type OrderUsecase interface {
 	ExpirePending(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error)
 	CancelUnshipped(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error)
 	CancelOfBannedSellers(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error)
-	SellerBalance(ctx context.Context, sellerID int64) (dto.SellerBalanceResponse, error)
 	SellerDashboard(ctx context.Context, req dto.GetSellerDashboardRequest) (dto.SellerDashboardResponse, error)
 }
 
