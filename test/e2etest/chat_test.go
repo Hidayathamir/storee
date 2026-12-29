@@ -1,8 +1,11 @@
 package e2etest
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
+	"mime/multipart"
 	"net/http"
 	"sync"
 	"testing"
@@ -160,4 +163,70 @@ func TestSameChatMessageSentAtTheSameTimeIsStoredOnce(t *testing.T) {
 	var count int64
 	require.NoError(t, db.Model(&entity.Chat{}).Count(&count).Error)
 	require.Equal(t, int64(1), count)
+}
+
+// sendPhoto sends the file and returns the status and the body.
+func sendPhoto(t *testing.T, token string, to int64, clientID string, data []byte) (int, []byte) {
+	t.Helper()
+	body := &bytes.Buffer{}
+	form := multipart.NewWriter(body)
+	require.NoError(t, form.WriteField("client_message_id", clientID))
+	file, err := form.CreateFormFile("file", "photo.png")
+	require.NoError(t, err)
+	_, err = file.Write(data)
+	require.NoError(t, err)
+	require.NoError(t, form.Close())
+	req, err := http.NewRequest(http.MethodPost, fmt.Sprintf("%s/api/chats/%d/photos", e2eBaseURL(), to), body)
+	require.NoError(t, err)
+	req.Header.Set("Content-Type", form.FormDataContentType())
+	req.Header.Set("Authorization", bearerToken(token))
+	res, err := http.DefaultClient.Do(req)
+	require.NoError(t, err)
+	defer func() { require.NoError(t, res.Body.Close()) }()
+	out, err := io.ReadAll(res.Body)
+	require.NoError(t, err)
+	return res.StatusCode, out
+}
+
+func TestChatPhotoIsPrivate(t *testing.T) {
+	shop, _, _ := seedShop(t)
+	buyer, stranger := otherUser(t, "buyer"), otherUser(t, "stranger")
+	shopID, buyerID := userIDOf(t, shop), userIDOf(t, buyer)
+	photo := []byte("\x89PNG\r\n\x1a\n broken lamp")
+
+	status, _ := sendPhoto(t, shop, buyerID, "p0", photo)
+	require.Equal(t, http.StatusForbidden, status, "a shop cannot write first")
+	status, _ = sendPhoto(t, buyer, shopID, "p1", []byte("<script>"))
+	require.Equal(t, http.StatusBadRequest, status)
+
+	var ids []int64
+	for range 2 {
+		status, body := sendPhoto(t, buyer, shopID, "p1", photo)
+		require.Equal(t, http.StatusOK, status, string(body))
+		res := response.WebResponse[dto.ChatResponse]{}
+		require.NoError(t, json.Unmarshal(body, &res))
+		require.True(t, res.Data.HasPhoto)
+		ids = append(ids, res.Data.ID)
+	}
+	require.Equal(t, ids[0], ids[1], "a repeated request")
+	require.Equal(t, int64(1), unreadChats(t, shop))
+	require.True(t, getData[dto.ListConversationsResponse](t, shop, "/api/chats").Items[0].LastChat.HasPhoto)
+
+	path := fmt.Sprintf("/api/chats/photos/%d", ids[0])
+	for _, token := range []string{buyer, shop} {
+		status, body := doProductRequest(t, token, http.MethodGet, path, nil)
+		require.Equal(t, http.StatusOK, status)
+		require.Equal(t, photo, body)
+	}
+	requireStatus(t, http.StatusNotFound, stranger, http.MethodGet, path, nil)
+	requireStatus(t, http.StatusNotFound, adminToken(t), http.MethodGet, path, nil)
+	requireStatus(t, http.StatusUnauthorized, "", http.MethodGet, path, nil)
+
+	// The storage itself refuses a reader without credentials.
+	chat := entity.Chat{}
+	require.NoError(t, db.First(&chat, ids[0]).Error)
+	res, err := http.Get("http://127.0.0.1:39100/chat-photo/" + *chat.PhotoKey)
+	require.NoError(t, err)
+	require.NoError(t, res.Body.Close())
+	require.Equal(t, http.StatusForbidden, res.StatusCode)
 }

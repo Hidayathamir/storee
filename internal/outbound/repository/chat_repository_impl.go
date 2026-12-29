@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"math"
 	"net/http"
 
@@ -48,6 +49,21 @@ func (r *ChatRepositoryImpl) FindByClientMessageID(ctx context.Context, db *gorm
 	}
 	*chat = stored[0]
 	return true, nil
+}
+
+// FindByIDOfUser finds a message that the user sent or received.
+func (r *ChatRepositoryImpl) FindByIDOfUser(ctx context.Context, db *gorm.DB, chat *entity.Chat, id int64, userID int64) error {
+	err := db.WithContext(ctx).
+		Where(column.ID.Eq(id)).
+		Where(db.Where(column.SenderID.Eq(userID)).Or(column.RecipientID.Eq(userID))).
+		Take(chat).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
+		return errkit.AddFuncName(err, "repository.(*ChatRepositoryImpl).FindByIDOfUser")
+	}
+	return nil
 }
 
 // CanWrite tells whether the sender may write to the recipient: the recipient has a

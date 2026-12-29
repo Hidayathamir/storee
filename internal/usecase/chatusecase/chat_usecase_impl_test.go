@@ -29,6 +29,8 @@ const (
 	draftID    = int64(2)
 	strangeID  = int64(3)
 	platformID = int64(4)
+
+	png = "\x89PNG\r\n\x1a\n"
 )
 
 func newChatUsecase(t *testing.T) (*chatusecase.ChatUsecaseImpl, *mock.ChatRepositoryMock) {
@@ -77,7 +79,10 @@ func newChatUsecase(t *testing.T) (*chatusecase.ChatUsecaseImpl, *mock.ChatRepos
 			return nil
 		},
 	}
-	return chatusecase.NewChatUsecase(config.NewConfig(), nil, chats, users, products), chats
+	return chatusecase.NewChatUsecase(config.NewConfig(), nil, chats, users, products, &mock.ChatStorageMock{
+		UploadPhotoFunc:   func(ctx context.Context, key string, data []byte) error { return nil },
+		DownloadPhotoFunc: func(ctx context.Context, key string) ([]byte, error) { return []byte(png), nil },
+	}), chats
 }
 
 func sendRequest() dto.SendChatRequest {
@@ -172,6 +177,91 @@ func TestChatUsecaseImpl_Send_RepeatedAfterTheShopClosed(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, int64(5), res.ID)
 	require.Empty(t, chats.CreateCalls())
+}
+
+func photoRequest() dto.SendChatPhotoRequest {
+	return dto.SendChatPhotoRequest{UserID: buyerID, RecipientID: sellerID, ClientMessageID: "a", Data: []byte(png)}
+}
+
+func TestChatUsecaseImpl_SendPhoto(t *testing.T) {
+	usecase, chats := newChatUsecase(t)
+	res, err := usecase.SendPhoto(context.Background(), photoRequest())
+	require.NoError(t, err)
+	require.True(t, res.HasPhoto)
+	require.Empty(t, res.Content)
+	uploads := usecase.ChatStorage.(*mock.ChatStorageMock).UploadPhotoCalls()
+	require.Len(t, uploads, 1)
+	require.Equal(t, *chats.CreateCalls()[0].Chat.PhotoKey, uploads[0].Key)
+	require.Equal(t, []byte(png), uploads[0].Data)
+}
+
+func TestChatUsecaseImpl_SendPhoto_Refused(t *testing.T) {
+	stored := func(chat entity.Chat) func(*dto.SendChatPhotoRequest, *mock.ChatRepositoryMock) {
+		return func(_ *dto.SendChatPhotoRequest, chats *mock.ChatRepositoryMock) {
+			chats.FindByClientMessageIDFunc = func(ctx context.Context, db *gorm.DB, found *entity.Chat, senderID int64, clientMessageID string) (bool, error) {
+				*found = chat
+				return true, nil
+			}
+		}
+	}
+	tests := map[string]struct {
+		change func(req *dto.SendChatPhotoRequest, chats *mock.ChatRepositoryMock)
+		code   int
+	}{
+		"empty":       {func(req *dto.SendChatPhotoRequest, _ *mock.ChatRepositoryMock) { req.Data = nil }, http.StatusBadRequest},
+		"not a photo": {func(req *dto.SendChatPhotoRequest, _ *mock.ChatRepositoryMock) { req.Data = []byte("<html>") }, http.StatusBadRequest},
+		"too big": {func(req *dto.SendChatPhotoRequest, _ *mock.ChatRepositoryMock) {
+			req.Data = append(req.Data, make([]byte, 10<<20)...)
+		}, http.StatusBadRequest},
+		"no client id": {func(req *dto.SendChatPhotoRequest, _ *mock.ChatRepositoryMock) { req.ClientMessageID = "" }, http.StatusBadRequest},
+		"yourself":     {func(req *dto.SendChatPhotoRequest, _ *mock.ChatRepositoryMock) { req.RecipientID = buyerID }, http.StatusBadRequest},
+		"not a shop": {func(_ *dto.SendChatPhotoRequest, chats *mock.ChatRepositoryMock) {
+			chats.CanWriteFunc = func(ctx context.Context, db *gorm.DB, senderID int64, recipientID int64) (bool, error) {
+				return false, nil
+			}
+		}, http.StatusForbidden},
+		"id of a text":       {stored(entity.Chat{RecipientID: sellerID, Content: "hi"}), http.StatusConflict},
+		"id of another chat": {stored(entity.Chat{RecipientID: 99, PhotoKey: new("k")}), http.StatusConflict},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			usecase, chats := newChatUsecase(t)
+			req := photoRequest()
+			tt.change(&req, chats)
+			_, err := usecase.SendPhoto(context.Background(), req)
+			require.Equal(t, tt.code, errkit.GetHTTPError(err).HTTPCode)
+			require.Empty(t, chats.CreateCalls())
+			require.Empty(t, usecase.ChatStorage.(*mock.ChatStorageMock).UploadPhotoCalls())
+		})
+	}
+}
+
+func TestChatUsecaseImpl_SendPhoto_NoMessageWithoutTheFile(t *testing.T) {
+	usecase, chats := newChatUsecase(t)
+	boom := errors.New("boom")
+	usecase.ChatStorage = &mock.ChatStorageMock{UploadPhotoFunc: func(context.Context, string, []byte) error { return boom }}
+	_, err := usecase.SendPhoto(context.Background(), photoRequest())
+	require.ErrorIs(t, err, boom)
+	require.Empty(t, chats.CreateCalls())
+}
+
+func TestChatUsecaseImpl_GetPhoto(t *testing.T) {
+	usecase, chats := newChatUsecase(t)
+	chat := entity.Chat{ID: 5, PhotoKey: new("7/abc")}
+	chats.FindByIDOfUserFunc = func(ctx context.Context, db *gorm.DB, found *entity.Chat, id int64, userID int64) error {
+		require.Equal(t, []int64{5, buyerID}, []int64{id, userID})
+		*found = chat
+		return nil
+	}
+	req := dto.GetChatPhotoRequest{UserID: buyerID, ID: 5}
+	res, err := usecase.GetPhoto(context.Background(), req)
+	require.NoError(t, err)
+	require.Equal(t, "image/png", res.ContentType)
+	require.Equal(t, "7/abc", usecase.ChatStorage.(*mock.ChatStorageMock).DownloadPhotoCalls()[0].Key)
+
+	chat.PhotoKey = nil
+	_, err = usecase.GetPhoto(context.Background(), req)
+	require.Equal(t, http.StatusNotFound, errkit.GetHTTPError(err).HTTPCode)
 }
 
 func TestChatUsecaseImpl_ListConversations(t *testing.T) {

@@ -1,6 +1,7 @@
 package http
 
 import (
+	"io"
 	"net/http"
 	"strconv"
 
@@ -184,4 +185,93 @@ func (c *ChatController) MarkRead(ctx *fiber.Ctx) error {
 	}
 
 	return response.Data(ctx, http.StatusOK, true)
+}
+
+// SendPhoto godoc
+//
+//	@Summary		Send a chat photo
+//	@Description	Send one JPEG, PNG, WebP or GIF photo of up to 10 MB as its own message. The rules are the same as for a text message.
+//	@Tags			chat
+//	@Security		SimpleApiKeyAuth
+//	@Accept			multipart/form-data
+//	@Param			userId				path		int		true	"User ID of the chat partner"
+//	@Param			client_message_id	formData	string	true	"Id from the client; the same id stores the photo only once"
+//	@Param			file				formData	file	true	"Photo"
+//	@Success		200					{object}	response.WebResponse[dto.ChatResponse]
+//	@Router			/api/chats/{userId}/photos [post]
+func (c *ChatController) SendPhoto(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	userAuth := ctxuserauth.Get(ctx.UserContext())
+	peerID, err := parseChatPeerID(ctx, "http.(*ChatController).SendPhoto")
+	if err != nil {
+		return err
+	}
+	data, err := readFormFile(ctx)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ChatController).SendPhoto")
+	}
+
+	req := dto.SendChatPhotoRequest{UserID: userAuth.ID, RecipientID: peerID, ClientMessageID: ctx.FormValue("client_message_id"), Data: data}
+	res, err := c.Usecase.SendPhoto(ctx.UserContext(), req)
+	if err != nil {
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ChatController).SendPhoto")
+	}
+
+	return response.Data(ctx, http.StatusOK, res)
+}
+
+func readFormFile(ctx *fiber.Ctx) ([]byte, error) {
+	header, err := ctx.FormFile("file")
+	if err != nil {
+		return nil, errkit.AddFuncName(err, "http.readFormFile")
+	}
+	file, err := header.Open()
+	if err != nil {
+		return nil, errkit.AddFuncName(err, "http.readFormFile")
+	}
+	defer func() { _ = file.Close() }()
+	data, err := io.ReadAll(file)
+	if err != nil {
+		return nil, errkit.AddFuncName(err, "http.readFormFile")
+	}
+	return data, nil
+}
+
+// GetPhoto godoc
+//
+//	@Summary		Get a chat photo
+//	@Description	Get the photo of a message. Only the sender and the recipient can see it.
+//	@Tags			chat
+//	@Security		SimpleApiKeyAuth
+//	@Produce		image/jpeg
+//	@Param			id	path	int	true	"Message ID"
+//	@Success		200	{file}	file
+//	@Router			/api/chats/photos/{id} [get]
+func (c *ChatController) GetPhoto(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	userAuth := ctxuserauth.Get(ctx.UserContext())
+	id, err := strconv.ParseInt(ctx.Params("id"), 10, 64)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ChatController).GetPhoto")
+	}
+	res, err := c.Usecase.GetPhoto(ctx.UserContext(), dto.GetChatPhotoRequest{UserID: userAuth.ID, ID: id})
+	if err != nil {
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ChatController).GetPhoto")
+	}
+
+	// The reason nothing keeps a copy is because the next user of the same browser must not open the photo.
+	ctx.Set(fiber.HeaderCacheControl, "private, no-store")
+	ctx.Set(fiber.HeaderXContentTypeOptions, "nosniff")
+	ctx.Set(fiber.HeaderContentType, res.ContentType)
+	return ctx.Send(res.Data)
 }

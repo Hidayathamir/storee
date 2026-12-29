@@ -509,6 +509,40 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/chats/photos/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Get the photo of a message. Only the sender and the recipient can see it.",
+                "produces": [
+                    "image/jpeg"
+                ],
+                "tags": [
+                    "chat"
+                ],
+                "summary": "Get a chat photo",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Message ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    }
+                }
+            }
+        },
         "/api/chats/unread-count": {
             "get": {
                 "security": [
@@ -569,6 +603,54 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ThreadResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/chats/{userId}/photos": {
+            "post": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Send one JPEG, PNG, WebP or GIF photo of up to 10 MB as its own message. The rules are the same as for a text message.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "tags": [
+                    "chat"
+                ],
+                "summary": "Send a chat photo",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "User ID of the chat partner",
+                        "name": "userId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Id from the client; the same id stores the photo only once",
+                        "name": "client_message_id",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "Photo",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ChatResponse"
                         }
                     }
                 }
@@ -3034,6 +3116,9 @@ const docTemplate = `{
                 },
                 "created_at": {
                     "type": "string"
+                },
+                "has_photo": {
+                    "type": "boolean"
                 },
                 "id": {
                     "type": "integer"

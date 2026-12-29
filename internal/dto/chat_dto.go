@@ -3,7 +3,8 @@ package dto
 import "time"
 
 // ChatResponse is one message. Product is null when the message has no ProductID, or
-// when the product is not for sale any more. The list of conversations does not fill it.
+// when the product is not for sale any more. A message with HasPhoto has no Content; get
+// the photo at /api/chats/photos/{id}. The list of conversations does not fill it.
 type ChatResponse struct {
 	ID          int64        `json:"id"`
 	SenderID    int64        `json:"sender_id"`
@@ -11,6 +12,7 @@ type ChatResponse struct {
 	Content     string       `json:"content"`
 	ProductID   *int64       `json:"product_id"`
 	Product     *ChatProduct `json:"product"`
+	HasPhoto    bool         `json:"has_photo"`
 	ReadAt      *time.Time   `json:"read_at"`
 	CreatedAt   time.Time    `json:"created_at"`
 }
@@ -41,6 +43,25 @@ type SendChatRequest struct {
 	Content         string `json:"content"           validate:"required,max=2000"`
 	ClientMessageID string `json:"client_message_id" validate:"required,max=64"`
 	ProductID       *int64 `json:"product_id"        validate:"omitempty,min=1"`
+}
+
+// SendChatPhotoRequest sends a photo as its own message. ClientMessageID works as in
+// SendChatRequest.
+type SendChatPhotoRequest struct {
+	UserID          int64  `json:"-" validate:"required"`
+	RecipientID     int64  `json:"-" validate:"required,min=1"`
+	ClientMessageID string `json:"-" validate:"required,max=64"`
+	Data            []byte `json:"-" validate:"required"`
+}
+
+type GetChatPhotoRequest struct {
+	UserID int64 `json:"-" validate:"required"`
+	ID     int64 `json:"-" validate:"required,min=1"`
+}
+
+type ChatPhotoResponse struct {
+	Data        []byte
+	ContentType string
 }
 
 // ListConversationsRequest lists the conversations of a user, newest first. BeforeID

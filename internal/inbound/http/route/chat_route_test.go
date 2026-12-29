@@ -24,6 +24,14 @@ func TestChatRoutes(t *testing.T) {
 			require.Equal(t, dto.SendChatRequest{UserID: 1, RecipientID: 9, Content: "hi", ClientMessageID: "a"}, req)
 			return dto.ChatResponse{ID: 5}, nil
 		},
+		SendPhotoFunc: func(ctx context.Context, req dto.SendChatPhotoRequest) (dto.ChatResponse, error) {
+			require.Equal(t, dto.SendChatPhotoRequest{UserID: 1, RecipientID: 9, ClientMessageID: "a", Data: []byte("photo")}, req)
+			return dto.ChatResponse{ID: 6, HasPhoto: true}, nil
+		},
+		GetPhotoFunc: func(ctx context.Context, req dto.GetChatPhotoRequest) (dto.ChatPhotoResponse, error) {
+			require.Equal(t, dto.GetChatPhotoRequest{UserID: 1, ID: 6}, req)
+			return dto.ChatPhotoResponse{Data: []byte("photo"), ContentType: "image/png"}, nil
+		},
 		ListConversationsFunc: func(ctx context.Context, req dto.ListConversationsRequest) (dto.ListConversationsResponse, error) {
 			require.Equal(t, dto.ListConversationsRequest{UserID: 1, BeforeID: 8, Limit: 2}, req)
 			return dto.ListConversationsResponse{}, nil
@@ -56,6 +64,7 @@ func TestChatRoutes(t *testing.T) {
 		RecoverMiddleware: passThrough, RateLimitGuestMiddleware: passThrough, LoginRateLimitMiddleware: passThrough,
 	}, "", 0)
 
+	form := strings.ReplaceAll("--x\nContent-Disposition: form-data; name=\"client_message_id\"\n\na\n--x\nContent-Disposition: form-data; name=\"file\"; filename=\"a.png\"\n\nphoto\n--x--\n", "\n", "\r\n")
 	tests := []struct {
 		method, path, body string
 		want               int
@@ -67,6 +76,11 @@ func TestChatRoutes(t *testing.T) {
 		{"GET", "/api/chats/unread-count", "", 200, `"unread_count":3`},
 		{"GET", "/api/chats/9?before_id=8&limit=2", "", 200, ""},
 		{"GET", "/api/chats/abc", "", 400, ""},
+		{"POST", "/api/chats/9/photos", form, 200, `"has_photo":true`},
+		{"POST", "/api/chats/9/photos", "--x--", 400, ""},
+		{"POST", "/api/chats/abc/photos", form, 400, ""},
+		{"GET", "/api/chats/photos/6", "", 200, "photo"},
+		{"GET", "/api/chats/photos/abc", "", 400, ""},
 		{"PUT", "/api/chats/9/read", `{"up_to_id":30}`, 200, ""},
 		{"PUT", "/api/chats/abc/read", `{"up_to_id":30}`, 400, ""},
 		{"PUT", "/api/chats/9/read", `{`, 400, ""},
@@ -76,6 +90,9 @@ func TestChatRoutes(t *testing.T) {
 			for _, token := range []string{"", "token"} {
 				req := httptest.NewRequest(tt.method, tt.path, strings.NewReader(tt.body))
 				req.Header.Set("Content-Type", "application/json")
+				if strings.HasSuffix(tt.path, "/photos") {
+					req.Header.Set("Content-Type", "multipart/form-data; boundary=x")
+				}
 				want := fiber.StatusUnauthorized
 				if token != "" {
 					req.Header.Set("Authorization", token)
@@ -89,6 +106,11 @@ func TestChatRoutes(t *testing.T) {
 				require.Equal(t, want, res.StatusCode, string(body))
 				if token != "" {
 					require.Contains(t, string(body), tt.contains)
+				}
+				if tt.contains == "photo" && token != "" {
+					require.Equal(t, "image/png", res.Header.Get("Content-Type"))
+					require.Equal(t, "nosniff", res.Header.Get("X-Content-Type-Options"))
+					require.Equal(t, "private, no-store", res.Header.Get("Cache-Control"))
 				}
 			}
 		})

@@ -36,6 +36,36 @@ func (u *ChatUsecaseMwLogger) Send(ctx context.Context, req dto.SendChatRequest)
 	return res, err
 }
 
+func (u *ChatUsecaseMwLogger) SendPhoto(ctx context.Context, req dto.SendChatPhotoRequest) (dto.ChatResponse, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	res, err := u.Next.SendPhoto(ctx, req)
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"user_id": req.UserID,
+		"id":      res.ID,
+		"count":   len(req.Data),
+	}
+	logkit.LogMw(ctx, fields, err)
+	return res, err
+}
+
+func (u *ChatUsecaseMwLogger) GetPhoto(ctx context.Context, req dto.GetChatPhotoRequest) (dto.ChatPhotoResponse, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	res, err := u.Next.GetPhoto(ctx, req)
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"user_id": req.UserID,
+		"id":      req.ID,
+		"count":   len(res.Data),
+	}
+	logkit.LogMw(ctx, fields, err)
+	return res, err
+}
+
 func (u *ChatUsecaseMwLogger) ListConversations(ctx context.Context, req dto.ListConversationsRequest) (dto.ListConversationsResponse, error) {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()

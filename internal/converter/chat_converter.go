@@ -11,6 +11,7 @@ func EntityChatToDtoChatResponse(chat entity.Chat, res *dto.ChatResponse) {
 	res.RecipientID = chat.RecipientID
 	res.Content = chat.Content
 	res.ProductID = chat.ProductID
+	res.HasPhoto = chat.PhotoKey != nil
 	res.ReadAt = chat.ReadAt
 	res.CreatedAt = chat.CreatedAt
 }
