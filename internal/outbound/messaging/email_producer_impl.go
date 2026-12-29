@@ -24,6 +24,14 @@ func (p *EmailProducerImpl) SendVerificationEmail(ctx context.Context, db *gorm.
 	return nil
 }
 
+func (p *EmailProducerImpl) SendPasswordResetEmail(ctx context.Context, db *gorm.DB, event *dto.PasswordResetEvent) error {
+	err := p.send(ctx, db, topic.EmailPasswordReset, event, strconv.FormatInt(event.UserID, 10))
+	if err != nil {
+		return errkit.AddFuncName(err, "messaging.(*EmailProducerImpl).SendPasswordResetEmail")
+	}
+	return nil
+}
+
 func (p *EmailProducerImpl) send(ctx context.Context, db *gorm.DB, topicName topic.Topic, event any, key string) error {
 	if !p.Cfg.GetKafkaProducerEnabled() {
 		logkit.Logger.WithContext(ctx).Warn("Kafka producer is disabled")

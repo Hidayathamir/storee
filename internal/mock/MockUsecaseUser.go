@@ -29,6 +29,9 @@ var _ userusecase.UserUsecase = &UserUsecaseMock{}
 //			CurrentFunc: func(ctx context.Context, req dto.GetUserRequest) (dto.UserResponse, error) {
 //				panic("mock out the Current method")
 //			},
+//			ForgotPasswordFunc: func(ctx context.Context, req dto.ForgotPasswordRequest) error {
+//				panic("mock out the ForgotPassword method")
+//			},
 //			GetPublicFunc: func(ctx context.Context, req dto.GetUserRequest) (dto.SellerProfile, error) {
 //				panic("mock out the GetPublic method")
 //			},
@@ -47,8 +50,14 @@ var _ userusecase.UserUsecase = &UserUsecaseMock{}
 //			ResendVerificationFunc: func(ctx context.Context, req dto.ResendVerificationRequest) error {
 //				panic("mock out the ResendVerification method")
 //			},
+//			ResetPasswordFunc: func(ctx context.Context, req dto.ResetPasswordRequest) error {
+//				panic("mock out the ResetPassword method")
+//			},
 //			SendEmailVerificationFunc: func(ctx context.Context, req dto.EmailVerificationEvent) error {
 //				panic("mock out the SendEmailVerification method")
+//			},
+//			SendPasswordResetFunc: func(ctx context.Context, req dto.PasswordResetEvent) error {
+//				panic("mock out the SendPasswordReset method")
 //			},
 //			UnbanFunc: func(ctx context.Context, req dto.UnbanUserRequest) error {
 //				panic("mock out the Unban method")
@@ -81,6 +90,9 @@ type UserUsecaseMock struct {
 	// CurrentFunc mocks the Current method.
 	CurrentFunc func(ctx context.Context, req dto.GetUserRequest) (dto.UserResponse, error)
 
+	// ForgotPasswordFunc mocks the ForgotPassword method.
+	ForgotPasswordFunc func(ctx context.Context, req dto.ForgotPasswordRequest) error
+
 	// GetPublicFunc mocks the GetPublic method.
 	GetPublicFunc func(ctx context.Context, req dto.GetUserRequest) (dto.SellerProfile, error)
 
@@ -99,8 +111,14 @@ type UserUsecaseMock struct {
 	// ResendVerificationFunc mocks the ResendVerification method.
 	ResendVerificationFunc func(ctx context.Context, req dto.ResendVerificationRequest) error
 
+	// ResetPasswordFunc mocks the ResetPassword method.
+	ResetPasswordFunc func(ctx context.Context, req dto.ResetPasswordRequest) error
+
 	// SendEmailVerificationFunc mocks the SendEmailVerification method.
 	SendEmailVerificationFunc func(ctx context.Context, req dto.EmailVerificationEvent) error
+
+	// SendPasswordResetFunc mocks the SendPasswordReset method.
+	SendPasswordResetFunc func(ctx context.Context, req dto.PasswordResetEvent) error
 
 	// UnbanFunc mocks the Unban method.
 	UnbanFunc func(ctx context.Context, req dto.UnbanUserRequest) error
@@ -139,6 +157,13 @@ type UserUsecaseMock struct {
 			Ctx context.Context
 			// Req is the req argument value.
 			Req dto.GetUserRequest
+		}
+		// ForgotPassword holds details about calls to the ForgotPassword method.
+		ForgotPassword []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.ForgotPasswordRequest
 		}
 		// GetPublic holds details about calls to the GetPublic method.
 		GetPublic []struct {
@@ -182,12 +207,26 @@ type UserUsecaseMock struct {
 			// Req is the req argument value.
 			Req dto.ResendVerificationRequest
 		}
+		// ResetPassword holds details about calls to the ResetPassword method.
+		ResetPassword []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.ResetPasswordRequest
+		}
 		// SendEmailVerification holds details about calls to the SendEmailVerification method.
 		SendEmailVerification []struct {
 			// Ctx is the ctx argument value.
 			Ctx context.Context
 			// Req is the req argument value.
 			Req dto.EmailVerificationEvent
+		}
+		// SendPasswordReset holds details about calls to the SendPasswordReset method.
+		SendPasswordReset []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.PasswordResetEvent
 		}
 		// Unban holds details about calls to the Unban method.
 		Unban []struct {
@@ -228,13 +267,16 @@ type UserUsecaseMock struct {
 	lockBan                   sync.RWMutex
 	lockCreate                sync.RWMutex
 	lockCurrent               sync.RWMutex
+	lockForgotPassword        sync.RWMutex
 	lockGetPublic             sync.RWMutex
 	lockGetShop               sync.RWMutex
 	lockListBanned            sync.RWMutex
 	lockLogin                 sync.RWMutex
 	lockLogout                sync.RWMutex
 	lockResendVerification    sync.RWMutex
+	lockResetPassword         sync.RWMutex
 	lockSendEmailVerification sync.RWMutex
+	lockSendPasswordReset     sync.RWMutex
 	lockUnban                 sync.RWMutex
 	lockUpdate                sync.RWMutex
 	lockUploadAvatar          sync.RWMutex
@@ -347,6 +389,42 @@ func (mock *UserUsecaseMock) CurrentCalls() []struct {
 	mock.lockCurrent.RLock()
 	calls = mock.calls.Current
 	mock.lockCurrent.RUnlock()
+	return calls
+}
+
+// ForgotPassword calls ForgotPasswordFunc.
+func (mock *UserUsecaseMock) ForgotPassword(ctx context.Context, req dto.ForgotPasswordRequest) error {
+	if mock.ForgotPasswordFunc == nil {
+		panic("UserUsecaseMock.ForgotPasswordFunc: method is nil but UserUsecase.ForgotPassword was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.ForgotPasswordRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockForgotPassword.Lock()
+	mock.calls.ForgotPassword = append(mock.calls.ForgotPassword, callInfo)
+	mock.lockForgotPassword.Unlock()
+	return mock.ForgotPasswordFunc(ctx, req)
+}
+
+// ForgotPasswordCalls gets all the calls that were made to ForgotPassword.
+// Check the length with:
+//
+//	len(mockedUserUsecase.ForgotPasswordCalls())
+func (mock *UserUsecaseMock) ForgotPasswordCalls() []struct {
+	Ctx context.Context
+	Req dto.ForgotPasswordRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.ForgotPasswordRequest
+	}
+	mock.lockForgotPassword.RLock()
+	calls = mock.calls.ForgotPassword
+	mock.lockForgotPassword.RUnlock()
 	return calls
 }
 
@@ -566,6 +644,42 @@ func (mock *UserUsecaseMock) ResendVerificationCalls() []struct {
 	return calls
 }
 
+// ResetPassword calls ResetPasswordFunc.
+func (mock *UserUsecaseMock) ResetPassword(ctx context.Context, req dto.ResetPasswordRequest) error {
+	if mock.ResetPasswordFunc == nil {
+		panic("UserUsecaseMock.ResetPasswordFunc: method is nil but UserUsecase.ResetPassword was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.ResetPasswordRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockResetPassword.Lock()
+	mock.calls.ResetPassword = append(mock.calls.ResetPassword, callInfo)
+	mock.lockResetPassword.Unlock()
+	return mock.ResetPasswordFunc(ctx, req)
+}
+
+// ResetPasswordCalls gets all the calls that were made to ResetPassword.
+// Check the length with:
+//
+//	len(mockedUserUsecase.ResetPasswordCalls())
+func (mock *UserUsecaseMock) ResetPasswordCalls() []struct {
+	Ctx context.Context
+	Req dto.ResetPasswordRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.ResetPasswordRequest
+	}
+	mock.lockResetPassword.RLock()
+	calls = mock.calls.ResetPassword
+	mock.lockResetPassword.RUnlock()
+	return calls
+}
+
 // SendEmailVerification calls SendEmailVerificationFunc.
 func (mock *UserUsecaseMock) SendEmailVerification(ctx context.Context, req dto.EmailVerificationEvent) error {
 	if mock.SendEmailVerificationFunc == nil {
@@ -599,6 +713,42 @@ func (mock *UserUsecaseMock) SendEmailVerificationCalls() []struct {
 	mock.lockSendEmailVerification.RLock()
 	calls = mock.calls.SendEmailVerification
 	mock.lockSendEmailVerification.RUnlock()
+	return calls
+}
+
+// SendPasswordReset calls SendPasswordResetFunc.
+func (mock *UserUsecaseMock) SendPasswordReset(ctx context.Context, req dto.PasswordResetEvent) error {
+	if mock.SendPasswordResetFunc == nil {
+		panic("UserUsecaseMock.SendPasswordResetFunc: method is nil but UserUsecase.SendPasswordReset was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.PasswordResetEvent
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockSendPasswordReset.Lock()
+	mock.calls.SendPasswordReset = append(mock.calls.SendPasswordReset, callInfo)
+	mock.lockSendPasswordReset.Unlock()
+	return mock.SendPasswordResetFunc(ctx, req)
+}
+
+// SendPasswordResetCalls gets all the calls that were made to SendPasswordReset.
+// Check the length with:
+//
+//	len(mockedUserUsecase.SendPasswordResetCalls())
+func (mock *UserUsecaseMock) SendPasswordResetCalls() []struct {
+	Ctx context.Context
+	Req dto.PasswordResetEvent
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.PasswordResetEvent
+	}
+	mock.lockSendPasswordReset.RLock()
+	calls = mock.calls.SendPasswordReset
+	mock.lockSendPasswordReset.RUnlock()
 	return calls
 }
 

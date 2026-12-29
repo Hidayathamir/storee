@@ -13,6 +13,7 @@ import (
 
 type EmailProducer interface {
 	SendVerificationEmail(ctx context.Context, db *gorm.DB, event *dto.EmailVerificationEvent) error
+	SendPasswordResetEmail(ctx context.Context, db *gorm.DB, event *dto.PasswordResetEvent) error
 }
 
 var _ EmailProducer = &EmailProducerImpl{}

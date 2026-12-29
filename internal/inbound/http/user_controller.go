@@ -200,6 +200,46 @@ func (c *UserController) ResendVerification(ctx *fiber.Ctx) error {
 	return response.Data(ctx, http.StatusAccepted, "ok")
 }
 
+// ForgotPassword godoc
+//
+//	@Summary	Send a link to choose a new password
+//	@Tags		users
+//	@Param		request	body		dto.ForgotPasswordRequest	true	"Email address"
+//	@Success	202		{object}	response.WebResponse[string]
+//	@Router		/api/users/_forgot_password [post]
+func (c *UserController) ForgotPassword(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+	var req dto.ForgotPasswordRequest
+	if err := ctx.BodyParser(&req); err != nil {
+		return errkit.AddFuncName(errkit.SetCode(err, http.StatusBadRequest), "http.(*UserController).ForgotPassword")
+	}
+	if err := c.Usecase.ForgotPassword(ctx.UserContext(), req); err != nil {
+		return errkit.AddFuncName(err, "http.(*UserController).ForgotPassword")
+	}
+	return response.Data(ctx, http.StatusAccepted, "ok")
+}
+
+// ResetPassword godoc
+//
+//	@Summary	Choose a new password with the emailed token
+//	@Tags		users
+//	@Param		request	body		dto.ResetPasswordRequest	true	"Token and new password"
+//	@Success	200		{object}	response.WebResponse[string]
+//	@Router		/api/users/_reset_password [post]
+func (c *UserController) ResetPassword(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+	var req dto.ResetPasswordRequest
+	if err := ctx.BodyParser(&req); err != nil {
+		return errkit.AddFuncName(errkit.SetCode(err, http.StatusBadRequest), "http.(*UserController).ResetPassword")
+	}
+	if err := c.Usecase.ResetPassword(ctx.UserContext(), req); err != nil {
+		return errkit.AddFuncName(err, "http.(*UserController).ResetPassword")
+	}
+	return response.Data(ctx, http.StatusOK, "ok")
+}
+
 // VerifyEmail godoc
 //
 //	@Summary		Verify email

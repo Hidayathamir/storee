@@ -19,6 +19,8 @@ Usernames are case-insensitive at registration and login. The migration stops if
 
 To request a verification link, send `POST /api/users/_resend_verification` with `{"email":"user@example.org"}`. A valid request returns `202` for unknown, verified and unverified addresses. Unverified accounts can receive one email per minute. A resend preserves a valid link and its expiry. Expired links are replaced with a link valid for 24 hours. Keep the producer and email consumer running.
 
+A user who forgot the password sends `POST /api/users/_forgot_password` with the email. The answer is always `202`, so it does not tell who has an account. The email has the username and a link to the page `EMAIL_PASSWORD_RESET_URL` of the website. The link works one time, for one hour, and at most one email goes out per minute. A new password signs the user out on every device.
+
 Use `APP_ENV=development DEV_INFRA=1 make run-all` to publish development services on loopback. Use the same flag with `make stop-all`. Live tests require `E2E_DISPOSABLE=1 make e2e-full` and use separate stores. Add `E2E_RUN=<pattern>` to run only the matching tests.
 
 ## Release checklist
@@ -54,6 +56,7 @@ Put these in `.env`:
 - `APP_BIND_ADDRESS=127.0.0.1`, when the proxy runs on the same server. Then nobody can go around the proxy. `WEB_TRUSTED_PROXIES` is then the Docker network of the API: `docker network inspect storee_default -f '{{(index .IPAM.Config 0).Subnet}}'` (start the stack once to create it).
 - The reverse proxy in front of the API must pass WebSocket upgrades (`/api/chats/_ws`), or new chat messages take a few seconds.
 - `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`, `EMAIL_SMTP_USERNAME`, `EMAIL_SMTP_PASSWORD`, `EMAIL_FROM`: a real mail server.
+- `EMAIL_PASSWORD_RESET_URL`: the page of the website for a new password, for example `https://shop.example/auth/reset-password`.
 
 The API and `storee-web` must be on the same site (for example `api.example.com` and `www.example.com`), or the login cookie does not work.
 
@@ -166,7 +169,7 @@ Release the old `storee-web` too. `storee-new-data.dump` keeps the lost data, so
 - A payment that comes after the deadline is refunded.
 - A seller moves available money to a bank account with `POST /api/payouts` (10,000 rupiah or more) and sees the list with `GET /api/payouts`. The client sends a `request_id`, so a request that is sent twice makes one payout. The list and the logs never show the full account number.
 - Refunds and payouts are only records. No payment provider moves real money yet.
-- Request limits are on (`ratelimit.*`): one address can send 30 requests per minute to register, log in, verify an email or confirm a payment, and can try one username 10 times in 5 minutes. Set `RATELIMIT_ENABLED=false` to turn them off for tests.
+- Request limits are on (`ratelimit.*`): one address can send 30 requests per minute to register, log in, verify an email, reset a password or confirm a payment, and can try one username 10 times in 5 minutes. Set `RATELIMIT_ENABLED=false` to turn them off for tests.
 - `workerorderexpiry` does all steps that depend on a deadline, so it must run.
 - `per_user_limit` (1 to 5, default 1) limits how often one buyer can use a voucher. A cancelled order gives the use back.
 - Vouchers and flash sales from before this rule belong to the platform. Those vouchers have no limit per buyer.

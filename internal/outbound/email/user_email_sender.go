@@ -11,6 +11,7 @@ import (
 
 type UserEmailSender interface {
 	SendVerificationEmail(ctx context.Context, req dto.SendVerificationEmailRequest) error
+	SendPasswordResetEmail(ctx context.Context, req dto.SendPasswordResetEmailRequest) error
 }
 
 var _ UserEmailSender = &UserEmailSenderImpl{}

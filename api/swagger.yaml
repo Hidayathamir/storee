@@ -608,6 +608,14 @@ definitions:
       variant_id:
         type: integer
     type: object
+  github_com_Hidayathamir_storee_internal_dto.ForgotPasswordRequest:
+    properties:
+      email:
+        maxLength: 255
+        type: string
+    required:
+    - email
+    type: object
   github_com_Hidayathamir_storee_internal_dto.ListBannedUsersResponse:
     properties:
       has_more:
@@ -1129,6 +1137,19 @@ definitions:
         type: string
     required:
     - email
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.ResetPasswordRequest:
+    properties:
+      password:
+        maxLength: 100
+        minLength: 12
+        type: string
+      token:
+        maxLength: 255
+        type: string
+    required:
+    - password
+    - token
     type: object
   github_com_Hidayathamir_storee_internal_dto.ReturnResponse:
     properties:
@@ -4192,6 +4213,23 @@ paths:
       summary: Upload avatar
       tags:
       - users
+  /api/users/_forgot_password:
+    post:
+      parameters:
+      - description: Email address
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ForgotPasswordRequest'
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
+      summary: Send a link to choose a new password
+      tags:
+      - users
   /api/users/_login:
     post:
       description: Authenticate a user and return access token
@@ -4238,6 +4276,23 @@ paths:
           schema:
             $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
       summary: Request another email verification link
+      tags:
+      - users
+  /api/users/_reset_password:
+    post:
+      parameters:
+      - description: Token and new password
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ResetPasswordRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
+      summary: Choose a new password with the emailed token
       tags:
       - users
   /api/users/_verify_email:

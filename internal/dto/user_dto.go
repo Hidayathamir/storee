@@ -49,6 +49,23 @@ type EmailVerificationEvent struct {
 	Token  string `json:"token"   validate:"required"`
 }
 
+// ForgotPasswordRequest asks for an email with a link to choose a new password.
+type ForgotPasswordRequest struct {
+	Email string `json:"email" validate:"required,email,max=255"`
+}
+
+// PasswordResetEvent carries no token, because it stays in the outbox and in Kafka.
+type PasswordResetEvent struct {
+	UserID    int64 `json:"user_id"    validate:"required"`
+	ExpiresAt int64 `json:"expires_at" validate:"required"`
+}
+
+// ResetPasswordRequest carries the token of the emailed link.
+type ResetPasswordRequest struct {
+	Token    string `json:"token"    validate:"required,max=255"`
+	Password string `json:"password" validate:"required,min=12,max=100"`
+}
+
 type UpdateUserRequest struct {
 	ID              int64   `json:"-"                validate:"required"`
 	Password        string  `json:"password"         validate:"omitempty,min=12,max=100"`

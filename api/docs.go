@@ -2900,6 +2900,33 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/users/_forgot_password": {
+            "post": {
+                "tags": [
+                    "users"
+                ],
+                "summary": "Send a link to choose a new password",
+                "parameters": [
+                    {
+                        "description": "Email address",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ForgotPasswordRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string"
+                        }
+                    }
+                }
+            }
+        },
         "/api/users/_login": {
             "post": {
                 "description": "Authenticate a user and return access token",
@@ -2970,6 +2997,33 @@ const docTemplate = `{
                 "responses": {
                     "202": {
                         "description": "Accepted",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/users/_reset_password": {
+            "post": {
+                "tags": [
+                    "users"
+                ],
+                "summary": "Choose a new password with the emailed token",
+                "parameters": [
+                    {
+                        "description": "Token and new password",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ResetPasswordRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string"
                         }
@@ -4459,6 +4513,18 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.ForgotPasswordRequest": {
+            "type": "object",
+            "required": [
+                "email"
+            ],
+            "properties": {
+                "email": {
+                    "type": "string",
+                    "maxLength": 255
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.ListBannedUsersResponse": {
             "type": "object",
             "properties": {
@@ -5244,6 +5310,24 @@ const docTemplate = `{
             ],
             "properties": {
                 "email": {
+                    "type": "string",
+                    "maxLength": 255
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_dto.ResetPasswordRequest": {
+            "type": "object",
+            "required": [
+                "password",
+                "token"
+            ],
+            "properties": {
+                "password": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "minLength": 12
+                },
+                "token": {
                     "type": "string",
                     "maxLength": 255
                 }

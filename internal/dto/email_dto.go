@@ -7,3 +7,11 @@ type SendVerificationEmailRequest struct {
 	Name  string
 	Token string
 }
+
+// SendPasswordResetEmailRequest tells the username too, because the login needs it.
+type SendPasswordResetEmailRequest struct {
+	To       string
+	Name     string
+	Username string
+	Token    string
+}

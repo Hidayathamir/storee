@@ -173,5 +173,6 @@ const (
 	EmailVerifiedAt            Column = "email_verified_at"
 	VerificationTokenExpiresAt Column = "verification_token_expires_at"
 	VerificationSentAt         Column = "verification_sent_at"
+	PasswordResetSentAt        Column = "password_reset_sent_at"
 	Email                      Column = "email"
 )

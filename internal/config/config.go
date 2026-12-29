@@ -43,6 +43,7 @@ func NewConfig() *Config {
 	// The reason validation runs here is because every binary must fail at boot on a bad origin or email URL, not panic per-message inside a consumer.
 	_ = config.GetAWSExternalEndpoint()
 	_ = config.GetEmailVerificationURL()
+	_ = config.GetEmailPasswordResetURL()
 
 	if config.GetAuthJWTSecret() == "" && config.IsDevelopment() {
 		config.SetAuthJWTSecret(developmentJWTSecret())
@@ -342,6 +343,12 @@ func (c *Config) GetEmailVerificationURL() string {
 	}
 	// The reason a localhost literal is the last resort is because host-dev has no external origin and no configured URL, and boot must not panic for a missing optional override.
 	return "http://localhost:23001/api/users/_verify_email"
+}
+
+// GetEmailPasswordResetURL returns the page of the website where a user chooses a new
+// password.
+func (c *Config) GetEmailPasswordResetURL() string {
+	return canonicalURL(parseHTTPURL(strings.TrimSpace(c.GetString(EmailPasswordResetURL)), "email.password_reset_url"))
 }
 
 func isHTTPorHTTPS(scheme string) bool {

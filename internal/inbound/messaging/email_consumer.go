@@ -41,3 +41,23 @@ func (c *EmailConsumer) SendVerificationEmail(ctx context.Context, record *kgo.R
 
 	return nil
 }
+
+func (c *EmailConsumer) SendPasswordResetEmail(ctx context.Context, record *kgo.Record) error {
+	ctx, span := telemetry.StartConsumer(ctx, record)
+	defer span.End()
+
+	event := dto.PasswordResetEvent{}
+	err := json.Unmarshal(record.Value, &event)
+	if err != nil {
+		logkit.Logger.WithContext(ctx).WithError(err).Error()
+		return errkit.AddFuncName(errkit.WrapNonRetryable(err), "messaging.(*EmailConsumer).SendPasswordResetEmail")
+	}
+
+	err = c.Usecase.SendPasswordReset(ctx, event)
+	if err != nil {
+		logkit.Logger.WithContext(ctx).WithError(err).Error()
+		return errkit.AddFuncName(err, "messaging.(*EmailConsumer).SendPasswordResetEmail")
+	}
+
+	return nil
+}

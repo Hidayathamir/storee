@@ -20,6 +20,9 @@ var _ email.UserEmailSender = &UserEmailSenderMock{}
 //
 //		// make and configure a mocked email.UserEmailSender
 //		mockedUserEmailSender := &UserEmailSenderMock{
+//			SendPasswordResetEmailFunc: func(ctx context.Context, req dto.SendPasswordResetEmailRequest) error {
+//				panic("mock out the SendPasswordResetEmail method")
+//			},
 //			SendVerificationEmailFunc: func(ctx context.Context, req dto.SendVerificationEmailRequest) error {
 //				panic("mock out the SendVerificationEmail method")
 //			},
@@ -30,11 +33,21 @@ var _ email.UserEmailSender = &UserEmailSenderMock{}
 //
 //	}
 type UserEmailSenderMock struct {
+	// SendPasswordResetEmailFunc mocks the SendPasswordResetEmail method.
+	SendPasswordResetEmailFunc func(ctx context.Context, req dto.SendPasswordResetEmailRequest) error
+
 	// SendVerificationEmailFunc mocks the SendVerificationEmail method.
 	SendVerificationEmailFunc func(ctx context.Context, req dto.SendVerificationEmailRequest) error
 
 	// calls tracks calls to the methods.
 	calls struct {
+		// SendPasswordResetEmail holds details about calls to the SendPasswordResetEmail method.
+		SendPasswordResetEmail []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.SendPasswordResetEmailRequest
+		}
 		// SendVerificationEmail holds details about calls to the SendVerificationEmail method.
 		SendVerificationEmail []struct {
 			// Ctx is the ctx argument value.
@@ -43,7 +56,44 @@ type UserEmailSenderMock struct {
 			Req dto.SendVerificationEmailRequest
 		}
 	}
-	lockSendVerificationEmail sync.RWMutex
+	lockSendPasswordResetEmail sync.RWMutex
+	lockSendVerificationEmail  sync.RWMutex
+}
+
+// SendPasswordResetEmail calls SendPasswordResetEmailFunc.
+func (mock *UserEmailSenderMock) SendPasswordResetEmail(ctx context.Context, req dto.SendPasswordResetEmailRequest) error {
+	if mock.SendPasswordResetEmailFunc == nil {
+		panic("UserEmailSenderMock.SendPasswordResetEmailFunc: method is nil but UserEmailSender.SendPasswordResetEmail was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.SendPasswordResetEmailRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockSendPasswordResetEmail.Lock()
+	mock.calls.SendPasswordResetEmail = append(mock.calls.SendPasswordResetEmail, callInfo)
+	mock.lockSendPasswordResetEmail.Unlock()
+	return mock.SendPasswordResetEmailFunc(ctx, req)
+}
+
+// SendPasswordResetEmailCalls gets all the calls that were made to SendPasswordResetEmail.
+// Check the length with:
+//
+//	len(mockedUserEmailSender.SendPasswordResetEmailCalls())
+func (mock *UserEmailSenderMock) SendPasswordResetEmailCalls() []struct {
+	Ctx context.Context
+	Req dto.SendPasswordResetEmailRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.SendPasswordResetEmailRequest
+	}
+	mock.lockSendPasswordResetEmail.RLock()
+	calls = mock.calls.SendPasswordResetEmail
+	mock.lockSendPasswordResetEmail.RUnlock()
+	return calls
 }
 
 // SendVerificationEmail calls SendVerificationEmailFunc.
