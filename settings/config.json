@@ -32,6 +32,7 @@
     "address": "http://localhost:29200"
   },
   "email": {
+    "password_reset_url": "http://localhost:5173/auth/reset-password",
     "smtp": {
       "host": "localhost",
       "port": 21025,

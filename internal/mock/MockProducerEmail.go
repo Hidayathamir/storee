@@ -21,6 +21,9 @@ var _ messaging.EmailProducer = &EmailProducerMock{}
 //
 //		// make and configure a mocked messaging.EmailProducer
 //		mockedEmailProducer := &EmailProducerMock{
+//			SendPasswordResetEmailFunc: func(ctx context.Context, db *gorm.DB, event *dto.PasswordResetEvent) error {
+//				panic("mock out the SendPasswordResetEmail method")
+//			},
 //			SendVerificationEmailFunc: func(ctx context.Context, db *gorm.DB, event *dto.EmailVerificationEvent) error {
 //				panic("mock out the SendVerificationEmail method")
 //			},
@@ -31,11 +34,23 @@ var _ messaging.EmailProducer = &EmailProducerMock{}
 //
 //	}
 type EmailProducerMock struct {
+	// SendPasswordResetEmailFunc mocks the SendPasswordResetEmail method.
+	SendPasswordResetEmailFunc func(ctx context.Context, db *gorm.DB, event *dto.PasswordResetEvent) error
+
 	// SendVerificationEmailFunc mocks the SendVerificationEmail method.
 	SendVerificationEmailFunc func(ctx context.Context, db *gorm.DB, event *dto.EmailVerificationEvent) error
 
 	// calls tracks calls to the methods.
 	calls struct {
+		// SendPasswordResetEmail holds details about calls to the SendPasswordResetEmail method.
+		SendPasswordResetEmail []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// Event is the event argument value.
+			Event *dto.PasswordResetEvent
+		}
 		// SendVerificationEmail holds details about calls to the SendVerificationEmail method.
 		SendVerificationEmail []struct {
 			// Ctx is the ctx argument value.
@@ -46,7 +61,48 @@ type EmailProducerMock struct {
 			Event *dto.EmailVerificationEvent
 		}
 	}
-	lockSendVerificationEmail sync.RWMutex
+	lockSendPasswordResetEmail sync.RWMutex
+	lockSendVerificationEmail  sync.RWMutex
+}
+
+// SendPasswordResetEmail calls SendPasswordResetEmailFunc.
+func (mock *EmailProducerMock) SendPasswordResetEmail(ctx context.Context, db *gorm.DB, event *dto.PasswordResetEvent) error {
+	if mock.SendPasswordResetEmailFunc == nil {
+		panic("EmailProducerMock.SendPasswordResetEmailFunc: method is nil but EmailProducer.SendPasswordResetEmail was just called")
+	}
+	callInfo := struct {
+		Ctx   context.Context
+		Db    *gorm.DB
+		Event *dto.PasswordResetEvent
+	}{
+		Ctx:   ctx,
+		Db:    db,
+		Event: event,
+	}
+	mock.lockSendPasswordResetEmail.Lock()
+	mock.calls.SendPasswordResetEmail = append(mock.calls.SendPasswordResetEmail, callInfo)
+	mock.lockSendPasswordResetEmail.Unlock()
+	return mock.SendPasswordResetEmailFunc(ctx, db, event)
+}
+
+// SendPasswordResetEmailCalls gets all the calls that were made to SendPasswordResetEmail.
+// Check the length with:
+//
+//	len(mockedEmailProducer.SendPasswordResetEmailCalls())
+func (mock *EmailProducerMock) SendPasswordResetEmailCalls() []struct {
+	Ctx   context.Context
+	Db    *gorm.DB
+	Event *dto.PasswordResetEvent
+} {
+	var calls []struct {
+		Ctx   context.Context
+		Db    *gorm.DB
+		Event *dto.PasswordResetEvent
+	}
+	mock.lockSendPasswordResetEmail.RLock()
+	calls = mock.calls.SendPasswordResetEmail
+	mock.lockSendPasswordResetEmail.RUnlock()
+	return calls
 }
 
 // SendVerificationEmail calls SendVerificationEmailFunc.

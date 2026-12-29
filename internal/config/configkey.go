@@ -27,12 +27,13 @@ const (
 
 	ElasticsearchAddress = "elasticsearch.address"
 
-	EmailSMTPHost        = "email.smtp.host"
-	EmailSMTPPort        = "email.smtp.port"
-	EmailSMTPUsername    = "email.smtp.username"
-	EmailSMTPPassword    = "email.smtp.password"
-	EmailFrom            = "email.from"
-	EmailVerificationURL = "email.verification_url"
+	EmailSMTPHost         = "email.smtp.host"
+	EmailSMTPPort         = "email.smtp.port"
+	EmailSMTPUsername     = "email.smtp.username"
+	EmailSMTPPassword     = "email.smtp.password"
+	EmailFrom             = "email.from"
+	EmailVerificationURL  = "email.verification_url"
+	EmailPasswordResetURL = "email.password_reset_url"
 
 	KafkaBootstrapServers   = "kafka.bootstrap.servers"
 	KafkaAutoOffsetReset    = "kafka.auto.offset.reset"

@@ -19,6 +19,7 @@ type User struct {
 	VerificationToken          string         `gorm:"column:verification_token"`
 	VerificationTokenExpiresAt *time.Time     `gorm:"column:verification_token_expires_at"`
 	VerificationSentAt         *time.Time     `gorm:"column:verification_sent_at"`
+	PasswordResetSentAt        *time.Time     `gorm:"column:password_reset_sent_at"`
 	AvatarURL                  string         `gorm:"column:avatar_url"`
 	Bio                        string         `gorm:"column:bio"`
 	IsAdmin                    bool           `gorm:"column:is_admin"`

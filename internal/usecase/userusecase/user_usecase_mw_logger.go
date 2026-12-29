@@ -49,6 +49,33 @@ func (u *UserUsecaseMwLogger) ResendVerification(ctx context.Context, req dto.Re
 	return err
 }
 
+func (u *UserUsecaseMwLogger) ForgotPassword(ctx context.Context, req dto.ForgotPasswordRequest) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+	err := u.Next.ForgotPassword(ctx, req)
+	telemetry.RecordError(span, err)
+	logkit.LogMw(ctx, logrus.Fields{}, err)
+	return err
+}
+
+func (u *UserUsecaseMwLogger) SendPasswordReset(ctx context.Context, req dto.PasswordResetEvent) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+	err := u.Next.SendPasswordReset(ctx, req)
+	telemetry.RecordError(span, err)
+	logkit.LogMw(ctx, logrus.Fields{"req": req}, err)
+	return err
+}
+
+func (u *UserUsecaseMwLogger) ResetPassword(ctx context.Context, req dto.ResetPasswordRequest) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+	err := u.Next.ResetPassword(ctx, req)
+	telemetry.RecordError(span, err)
+	logkit.LogMw(ctx, logrus.Fields{}, err)
+	return err
+}
+
 func (u *UserUsecaseMwLogger) VerifyEmail(ctx context.Context, req dto.VerifyEmailRequest) error {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()

@@ -39,3 +39,20 @@ func (p *EmailProducerMwLogger) SendVerificationEmail(ctx context.Context, db *g
 
 	return err
 }
+
+func (p *EmailProducerMwLogger) SendPasswordResetEmail(ctx context.Context, db *gorm.DB, event *dto.PasswordResetEvent) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.MessagingRetry(ctx, func() error {
+		return p.Next.SendPasswordResetEmail(ctx, db, event)
+	})
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"event": event,
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return err
+}

@@ -28,6 +28,20 @@ func Setup(ctx context.Context, cfg *config.Config, producer *kgo.Client, consum
 	})
 
 	wg.Go(func() {
+		consumerGroup := consumergroup.EmailPasswordResetSend
+		_topic := topic.EmailPasswordReset
+		handler := messaging.IdempotencyHandlerSinglePostInsert(usecases.IdempotencyUsecase, consumerGroup, consumers.EmailConsumer.SendPasswordResetEmail)
+		messaging.ConsumeEventSingle(ctx, cfg, producer, consumerGroup, _topic, handler)
+	})
+
+	wg.Go(func() {
+		consumerGroup := consumergroup.EmailPasswordResetSendRetry
+		_topic := topic.EmailPasswordReset
+		handler := messaging.IdempotencyHandlerSinglePostInsert(usecases.IdempotencyUsecase, consumerGroup, consumers.EmailConsumer.SendPasswordResetEmail)
+		messaging.ConsumeEventRetry(ctx, cfg, producer, consumerGroup, _topic, handler)
+	})
+
+	wg.Go(func() {
 		consumerGroup := consumergroup.OrderStatusSend
 		_topic := topic.OrderStatus
 		handler := messaging.IdempotencyHandlerSingle(usecases.IdempotencyUsecase, consumerGroup, consumers.OrderStatusConsumer.SendOrderStatus)
