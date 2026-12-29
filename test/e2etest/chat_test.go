@@ -37,7 +37,7 @@ func unreadChats(t *testing.T, token string) int64 {
 }
 
 func TestChatBetweenBuyerAndShop(t *testing.T) {
-	shop, _, _ := seedShop(t)
+	shop, _, lampID := seedShop(t)
 	buyer, stranger := otherUser(t, "buyer"), otherUser(t, "stranger")
 	shopID, buyerID, strangerID := userIDOf(t, shop), userIDOf(t, buyer), userIDOf(t, stranger)
 
@@ -47,6 +47,12 @@ func TestChatBetweenBuyerAndShop(t *testing.T) {
 	requireStatus(t, http.StatusBadRequest, buyer, http.MethodPost, "/api/chats", message(buyerID, "me", "b0"))
 	requireStatus(t, http.StatusNotFound, buyer, http.MethodPost, "/api/chats", message(999999999, "hi", "b0"))
 	requireStatus(t, http.StatusUnauthorized, "", http.MethodGet, "/api/chats", nil)
+
+	// A draft or a deleted product does not make a shop.
+	productID := createdID(t, stranger, "/api/products", dto.CreateProductRequest{Name: "Cup", Slug: "cup", CategoryID: categoryOf(t, lampID), Status: "draft"})
+	requireStatus(t, http.StatusForbidden, buyer, http.MethodPost, "/api/chats", message(strangerID, "hi", "b0"))
+	require.NoError(t, db.Exec("update products set status = 'active', deleted_at = now() where id = ?", productID).Error)
+	requireStatus(t, http.StatusForbidden, buyer, http.MethodPost, "/api/chats", message(strangerID, "hi", "b0"))
 
 	first := createdID(t, buyer, "/api/chats", message(shopID, "Is it in stock?", "b1"))
 	require.Equal(t, first, createdID(t, buyer, "/api/chats", message(shopID, "Is it in stock?", "b1")), "a repeated request")
@@ -85,6 +91,11 @@ func TestChatBetweenBuyerAndShop(t *testing.T) {
 	require.NotNil(t, thread.Items[0].ReadAt)
 	require.Len(t, getData[dto.ThreadResponse](t, buyer, fmt.Sprintf("/api/chats/%d?before_id=9999999999", shopID)).Items, 3)
 
+	// A chat goes on when the shop has no active product any more.
+	require.NoError(t, db.Exec("update products set status = 'draft' where id = ?", lampID).Error)
+	createdID(t, buyer, "/api/chats", message(shopID, "Thanks", "b3"))
+	requireStatus(t, http.StatusForbidden, otherUser(t, "late"), http.MethodPost, "/api/chats", message(shopID, "hi", "l1"))
+
 	// Another user sees nothing of this conversation.
 	require.Empty(t, getData[dto.ThreadResponse](t, stranger, fmt.Sprintf("/api/chats/%d", buyerID)).Items)
 }
@@ -93,6 +104,8 @@ func TestShopMayWriteFirstToItsCustomer(t *testing.T) {
 	s := seedTwoShops(t)
 	s.checkout(t, "")
 	buyerID := userIDOf(t, s.buyer)
+	require.NoError(t, db.Exec("update products set status = 'draft'").Error)
+	createdID(t, s.buyer, "/api/chats", message(userIDOf(t, s.owner), "Where is my order?", "1"))
 	createdID(t, s.owner, "/api/chats", message(buyerID, "Which color?", "1"))
 	createdID(t, s.rival, "/api/chats", message(buyerID, "Which size?", "1"))
 	require.Equal(t, int64(2), unreadChats(t, s.buyer))
