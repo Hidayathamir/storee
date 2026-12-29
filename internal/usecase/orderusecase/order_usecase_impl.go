@@ -3,6 +3,7 @@ package orderusecase
 import (
 	"context"
 	"errors"
+	"math/bits"
 	"net/http"
 	"slices"
 	"sort"
@@ -24,19 +25,19 @@ const (
 	maxListLimit     = 100
 )
 
-func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderRequest) (dto.OrderResponse, error) {
+func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderRequest) (dto.CheckoutResponse, error) {
 	err := validatorkit.Validate.Struct(&req)
 	if err != nil {
 		err = errkit.SetCode(err, http.StatusBadRequest)
-		return dto.OrderResponse{}, errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
+		return dto.CheckoutResponse{}, errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
 	}
 
 	address := entity.Address{}
 	if err := u.AddressRepository.FindByID(ctx, u.DB, &address, req.AddressID, req.UserID); err != nil {
-		return dto.OrderResponse{}, errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
+		return dto.CheckoutResponse{}, errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
 	}
 
-	order := entity.Order{}
+	checkout := entity.Checkout{UserID: req.UserID}
 	err = u.DB.Transaction(func(tx *gorm.DB) error {
 		cart := entity.Cart{}
 		if err := u.CartRepository.FindByUserIDForUpdate(ctx, tx, &cart, req.UserID); err != nil {
@@ -65,8 +66,8 @@ func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderReques
 			return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
 		}
 		orderItems := make(entity.OrderItemList, 0, len(itemList))
+		rowSubtotals := make([]int64, 0, len(itemList))
 		var subtotal int64
-		sellerSubtotals := map[int64]int64{}
 		flashRedeems := make([]flashRedeem, 0, len(itemList))
 		for i, item := range itemList {
 			variant := variants[i]
@@ -89,69 +90,46 @@ func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderReques
 				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
 			}
 			subtotal += rowSubtotal
-			if product.SellerID != nil {
-				sellerSubtotals[*product.SellerID] += rowSubtotal
+			rowSubtotals = append(rowSubtotals, rowSubtotal)
+		}
+
+		orders, orderOf := splitByShop(orderItems, rowSubtotals)
+		if code := strings.TrimSpace(req.VoucherCode); code != "" {
+			if err := u.redeemVoucher(ctx, tx, orders, code, req.UserID, subtotal); err != nil {
+				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
 			}
 		}
 
-		discount := int64(0)
-		voucherCode := strings.TrimSpace(req.VoucherCode)
-		if voucherCode != "" {
-			voucher := entity.Voucher{}
-			if err := u.VoucherRepository.FindByCodeForUpdate(ctx, tx, &voucher, voucherCode); err != nil {
-				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
+		expiresAt := time.Now().Add(time.Duration(u.Config.GetOrderPaymentTTLSeconds()) * time.Second)
+		for i := range orders {
+			orders[i].UserID = req.UserID
+			orders[i].AddressID = req.AddressID
+			orders[i].DeliveryAddress = &entity.DeliveryAddress{
+				RecipientName: address.RecipientName,
+				Phone:         address.Phone,
+				Province:      address.Province,
+				City:          address.City,
+				District:      address.District,
+				PostalCode:    address.PostalCode,
+				Detail:        address.Detail,
 			}
-			now := time.Now()
-			if !voucher.ExpiresAt.After(now) {
-				err := errkit.SetMessage(errkit.SetCode(errors.New("voucher expired"), http.StatusBadRequest), "voucher expired")
-				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
-			}
-			if voucher.UsageLimit > 0 && voucher.UsedCount >= voucher.UsageLimit {
-				err := errkit.SetMessage(errkit.SetCode(errors.New("voucher exhausted"), http.StatusConflict), "voucher exhausted")
-				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
-			}
-			if voucher.PerUserLimit > 0 {
-				var used int64
-				if err := u.VoucherRepository.CountUserRedemptions(ctx, tx, &used, voucher.ID, req.UserID); err != nil {
-					return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
-				}
-				if used >= voucher.PerUserLimit {
-					err := errkit.SetMessage(errkit.SetCode(errors.New("voucher already used"), http.StatusConflict), "voucher already used")
-					return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
-				}
-			}
-			eligible, ok := voucher.EligibleSubtotal(subtotal, sellerSubtotals)
-			if !ok {
-				err := errkit.SetMessage(errkit.SetCode(errors.New("voucher is for another shop"), http.StatusBadRequest), "voucher is for another shop")
-				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
-			}
-			if eligible < voucher.MinSpend {
-				err := errkit.SetMessage(errkit.SetCode(errors.New("voucher minimum spend not met"), http.StatusBadRequest), "voucher minimum spend not met")
-				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
-			}
-			discount = voucherDiscount(voucher.DiscountType, voucher.DiscountValue, eligible)
-			if err := u.VoucherRepository.Redeem(ctx, tx, &voucher, now); err != nil {
-				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
-			}
-			voucherID := voucher.ID
-			order.VoucherID = &voucherID
-			order.VoucherCode = voucher.Code
-			order.DiscountAmount = discount
+			orders[i].Status = entity.OrderStatusPendingPayment
+			orders[i].ExpiresAt = expiresAt
+			orders[i].Total = orders[i].Subtotal - orders[i].DiscountAmount
+			checkout.Total += orders[i].Total
 		}
-		total := subtotal - discount
-
-		order.UserID = req.UserID
-		order.AddressID = req.AddressID
-		order.Status = entity.OrderStatusPendingPayment
-		order.ExpiresAt = time.Now().Add(time.Duration(u.Config.GetOrderPaymentTTLSeconds()) * time.Second)
-		order.Subtotal = subtotal
-		order.Total = total
-		if err := u.OrderRepository.Create(ctx, tx, &order); err != nil {
+		if err := u.OrderRepository.CreateCheckout(ctx, tx, &checkout); err != nil {
 			return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
+		}
+		for i := range orders {
+			orders[i].CheckoutID = checkout.ID
+			if err := u.OrderRepository.Create(ctx, tx, &orders[i]); err != nil {
+				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
+			}
 		}
 
 		for i := range orderItems {
-			orderItems[i].OrderID = order.ID
+			orderItems[i].OrderID = orders[orderOf[i]].ID
 		}
 		if err := u.OrderRepository.CreateItems(ctx, tx, &orderItems); err != nil {
 			return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
@@ -189,16 +167,117 @@ func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderReques
 			return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
 		}
 
-		order.Items = orderItems
+		for i, item := range orderItems {
+			orders[orderOf[i]].Items = append(orders[orderOf[i]].Items, item)
+		}
+		checkout.Orders = orders
 		return nil
 	})
 	if err != nil {
-		return dto.OrderResponse{}, errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
+		return dto.CheckoutResponse{}, errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
 	}
 
-	res := dto.OrderResponse{}
-	converter.EntityOrderToDtoOrderResponse(order, &res)
+	res := dto.CheckoutResponse{}
+	converter.EntityCheckoutToDtoCheckoutResponse(checkout, &res)
 	return res, nil
+}
+
+// splitByShop makes one order per seller, in the order in which the sellers
+// first appear. The second result gives the index of the order of each item.
+func splitByShop(itemList entity.OrderItemList, subtotals []int64) (entity.OrderList, []int) {
+	orders := entity.OrderList{}
+	orderOf := make([]int, len(itemList))
+	bySeller := map[int64]int{}
+	for i, item := range itemList {
+		seller := int64(0)
+		if item.SellerID != nil {
+			seller = *item.SellerID
+		}
+		pos, ok := bySeller[seller]
+		if !ok {
+			pos = len(orders)
+			bySeller[seller] = pos
+			orders = append(orders, entity.Order{SellerID: item.SellerID})
+		}
+		orders[pos].Subtotal += subtotals[i]
+		orderOf[i] = pos
+	}
+	return orders, orderOf
+}
+
+// redeemVoucher uses the voucher one time for the checkout and puts the discount
+// on its orders: on the shop's own order, or on all orders by their subtotal.
+func (u *OrderUsecaseImpl) redeemVoucher(ctx context.Context, tx *gorm.DB, orders entity.OrderList, code string, userID int64, subtotal int64) error {
+	caller := "orderusecase.(*OrderUsecaseImpl).redeemVoucher"
+	voucher := entity.Voucher{}
+	if err := u.VoucherRepository.FindByCodeForUpdate(ctx, tx, &voucher, code); err != nil {
+		return errkit.AddFuncName(err, caller)
+	}
+	now := time.Now()
+	if !voucher.ExpiresAt.After(now) {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("voucher expired"), http.StatusBadRequest), "voucher expired")
+		return errkit.AddFuncName(err, caller)
+	}
+	if voucher.UsageLimit > 0 && voucher.UsedCount >= voucher.UsageLimit {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("voucher exhausted"), http.StatusConflict), "voucher exhausted")
+		return errkit.AddFuncName(err, caller)
+	}
+	if voucher.PerUserLimit > 0 {
+		var used int64
+		if err := u.VoucherRepository.CountUserRedemptions(ctx, tx, &used, voucher.ID, userID); err != nil {
+			return errkit.AddFuncName(err, caller)
+		}
+		if used >= voucher.PerUserLimit {
+			err := errkit.SetMessage(errkit.SetCode(errors.New("voucher already used"), http.StatusConflict), "voucher already used")
+			return errkit.AddFuncName(err, caller)
+		}
+	}
+	bySeller := map[int64]int64{}
+	for _, order := range orders {
+		if order.SellerID != nil {
+			bySeller[*order.SellerID] = order.Subtotal
+		}
+	}
+	eligible, ok := voucher.EligibleSubtotal(subtotal, bySeller)
+	if !ok {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("voucher is for another shop"), http.StatusBadRequest), "voucher is for another shop")
+		return errkit.AddFuncName(err, caller)
+	}
+	if eligible < voucher.MinSpend {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("voucher minimum spend not met"), http.StatusBadRequest), "voucher minimum spend not met")
+		return errkit.AddFuncName(err, caller)
+	}
+	if err := u.VoucherRepository.Redeem(ctx, tx, &voucher, now); err != nil {
+		return errkit.AddFuncName(err, caller)
+	}
+
+	discount := voucherDiscount(voucher.DiscountType, voucher.DiscountValue, eligible)
+	var before, given int64
+	for i := range orders {
+		order := &orders[i]
+		if voucher.SellerID != nil && (order.SellerID == nil || *order.SellerID != *voucher.SellerID) {
+			continue
+		}
+		// The reason each share is a difference of running totals is because separate rounding would lose or add units.
+		before += order.Subtotal
+		upTo := shareOf(discount, before, eligible)
+		order.DiscountAmount = upTo - given
+		given = upTo
+		order.VoucherID = &voucher.ID
+		order.VoucherCode = voucher.Code
+	}
+	return nil
+}
+
+// shareOf returns amount*part/whole without overflow. It needs amount <= whole
+// and part <= whole.
+func shareOf(amount int64, part int64, whole int64) int64 {
+	if whole <= 0 {
+		return 0
+	}
+	hi, lo := bits.Mul64(uint64(amount), uint64(part))
+	share, _ := bits.Div64(hi, lo, uint64(whole))
+	return int64(share)
 }
 
 // sendProductsChanged tells search that the stock of the ordered products moved.
@@ -266,9 +345,16 @@ func (u *OrderUsecaseImpl) GetByID(ctx context.Context, req dto.GetOrderRequest)
 	}
 
 	order := entity.Order{}
-	if err := u.OrderRepository.FindByID(ctx, u.DB, &order, req.ID, req.UserID); err != nil {
+	if err := u.OrderRepository.FindByID(ctx, u.DB, &order, req.ID); err != nil {
 		return dto.OrderResponse{}, errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).GetByID")
 	}
+	if order.UserID != req.UserID {
+		if !req.Actor.ManagesAny(order.SellerIDs()) {
+			err := errkit.SetMessage(errkit.SetCode(errors.New("order not found"), http.StatusNotFound), "order not found")
+			return dto.OrderResponse{}, errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).GetByID")
+		}
+	}
+	hideFromSeller(&order, req.UserID)
 
 	res := dto.OrderResponse{}
 	converter.EntityOrderToDtoOrderResponse(order, &res)
@@ -317,6 +403,7 @@ func (u *OrderUsecaseImpl) List(ctx context.Context, req dto.ListOrdersRequest) 
 
 	items := make([]dto.OrderResponse, 0, len(orderList))
 	for _, order := range orderList {
+		hideFromSeller(&order, req.UserID)
 		res := dto.OrderResponse{}
 		converter.EntityOrderToDtoOrderResponse(order, &res)
 		items = append(items, res)
@@ -329,6 +416,19 @@ func (u *OrderUsecaseImpl) List(ctx context.Context, req dto.ListOrdersRequest) 
 	}
 
 	return dto.ListOrdersResponse{Items: items, NextCursor: nextCursor, HasMore: hasMore}, nil
+}
+
+// hideFromSeller removes what a reader who is not the buyer must not see.
+func hideFromSeller(order *entity.Order, readerID int64) {
+	if order.UserID == readerID {
+		return
+	}
+	// The reason the checkout is removed is because it names the buyer's orders at other shops.
+	order.Checkout = nil
+	if order.Status == entity.OrderStatusPendingPayment || order.Status == entity.OrderStatusCancelled {
+		// The reason the address is removed is because the seller needs it only to ship.
+		order.DeliveryAddress = nil
+	}
 }
 
 func firstProductImageURL(product entity.Product) string {
@@ -428,8 +528,9 @@ func multipliedOverflows(a int64, b int64) bool {
 	return a*b/a != b
 }
 
-// Cancel cancels a pending_payment order owned by req.UserID and returns
-// its stock, flash pool and voucher redemption exactly once. Repeating the
+// Cancel cancels a pending_payment order owned by req.UserID, with every other
+// order of the same checkout because one payment covers them all. It returns
+// their stock, flash pool and voucher redemption exactly once. Repeating the
 // call on an already-cancelled order refuses with 409 (no second release,
 // no second event): the caller must not mistake a double-cancel for a
 // fresh cancellation. Paid/shipped/completed orders refuse with 409 too:
@@ -500,7 +601,8 @@ func (u *OrderUsecaseImpl) ExpirePending(ctx context.Context, now time.Time, lim
 // cancelOrderTx is the single cancel core shared by the user endpoint
 // (userID set: ownership enforced) and the expiry sweep (userID nil: the
 // caller already selected a due pending order, and this tx re-checks the
-// deadline under lock). The order row lock serializes racers; the guarded
+// deadline under lock). It cancels every order of the checkout. The lock on
+// those rows serializes racers; the guarded
 // UpdateStatus flip from pending_payment is the exactly-once claim — only
 // the winning transaction runs the releases below, in variant/link
 // ascending order to match Create's lock sequence. An already-cancelled
@@ -509,26 +611,33 @@ func (u *OrderUsecaseImpl) ExpirePending(ctx context.Context, now time.Time, lim
 // a racing manual cancel loses to the row lock then hits this same 409.
 func (u *OrderUsecaseImpl) cancelOrderTx(ctx context.Context, tx *gorm.DB, order *entity.Order, orderID int64, userID *int64, sweepNow time.Time) error {
 	caller := "orderusecase.(*OrderUsecaseImpl).cancelOrderTx"
-	if err := u.OrderRepository.FindByIDForUpdate(ctx, tx, order, orderID); err != nil {
+	if err := u.OrderRepository.FindByID(ctx, tx, order, orderID); err != nil {
 		return errkit.AddFuncName(err, caller)
 	}
 	if userID != nil && order.UserID != *userID {
 		err := errkit.SetMessage(errkit.SetCode(errors.New("order not found"), http.StatusNotFound), "order not found")
 		return errkit.AddFuncName(err, caller)
 	}
-	if order.Status == entity.OrderStatusCancelled {
+	orders := entity.OrderList{}
+	if err := u.OrderRepository.FindByCheckoutIDForUpdate(ctx, tx, &orders, order.CheckoutID); err != nil {
+		return errkit.AddFuncName(err, caller)
+	}
+	// The reason the first order decides is because all orders of a checkout stay pending_payment until one step pays or cancels all of them.
+	first := orders[0]
+	if first.Status == entity.OrderStatusCancelled {
 		if userID == nil {
-			// The reason the sweep treats an already-cancelled order as done is because a racing manual cancel already released stock; counting it as failure would exclude it and log a false error.
+			// The reason the sweep treats an already-cancelled order as done is because a racing manual cancel, or this batch, already released stock; counting it as failure would exclude it and log a false error.
+			order.Status = first.Status
 			return nil
 		}
 		err := errkit.SetMessage(errkit.SetCode(errors.New("order already cancelled"), http.StatusConflict), "order already cancelled")
 		return errkit.AddFuncName(err, caller)
 	}
-	if order.Status != entity.OrderStatusPendingPayment {
+	if first.Status != entity.OrderStatusPendingPayment {
 		err := errkit.SetMessage(errkit.SetCode(errors.New("order cannot be cancelled"), http.StatusConflict), "order cannot be cancelled")
 		return errkit.AddFuncName(err, caller)
 	}
-	if userID == nil && !sweepNow.IsZero() && sweepNow.Before(order.ExpiresAt) {
+	if userID == nil && !sweepNow.IsZero() && sweepNow.Before(first.ExpiresAt) {
 		// The reason the order is left pending is because the sweep peeked a
 		// stale due set (deadline moved after the scan); it then waits for
 		// its real deadline.
@@ -536,54 +645,34 @@ func (u *OrderUsecaseImpl) cancelOrderTx(ctx context.Context, tx *gorm.DB, order
 		return errkit.AddFuncName(err, caller)
 	}
 
-	itemList := entity.OrderItemList{}
-	if err := u.OrderRepository.FindItemsByOrderID(ctx, tx, &itemList, order.ID); err != nil {
-		return errkit.AddFuncName(err, caller)
-	}
-	order.Items = itemList
-
 	// The reason the transition is claimed first is because the CAS flip
 	// succeeds for exactly one transaction; losers block on the row lock,
 	// then see cancelled above.
-	if err := u.OrderRepository.UpdateStatus(ctx, tx, order, entity.OrderStatusCancelled); err != nil {
+	itemList := entity.OrderItemList{}
+	for i := range orders {
+		orderItems := entity.OrderItemList{}
+		if err := u.OrderRepository.FindItemsByOrderID(ctx, tx, &orderItems, orders[i].ID); err != nil {
+			return errkit.AddFuncName(err, caller)
+		}
+		if err := u.OrderRepository.UpdateStatus(ctx, tx, &orders[i], entity.OrderStatusCancelled); err != nil {
+			return errkit.AddFuncName(err, caller)
+		}
+		itemList = append(itemList, orderItems...)
+	}
+	order.Status = entity.OrderStatusCancelled
+
+	if err := u.returnStock(ctx, tx, itemList); err != nil {
 		return errkit.AddFuncName(err, caller)
 	}
-
-	stockReturns := map[int64]int64{}
-	flashReturns := map[int64]int64{}
-	for _, item := range itemList {
-		stockReturns[item.VariantID] += item.Quantity
-		if item.FlashSaleVariantID != nil && item.FlashQuantity > 0 {
-			flashReturns[*item.FlashSaleVariantID] += item.FlashQuantity
+	for _, o := range orders {
+		if o.VoucherID == nil {
+			continue
 		}
-	}
-	for _, variantID := range sortedKeys(stockReturns) {
-		if err := u.ProductVariantRepository.IncrementStock(ctx, tx, variantID, stockReturns[variantID]); err != nil {
+		// The reason only one release runs is because a checkout uses its voucher one time, also when several orders share the discount.
+		if err := u.VoucherRepository.Release(ctx, tx, *o.VoucherID); err != nil {
 			return errkit.AddFuncName(err, caller)
 		}
-	}
-	for _, linkID := range sortedKeys(flashReturns) {
-		if err := u.FlashSaleRepository.ReleaseFlash(ctx, tx, linkID, flashReturns[linkID]); err != nil {
-			return errkit.AddFuncName(err, caller)
-		}
-	}
-	// The reason legacy items are skipped above is because they carry
-	// flash_quantity but no link id (the link was never persisted before
-	// this feature), so their flash units cannot be returned. Stock and
-	// voucher still return.
-	for _, item := range itemList {
-		if item.FlashSaleVariantID == nil && item.FlashQuantity > 0 {
-			logkit.Logger.WithContext(ctx).WithField("order_id", order.ID).
-				WithField("variant_id", item.VariantID).
-				WithField("flash_quantity", item.FlashQuantity).
-				Warn("legacy order item has no flash link id, flash units not returned")
-		}
-	}
-
-	if order.VoucherID != nil {
-		if err := u.VoucherRepository.Release(ctx, tx, *order.VoucherID); err != nil {
-			return errkit.AddFuncName(err, caller)
-		}
+		break
 	}
 
 	// The reason the pending payment is deliberately NOT failed here is
@@ -596,10 +685,44 @@ func (u *OrderUsecaseImpl) cancelOrderTx(ctx context.Context, tx *gorm.DB, order
 	if err := u.sendProductsChanged(ctx, tx, itemList); err != nil {
 		return errkit.AddFuncName(err, caller)
 	}
+	for _, o := range orders {
+		event := dto.OrderStatusEvent{UserID: o.UserID, OrderID: o.ID, Status: entity.OrderStatusCancelled}
+		if err := u.OrderStatusProducer.SendOrderStatus(ctx, tx, &event); err != nil {
+			return errkit.AddFuncName(err, caller)
+		}
+	}
+	return nil
+}
 
-	event := dto.OrderStatusEvent{UserID: order.UserID, OrderID: order.ID, Status: entity.OrderStatusCancelled}
-	if err := u.OrderStatusProducer.SendOrderStatus(ctx, tx, &event); err != nil {
-		return errkit.AddFuncName(err, caller)
+// returnStock gives the stock and the flash sale units of cancelled items back,
+// in ascending id order to match the lock sequence of Create.
+func (u *OrderUsecaseImpl) returnStock(ctx context.Context, tx *gorm.DB, itemList entity.OrderItemList) error {
+	stockReturns := map[int64]int64{}
+	flashReturns := map[int64]int64{}
+	for _, item := range itemList {
+		stockReturns[item.VariantID] += item.Quantity
+		if item.FlashQuantity <= 0 {
+			continue
+		}
+		if item.FlashSaleVariantID == nil {
+			// The reason legacy items only log is because their flash sale link was never saved, so the flash units cannot be returned.
+			logkit.Logger.WithContext(ctx).WithField("order_id", item.OrderID).
+				WithField("variant_id", item.VariantID).
+				WithField("flash_quantity", item.FlashQuantity).
+				Warn("legacy order item has no flash link id, flash units not returned")
+			continue
+		}
+		flashReturns[*item.FlashSaleVariantID] += item.FlashQuantity
+	}
+	for _, variantID := range sortedKeys(stockReturns) {
+		if err := u.ProductVariantRepository.IncrementStock(ctx, tx, variantID, stockReturns[variantID]); err != nil {
+			return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).returnStock")
+		}
+	}
+	for _, linkID := range sortedKeys(flashReturns) {
+		if err := u.FlashSaleRepository.ReleaseFlash(ctx, tx, linkID, flashReturns[linkID]); err != nil {
+			return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).returnStock")
+		}
 	}
 	return nil
 }

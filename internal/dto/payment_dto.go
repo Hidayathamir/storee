@@ -4,7 +4,7 @@ import "time"
 
 type PaymentResponse struct {
 	ID         int64      `json:"id"`
-	OrderID    int64      `json:"order_id"`
+	CheckoutID int64      `json:"checkout_id"`
 	UserID     int64      `json:"user_id"`
 	Method     string     `json:"method"`
 	Status     string     `json:"status"`

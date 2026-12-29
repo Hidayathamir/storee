@@ -342,8 +342,10 @@ func TestOrderUsecaseImpl_Create_SetsExpiresAtAndPersistsFlashLink(t *testing.T)
 		return nil
 	}
 
-	res, err := f.Usecase.Create(context.Background(), dto.CreateOrderRequest{UserID: 1, AddressID: 5})
+	placed, err := f.Usecase.Create(context.Background(), dto.CreateOrderRequest{UserID: 1, AddressID: 5})
 	require.NoError(t, err)
+	require.Len(t, placed.Orders, 1)
+	res := placed.Orders[0]
 	require.False(t, res.ExpiresAt.IsZero(), "response must carry the payment deadline")
 	require.NoError(t, f.DB.ExpectationsWereMet())
 }

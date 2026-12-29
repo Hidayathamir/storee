@@ -27,8 +27,8 @@ var _ repository.PaymentRepository = &PaymentRepositoryMock{}
 //			FindByIDForUpdateFunc: func(ctx context.Context, db *gorm.DB, payment *entity.Payment, id int64) error {
 //				panic("mock out the FindByIDForUpdate method")
 //			},
-//			FindPendingByOrderIDFunc: func(ctx context.Context, db *gorm.DB, payment *entity.Payment, orderID int64) error {
-//				panic("mock out the FindPendingByOrderID method")
+//			FindPendingByCheckoutIDFunc: func(ctx context.Context, db *gorm.DB, payment *entity.Payment, checkoutID int64) error {
+//				panic("mock out the FindPendingByCheckoutID method")
 //			},
 //			MarkFailedFunc: func(ctx context.Context, db *gorm.DB, payment *entity.Payment) error {
 //				panic("mock out the MarkFailed method")
@@ -49,8 +49,8 @@ type PaymentRepositoryMock struct {
 	// FindByIDForUpdateFunc mocks the FindByIDForUpdate method.
 	FindByIDForUpdateFunc func(ctx context.Context, db *gorm.DB, payment *entity.Payment, id int64) error
 
-	// FindPendingByOrderIDFunc mocks the FindPendingByOrderID method.
-	FindPendingByOrderIDFunc func(ctx context.Context, db *gorm.DB, payment *entity.Payment, orderID int64) error
+	// FindPendingByCheckoutIDFunc mocks the FindPendingByCheckoutID method.
+	FindPendingByCheckoutIDFunc func(ctx context.Context, db *gorm.DB, payment *entity.Payment, checkoutID int64) error
 
 	// MarkFailedFunc mocks the MarkFailed method.
 	MarkFailedFunc func(ctx context.Context, db *gorm.DB, payment *entity.Payment) error
@@ -80,16 +80,16 @@ type PaymentRepositoryMock struct {
 			// ID is the id argument value.
 			ID int64
 		}
-		// FindPendingByOrderID holds details about calls to the FindPendingByOrderID method.
-		FindPendingByOrderID []struct {
+		// FindPendingByCheckoutID holds details about calls to the FindPendingByCheckoutID method.
+		FindPendingByCheckoutID []struct {
 			// Ctx is the ctx argument value.
 			Ctx context.Context
 			// Db is the db argument value.
 			Db *gorm.DB
 			// Payment is the payment argument value.
 			Payment *entity.Payment
-			// OrderID is the orderID argument value.
-			OrderID int64
+			// CheckoutID is the checkoutID argument value.
+			CheckoutID int64
 		}
 		// MarkFailed holds details about calls to the MarkFailed method.
 		MarkFailed []struct {
@@ -110,11 +110,11 @@ type PaymentRepositoryMock struct {
 			Payment *entity.Payment
 		}
 	}
-	lockCreate               sync.RWMutex
-	lockFindByIDForUpdate    sync.RWMutex
-	lockFindPendingByOrderID sync.RWMutex
-	lockMarkFailed           sync.RWMutex
-	lockMarkPaid             sync.RWMutex
+	lockCreate                  sync.RWMutex
+	lockFindByIDForUpdate       sync.RWMutex
+	lockFindPendingByCheckoutID sync.RWMutex
+	lockMarkFailed              sync.RWMutex
+	lockMarkPaid                sync.RWMutex
 }
 
 // Create calls CreateFunc.
@@ -201,47 +201,47 @@ func (mock *PaymentRepositoryMock) FindByIDForUpdateCalls() []struct {
 	return calls
 }
 
-// FindPendingByOrderID calls FindPendingByOrderIDFunc.
-func (mock *PaymentRepositoryMock) FindPendingByOrderID(ctx context.Context, db *gorm.DB, payment *entity.Payment, orderID int64) error {
-	if mock.FindPendingByOrderIDFunc == nil {
-		panic("PaymentRepositoryMock.FindPendingByOrderIDFunc: method is nil but PaymentRepository.FindPendingByOrderID was just called")
+// FindPendingByCheckoutID calls FindPendingByCheckoutIDFunc.
+func (mock *PaymentRepositoryMock) FindPendingByCheckoutID(ctx context.Context, db *gorm.DB, payment *entity.Payment, checkoutID int64) error {
+	if mock.FindPendingByCheckoutIDFunc == nil {
+		panic("PaymentRepositoryMock.FindPendingByCheckoutIDFunc: method is nil but PaymentRepository.FindPendingByCheckoutID was just called")
 	}
 	callInfo := struct {
-		Ctx     context.Context
-		Db      *gorm.DB
-		Payment *entity.Payment
-		OrderID int64
+		Ctx        context.Context
+		Db         *gorm.DB
+		Payment    *entity.Payment
+		CheckoutID int64
 	}{
-		Ctx:     ctx,
-		Db:      db,
-		Payment: payment,
-		OrderID: orderID,
+		Ctx:        ctx,
+		Db:         db,
+		Payment:    payment,
+		CheckoutID: checkoutID,
 	}
-	mock.lockFindPendingByOrderID.Lock()
-	mock.calls.FindPendingByOrderID = append(mock.calls.FindPendingByOrderID, callInfo)
-	mock.lockFindPendingByOrderID.Unlock()
-	return mock.FindPendingByOrderIDFunc(ctx, db, payment, orderID)
+	mock.lockFindPendingByCheckoutID.Lock()
+	mock.calls.FindPendingByCheckoutID = append(mock.calls.FindPendingByCheckoutID, callInfo)
+	mock.lockFindPendingByCheckoutID.Unlock()
+	return mock.FindPendingByCheckoutIDFunc(ctx, db, payment, checkoutID)
 }
 
-// FindPendingByOrderIDCalls gets all the calls that were made to FindPendingByOrderID.
+// FindPendingByCheckoutIDCalls gets all the calls that were made to FindPendingByCheckoutID.
 // Check the length with:
 //
-//	len(mockedPaymentRepository.FindPendingByOrderIDCalls())
-func (mock *PaymentRepositoryMock) FindPendingByOrderIDCalls() []struct {
-	Ctx     context.Context
-	Db      *gorm.DB
-	Payment *entity.Payment
-	OrderID int64
+//	len(mockedPaymentRepository.FindPendingByCheckoutIDCalls())
+func (mock *PaymentRepositoryMock) FindPendingByCheckoutIDCalls() []struct {
+	Ctx        context.Context
+	Db         *gorm.DB
+	Payment    *entity.Payment
+	CheckoutID int64
 } {
 	var calls []struct {
-		Ctx     context.Context
-		Db      *gorm.DB
-		Payment *entity.Payment
-		OrderID int64
+		Ctx        context.Context
+		Db         *gorm.DB
+		Payment    *entity.Payment
+		CheckoutID int64
 	}
-	mock.lockFindPendingByOrderID.RLock()
-	calls = mock.calls.FindPendingByOrderID
-	mock.lockFindPendingByOrderID.RUnlock()
+	mock.lockFindPendingByCheckoutID.RLock()
+	calls = mock.calls.FindPendingByCheckoutID
+	mock.lockFindPendingByCheckoutID.RUnlock()
 	return calls
 }
 

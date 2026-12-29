@@ -38,7 +38,7 @@ func TestOnlyTheOwnerManagesAShop(t *testing.T) {
 	}
 	saleID := createdID(t, owner, "/api/flash-sales", sale)
 	createdID(t, owner, "/api/cart/items", dto.AddCartItemRequest{VariantID: variantID, Quantity: 1})
-	orderID := createdID(t, owner, "/api/orders", dto.CreateOrderRequest{AddressID: addressID})
+	orderID := placeOrder(t, owner, dto.CreateOrderRequest{AddressID: addressID}).Orders[0].ID
 	require.NoError(t, db.Exec("update orders set status = 'paid' where id = ?", orderID).Error)
 
 	product := dto.UpdateProductRequest{Name: "Taken", Slug: "taken", CategoryID: categoryOf(t, productID), Status: "active"}
@@ -131,16 +131,16 @@ func TestShopVoucher(t *testing.T) {
 	requireStatus(t, http.StatusBadRequest, buyer, http.MethodPost, "/api/orders", order)
 
 	createdID(t, buyer, "/api/cart/items", dto.AddCartItemRequest{VariantID: lamp, Quantity: 1})
-	status, data := doOrderRequest(t, buyer, http.MethodPost, "/api/orders", order)
-	require.Equal(t, http.StatusOK, status, string(data))
-	placed := response.WebResponse[dto.OrderResponse]{}
-	require.NoError(t, json.Unmarshal(data, &placed))
-	require.Equal(t, []int64{6000, 100, 5900}, []int64{placed.Data.Subtotal, placed.Data.DiscountAmount, placed.Data.Total})
+	placed := placeOrder(t, buyer, order)
+	require.Equal(t, []int64{6000, 100, 5900}, []int64{placed.Subtotal, placed.DiscountAmount, placed.Total})
+	for _, o := range placed.Orders {
+		require.Equal(t, o.Items[0].VariantID == lamp, o.DiscountAmount == 100, "only the shop of the voucher gives the discount")
+	}
 
 	createdID(t, buyer, "/api/cart/items", dto.AddCartItemRequest{VariantID: lamp, Quantity: 1})
 	requireStatus(t, http.StatusConflict, buyer, http.MethodPost, "/api/cart/preview", dto.CartPreviewRequest{VoucherCode: "LAMP10"})
 	requireStatus(t, http.StatusConflict, buyer, http.MethodPost, "/api/orders", order)
-	requireStatus(t, http.StatusOK, buyer, http.MethodPost, fmt.Sprintf("/api/orders/%d/cancel", placed.Data.ID), nil)
+	requireStatus(t, http.StatusOK, buyer, http.MethodPost, fmt.Sprintf("/api/orders/%d/cancel", placed.Orders[0].ID), nil)
 	requireStatus(t, http.StatusOK, buyer, http.MethodPost, "/api/orders", order)
 }
 

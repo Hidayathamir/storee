@@ -30,7 +30,7 @@ func NewPaymentController(cfg *config.Config, usecase paymentusecase.PaymentUsec
 // Pay godoc
 //
 //	@Summary		Pay order
-//	@Description	Create a mock payment for a pending_payment order, or return the existing pending one
+//	@Description	Create one mock payment for a pending_payment order and every other order of the same checkout, or return the existing pending one
 //	@Tags			payments
 //	@Security		SimpleApiKeyAuth
 //	@Param			id		path		int							true	"Order ID"
@@ -73,7 +73,7 @@ func (c *PaymentController) Pay(ctx *fiber.Ctx) error {
 // Confirm godoc
 //
 //	@Summary		Confirm payment
-//	@Description	Simulate the mock gateway callback; idempotent and flips the order to paid
+//	@Description	Simulate the mock gateway callback; idempotent and flips every order of the checkout to paid
 //	@Tags			payments
 //	@Param			id		path		int		true	"Payment ID"
 //	@Param			token	query		string	false	"Payment token"

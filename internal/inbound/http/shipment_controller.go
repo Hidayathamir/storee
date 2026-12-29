@@ -121,7 +121,7 @@ func (c *ShipmentController) GetByOrderID(ctx *fiber.Ctx) error {
 		return errkit.AddFuncName(err, "http.(*ShipmentController).GetByOrderID")
 	}
 
-	res, err := c.Usecase.GetByOrderID(ctx.UserContext(), dto.GetShipmentRequest{OrderID: orderID, UserID: userAuth.ID})
+	res, err := c.Usecase.GetByOrderID(ctx.UserContext(), dto.GetShipmentRequest{Actor: ctxuserauth.Actor(ctx.UserContext()), OrderID: orderID, UserID: userAuth.ID})
 	if err != nil {
 		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
 		return errkit.AddFuncName(err, "http.(*ShipmentController).GetByOrderID")

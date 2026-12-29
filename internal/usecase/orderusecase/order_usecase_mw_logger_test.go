@@ -22,8 +22,8 @@ func TestOrderUsecaseMwLogger_Create(t *testing.T) {
 	logkit.SetLogger(logrus.New())
 	next := &mock.OrderUsecaseMock{}
 	u := &orderusecase.OrderUsecaseMwLogger{Next: next}
-	next.CreateFunc = func(ctx context.Context, req dto.CreateOrderRequest) (dto.OrderResponse, error) {
-		return dto.OrderResponse{ID: 1}, nil
+	next.CreateFunc = func(ctx context.Context, req dto.CreateOrderRequest) (dto.CheckoutResponse, error) {
+		return dto.CheckoutResponse{ID: 1}, nil
 	}
 	res, err := u.Create(context.Background(), dto.CreateOrderRequest{})
 	require.NotEmpty(t, res)

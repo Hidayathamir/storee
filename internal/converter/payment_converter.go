@@ -9,7 +9,7 @@ import (
 
 func EntityPaymentToDtoPaymentResponse(payment entity.Payment, res *dto.PaymentResponse) {
 	res.ID = payment.ID
-	res.OrderID = payment.OrderID
+	res.CheckoutID = payment.CheckoutID
 	res.UserID = payment.UserID
 	res.Method = payment.Method
 	res.Status = payment.Status

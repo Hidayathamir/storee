@@ -30,13 +30,13 @@ func TestPaymentUsecaseImpl_Pay_Success_CreatesPending(t *testing.T) {
 	f := newPaymentUsecase(t)
 	stubBeginCommit(f)
 	stubOrderLocked(t, f, entity.OrderStatusPendingPayment)
-	f.Payment.FindPendingByOrderIDFunc = func(ctx context.Context, db *gorm.DB, payment *entity.Payment, orderID int64) error {
+	f.Payment.FindPendingByCheckoutIDFunc = func(ctx context.Context, db *gorm.DB, payment *entity.Payment, checkoutID int64) error {
 		err := errkit.SetCode(gorm.ErrRecordNotFound, http.StatusNotFound)
 		return errkit.AddFuncName(err, "paymentusecase_test.TestPaymentUsecaseImpl_Pay_Success_CreatesPending")
 	}
 	f.Payment.CreateFunc = func(ctx context.Context, db *gorm.DB, payment *entity.Payment) error {
 		payment.ID = 77
-		require.Equal(t, int64(99), payment.OrderID)
+		require.Equal(t, int64(99), payment.CheckoutID)
 		require.Equal(t, int64(1), payment.UserID)
 		require.Equal(t, int64(350000), payment.Amount)
 		require.Equal(t, entity.PaymentStatusPending, payment.Status)
@@ -48,7 +48,7 @@ func TestPaymentUsecaseImpl_Pay_Success_CreatesPending(t *testing.T) {
 	res, err := f.Usecase.Pay(context.Background(), dto.CreatePaymentRequest{OrderID: 99, UserID: 1})
 	require.NoError(t, err)
 	require.Equal(t, int64(77), res.ID)
-	require.Equal(t, int64(99), res.OrderID)
+	require.Equal(t, int64(99), res.CheckoutID)
 	require.Equal(t, entity.PaymentStatusPending, res.Status)
 	require.NotEmpty(t, res.Token)
 	require.Contains(t, res.PaymentURL, "/api/payments/77/confirm?token=")
@@ -59,9 +59,9 @@ func TestPaymentUsecaseImpl_Pay_Success_ReturnsExistingPending(t *testing.T) {
 	f := newPaymentUsecase(t)
 	stubBeginCommit(f)
 	stubOrderLocked(t, f, entity.OrderStatusPendingPayment)
-	f.Payment.FindPendingByOrderIDFunc = func(ctx context.Context, db *gorm.DB, payment *entity.Payment, orderID int64) error {
+	f.Payment.FindPendingByCheckoutIDFunc = func(ctx context.Context, db *gorm.DB, payment *entity.Payment, checkoutID int64) error {
 		payment.ID = 77
-		payment.OrderID = orderID
+		payment.CheckoutID = checkoutID
 		payment.UserID = 1
 		payment.Method = "mock_card"
 		payment.Status = entity.PaymentStatusPending
@@ -130,7 +130,7 @@ func stubPaymentLocked(t *testing.T, f paymentFakes, status string) {
 	t.Helper()
 	f.Payment.FindByIDForUpdateFunc = func(ctx context.Context, db *gorm.DB, payment *entity.Payment, id int64) error {
 		payment.ID = id
-		payment.OrderID = 99
+		payment.CheckoutID = 99
 		payment.UserID = 1
 		payment.Method = "mock_card"
 		payment.Status = status
@@ -364,4 +364,58 @@ func TestPaymentUsecaseImpl_Confirm_Fail_ProducerErrorRollsBack(t *testing.T) {
 	require.Error(t, err)
 	assert.Equal(t, http.StatusInternalServerError, errkit.GetHTTPError(err).HTTPCode)
 	require.NoError(t, f.DB.ExpectationsWereMet())
+}
+
+func stubTwoOrders(f paymentFakes) entity.OrderList {
+	orders := entity.OrderList{
+		{ID: 97, CheckoutID: 500, UserID: 1, Status: entity.OrderStatusPendingPayment, Total: 300000},
+		{ID: 98, CheckoutID: 500, UserID: 1, Status: entity.OrderStatusPendingPayment, Total: 50000},
+	}
+	f.Order.FindByIDFunc = func(_ context.Context, _ *gorm.DB, order *entity.Order, _ int64) error {
+		*order = orders[1]
+		return nil
+	}
+	f.Order.FindByCheckoutIDForUpdateFunc = func(_ context.Context, _ *gorm.DB, orderList *entity.OrderList, _ int64) error {
+		*orderList = orders
+		return nil
+	}
+	return orders
+}
+
+func TestPaymentUsecaseImpl_Pay_CoversTheWholeCheckout(t *testing.T) {
+	f := newPaymentUsecase(t)
+	stubBeginCommit(f)
+	stubTwoOrders(f)
+	f.Payment.FindPendingByCheckoutIDFunc = func(context.Context, *gorm.DB, *entity.Payment, int64) error {
+		return errkit.SetCode(gorm.ErrRecordNotFound, http.StatusNotFound)
+	}
+	f.Payment.CreateFunc = func(context.Context, *gorm.DB, *entity.Payment) error { return nil }
+
+	res, err := f.Usecase.Pay(context.Background(), dto.CreatePaymentRequest{OrderID: 98, UserID: 1})
+	require.NoError(t, err)
+	require.Equal(t, int64(500), res.CheckoutID)
+	require.Equal(t, int64(350000), res.Amount)
+}
+
+func TestPaymentUsecaseImpl_Confirm_PaysEveryOrder(t *testing.T) {
+	f := newPaymentUsecase(t)
+	stubBeginCommit(f)
+	stubPaymentLocked(t, f, entity.PaymentStatusPending)
+	orders := stubTwoOrders(f)
+	f.Idempotency.InsertIfNotExistsFunc = func(context.Context, *gorm.DB, string, string, string, int32, int64) (bool, error) {
+		return true, nil
+	}
+	f.Order.UpdateStatusFunc = func(_ context.Context, _ *gorm.DB, order *entity.Order, status string) error {
+		order.Status = status
+		return nil
+	}
+	f.Payment.MarkPaidFunc = func(context.Context, *gorm.DB, *entity.Payment) error { return nil }
+
+	_, err := f.Usecase.Confirm(context.Background(), dto.ConfirmPaymentRequest{ID: 77, Token: "tok-1"})
+	require.NoError(t, err)
+	require.Len(t, *f.Events, 2)
+	for i, order := range orders {
+		require.Equal(t, entity.OrderStatusPaid, order.Status)
+		require.Equal(t, order.ID, (*f.Events)[i].OrderID)
+	}
 }

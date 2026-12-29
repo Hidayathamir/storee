@@ -22,7 +22,7 @@ func NewOrderUsecaseMwLogger(next OrderUsecase) *OrderUsecaseMwLogger {
 	}
 }
 
-func (u *OrderUsecaseMwLogger) Create(ctx context.Context, req dto.CreateOrderRequest) (dto.OrderResponse, error) {
+func (u *OrderUsecaseMwLogger) Create(ctx context.Context, req dto.CreateOrderRequest) (dto.CheckoutResponse, error) {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()
 

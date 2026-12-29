@@ -187,7 +187,7 @@ func seedCompletedOrderForProduct(t *testing.T, token string, productID int64) d
 	address := entity.Address{}
 	require.NoError(t, db.First(&address, addressBody.Data.ID).Error)
 
-	order := entity.Order{UserID: buyer.ID, AddressID: address.ID, Status: entity.OrderStatusCompleted, Total: source.UnitPrice * source.Quantity}
+	order := entity.Order{Checkout: &entity.Checkout{UserID: buyer.ID}, UserID: buyer.ID, AddressID: address.ID, Status: entity.OrderStatusCompleted, Total: source.UnitPrice * source.Quantity}
 	require.NoError(t, db.Create(&order).Error)
 
 	item := entity.OrderItem{

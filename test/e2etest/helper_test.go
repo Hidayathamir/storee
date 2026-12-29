@@ -161,6 +161,7 @@ func ClearAll() {
 	ClearOrderItemOptions()
 	ClearOrderItems()
 	ClearOrders()
+	ClearCheckouts()
 	ClearVouchers()
 	ClearFlashSaleVariants()
 	ClearFlashSales()
@@ -271,6 +272,13 @@ func ClearOrderItems() {
 	err := db.Unscoped().Where("id is not null").Delete(&entity.OrderItem{}).Error
 	if err != nil {
 		logkit.Logger.Panicf("Failed clear order items data : %+v", err)
+	}
+}
+
+func ClearCheckouts() {
+	err := db.Unscoped().Where("id is not null").Delete(&entity.Checkout{}).Error
+	if err != nil {
+		logkit.Logger.Panicf("Failed clear checkouts data : %+v", err)
 	}
 }
 

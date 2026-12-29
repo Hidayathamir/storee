@@ -108,9 +108,9 @@ func seedCancelOrder(t *testing.T) (token string, order dto.OrderResponse, varia
 
 	status, data = doOrderRequest(t, token, http.MethodPost, "/api/orders", dto.CreateOrderRequest{AddressID: addressID, VoucherCode: "SAVE10"})
 	require.Equal(t, http.StatusOK, status, string(data))
-	orderBody := &response.WebResponse[dto.OrderResponse]{}
+	orderBody := &response.WebResponse[dto.CheckoutResponse]{}
 	require.NoError(t, json.Unmarshal(data, orderBody))
-	order = orderBody.Data
+	order = orderBody.Data.Orders[0]
 	require.Equal(t, "pending_payment", order.Status)
 	require.Len(t, order.Items, 1)
 	require.Equal(t, int64(1), order.Items[0].FlashQuantity)
@@ -221,7 +221,7 @@ func TestOrderExpirySweepRestoresStock(t *testing.T) {
 	// payment row still exists and is not paid; the lazy fail is covered
 	// by TestPaymentConfirmCancelledOrderFailsPayment and the unit tests.
 	var payment entity.Payment
-	require.NoError(t, db.First(&payment, map[string]any{"order_id": order.ID}).Error)
+	require.NoError(t, db.First(&payment, map[string]any{"checkout_id": order.Checkout.ID}).Error)
 	require.NotEqual(t, entity.PaymentStatusPaid, payment.Status)
 
 	// Pay after expiry/cancel: 409, stock untouched.

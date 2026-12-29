@@ -57,10 +57,10 @@ func newOrderRouteApp(t *testing.T, usecase *mock.OrderUsecaseMock) *fiber.App {
 func TestOrderRoutes_CreateListGetByID(t *testing.T) {
 	usecase := &mock.OrderUsecaseMock{}
 
-	usecase.CreateFunc = func(ctx context.Context, req dto.CreateOrderRequest) (dto.OrderResponse, error) {
+	usecase.CreateFunc = func(ctx context.Context, req dto.CreateOrderRequest) (dto.CheckoutResponse, error) {
 		require.Equal(t, int64(1), req.UserID)
 		require.Equal(t, int64(5), req.AddressID)
-		return dto.OrderResponse{ID: 99, UserID: req.UserID, AddressID: req.AddressID, Status: "pending_payment", Total: 350000}, nil
+		return dto.CheckoutResponse{ID: 99, Total: 350000}, nil
 	}
 	usecase.ListFunc = func(ctx context.Context, req dto.ListOrdersRequest) (dto.ListOrdersResponse, error) {
 		require.Equal(t, int64(1), req.UserID)
@@ -96,10 +96,9 @@ func TestOrderRoutes_CreateListGetByID(t *testing.T) {
 
 	status, body := do(fiber.MethodPost, "/api/orders", `{"address_id":5}`)
 	require.Equal(t, fiber.StatusOK, status)
-	created := &response.WebResponse[dto.OrderResponse]{}
+	created := &response.WebResponse[dto.CheckoutResponse]{}
 	require.NoError(t, json.Unmarshal(body, created))
 	assert.Equal(t, int64(99), created.Data.ID)
-	assert.Equal(t, "pending_payment", created.Data.Status)
 	assert.Equal(t, int64(350000), created.Data.Total)
 
 	status, body = do(fiber.MethodGet, "/api/orders", "")

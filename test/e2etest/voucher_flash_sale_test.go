@@ -167,9 +167,9 @@ func TestVoucherFlashSaleFlow(t *testing.T) {
 	// Checkout consumes the promo unit and voucher in one transaction.
 	status, data = doOrderRequest(t, token, http.MethodPost, "/api/orders", dto.CreateOrderRequest{AddressID: addressID, VoucherCode: "SAVE10"})
 	require.Equal(t, http.StatusOK, status, string(data))
-	orderBody := &response.WebResponse[dto.OrderResponse]{}
+	orderBody := &response.WebResponse[dto.CheckoutResponse]{}
 	require.NoError(t, json.Unmarshal(data, orderBody))
-	order := orderBody.Data
+	order := orderBody.Data.Orders[0]
 	require.NotZero(t, order.ID)
 	require.Equal(t, int64(250000), order.Subtotal)
 	require.Equal(t, int64(50000), order.DiscountAmount)

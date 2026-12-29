@@ -13,13 +13,15 @@ import (
 //go:generate moq -out=../../mock/MockRepositoryOrder.go -pkg=mock . OrderRepository
 
 type OrderRepository interface {
+	CreateCheckout(ctx context.Context, db *gorm.DB, checkout *entity.Checkout) error
 	Create(ctx context.Context, db *gorm.DB, order *entity.Order) error
 	CreateItems(ctx context.Context, db *gorm.DB, itemList *entity.OrderItemList) error
 	CreateItemOptions(ctx context.Context, db *gorm.DB, optionList *entity.OrderItemOptionList) error
 	FindPageByUserID(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, userID int64, cursor pagination.Cursor, hasCursor bool, limit int) error
 	FindPage(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, userID int64, sellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error
-	FindByID(ctx context.Context, db *gorm.DB, order *entity.Order, id int64, userID int64) error
+	FindByID(ctx context.Context, db *gorm.DB, order *entity.Order, id int64) error
 	FindByIDForUpdate(ctx context.Context, db *gorm.DB, order *entity.Order, id int64) error
+	FindByCheckoutIDForUpdate(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, checkoutID int64) error
 	UpdateStatus(ctx context.Context, db *gorm.DB, order *entity.Order, status string) error
 	FindItemsByOrderID(ctx context.Context, db *gorm.DB, itemList *entity.OrderItemList, orderID int64) error
 	FindExpiredPendingIDs(ctx context.Context, db *gorm.DB, ids *[]int64, due time.Time, limit int, excludeIDs []int64) error

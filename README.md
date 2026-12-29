@@ -35,11 +35,13 @@ Use `APP_ENV=development DEV_INFRA=1 make run-all` to publish development servic
 | :--- | :--- | :--- | :--- |
 | Change a product, variant or image | no | own | all |
 | Create or change vouchers and flash sales | no | own shop only | platform and all shops |
-| Ship a paid order | no | when it holds an own item | all |
+| See and ship a paid order | no | own | all |
 | Manage categories, rebuild the search index | no | no | yes |
 | See draft products | no | own, with `seller_id` in the list and search | all, with `seller_id` in the list and search |
 
 - A shop voucher discounts only the items of that shop. A platform voucher discounts the whole cart.
+- A checkout makes one order per shop. One payment covers all of them, so they are paid, cancelled or expired together. Each seller then ships only their own order.
+- An order keeps a copy of the delivery address. A seller sees it only after payment.
 - `per_user_limit` (1 to 5, default 1) limits how often one buyer can use a voucher. A cancelled order gives the use back.
 - Vouchers and flash sales from before this rule belong to the platform. Those vouchers have no limit per buyer.
 - There is no API to make an admin. Run this on the database: `update users set is_admin = true where username = '<name>';`

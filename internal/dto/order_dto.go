@@ -22,20 +22,55 @@ type OrderItemResponse struct {
 	UpdatedAt       time.Time       `json:"updated_at"`
 }
 
+// OrderCheckout tells the buyer which orders one payment covers.
+type OrderCheckout struct {
+	ID       int64   `json:"id"`
+	Total    int64   `json:"total"`
+	OrderIDs []int64 `json:"order_ids"`
+}
+
+// DeliveryAddress is the address at the time of the order.
+type DeliveryAddress struct {
+	RecipientName string `json:"recipient_name"`
+	Phone         string `json:"phone"`
+	Province      string `json:"province"`
+	City          string `json:"city"`
+	District      string `json:"district"`
+	PostalCode    string `json:"postal_code"`
+	Detail        string `json:"detail"`
+}
+
+// OrderResponse is the order of one shop. Checkout is null for sellers, and a
+// seller gets DeliveryAddress only after payment.
 type OrderResponse struct {
-	ID             int64               `json:"id"`
-	UserID         int64               `json:"user_id"`
-	AddressID      int64               `json:"address_id"`
-	Status         string              `json:"status"`
-	Total          int64               `json:"total"`
-	Subtotal       int64               `json:"subtotal"`
-	VoucherID      *int64              `json:"voucher_id"`
-	VoucherCode    string              `json:"voucher_code"`
-	DiscountAmount int64               `json:"discount_amount"`
-	ExpiresAt      time.Time           `json:"expires_at"`
-	Items          []OrderItemResponse `json:"items"`
-	CreatedAt      time.Time           `json:"created_at"`
-	UpdatedAt      time.Time           `json:"updated_at"`
+	ID              int64               `json:"id"`
+	SellerID        *int64              `json:"seller_id"`
+	Seller          *SellerProfile      `json:"seller"`
+	Checkout        *OrderCheckout      `json:"checkout"`
+	DeliveryAddress *DeliveryAddress    `json:"delivery_address"`
+	UserID          int64               `json:"user_id"`
+	AddressID       int64               `json:"address_id"`
+	Status          string              `json:"status"`
+	Total           int64               `json:"total"`
+	Subtotal        int64               `json:"subtotal"`
+	VoucherID       *int64              `json:"voucher_id"`
+	VoucherCode     string              `json:"voucher_code"`
+	DiscountAmount  int64               `json:"discount_amount"`
+	ExpiresAt       time.Time           `json:"expires_at"`
+	Items           []OrderItemResponse `json:"items"`
+	CreatedAt       time.Time           `json:"created_at"`
+	UpdatedAt       time.Time           `json:"updated_at"`
+}
+
+// CheckoutResponse is the result of a checkout: one payment and one order per shop.
+type CheckoutResponse struct {
+	ID             int64           `json:"id"`
+	Subtotal       int64           `json:"subtotal"`
+	DiscountAmount int64           `json:"discount_amount"`
+	Total          int64           `json:"total"`
+	VoucherCode    string          `json:"voucher_code"`
+	ExpiresAt      time.Time       `json:"expires_at"`
+	Orders         []OrderResponse `json:"orders"`
 }
 
 type CreateOrderRequest struct {
@@ -45,6 +80,7 @@ type CreateOrderRequest struct {
 }
 
 type GetOrderRequest struct {
+	Actor  Actor `json:"-"`
 	ID     int64 `json:"-" validate:"required"`
 	UserID int64 `json:"-" validate:"required"`
 }

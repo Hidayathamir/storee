@@ -209,7 +209,8 @@ func TestIdempotencyTx_OrderStatusRollbackThenRedeliveryExecutesOnce(t *testing.
 		District: "P", PostalCode: "00000", Detail: "probe",
 	}).Error)
 	require.NoError(t, db.Create(&entity.Order{
-		ID: missingOrderID, UserID: missingUserID, AddressID: missingOrderID,
+		Checkout: &entity.Checkout{UserID: missingUserID},
+		ID:       missingOrderID, UserID: missingUserID, AddressID: missingOrderID,
 		Status: entity.OrderStatusPaid, ExpiresAt: time.Now().Add(time.Hour),
 	}).Error)
 	defer func() {
@@ -252,7 +253,8 @@ func TestIdempotencyTx_OrderStatusRetrySharesDedupe(t *testing.T) {
 		District: "P", PostalCode: "00000", Detail: "probe",
 	}).Error)
 	require.NoError(t, db.Create(&entity.Order{
-		ID: orderID, UserID: user.ID, AddressID: orderID,
+		Checkout: &entity.Checkout{UserID: user.ID},
+		ID:       orderID, UserID: user.ID, AddressID: orderID,
 		Status: entity.OrderStatusPaid, ExpiresAt: time.Now().Add(time.Hour),
 	}).Error)
 	defer func() {

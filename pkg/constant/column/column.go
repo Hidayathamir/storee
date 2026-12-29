@@ -98,6 +98,7 @@ const (
 	CartID                     Column = "cart_id"
 	Quantity                   Column = "quantity"
 	OrderID                    Column = "order_id"
+	CheckoutID                 Column = "checkout_id"
 	OrderItemID                Column = "order_item_id"
 	AddressID                  Column = "address_id"
 	Method                     Column = "method"
