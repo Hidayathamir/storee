@@ -44,20 +44,56 @@ func TestChatRoutes(t *testing.T) {
 			require.Equal(t, dto.MarkChatReadRequest{UserID: 1, PeerID: 9, UpToID: 30}, req)
 			return nil
 		},
+		BlockFunc: func(ctx context.Context, req dto.BlockChatRequest) error {
+			require.Equal(t, dto.BlockChatRequest{UserID: 1, PeerID: 9}, req)
+			return nil
+		},
+		UnblockFunc: func(ctx context.Context, req dto.BlockChatRequest) error {
+			require.Equal(t, dto.BlockChatRequest{UserID: 1, PeerID: 9}, req)
+			return nil
+		},
 		UnreadCountFunc: func(ctx context.Context, req dto.GetUnreadCountRequest) (dto.UnreadCountResponse, error) {
 			return dto.UnreadCountResponse{UnreadCount: 3}, nil
+		},
+	}
+	report := &mock.ChatReportUsecaseMock{
+		CreateFunc: func(ctx context.Context, req dto.CreateChatReportRequest) (dto.ChatReportResponse, error) {
+			require.Equal(t, dto.CreateChatReportRequest{UserID: 1, PeerID: 9, Reason: "spam", Note: "n"}, req)
+			return dto.ChatReportResponse{ID: 7}, nil
+		},
+		ListFunc: func(ctx context.Context, req dto.ListChatReportsRequest) (dto.ListChatReportsResponse, error) {
+			require.Equal(t, dto.ListChatReportsRequest{AdminID: 1, Resolved: true, BeforeID: 8, Limit: 2}, req)
+			return dto.ListChatReportsResponse{}, nil
+		},
+		GetFunc: func(ctx context.Context, req dto.ChatReportRequest) (dto.ChatReportDetailResponse, error) {
+			require.Equal(t, dto.ChatReportRequest{AdminID: 1, ID: 7}, req)
+			return dto.ChatReportDetailResponse{}, nil
+		},
+		GetPhotoFunc: func(ctx context.Context, req dto.GetChatReportPhotoRequest) (dto.ChatPhotoResponse, error) {
+			require.Equal(t, dto.GetChatReportPhotoRequest{AdminID: 1, ID: 7, ChatID: 6}, req)
+			return dto.ChatPhotoResponse{Data: []byte("photo"), ContentType: "image/png"}, nil
+		},
+		ResolveFunc: func(ctx context.Context, req dto.ChatReportRequest) error {
+			require.Equal(t, dto.ChatReportRequest{AdminID: 1, ID: 7}, req)
+			return nil
 		},
 	}
 	passThrough := func(ctx *fiber.Ctx) error { return ctx.Next() }
 	app := fiber.New(fiber.Config{ErrorHandler: func(ctx *fiber.Ctx, err error) error {
 		return ctx.SendStatus(errkit.GetHTTPError(err).HTTPCode)
 	}})
-	route.Setup(app, &dependency_injection.Controllers{ChatController: http.NewChatController(nil, chat)}, &dependency_injection.Middlewares{
+	route.Setup(app, &dependency_injection.Controllers{ChatController: http.NewChatController(nil, chat), ChatReportController: http.NewChatReportController(nil, report)}, &dependency_injection.Middlewares{
 		AuthMiddleware: func(ctx *fiber.Ctx) error {
 			if ctx.Get("Authorization") == "" {
 				return ctx.SendStatus(fiber.StatusUnauthorized)
 			}
 			ctx.SetUserContext(ctxuserauth.Set(ctx.UserContext(), &dto.UserAuth{ID: 1}))
+			return ctx.Next()
+		},
+		AdminMiddleware: func(ctx *fiber.Ctx) error {
+			if ctx.Get("Authorization") != "admin" {
+				return ctx.SendStatus(fiber.StatusForbidden)
+			}
 			return ctx.Next()
 		},
 		CORSMiddleware: passThrough, OptionalAuthMiddleware: passThrough, TraceIDMiddleware: passThrough, OtelFiberMiddleware: passThrough,
@@ -81,13 +117,27 @@ func TestChatRoutes(t *testing.T) {
 		{"POST", "/api/chats/abc/photos", form, 400, ""},
 		{"GET", "/api/chats/photos/6", "", 200, "photo"},
 		{"GET", "/api/chats/photos/abc", "", 400, ""},
+		{"PUT", "/api/chats/9/block", "", 200, ""},
+		{"PUT", "/api/chats/abc/block", "", 400, ""},
+		{"DELETE", "/api/chats/9/block", "", 200, ""},
+		{"DELETE", "/api/chats/abc/block", "", 400, ""},
+		{"POST", "/api/chats/9/reports", `{"reason":"spam","note":"n"}`, 200, `"id":7`},
+		{"POST", "/api/chats/9/reports", `{`, 400, ""},
+		{"POST", "/api/chats/abc/reports", `{}`, 400, ""},
+		{"GET", "/api/chats/_reports?resolved=true&before_id=8&limit=2", "", 200, ""},
+		{"GET", "/api/chats/_reports/7", "", 200, ""},
+		{"GET", "/api/chats/_reports/abc", "", 400, ""},
+		{"GET", "/api/chats/_reports/7/photos/6", "", 200, "photo"},
+		{"GET", "/api/chats/_reports/7/photos/abc", "", 400, ""},
+		{"PUT", "/api/chats/_reports/7/resolve", "", 200, ""},
+		{"PUT", "/api/chats/_reports/abc/resolve", "", 400, ""},
 		{"PUT", "/api/chats/9/read", `{"up_to_id":30}`, 200, ""},
 		{"PUT", "/api/chats/abc/read", `{"up_to_id":30}`, 400, ""},
 		{"PUT", "/api/chats/9/read", `{`, 400, ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.method+" "+tt.path+" "+tt.body, func(t *testing.T) {
-			for _, token := range []string{"", "token"} {
+			for _, token := range []string{"", "token", "admin"} {
 				req := httptest.NewRequest(tt.method, tt.path, strings.NewReader(tt.body))
 				req.Header.Set("Content-Type", "application/json")
 				if strings.HasSuffix(tt.path, "/photos") {
@@ -97,6 +147,9 @@ func TestChatRoutes(t *testing.T) {
 				if token != "" {
 					req.Header.Set("Authorization", token)
 					want = tt.want
+					if token == "token" && strings.Contains(tt.path, "/_reports") {
+						want = fiber.StatusForbidden
+					}
 				}
 				res, err := app.Test(req)
 				require.NoError(t, err)
@@ -104,10 +157,10 @@ func TestChatRoutes(t *testing.T) {
 				require.NoError(t, err)
 				require.NoError(t, res.Body.Close())
 				require.Equal(t, want, res.StatusCode, string(body))
-				if token != "" {
+				if token == "admin" {
 					require.Contains(t, string(body), tt.contains)
 				}
-				if tt.contains == "photo" && token != "" {
+				if tt.contains == "photo" && token == "admin" {
 					require.Equal(t, "image/png", res.Header.Get("Content-Type"))
 					require.Equal(t, "nosniff", res.Header.Get("X-Content-Type-Options"))
 					require.Equal(t, "private, no-store", res.Header.Get("Cache-Control"))

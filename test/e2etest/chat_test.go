@@ -238,3 +238,81 @@ func TestChatPhotoIsPrivate(t *testing.T) {
 		require.GreaterOrEqual(t, res.StatusCode, http.StatusBadRequest, dir)
 	}
 }
+
+func TestBlockedUsersCannotWrite(t *testing.T) {
+	shop, _, _ := seedShop(t)
+	buyer := otherUser(t, "buyer")
+	shopID, buyerID := userIDOf(t, shop), userIDOf(t, buyer)
+	toShop, toBuyer := fmt.Sprintf("/api/chats/%d", shopID), fmt.Sprintf("/api/chats/%d", buyerID)
+	createdID(t, buyer, "/api/chats", message(shopID, "hi", "1"))
+
+	for range 2 {
+		requireStatus(t, http.StatusOK, shop, http.MethodPut, toBuyer+"/block", nil)
+	}
+	requireStatus(t, http.StatusForbidden, buyer, http.MethodPost, "/api/chats", message(shopID, "hello?", "2"))
+	requireStatus(t, http.StatusForbidden, shop, http.MethodPost, "/api/chats", message(buyerID, "what", "1"))
+	status, _ := sendPhoto(t, buyer, shopID, "p", []byte("\x89PNG\r\n\x1a\n"))
+	require.Equal(t, http.StatusForbidden, status)
+	require.True(t, getData[dto.ThreadResponse](t, shop, toBuyer).Blocked)
+	thread := getData[dto.ThreadResponse](t, buyer, toShop)
+	require.False(t, thread.Blocked)
+	require.Len(t, thread.Items, 1, "old messages stay")
+
+	// The blocked user cannot remove the block.
+	requireStatus(t, http.StatusOK, buyer, http.MethodDelete, toShop+"/block", nil)
+	requireStatus(t, http.StatusForbidden, buyer, http.MethodPost, "/api/chats", message(shopID, "hello?", "2"))
+	requireStatus(t, http.StatusOK, shop, http.MethodDelete, toBuyer+"/block", nil)
+	createdID(t, buyer, "/api/chats", message(shopID, "hello?", "2"))
+	requireStatus(t, http.StatusBadRequest, buyer, http.MethodPut, toBuyer+"/block", nil)
+}
+
+func TestAdminSeesOnlyTheReportedMessages(t *testing.T) {
+	shop, _, _ := seedShop(t)
+	buyer, admin := otherUser(t, "buyer"), adminToken(t)
+	shopID, buyerID := userIDOf(t, shop), userIDOf(t, buyer)
+	reportShop := fmt.Sprintf("/api/chats/%d/reports", shopID)
+	report := dto.CreateChatReportRequest{Reason: "fraud", Note: "asks for my password"}
+	photo := []byte("\x89PNG\r\n\x1a\n evidence")
+
+	createdID(t, buyer, "/api/chats", message(shopID, "hi", "1"))
+	requireStatus(t, http.StatusBadRequest, buyer, http.MethodPost, reportShop, report)
+	status, body := sendPhoto(t, shop, buyerID, "p1", photo)
+	require.Equal(t, http.StatusOK, status, string(body))
+	id := createdID(t, buyer, reportShop, report)
+	requireStatus(t, http.StatusConflict, buyer, http.MethodPost, reportShop, report)
+	status, body = sendPhoto(t, shop, buyerID, "p2", append(photo, '2'))
+	require.Equal(t, http.StatusOK, status, string(body))
+	later := response.WebResponse[dto.ChatResponse]{}
+	require.NoError(t, json.Unmarshal(body, &later))
+
+	path := fmt.Sprintf("/api/chats/_reports/%d", id)
+	for _, token := range []string{buyer, shop} {
+		requireStatus(t, http.StatusForbidden, token, http.MethodGet, "/api/chats/_reports", nil)
+		requireStatus(t, http.StatusForbidden, token, http.MethodGet, path, nil)
+		requireStatus(t, http.StatusForbidden, token, http.MethodPut, path+"/resolve", nil)
+	}
+	list := getData[dto.ListChatReportsResponse](t, admin, "/api/chats/_reports")
+	require.Len(t, list.Items, 1)
+	require.Equal(t, []int64{id, buyerID, shopID}, []int64{list.Items[0].ID, list.Items[0].Reporter.ID, list.Items[0].Reported.ID})
+	detail := getData[dto.ChatReportDetailResponse](t, admin, path)
+	require.Equal(t, "asks for my password", detail.Report.Note)
+	require.Len(t, detail.Chats, 2, "without the message after the report")
+	status, body = doProductRequest(t, admin, http.MethodGet, fmt.Sprintf("%s/photos/%d", path, detail.Chats[0].ID), nil)
+	require.Equal(t, http.StatusOK, status)
+	require.Equal(t, photo, body)
+	requireStatus(t, http.StatusNotFound, admin, http.MethodGet, fmt.Sprintf("%s/photos/%d", path, later.Data.ID), nil)
+
+	// An admin does not handle a report about their own chat.
+	require.NoError(t, db.Exec("update users set is_admin = true where id = ?", shopID).Error)
+	shop = loginUser(t, defaultUsername, defaultUserPassword)
+	require.Empty(t, getData[dto.ListChatReportsResponse](t, shop, "/api/chats/_reports").Items)
+	requireStatus(t, http.StatusNotFound, shop, http.MethodGet, path, nil)
+	requireStatus(t, http.StatusNotFound, shop, http.MethodPut, path+"/resolve", nil)
+
+	requireStatus(t, http.StatusOK, admin, http.MethodPut, path+"/resolve", nil)
+	require.Empty(t, getData[dto.ListChatReportsResponse](t, admin, "/api/chats/_reports").Items)
+	resolved := getData[dto.ListChatReportsResponse](t, admin, "/api/chats/_reports?resolved=true").Items
+	require.Len(t, resolved, 1)
+	require.NotNil(t, resolved[0].ResolvedAt)
+	createdID(t, buyer, reportShop, report)
+}

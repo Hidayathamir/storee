@@ -91,8 +91,10 @@ type GetThreadRequest struct {
 	Limit    int   `json:"limit"     validate:"min=0"`
 }
 
+// ThreadResponse has Blocked when the current user blocked the peer.
 type ThreadResponse struct {
 	Peer    ChatPeer       `json:"peer"`
+	Blocked bool           `json:"blocked"`
 	Items   []ChatResponse `json:"items"`
 	HasMore bool           `json:"has_more"`
 }
@@ -103,4 +105,10 @@ type MarkChatReadRequest struct {
 	UserID int64 `json:"-"        validate:"required"`
 	PeerID int64 `json:"-"        validate:"required,min=1"`
 	UpToID int64 `json:"up_to_id" validate:"required,min=1"`
+}
+
+// BlockChatRequest blocks or unblocks a peer.
+type BlockChatRequest struct {
+	UserID int64 `json:"-" validate:"required"`
+	PeerID int64 `json:"-" validate:"required,min=1"`
 }

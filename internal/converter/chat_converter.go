@@ -31,3 +31,15 @@ func EntityUserToDtoChatPeer(user entity.User, res *dto.ChatPeer) {
 	res.Name = user.Name
 	res.AvatarURL = user.AvatarURL
 }
+
+func EntityChatReportToDtoChatReportResponse(report entity.ChatReport, reporter entity.User, reported entity.User, res *dto.ChatReportResponse) {
+	res.ID = report.ID
+	EntityUserToDtoChatPeer(reporter, &res.Reporter)
+	res.Reporter.ID = report.ReporterID
+	EntityUserToDtoChatPeer(reported, &res.Reported)
+	res.Reported.ID = report.ReportedID
+	res.Reason = report.Reason
+	res.Note = report.Note
+	res.ResolvedAt = report.ResolvedAt
+	res.CreatedAt = report.CreatedAt
+}

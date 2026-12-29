@@ -70,6 +70,8 @@ type Repositories struct {
 	SellerFollowRepository   repository.SellerFollowRepository
 	NotificationRepository   repository.NotificationRepository
 	ChatRepository           repository.ChatRepository
+	ChatBlockRepository      repository.ChatBlockRepository
+	ChatReportRepository     repository.ChatReportRepository
 	OutboxRepository         repository.OutboxRepository
 	IdempotencyRepository    repository.IdempotencyRepository
 }
@@ -130,6 +132,14 @@ func SetupRepositories(cfg *config.Config) *Repositories {
 	chatRepository = repository.NewChatRepository(cfg)
 	chatRepository = repository.NewChatRepositoryMwLogger(chatRepository)
 
+	var chatBlockRepository repository.ChatBlockRepository
+	chatBlockRepository = repository.NewChatBlockRepository(cfg)
+	chatBlockRepository = repository.NewChatBlockRepositoryMwLogger(chatBlockRepository)
+
+	var chatReportRepository repository.ChatReportRepository
+	chatReportRepository = repository.NewChatReportRepository(cfg)
+	chatReportRepository = repository.NewChatReportRepositoryMwLogger(chatReportRepository)
+
 	var outboxRepository repository.OutboxRepository
 	outboxRepository = repository.NewOutboxRepository(cfg)
 	outboxRepository = repository.NewOutboxRepositoryMwLogger(outboxRepository)
@@ -155,6 +165,8 @@ func SetupRepositories(cfg *config.Config) *Repositories {
 		SellerFollowRepository:   sellerFollowRepository,
 		NotificationRepository:   notificationRepository,
 		ChatRepository:           chatRepository,
+		ChatBlockRepository:      chatBlockRepository,
+		ChatReportRepository:     chatReportRepository,
 		OutboxRepository:         outboxRepository,
 		IdempotencyRepository:    idempotencyRepository,
 	}

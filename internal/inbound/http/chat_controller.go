@@ -28,8 +28,8 @@ func NewChatController(cfg *config.Config, usecase chatusecase.ChatUsecase) *Cha
 	}
 }
 
-func parseChatPeerID(ctx *fiber.Ctx, caller string) (int64, error) {
-	id, err := strconv.ParseInt(ctx.Params("userId"), 10, 64)
+func parseChatID(ctx *fiber.Ctx, param string, caller string) (int64, error) {
+	id, err := strconv.ParseInt(ctx.Params(param), 10, 64)
 	if err != nil {
 		err = errkit.SetCode(err, http.StatusBadRequest)
 		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
@@ -136,7 +136,7 @@ func (c *ChatController) GetThread(ctx *fiber.Ctx) error {
 
 	userAuth := ctxuserauth.Get(ctx.UserContext())
 
-	peerID, err := parseChatPeerID(ctx, "http.(*ChatController).GetThread")
+	peerID, err := parseChatID(ctx, "userId", "http.(*ChatController).GetThread")
 	if err != nil {
 		return err
 	}
@@ -166,7 +166,7 @@ func (c *ChatController) MarkRead(ctx *fiber.Ctx) error {
 
 	userAuth := ctxuserauth.Get(ctx.UserContext())
 
-	peerID, err := parseChatPeerID(ctx, "http.(*ChatController).MarkRead")
+	peerID, err := parseChatID(ctx, "userId", "http.(*ChatController).MarkRead")
 	if err != nil {
 		return err
 	}
@@ -204,7 +204,7 @@ func (c *ChatController) SendPhoto(ctx *fiber.Ctx) error {
 	defer span.End()
 
 	userAuth := ctxuserauth.Get(ctx.UserContext())
-	peerID, err := parseChatPeerID(ctx, "http.(*ChatController).SendPhoto")
+	peerID, err := parseChatID(ctx, "userId", "http.(*ChatController).SendPhoto")
 	if err != nil {
 		return err
 	}
@@ -269,9 +269,67 @@ func (c *ChatController) GetPhoto(ctx *fiber.Ctx) error {
 		return errkit.AddFuncName(err, "http.(*ChatController).GetPhoto")
 	}
 
+	return sendPhoto(ctx, res)
+}
+
+func sendPhoto(ctx *fiber.Ctx, photo dto.ChatPhotoResponse) error {
 	// The reason nothing keeps a copy is because the next user of the same browser must not open the photo.
 	ctx.Set(fiber.HeaderCacheControl, "private, no-store")
 	ctx.Set(fiber.HeaderXContentTypeOptions, "nosniff")
-	ctx.Set(fiber.HeaderContentType, res.ContentType)
-	return ctx.Send(res.Data)
+	ctx.Set(fiber.HeaderContentType, photo.ContentType)
+	return ctx.Send(photo.Data)
+}
+
+// Block godoc
+//
+//	@Summary		Block a chat partner
+//	@Description	Stop the messages between the current user and the chat partner, in both directions. Orders still work.
+//	@Tags			chat
+//	@Security		SimpleApiKeyAuth
+//	@Param			userId	path		int	true	"User ID of the chat partner"
+//	@Success		200		{object}	response.WebResponse[bool]
+//	@Router			/api/chats/{userId}/block [put]
+func (c *ChatController) Block(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	userAuth := ctxuserauth.Get(ctx.UserContext())
+	peerID, err := parseChatID(ctx, "userId", "http.(*ChatController).Block")
+	if err != nil {
+		return err
+	}
+	err = c.Usecase.Block(ctx.UserContext(), dto.BlockChatRequest{UserID: userAuth.ID, PeerID: peerID})
+	if err != nil {
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ChatController).Block")
+	}
+
+	return response.Data(ctx, http.StatusOK, true)
+}
+
+// Unblock godoc
+//
+//	@Summary		Unblock a chat partner
+//	@Description	Remove the block of the current user
+//	@Tags			chat
+//	@Security		SimpleApiKeyAuth
+//	@Param			userId	path		int	true	"User ID of the chat partner"
+//	@Success		200		{object}	response.WebResponse[bool]
+//	@Router			/api/chats/{userId}/block [delete]
+func (c *ChatController) Unblock(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	userAuth := ctxuserauth.Get(ctx.UserContext())
+	peerID, err := parseChatID(ctx, "userId", "http.(*ChatController).Unblock")
+	if err != nil {
+		return err
+	}
+	err = c.Usecase.Unblock(ctx.UserContext(), dto.BlockChatRequest{UserID: userAuth.ID, PeerID: peerID})
+	if err != nil {
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ChatController).Unblock")
+	}
+
+	return response.Data(ctx, http.StatusOK, true)
 }

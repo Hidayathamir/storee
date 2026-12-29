@@ -119,3 +119,29 @@ func (u *ChatUsecaseMwLogger) UnreadCount(ctx context.Context, req dto.GetUnread
 	logkit.LogMw(ctx, fields, err)
 	return res, err
 }
+
+func (u *ChatUsecaseMwLogger) Block(ctx context.Context, req dto.BlockChatRequest) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := u.Next.Block(ctx, req)
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"user_id": req.UserID,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}
+
+func (u *ChatUsecaseMwLogger) Unblock(ctx context.Context, req dto.BlockChatRequest) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := u.Next.Unblock(ctx, req)
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"user_id": req.UserID,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}

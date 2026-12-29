@@ -509,6 +509,148 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/chats/_reports": {
+            "get": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "List open or resolved reports, newest first. Admins only; reports about a chat of the admin are left out.",
+                "tags": [
+                    "chat"
+                ],
+                "summary": "List chat reports",
+                "parameters": [
+                    {
+                        "type": "boolean",
+                        "description": "List the resolved reports",
+                        "name": "resolved",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Id of the last report of the previous page",
+                        "name": "before_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Limit",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListChatReportsResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/chats/_reports/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Get a report with the last 50 messages before it. Admins only.",
+                "tags": [
+                    "chat"
+                ],
+                "summary": "Get a chat report",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Report ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ChatReportDetailResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/chats/_reports/{id}/photos/{chatId}": {
+            "get": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Get a photo of the messages that belong to the report. Admins only.",
+                "tags": [
+                    "chat"
+                ],
+                "summary": "Get a photo of a chat report",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Report ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Message ID",
+                        "name": "chatId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/chats/_reports/{id}/resolve": {
+            "put": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Close a report. Admins only.",
+                "tags": [
+                    "chat"
+                ],
+                "summary": "Resolve a chat report",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Report ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-bool"
+                        }
+                    }
+                }
+            }
+        },
         "/api/chats/photos/{id}": {
             "get": {
                 "security": [
@@ -608,6 +750,66 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/chats/{userId}/block": {
+            "put": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Stop the messages between the current user and the chat partner, in both directions. Orders still work.",
+                "tags": [
+                    "chat"
+                ],
+                "summary": "Block a chat partner",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "User ID of the chat partner",
+                        "name": "userId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-bool"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Remove the block of the current user",
+                "tags": [
+                    "chat"
+                ],
+                "summary": "Unblock a chat partner",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "User ID of the chat partner",
+                        "name": "userId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-bool"
+                        }
+                    }
+                }
+            }
+        },
         "/api/chats/{userId}/photos": {
             "post": {
                 "security": [
@@ -691,6 +893,46 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-bool"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/chats/{userId}/reports": {
+            "post": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Report the messages of the chat partner to the admins. The admins then see the last 50 messages of the chat.",
+                "tags": [
+                    "chat"
+                ],
+                "summary": "Report a chat partner",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "User ID of the chat partner",
+                        "name": "userId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Create Chat Report Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.CreateChatReportRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ChatReportResponse"
                         }
                     }
                 }
@@ -3108,6 +3350,46 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.ChatReportDetailResponse": {
+            "type": "object",
+            "properties": {
+                "chats": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ChatResponse"
+                    }
+                },
+                "report": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ChatReportResponse"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_dto.ChatReportResponse": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "note": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "reported": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ChatPeer"
+                },
+                "reporter": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ChatPeer"
+                },
+                "resolved_at": {
+                    "type": "string"
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.ChatResponse": {
             "type": "object",
             "properties": {
@@ -3256,6 +3538,27 @@ const docTemplate = `{
                 "slug": {
                     "type": "string",
                     "maxLength": 100
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_dto.CreateChatReportRequest": {
+            "type": "object",
+            "required": [
+                "reason"
+            ],
+            "properties": {
+                "note": {
+                    "type": "string",
+                    "maxLength": 1000
+                },
+                "reason": {
+                    "type": "string",
+                    "enum": [
+                        "spam",
+                        "fraud",
+                        "abuse",
+                        "other"
+                    ]
                 }
             }
         },
@@ -3606,6 +3909,20 @@ const docTemplate = `{
                 },
                 "variant_id": {
                     "type": "integer"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_dto.ListChatReportsResponse": {
+            "type": "object",
+            "properties": {
+                "has_more": {
+                    "type": "boolean"
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ChatReportResponse"
+                    }
                 }
             }
         },
@@ -4553,6 +4870,9 @@ const docTemplate = `{
         "github_com_Hidayathamir_storee_internal_dto.ThreadResponse": {
             "type": "object",
             "properties": {
+                "blocked": {
+                    "type": "boolean"
+                },
                 "has_more": {
                     "type": "boolean"
                 },
@@ -5166,6 +5486,40 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ChatReportDetailResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ChatReportDetailResponse"
+                },
+                "error_detail": {
+                    "type": "string"
+                },
+                "error_message": {
+                    "type": "string"
+                },
+                "paging": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ChatReportResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ChatReportResponse"
+                },
+                "error_detail": {
+                    "type": "string"
+                },
+                "error_message": {
+                    "type": "string"
+                },
+                "paging": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ChatResponse": {
             "type": "object",
             "properties": {
@@ -5205,6 +5559,23 @@ const docTemplate = `{
             "properties": {
                 "data": {
                     "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.FlashSaleResponse"
+                },
+                "error_detail": {
+                    "type": "string"
+                },
+                "error_message": {
+                    "type": "string"
+                },
+                "paging": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListChatReportsResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ListChatReportsResponse"
                 },
                 "error_detail": {
                     "type": "string"

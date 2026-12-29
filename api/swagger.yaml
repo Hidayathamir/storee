@@ -169,6 +169,32 @@ definitions:
       price:
         type: integer
     type: object
+  github_com_Hidayathamir_storee_internal_dto.ChatReportDetailResponse:
+    properties:
+      chats:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ChatResponse'
+        type: array
+      report:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ChatReportResponse'
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.ChatReportResponse:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: integer
+      note:
+        type: string
+      reason:
+        type: string
+      reported:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ChatPeer'
+      reporter:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ChatPeer'
+      resolved_at:
+        type: string
+    type: object
   github_com_Hidayathamir_storee_internal_dto.ChatResponse:
     properties:
       content:
@@ -273,6 +299,21 @@ definitions:
     required:
     - name
     - slug
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.CreateChatReportRequest:
+    properties:
+      note:
+        maxLength: 1000
+        type: string
+      reason:
+        enum:
+        - spam
+        - fraud
+        - abuse
+        - other
+        type: string
+    required:
+    - reason
     type: object
   github_com_Hidayathamir_storee_internal_dto.CreateFlashSaleRequest:
     properties:
@@ -518,6 +559,15 @@ definitions:
         type: string
       variant_id:
         type: integer
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.ListChatReportsResponse:
+    properties:
+      has_more:
+        type: boolean
+      items:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ChatReportResponse'
+        type: array
     type: object
   github_com_Hidayathamir_storee_internal_dto.ListConversationsResponse:
     properties:
@@ -1143,6 +1193,8 @@ definitions:
     type: object
   github_com_Hidayathamir_storee_internal_dto.ThreadResponse:
     properties:
+      blocked:
+        type: boolean
       has_more:
         type: boolean
       items:
@@ -1564,6 +1616,28 @@ definitions:
       paging:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ChatReportDetailResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ChatReportDetailResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ChatReportResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ChatReportResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
   ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ChatResponse
   : properties:
       data:
@@ -1590,6 +1664,17 @@ definitions:
   : properties:
       data:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.FlashSaleResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListChatReportsResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ListChatReportsResponse'
       error_detail:
         type: string
       error_message:
@@ -2284,6 +2369,95 @@ paths:
       summary: Send a chat message
       tags:
       - chat
+  /api/chats/_reports:
+    get:
+      description: List open or resolved reports, newest first. Admins only; reports
+        about a chat of the admin are left out.
+      parameters:
+      - description: List the resolved reports
+        in: query
+        name: resolved
+        type: boolean
+      - description: Id of the last report of the previous page
+        in: query
+        name: before_id
+        type: integer
+      - description: Limit
+        in: query
+        name: limit
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListChatReportsResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: List chat reports
+      tags:
+      - chat
+  /api/chats/_reports/{id}:
+    get:
+      description: Get a report with the last 50 messages before it. Admins only.
+      parameters:
+      - description: Report ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ChatReportDetailResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Get a chat report
+      tags:
+      - chat
+  /api/chats/_reports/{id}/photos/{chatId}:
+    get:
+      description: Get a photo of the messages that belong to the report. Admins only.
+      parameters:
+      - description: Report ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Message ID
+        in: path
+        name: chatId
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Get a photo of a chat report
+      tags:
+      - chat
+  /api/chats/_reports/{id}/resolve:
+    put:
+      description: Close a report. Admins only.
+      parameters:
+      - description: Report ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-bool'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Resolve a chat report
+      tags:
+      - chat
   /api/chats/{userId}:
     get:
       description: List the messages with one user, newest first
@@ -2309,6 +2483,44 @@ paths:
       security:
       - SimpleApiKeyAuth: []
       summary: Get a conversation
+      tags:
+      - chat
+  /api/chats/{userId}/block:
+    delete:
+      description: Remove the block of the current user
+      parameters:
+      - description: User ID of the chat partner
+        in: path
+        name: userId
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-bool'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Unblock a chat partner
+      tags:
+      - chat
+    put:
+      description: Stop the messages between the current user and the chat partner,
+        in both directions. Orders still work.
+      parameters:
+      - description: User ID of the chat partner
+        in: path
+        name: userId
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-bool'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Block a chat partner
       tags:
       - chat
   /api/chats/{userId}/photos:
@@ -2367,6 +2579,32 @@ paths:
       security:
       - SimpleApiKeyAuth: []
       summary: Mark a conversation read
+      tags:
+      - chat
+  /api/chats/{userId}/reports:
+    post:
+      description: Report the messages of the chat partner to the admins. The admins
+        then see the last 50 messages of the chat.
+      parameters:
+      - description: User ID of the chat partner
+        in: path
+        name: userId
+        required: true
+        type: integer
+      - description: Create Chat Report Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.CreateChatReportRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ChatReportResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Report a chat partner
       tags:
       - chat
   /api/chats/photos/{id}:
