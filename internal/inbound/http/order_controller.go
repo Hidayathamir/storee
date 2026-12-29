@@ -210,3 +210,29 @@ func (c *OrderController) Balance(ctx *fiber.Ctx) error {
 
 	return response.Data(ctx, http.StatusOK, res)
 }
+
+// Dashboard godoc
+//
+//	@Summary		Get seller dashboard
+//	@Description	Sales, best products and open tasks of the current user's own shop. It counts paid orders that were not cancelled or refunded, by day of payment (UTC+7).
+//	@Tags			orders
+//	@Security		SimpleApiKeyAuth
+//	@Param			days	query		int	false	"Length of the period, today included"	Enums(7, 30, 90)	default(7)
+//	@Success		200		{object}	response.WebResponse[dto.SellerDashboardResponse]
+//	@Router			/api/orders/_dashboard [get]
+func (c *OrderController) Dashboard(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	req := dto.GetSellerDashboardRequest{
+		SellerID: ctxuserauth.Get(ctx.UserContext()).ID,
+		Days:     ctx.QueryInt("days", 7),
+	}
+	res, err := c.Usecase.SellerDashboard(ctx.UserContext(), req)
+	if err != nil {
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*OrderController).Dashboard")
+	}
+
+	return response.Data(ctx, http.StatusOK, res)
+}

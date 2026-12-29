@@ -1327,6 +1327,42 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/orders/_dashboard": {
+            "get": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Sales, best products and open tasks of the current user's own shop. It counts paid orders that were not cancelled or refunded, by day of payment (UTC+7).",
+                "tags": [
+                    "orders"
+                ],
+                "summary": "Get seller dashboard",
+                "parameters": [
+                    {
+                        "enum": [
+                            7,
+                            30,
+                            90
+                        ],
+                        "type": "integer",
+                        "default": 7,
+                        "description": "Length of the period, today included",
+                        "name": "days",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_SellerDashboardResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/orders/{id}": {
             "get": {
                 "security": [
@@ -5130,6 +5166,72 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.SellerBestProduct": {
+            "type": "object",
+            "properties": {
+                "image_url": {
+                    "type": "string"
+                },
+                "product_id": {
+                    "type": "integer"
+                },
+                "product_name": {
+                    "type": "string"
+                },
+                "sales": {
+                    "type": "integer"
+                },
+                "units": {
+                    "type": "integer"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_dto.SellerDashboardResponse": {
+            "type": "object",
+            "properties": {
+                "best_products": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.SellerBestProduct"
+                    }
+                },
+                "current": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.SellerSales"
+                },
+                "daily": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.SellerDaySales"
+                    }
+                },
+                "days": {
+                    "type": "integer"
+                },
+                "previous": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.SellerSales"
+                },
+                "to_do": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.SellerToDo"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_dto.SellerDaySales": {
+            "type": "object",
+            "properties": {
+                "date": {
+                    "type": "string"
+                },
+                "orders": {
+                    "type": "integer"
+                },
+                "sales": {
+                    "type": "integer"
+                },
+                "units": {
+                    "type": "integer"
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.SellerFollowResponse": {
             "type": "object",
             "properties": {
@@ -5207,6 +5309,37 @@ const docTemplate = `{
                 },
                 "username": {
                     "type": "string"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_dto.SellerSales": {
+            "type": "object",
+            "properties": {
+                "orders": {
+                    "type": "integer"
+                },
+                "sales": {
+                    "type": "integer"
+                },
+                "units": {
+                    "type": "integer"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_dto.SellerToDo": {
+            "type": "object",
+            "properties": {
+                "returns": {
+                    "type": "integer"
+                },
+                "sold_out": {
+                    "type": "integer"
+                },
+                "to_ship": {
+                    "type": "integer"
+                },
+                "unanswered_reviews": {
+                    "type": "integer"
                 }
             }
         },
@@ -6484,6 +6617,23 @@ const docTemplate = `{
             "properties": {
                 "data": {
                     "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.SellerBalanceResponse"
+                },
+                "error_detail": {
+                    "type": "string"
+                },
+                "error_message": {
+                    "type": "string"
+                },
+                "paging": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_SellerDashboardResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.SellerDashboardResponse"
                 },
                 "error_detail": {
                     "type": "string"

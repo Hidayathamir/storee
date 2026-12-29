@@ -136,3 +136,22 @@ func TestOrderRoutes_Cancel(t *testing.T) {
 	require.NoError(t, json.Unmarshal(data, body))
 	assert.Equal(t, "cancelled", body.Data.Status)
 }
+
+func TestOrderRoutes_Dashboard(t *testing.T) {
+	usecase := &mock.OrderUsecaseMock{
+		SellerDashboardFunc: func(context.Context, dto.GetSellerDashboardRequest) (dto.SellerDashboardResponse, error) {
+			return dto.SellerDashboardResponse{}, nil
+		},
+	}
+	app := newOrderRouteApp(t, usecase)
+	for i, tc := range []struct {
+		query string
+		days  int
+	}{{"", 7}, {"?days=30&seller_id=9", 30}} {
+		res, err := app.Test(httptest.NewRequest(fiber.MethodGet, "/api/orders/_dashboard"+tc.query, nil))
+		require.NoError(t, err)
+		require.NoError(t, res.Body.Close())
+		require.Equal(t, fiber.StatusOK, res.StatusCode)
+		require.Equal(t, dto.GetSellerDashboardRequest{SellerID: 1, Days: tc.days}, usecase.SellerDashboardCalls()[i].Req)
+	}
+}

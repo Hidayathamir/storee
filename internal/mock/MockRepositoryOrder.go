@@ -68,6 +68,15 @@ var _ repository.OrderRepository = &OrderRepositoryMock{}
 //			FindReturnByOrderIDFunc: func(ctx context.Context, db *gorm.DB, ret *entity.OrderReturn, orderID int64) error {
 //				panic("mock out the FindReturnByOrderID method")
 //			},
+//			FindSellerBestProductsFunc: func(ctx context.Context, db *gorm.DB, products *[]entity.SellerBestProduct, sellerID int64, since time.Time, limit int) error {
+//				panic("mock out the FindSellerBestProducts method")
+//			},
+//			FindSellerDaysFunc: func(ctx context.Context, db *gorm.DB, days *[]entity.SellerDay, sellerID int64, since time.Time) error {
+//				panic("mock out the FindSellerDays method")
+//			},
+//			FindSellerToDoFunc: func(ctx context.Context, db *gorm.DB, toDo *entity.SellerToDo, sellerID int64) error {
+//				panic("mock out the FindSellerToDo method")
+//			},
 //			SumSellerAmountFunc: func(ctx context.Context, db *gorm.DB, sellerID int64, statuses []string) (int64, error) {
 //				panic("mock out the SumSellerAmount method")
 //			},
@@ -128,6 +137,15 @@ type OrderRepositoryMock struct {
 
 	// FindReturnByOrderIDFunc mocks the FindReturnByOrderID method.
 	FindReturnByOrderIDFunc func(ctx context.Context, db *gorm.DB, ret *entity.OrderReturn, orderID int64) error
+
+	// FindSellerBestProductsFunc mocks the FindSellerBestProducts method.
+	FindSellerBestProductsFunc func(ctx context.Context, db *gorm.DB, products *[]entity.SellerBestProduct, sellerID int64, since time.Time, limit int) error
+
+	// FindSellerDaysFunc mocks the FindSellerDays method.
+	FindSellerDaysFunc func(ctx context.Context, db *gorm.DB, days *[]entity.SellerDay, sellerID int64, since time.Time) error
+
+	// FindSellerToDoFunc mocks the FindSellerToDo method.
+	FindSellerToDoFunc func(ctx context.Context, db *gorm.DB, toDo *entity.SellerToDo, sellerID int64) error
 
 	// SumSellerAmountFunc mocks the SumSellerAmount method.
 	SumSellerAmountFunc func(ctx context.Context, db *gorm.DB, sellerID int64, statuses []string) (int64, error)
@@ -319,6 +337,45 @@ type OrderRepositoryMock struct {
 			// OrderID is the orderID argument value.
 			OrderID int64
 		}
+		// FindSellerBestProducts holds details about calls to the FindSellerBestProducts method.
+		FindSellerBestProducts []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// Products is the products argument value.
+			Products *[]entity.SellerBestProduct
+			// SellerID is the sellerID argument value.
+			SellerID int64
+			// Since is the since argument value.
+			Since time.Time
+			// Limit is the limit argument value.
+			Limit int
+		}
+		// FindSellerDays holds details about calls to the FindSellerDays method.
+		FindSellerDays []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// Days is the days argument value.
+			Days *[]entity.SellerDay
+			// SellerID is the sellerID argument value.
+			SellerID int64
+			// Since is the since argument value.
+			Since time.Time
+		}
+		// FindSellerToDo holds details about calls to the FindSellerToDo method.
+		FindSellerToDo []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// ToDo is the toDo argument value.
+			ToDo *entity.SellerToDo
+			// SellerID is the sellerID argument value.
+			SellerID int64
+		}
 		// SumSellerAmount holds details about calls to the SumSellerAmount method.
 		SumSellerAmount []struct {
 			// Ctx is the ctx argument value.
@@ -366,6 +423,9 @@ type OrderRepositoryMock struct {
 	lockFindPage                  sync.RWMutex
 	lockFindPageByUserID          sync.RWMutex
 	lockFindReturnByOrderID       sync.RWMutex
+	lockFindSellerBestProducts    sync.RWMutex
+	lockFindSellerDays            sync.RWMutex
+	lockFindSellerToDo            sync.RWMutex
 	lockSumSellerAmount           sync.RWMutex
 	lockUpdateReturn              sync.RWMutex
 	lockUpdateStatus              sync.RWMutex
@@ -1056,6 +1116,150 @@ func (mock *OrderRepositoryMock) FindReturnByOrderIDCalls() []struct {
 	mock.lockFindReturnByOrderID.RLock()
 	calls = mock.calls.FindReturnByOrderID
 	mock.lockFindReturnByOrderID.RUnlock()
+	return calls
+}
+
+// FindSellerBestProducts calls FindSellerBestProductsFunc.
+func (mock *OrderRepositoryMock) FindSellerBestProducts(ctx context.Context, db *gorm.DB, products *[]entity.SellerBestProduct, sellerID int64, since time.Time, limit int) error {
+	if mock.FindSellerBestProductsFunc == nil {
+		panic("OrderRepositoryMock.FindSellerBestProductsFunc: method is nil but OrderRepository.FindSellerBestProducts was just called")
+	}
+	callInfo := struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		Products *[]entity.SellerBestProduct
+		SellerID int64
+		Since    time.Time
+		Limit    int
+	}{
+		Ctx:      ctx,
+		Db:       db,
+		Products: products,
+		SellerID: sellerID,
+		Since:    since,
+		Limit:    limit,
+	}
+	mock.lockFindSellerBestProducts.Lock()
+	mock.calls.FindSellerBestProducts = append(mock.calls.FindSellerBestProducts, callInfo)
+	mock.lockFindSellerBestProducts.Unlock()
+	return mock.FindSellerBestProductsFunc(ctx, db, products, sellerID, since, limit)
+}
+
+// FindSellerBestProductsCalls gets all the calls that were made to FindSellerBestProducts.
+// Check the length with:
+//
+//	len(mockedOrderRepository.FindSellerBestProductsCalls())
+func (mock *OrderRepositoryMock) FindSellerBestProductsCalls() []struct {
+	Ctx      context.Context
+	Db       *gorm.DB
+	Products *[]entity.SellerBestProduct
+	SellerID int64
+	Since    time.Time
+	Limit    int
+} {
+	var calls []struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		Products *[]entity.SellerBestProduct
+		SellerID int64
+		Since    time.Time
+		Limit    int
+	}
+	mock.lockFindSellerBestProducts.RLock()
+	calls = mock.calls.FindSellerBestProducts
+	mock.lockFindSellerBestProducts.RUnlock()
+	return calls
+}
+
+// FindSellerDays calls FindSellerDaysFunc.
+func (mock *OrderRepositoryMock) FindSellerDays(ctx context.Context, db *gorm.DB, days *[]entity.SellerDay, sellerID int64, since time.Time) error {
+	if mock.FindSellerDaysFunc == nil {
+		panic("OrderRepositoryMock.FindSellerDaysFunc: method is nil but OrderRepository.FindSellerDays was just called")
+	}
+	callInfo := struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		Days     *[]entity.SellerDay
+		SellerID int64
+		Since    time.Time
+	}{
+		Ctx:      ctx,
+		Db:       db,
+		Days:     days,
+		SellerID: sellerID,
+		Since:    since,
+	}
+	mock.lockFindSellerDays.Lock()
+	mock.calls.FindSellerDays = append(mock.calls.FindSellerDays, callInfo)
+	mock.lockFindSellerDays.Unlock()
+	return mock.FindSellerDaysFunc(ctx, db, days, sellerID, since)
+}
+
+// FindSellerDaysCalls gets all the calls that were made to FindSellerDays.
+// Check the length with:
+//
+//	len(mockedOrderRepository.FindSellerDaysCalls())
+func (mock *OrderRepositoryMock) FindSellerDaysCalls() []struct {
+	Ctx      context.Context
+	Db       *gorm.DB
+	Days     *[]entity.SellerDay
+	SellerID int64
+	Since    time.Time
+} {
+	var calls []struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		Days     *[]entity.SellerDay
+		SellerID int64
+		Since    time.Time
+	}
+	mock.lockFindSellerDays.RLock()
+	calls = mock.calls.FindSellerDays
+	mock.lockFindSellerDays.RUnlock()
+	return calls
+}
+
+// FindSellerToDo calls FindSellerToDoFunc.
+func (mock *OrderRepositoryMock) FindSellerToDo(ctx context.Context, db *gorm.DB, toDo *entity.SellerToDo, sellerID int64) error {
+	if mock.FindSellerToDoFunc == nil {
+		panic("OrderRepositoryMock.FindSellerToDoFunc: method is nil but OrderRepository.FindSellerToDo was just called")
+	}
+	callInfo := struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		ToDo     *entity.SellerToDo
+		SellerID int64
+	}{
+		Ctx:      ctx,
+		Db:       db,
+		ToDo:     toDo,
+		SellerID: sellerID,
+	}
+	mock.lockFindSellerToDo.Lock()
+	mock.calls.FindSellerToDo = append(mock.calls.FindSellerToDo, callInfo)
+	mock.lockFindSellerToDo.Unlock()
+	return mock.FindSellerToDoFunc(ctx, db, toDo, sellerID)
+}
+
+// FindSellerToDoCalls gets all the calls that were made to FindSellerToDo.
+// Check the length with:
+//
+//	len(mockedOrderRepository.FindSellerToDoCalls())
+func (mock *OrderRepositoryMock) FindSellerToDoCalls() []struct {
+	Ctx      context.Context
+	Db       *gorm.DB
+	ToDo     *entity.SellerToDo
+	SellerID int64
+} {
+	var calls []struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		ToDo     *entity.SellerToDo
+		SellerID int64
+	}
+	mock.lockFindSellerToDo.RLock()
+	calls = mock.calls.FindSellerToDo
+	mock.lockFindSellerToDo.RUnlock()
 	return calls
 }
 

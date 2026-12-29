@@ -149,3 +149,16 @@ func (u *OrderUsecaseMwLogger) CancelOfBannedSellers(ctx context.Context, now ti
 	logkit.LogMw(ctx, fields, err)
 	return scanned, done, failedIDs, err
 }
+
+func (u *OrderUsecaseMwLogger) SellerDashboard(ctx context.Context, req dto.GetSellerDashboardRequest) (dto.SellerDashboardResponse, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	res, err := u.Next.SellerDashboard(ctx, req)
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"req": req,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return res, err
+}

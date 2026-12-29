@@ -63,6 +63,54 @@ type SellerBalanceResponse struct {
 	Released int64 `json:"released"`
 }
 
+// GetSellerDashboardRequest asks for the last Days days, today included.
+type GetSellerDashboardRequest struct {
+	SellerID int64 `json:"-" validate:"required"`
+	Days     int   `json:"days" validate:"oneof=7 30 90"`
+}
+
+// SellerSales counts the paid orders that were not cancelled or refunded. Sales is
+// what the shop gets: without shipping, and minus its own vouchers.
+type SellerSales struct {
+	Orders int64 `json:"orders"`
+	Units  int64 `json:"units"`
+	Sales  int64 `json:"sales"`
+}
+
+// SellerDaySales has the sales of one day in the shop time zone (UTC+7).
+type SellerDaySales struct {
+	Date string `json:"date"`
+	SellerSales
+}
+
+// SellerBestProduct has the sales of one product at item prices, before vouchers.
+type SellerBestProduct struct {
+	ProductID   int64  `json:"product_id"`
+	ProductName string `json:"product_name"`
+	ImageURL    string `json:"image_url"`
+	Units       int64  `json:"units"`
+	Sales       int64  `json:"sales"`
+}
+
+// SellerToDo counts what waits for the seller now.
+type SellerToDo struct {
+	ToShip            int64 `json:"to_ship"`
+	Returns           int64 `json:"returns"`
+	UnansweredReviews int64 `json:"unanswered_reviews"`
+	SoldOut           int64 `json:"sold_out"`
+}
+
+// SellerDashboardResponse compares Current with Previous, the same number of days
+// before it. Daily has every day of the current period, oldest first.
+type SellerDashboardResponse struct {
+	Days         int                 `json:"days"`
+	ToDo         SellerToDo          `json:"to_do"`
+	Current      SellerSales         `json:"current"`
+	Previous     SellerSales         `json:"previous"`
+	Daily        []SellerDaySales    `json:"daily"`
+	BestProducts []SellerBestProduct `json:"best_products"`
+}
+
 // OrderResponse is the order of one shop. Checkout is null for sellers, and a
 // seller gets DeliveryAddress only after payment. ExpiresAt is the deadline of the
 // current status.

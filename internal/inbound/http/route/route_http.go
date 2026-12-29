@@ -207,6 +207,7 @@ func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Contr
 		orders.Post("", middlewares.AuthMiddleware, controllers.OrderController.Create)
 		orders.Get("", middlewares.AuthMiddleware, controllers.OrderController.List)
 		orders.Get("/_balance", middlewares.AuthMiddleware, controllers.OrderController.Balance)
+		orders.Get("/_dashboard", middlewares.AuthMiddleware, controllers.OrderController.Dashboard)
 		orders.Get("/:id", middlewares.AuthMiddleware, controllers.OrderController.GetByID)
 		orders.Post("/:id/pay", middlewares.AuthMiddleware, controllers.PaymentController.Pay)
 		orders.Post("/:id/cancel", middlewares.AuthMiddleware, controllers.OrderController.Cancel)

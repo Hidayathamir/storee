@@ -157,6 +157,7 @@ Release the old `storee-web` too. `storee-new-data.dump` keeps the lost data, so
 - An order keeps a copy of the delivery address. A seller sees it only after payment.
 - A seller must ship within 3 days after payment (`order.ship_ttl_seconds`). Then the order is cancelled, the stock comes back, and the buyer gets a refund.
 - The platform holds the money until the buyer confirms the receipt, or until 7 days after shipping (`order.auto_complete_seconds`). `GET /api/orders/_balance` shows the held and the released money of a shop. A shop pays its own vouchers, and the platform pays the platform vouchers.
+- `GET /api/orders/_dashboard?days=7` (7, 30 or 90) shows a seller the sales of the own shop per day, the period before it, the 5 best products, and what waits for the seller: orders to ship, returns, reviews without a reply, and active products without stock. A sale is a paid order that was not cancelled or refunded. It counts on the day of payment in UTC+7, without shipping and minus the vouchers of the shop, so it agrees with the balance. The best products use the item prices before vouchers.
 - A buyer can ask for a return while the order is shipped. The seller approves it, or disputes it and then an admin decides. Without an answer in 3 days (`order.return_answer_seconds`) the buyer gets the refund.
 - A payment that comes after the deadline is refunded.
 - Refunds and payouts are only records. No payment provider moves real money yet.

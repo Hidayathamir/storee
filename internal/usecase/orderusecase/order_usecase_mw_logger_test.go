@@ -2,6 +2,7 @@ package orderusecase_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -72,4 +73,11 @@ func TestOrderUsecaseMwLogger_CancelExpirePending(t *testing.T) {
 	require.Equal(t, 2, cancelled)
 	require.Equal(t, []int64{7}, failedIDs)
 	require.Nil(t, err)
+
+	next.SellerDashboardFunc = func(context.Context, dto.GetSellerDashboardRequest) (dto.SellerDashboardResponse, error) {
+		return dto.SellerDashboardResponse{Days: 7}, errors.New("boom")
+	}
+	dashboard, err := u.SellerDashboard(context.Background(), dto.GetSellerDashboardRequest{})
+	require.Equal(t, 7, dashboard.Days)
+	require.EqualError(t, err, "boom")
 }
