@@ -118,6 +118,9 @@ func (u *BundleDealUsecaseImpl) toResponse(ctx context.Context, deals entity.Bun
 	if err := u.ProductRepository.FindByIDs(ctx, u.DB, &products, ids); err != nil {
 		return dto.ListBundleDealsResponse{}, errkit.AddFuncName(err, "bundledealusecase.(*BundleDealUsecaseImpl).toResponse")
 	}
+	if err := u.FlashSaleRepository.AttachActiveForProducts(ctx, u.DB, &products, time.Now()); err != nil {
+		return dto.ListBundleDealsResponse{}, errkit.AddFuncName(err, "bundledealusecase.(*BundleDealUsecaseImpl).toResponse")
+	}
 	byID := make(map[int64]entity.Product, len(products))
 	for _, product := range products {
 		if isOwner || product.Status == entity.ProductStatusActive {

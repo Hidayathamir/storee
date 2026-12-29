@@ -64,6 +64,9 @@ func newProductUsecase(t *testing.T) productFakes {
 	flashRepo.AttachActiveForVariantsFunc = func(ctx context.Context, db *gorm.DB, variantList *entity.ProductVariantList, now time.Time) error {
 		return nil
 	}
+	flashRepo.AttachActiveForProductsFunc = func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, now time.Time) error {
+		return nil
+	}
 	productRepo.AttachSellersFunc = func(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error {
 		return nil
 	}

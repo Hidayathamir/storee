@@ -23,6 +23,9 @@ var _ repository.FlashSaleRepository = &FlashSaleRepositoryMock{}
 //
 //		// make and configure a mocked repository.FlashSaleRepository
 //		mockedFlashSaleRepository := &FlashSaleRepositoryMock{
+//			AttachActiveForProductsFunc: func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, now time.Time) error {
+//				panic("mock out the AttachActiveForProducts method")
+//			},
 //			AttachActiveForVariantsFunc: func(ctx context.Context, db *gorm.DB, variantList *entity.ProductVariantList, now time.Time) error {
 //				panic("mock out the AttachActiveForVariants method")
 //			},
@@ -63,6 +66,9 @@ var _ repository.FlashSaleRepository = &FlashSaleRepositoryMock{}
 //
 //	}
 type FlashSaleRepositoryMock struct {
+	// AttachActiveForProductsFunc mocks the AttachActiveForProducts method.
+	AttachActiveForProductsFunc func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, now time.Time) error
+
 	// AttachActiveForVariantsFunc mocks the AttachActiveForVariants method.
 	AttachActiveForVariantsFunc func(ctx context.Context, db *gorm.DB, variantList *entity.ProductVariantList, now time.Time) error
 
@@ -98,6 +104,17 @@ type FlashSaleRepositoryMock struct {
 
 	// calls tracks calls to the methods.
 	calls struct {
+		// AttachActiveForProducts holds details about calls to the AttachActiveForProducts method.
+		AttachActiveForProducts []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// ProductList is the productList argument value.
+			ProductList *entity.ProductList
+			// Now is the now argument value.
+			Now time.Time
+		}
 		// AttachActiveForVariants holds details about calls to the AttachActiveForVariants method.
 		AttachActiveForVariants []struct {
 			// Ctx is the ctx argument value.
@@ -222,6 +239,7 @@ type FlashSaleRepositoryMock struct {
 			Sale *entity.FlashSale
 		}
 	}
+	lockAttachActiveForProducts          sync.RWMutex
 	lockAttachActiveForVariants          sync.RWMutex
 	lockAttachActiveForVariantsForUpdate sync.RWMutex
 	lockCreate                           sync.RWMutex
@@ -233,6 +251,50 @@ type FlashSaleRepositoryMock struct {
 	lockRedeemFlash                      sync.RWMutex
 	lockReleaseFlash                     sync.RWMutex
 	lockUpdate                           sync.RWMutex
+}
+
+// AttachActiveForProducts calls AttachActiveForProductsFunc.
+func (mock *FlashSaleRepositoryMock) AttachActiveForProducts(ctx context.Context, db *gorm.DB, productList *entity.ProductList, now time.Time) error {
+	if mock.AttachActiveForProductsFunc == nil {
+		panic("FlashSaleRepositoryMock.AttachActiveForProductsFunc: method is nil but FlashSaleRepository.AttachActiveForProducts was just called")
+	}
+	callInfo := struct {
+		Ctx         context.Context
+		Db          *gorm.DB
+		ProductList *entity.ProductList
+		Now         time.Time
+	}{
+		Ctx:         ctx,
+		Db:          db,
+		ProductList: productList,
+		Now:         now,
+	}
+	mock.lockAttachActiveForProducts.Lock()
+	mock.calls.AttachActiveForProducts = append(mock.calls.AttachActiveForProducts, callInfo)
+	mock.lockAttachActiveForProducts.Unlock()
+	return mock.AttachActiveForProductsFunc(ctx, db, productList, now)
+}
+
+// AttachActiveForProductsCalls gets all the calls that were made to AttachActiveForProducts.
+// Check the length with:
+//
+//	len(mockedFlashSaleRepository.AttachActiveForProductsCalls())
+func (mock *FlashSaleRepositoryMock) AttachActiveForProductsCalls() []struct {
+	Ctx         context.Context
+	Db          *gorm.DB
+	ProductList *entity.ProductList
+	Now         time.Time
+} {
+	var calls []struct {
+		Ctx         context.Context
+		Db          *gorm.DB
+		ProductList *entity.ProductList
+		Now         time.Time
+	}
+	mock.lockAttachActiveForProducts.RLock()
+	calls = mock.calls.AttachActiveForProducts
+	mock.lockAttachActiveForProducts.RUnlock()
+	return calls
 }
 
 // AttachActiveForVariants calls AttachActiveForVariantsFunc.

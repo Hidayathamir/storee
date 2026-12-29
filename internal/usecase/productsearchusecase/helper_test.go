@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"testing"
+	"time"
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/Hidayathamir/storee/internal/config"
@@ -59,11 +60,17 @@ func newProductSearchUsecase(t *testing.T) productSearchFakes {
 		return nil
 	}
 
+	flashRepo := &mock.FlashSaleRepositoryMock{}
+	flashRepo.AttachActiveForProductsFunc = func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, now time.Time) error {
+		return nil
+	}
+
 	u := &productsearchusecase.ProductSearchUsecaseImpl{
 		Config:                  config.NewConfig(),
 		DB:                      gormDB,
 		ProductRepository:       productRepo,
 		ProductReviewRepository: reviewRepo,
+		FlashSaleRepository:     flashRepo,
 		ProductSearcher:         indexer,
 	}
 

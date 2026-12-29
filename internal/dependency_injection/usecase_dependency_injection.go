@@ -122,7 +122,7 @@ func SetupUsecases(
 	productReviewUsecase = productreviewusecase.NewProductReviewUsecaseMwLogger(productReviewUsecase)
 
 	var productSearchUsecase productsearchusecase.ProductSearchUsecase
-	productSearchUsecase = productsearchusecase.NewProductSearchUsecase(cfg, db, repositories.ProductRepository, repositories.ProductReviewRepository, repositories.ProductViewRepository, searches.ProductSearcher)
+	productSearchUsecase = productsearchusecase.NewProductSearchUsecase(cfg, db, repositories.ProductRepository, repositories.ProductReviewRepository, repositories.ProductViewRepository, repositories.FlashSaleRepository, searches.ProductSearcher)
 	productSearchUsecase = productsearchusecase.NewProductSearchUsecaseMwLogger(productSearchUsecase)
 
 	var productReportUsecase productreportusecase.ProductReportUsecase
@@ -130,11 +130,11 @@ func SetupUsecases(
 	productReportUsecase = productreportusecase.NewProductReportUsecaseMwLogger(productReportUsecase)
 
 	var bundleDealUsecase bundledealusecase.BundleDealUsecase
-	bundleDealUsecase = bundledealusecase.NewBundleDealUsecase(cfg, db, repositories.BundleDealRepository, repositories.ProductRepository)
+	bundleDealUsecase = bundledealusecase.NewBundleDealUsecase(cfg, db, repositories.BundleDealRepository, repositories.ProductRepository, repositories.FlashSaleRepository)
 	bundleDealUsecase = bundledealusecase.NewBundleDealUsecaseMwLogger(bundleDealUsecase)
 
 	var wishlistUsecase wishlistusecase.WishlistUsecase
-	wishlistUsecase = wishlistusecase.NewWishlistUsecase(cfg, db, repositories.WishlistRepository, repositories.ProductRepository)
+	wishlistUsecase = wishlistusecase.NewWishlistUsecase(cfg, db, repositories.WishlistRepository, repositories.ProductRepository, repositories.FlashSaleRepository)
 	wishlistUsecase = wishlistusecase.NewWishlistUsecaseMwLogger(wishlistUsecase)
 
 	var sellerFollowUsecase sellerfollowusecase.SellerFollowUsecase

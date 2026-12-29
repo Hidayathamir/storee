@@ -179,6 +179,23 @@ func (r *FlashSaleRepositoryImpl) AttachActiveForVariants(ctx context.Context, d
 	return nil
 }
 
+func (r *FlashSaleRepositoryImpl) AttachActiveForProducts(ctx context.Context, db *gorm.DB, productList *entity.ProductList, now time.Time) error {
+	variantList := entity.ProductVariantList{}
+	for _, product := range *productList {
+		variantList = append(variantList, product.Variants...)
+	}
+	if err := r.AttachActiveForVariants(ctx, db, &variantList, now); err != nil {
+		return errkit.AddFuncName(err, "repository.(*FlashSaleRepositoryImpl).AttachActiveForProducts")
+	}
+	start := 0
+	for i := range *productList {
+		end := start + len((*productList)[i].Variants)
+		(*productList)[i].Variants = variantList[start:end:end]
+		start = end
+	}
+	return nil
+}
+
 func (r *FlashSaleRepositoryImpl) FindActiveByVariantIDForUpdate(ctx context.Context, db *gorm.DB, variant *entity.ProductVariant, variantID int64, now time.Time) error {
 	vq, varg := column.VariantID.Eq(variantID)
 	sq1, sarg1 := column.StartsAt.Lt(now)
