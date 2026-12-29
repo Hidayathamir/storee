@@ -150,3 +150,79 @@ func (r *ProductReviewRepositoryMwLogger) FindStatsByProductID(ctx context.Conte
 	logkit.LogMw(ctx, fields, err)
 	return err
 }
+
+func (r *ProductReviewRepositoryMwLogger) FindByIDForUpdate(ctx context.Context, db *gorm.DB, review *entity.ProductReview, id int64) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.FindByIDForUpdate(ctx, db, review, id)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"id": id,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}
+
+func (r *ProductReviewRepositoryMwLogger) SetReply(ctx context.Context, db *gorm.DB, review *entity.ProductReview) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.SetReply(ctx, db, review)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"id": review.ID,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}
+
+func (r *ProductReviewRepositoryMwLogger) CreatePhoto(ctx context.Context, db *gorm.DB, photo *entity.ProductReviewPhoto) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.CreatePhoto(ctx, db, photo)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"photo": photo,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}
+
+func (r *ProductReviewRepositoryMwLogger) DeletePhoto(ctx context.Context, db *gorm.DB, photo *entity.ProductReviewPhoto) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.DeletePhoto(ctx, db, photo)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"photo": photo,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}
+
+func (r *ProductReviewRepositoryMwLogger) FindPageBySellerID(ctx context.Context, db *gorm.DB, reviewList *entity.ProductReviewList, sellerID int64, unanswered bool, cursor pagination.Cursor, hasCursor bool, limit int) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.FindPageBySellerID(ctx, db, reviewList, sellerID, unanswered, cursor, hasCursor, limit)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"sellerID": sellerID,
+		"count":    len(*reviewList),
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}

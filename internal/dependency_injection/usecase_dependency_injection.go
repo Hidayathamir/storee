@@ -104,7 +104,7 @@ func SetupUsecases(
 	shipmentUsecase = shipmentusecase.NewShipmentUsecaseMwLogger(shipmentUsecase)
 
 	var productReviewUsecase productreviewusecase.ProductReviewUsecase
-	productReviewUsecase = productreviewusecase.NewProductReviewUsecase(cfg, db, repositories.ProductReviewRepository, repositories.ProductRepository, messagings.ProductChangedProducer)
+	productReviewUsecase = productreviewusecase.NewProductReviewUsecase(cfg, db, repositories.ProductReviewRepository, repositories.ProductRepository, repositories.UserRepository, storages.ReviewStorage, messagings.ProductChangedProducer)
 	productReviewUsecase = productreviewusecase.NewProductReviewUsecaseMwLogger(productReviewUsecase)
 
 	var productSearchUsecase productsearchusecase.ProductSearchUsecase

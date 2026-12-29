@@ -120,6 +120,7 @@ func TestProductReviewRepository_Update_ReloadsUpdatedAt(t *testing.T) {
 		WillReturnRows(rows)
 
 	review := entity.ProductReview{ID: 42, ProductID: 5, UserID: 7, Rating: 2, ReviewText: "changed"}
+	mockDB.ExpectQuery(`SELECT \* FROM "product_review_photos"`).WillReturnRows(sqlmock.NewRows([]string{"id"}))
 	err := repo.Update(context.Background(), db, &review)
 
 	require.NoError(t, err)

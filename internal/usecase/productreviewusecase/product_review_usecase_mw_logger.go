@@ -89,3 +89,59 @@ func (u *ProductReviewUsecaseMwLogger) GetSummary(ctx context.Context, req dto.G
 	logkit.LogMw(ctx, fields, err)
 	return res, err
 }
+
+func (u *ProductReviewUsecaseMwLogger) AddPhoto(ctx context.Context, req dto.AddReviewPhotoRequest) (dto.ProductReviewResponse, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	res, err := u.Next.AddPhoto(ctx, req)
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"reviewID": req.ReviewID,
+		"count":    len(req.Data),
+	}
+	logkit.LogMw(ctx, fields, err)
+	return res, err
+}
+
+func (u *ProductReviewUsecaseMwLogger) DeletePhoto(ctx context.Context, req dto.DeleteReviewPhotoRequest) (dto.ProductReviewResponse, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	res, err := u.Next.DeletePhoto(ctx, req)
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"req": req,
+		"res": res,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return res, err
+}
+
+func (u *ProductReviewUsecaseMwLogger) Reply(ctx context.Context, req dto.ReplyToReviewRequest) (dto.ProductReviewResponse, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	res, err := u.Next.Reply(ctx, req)
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"req": req,
+		"res": res,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return res, err
+}
+
+func (u *ProductReviewUsecaseMwLogger) ListBySeller(ctx context.Context, req dto.ListSellerReviewsRequest) (dto.ListProductReviewsResponse, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	res, err := u.Next.ListBySeller(ctx, req)
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"req":   req,
+		"count": len(res.Items),
+	}
+	logkit.LogMw(ctx, fields, err)
+	return res, err
+}

@@ -1,9 +1,11 @@
 package route_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"io"
+	"mime/multipart"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -76,7 +78,7 @@ func TestProductReviewRoutes_CreateUpdateDeleteListSummary(t *testing.T) {
 	usecase.DeleteFunc = func(ctx context.Context, req dto.DeleteProductReviewRequest) error {
 		require.Equal(t, int64(42), req.ID)
 		require.Equal(t, int64(99), req.ProductID)
-		require.Equal(t, int64(1), req.UserID)
+		require.Equal(t, int64(1), req.Actor.UserID)
 		return nil
 	}
 	usecase.ListByProductFunc = func(ctx context.Context, req dto.ListProductReviewsRequest) (dto.ListProductReviewsResponse, error) {
@@ -153,4 +155,49 @@ func TestProductReviewRoutes_CreateUpdateDeleteListSummary(t *testing.T) {
 
 	status, _ = do(fiber.MethodGet, "/api/products/abc/reviews/summary", "")
 	require.Equal(t, fiber.StatusBadRequest, status)
+}
+
+func TestProductReviewRoutes_PhotoReplyAndShopList(t *testing.T) {
+	usecase := &mock.ProductReviewUsecaseMock{
+		AddPhotoFunc: func(_ context.Context, req dto.AddReviewPhotoRequest) (dto.ProductReviewResponse, error) {
+			require.Equal(t, dto.AddReviewPhotoRequest{ReviewID: 42, ProductID: 99, UserID: 1, Data: []byte("photo")}, req)
+			return dto.ProductReviewResponse{}, nil
+		},
+		DeletePhotoFunc: func(_ context.Context, req dto.DeleteReviewPhotoRequest) (dto.ProductReviewResponse, error) {
+			require.Equal(t, dto.DeleteReviewPhotoRequest{ID: 3, ReviewID: 42, ProductID: 99, UserID: 1}, req)
+			return dto.ProductReviewResponse{}, nil
+		},
+		ReplyFunc: func(_ context.Context, req dto.ReplyToReviewRequest) (dto.ProductReviewResponse, error) {
+			require.Equal(t, dto.ReplyToReviewRequest{ReviewID: 42, ProductID: 99, UserID: 1, Text: "Thanks"}, req)
+			return dto.ProductReviewResponse{}, nil
+		},
+		ListBySellerFunc: func(_ context.Context, req dto.ListSellerReviewsRequest) (dto.ListProductReviewsResponse, error) {
+			require.Equal(t, dto.ListSellerReviewsRequest{SellerID: 1, Unanswered: true, Cursor: "abc", Limit: 5}, req)
+			return dto.ListProductReviewsResponse{}, nil
+		},
+	}
+	app := newProductReviewRouteApp(t, usecase)
+	do := func(method, path, contentType string, body io.Reader) int {
+		req := httptest.NewRequest(method, path, body)
+		req.Header.Set("Content-Type", contentType)
+		res, err := app.Test(req)
+		require.NoError(t, err)
+		require.NoError(t, res.Body.Close())
+		return res.StatusCode
+	}
+	form := &bytes.Buffer{}
+	writer := multipart.NewWriter(form)
+	file, err := writer.CreateFormFile("file", "p.png")
+	require.NoError(t, err)
+	_, err = file.Write([]byte("photo"))
+	require.NoError(t, err)
+	require.NoError(t, writer.Close())
+	const review = "/api/products/99/reviews/42"
+	require.Equal(t, fiber.StatusOK, do(fiber.MethodPost, review+"/photos", writer.FormDataContentType(), form))
+	require.Equal(t, fiber.StatusBadRequest, do(fiber.MethodPost, review+"/photos", fiber.MIMEApplicationJSON, nil))
+	require.Equal(t, fiber.StatusOK, do(fiber.MethodDelete, review+"/photos/3", "", nil))
+	require.Equal(t, fiber.StatusBadRequest, do(fiber.MethodDelete, review+"/photos/x", "", nil))
+	require.Equal(t, fiber.StatusOK, do(fiber.MethodPut, review+"/reply", fiber.MIMEApplicationJSON, strings.NewReader(`{"text":"Thanks"}`)))
+	require.Equal(t, fiber.StatusOK, do(fiber.MethodGet, "/api/products/_reviews?unanswered=true&cursor=abc&limit=5", "", nil))
+	require.Len(t, usecase.ListBySellerCalls(), 1)
 }
