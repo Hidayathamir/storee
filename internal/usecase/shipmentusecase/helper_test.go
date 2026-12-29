@@ -37,6 +37,7 @@ type shipmentFakes struct {
 	Order    *mock.OrderRepositoryMock
 	DB       sqlmock.Sqlmock
 	Events   *[]dto.OrderStatusEvent
+	Sold     *[][2]int64
 }
 
 func newShipmentUsecase(t *testing.T) shipmentFakes {
@@ -46,23 +47,31 @@ func newShipmentUsecase(t *testing.T) shipmentFakes {
 	shipmentRepo := &mock.ShipmentRepositoryMock{}
 	orderRepo := &mock.OrderRepositoryMock{}
 	orderRepo.FindItemsByOrderIDFunc = func(_ context.Context, _ *gorm.DB, itemList *entity.OrderItemList, _ int64) error {
-		*itemList = entity.OrderItemList{{SellerID: new(int64(7))}, {SellerID: nil}}
+		*itemList = entity.OrderItemList{{SellerID: new(int64(7)), ProductID: 5, Quantity: 2}, {SellerID: nil, ProductID: 4, Quantity: 1}, {SellerID: new(int64(7)), ProductID: 5, Quantity: 3}}
 		return nil
 	}
 
-	f := shipmentFakes{Shipment: shipmentRepo, Order: orderRepo, DB: sqlMockDB, Events: &[]dto.OrderStatusEvent{}}
+	f := shipmentFakes{Shipment: shipmentRepo, Order: orderRepo, DB: sqlMockDB, Events: &[]dto.OrderStatusEvent{}, Sold: &[][2]int64{}}
 	producer := &mock.OrderStatusProducerMock{}
 	producer.SendOrderStatusFunc = func(ctx context.Context, db *gorm.DB, event *dto.OrderStatusEvent) error {
 		*f.Events = append(*f.Events, *event)
 		return nil
 	}
 
+	productRepo := &mock.ProductRepositoryMock{AddSoldFunc: func(_ context.Context, _ *gorm.DB, productID int64, quantity int64) error {
+		*f.Sold = append(*f.Sold, [2]int64{productID, quantity})
+		return nil
+	}}
+	changed := &mock.ProductChangedProducerMock{SendProductChangedFunc: func(context.Context, *gorm.DB, *dto.ProductChangedEvent) error { return nil }}
+
 	u := &shipmentusecase.ShipmentUsecaseImpl{
-		Config:              config.NewConfig(),
-		DB:                  gormDB,
-		ShipmentRepository:  shipmentRepo,
-		OrderRepository:     orderRepo,
-		OrderStatusProducer: producer,
+		ProductRepository:      productRepo,
+		ProductChangedProducer: changed,
+		Config:                 config.NewConfig(),
+		DB:                     gormDB,
+		ShipmentRepository:     shipmentRepo,
+		OrderRepository:        orderRepo,
+		OrderStatusProducer:    producer,
 	}
 	f.Usecase = u
 

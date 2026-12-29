@@ -5096,6 +5096,9 @@ const docTemplate = `{
                 "slug": {
                     "type": "string"
                 },
+                "sold_count": {
+                    "type": "integer"
+                },
                 "status": {
                     "type": "string"
                 },

@@ -71,7 +71,7 @@ func main() {
 	shipmentRepo = repository.NewShipmentRepositoryMwLogger(shipmentRepo)
 
 	var shipmentUsecase shipmentusecase.ShipmentUsecase
-	shipmentUsecase = shipmentusecase.NewShipmentUsecase(cfg, db, shipmentRepo, orderRepo, productRepo, orderStatusProducer)
+	shipmentUsecase = shipmentusecase.NewShipmentUsecase(cfg, db, shipmentRepo, orderRepo, productRepo, orderStatusProducer, productChangedProducer)
 	shipmentUsecase = shipmentusecase.NewShipmentUsecaseMwLogger(shipmentUsecase)
 
 	stopTraceProvider := telemetry.InitTraceProvider(cfg)

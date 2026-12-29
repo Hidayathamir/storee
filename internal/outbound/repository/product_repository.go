@@ -27,6 +27,7 @@ type ProductRepository interface {
 	AttachSellers(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error
 	ChangeStatusOfSeller(ctx context.Context, db *gorm.DB, ids *[]int64, sellerID int64, from string, to string) error
 	LockSeller(ctx context.Context, db *gorm.DB, banned *bool, sellerID int64) error
+	AddSold(ctx context.Context, db *gorm.DB, productID int64, quantity int64) error
 	CountBySellerID(ctx context.Context, db *gorm.DB, sellerID int64) (int64, error)
 }
 

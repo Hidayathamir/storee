@@ -106,7 +106,7 @@ func SetupUsecases(
 	paymentUsecase = paymentusecase.NewPaymentUsecaseMwLogger(paymentUsecase)
 
 	var shipmentUsecase shipmentusecase.ShipmentUsecase
-	shipmentUsecase = shipmentusecase.NewShipmentUsecase(cfg, db, repositories.ShipmentRepository, repositories.OrderRepository, repositories.ProductRepository, messagings.OrderStatusProducer)
+	shipmentUsecase = shipmentusecase.NewShipmentUsecase(cfg, db, repositories.ShipmentRepository, repositories.OrderRepository, repositories.ProductRepository, messagings.OrderStatusProducer, messagings.ProductChangedProducer)
 	shipmentUsecase = shipmentusecase.NewShipmentUsecaseMwLogger(shipmentUsecase)
 
 	var notificationUsecase notificationusecase.NotificationUsecase

@@ -301,3 +301,16 @@ func (r *ProductRepositoryMwLogger) LockSeller(ctx context.Context, db *gorm.DB,
 	logkit.LogMw(ctx, fields, err)
 	return err
 }
+
+func (r *ProductRepositoryMwLogger) AddSold(ctx context.Context, db *gorm.DB, productID int64, quantity int64) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.AddSold(ctx, db, productID, quantity)
+	})
+	telemetry.RecordError(span, err)
+
+	logkit.LogMw(ctx, logrus.Fields{"product_id": productID, "quantity": quantity}, err)
+	return err
+}
