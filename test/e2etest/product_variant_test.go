@@ -80,6 +80,12 @@ func TestProductVariantFlow(t *testing.T) {
 	variant2ID := variant2.Data.ID
 	require.NotZero(t, variant2ID)
 
+	// The buyer picks a variant by its options, so the product page needs them.
+	product := getProduct(t, token, productID)
+	require.Len(t, product.Variants, 2)
+	require.Equal(t, variant1.Data.Options, product.Variants[0].Options)
+	require.Equal(t, variant2.Data.Options, product.Variants[1].Options)
+
 	// Duplicate SKU across products is a conflict.
 	status, data = doVariantRequest(t, token, http.MethodPost, fmt.Sprintf("/api/products/%d/variants", productID), dto.CreateProductVariantRequest{
 		SKU: "PHONE-RED-M", Price: 100000, Stock: 1,
