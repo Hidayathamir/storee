@@ -16,6 +16,7 @@ type ShipmentResponse struct {
 }
 
 type CreateShipmentRequest struct {
+	Actor          Actor  `json:"-"`
 	OrderID        int64  `json:"-"               validate:"required"`
 	Courier        string `json:"courier"         validate:"required,max=100"`
 	Service        string `json:"service"         validate:"omitempty,max=100"`

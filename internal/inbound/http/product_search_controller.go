@@ -49,9 +49,8 @@ func (c *ProductSearchController) Search(ctx *fiber.Ctx) error {
 	defer span.End()
 
 	req := dto.SearchProductsRequest{
-		Query:   ctx.Query("q"),
-		Sort:    ctx.Query("sort"),
-		IsOwner: ctxuserauth.Get(ctx.UserContext()) != nil,
+		Query: ctx.Query("q"),
+		Sort:  ctx.Query("sort"),
 	}
 
 	if raw := ctx.Query("in_stock"); raw != "" {
@@ -112,6 +111,8 @@ func (c *ProductSearchController) Search(ctx *fiber.Ctx) error {
 		}
 		req.Offset = offset
 	}
+
+	req.IsOwner = req.SellerID != nil && ctxuserauth.Actor(ctx.UserContext()).Manages(req.SellerID)
 
 	res, err := c.Usecase.Search(ctx.UserContext(), req)
 	if err != nil {

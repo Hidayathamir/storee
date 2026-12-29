@@ -20,3 +20,12 @@ func Get(ctx context.Context) *dto.UserAuth {
 	}
 	return nil
 }
+
+// Actor returns who sends the request; a guest is the zero Actor.
+func Actor(ctx context.Context) dto.Actor {
+	userAuth := Get(ctx)
+	if userAuth == nil {
+		return dto.Actor{}
+	}
+	return dto.Actor{UserID: userAuth.ID, IsAdmin: userAuth.IsAdmin}
+}

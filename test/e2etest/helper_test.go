@@ -116,6 +116,20 @@ func registerAndLoginDefaultUser(t *testing.T) string {
 	return loginDefaultUser(t)
 }
 
+// adminToken returns a token of a platform admin and creates the user if needed.
+func adminToken(t *testing.T) string {
+	t.Helper()
+
+	const username = "shopadmin"
+	var count int64
+	require.NoError(t, db.Model(&entity.User{}).Where("username = ?", username).Count(&count).Error)
+	if count == 0 {
+		registerUser(t, username, defaultUserPassword, "Shop Admin")
+		require.NoError(t, db.Model(&entity.User{}).Where("username = ?", username).Update("is_admin", true).Error)
+	}
+	return loginUser(t, username, defaultUserPassword)
+}
+
 func bearerToken(token string) string {
 	return "Bearer " + token
 }
@@ -147,6 +161,9 @@ func ClearAll() {
 	ClearOrderItemOptions()
 	ClearOrderItems()
 	ClearOrders()
+	ClearVouchers()
+	ClearFlashSaleVariants()
+	ClearFlashSales()
 	ClearCartItems()
 	ClearCarts()
 	ClearProductVariantOptions()

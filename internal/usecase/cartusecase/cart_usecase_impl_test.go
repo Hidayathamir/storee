@@ -515,3 +515,61 @@ func TestCartUsecaseImpl_Preview_ManualShipping(t *testing.T) {
 	require.Equal(t, res.Subtotal-res.DiscountAmount+res.ShippingCost, res.Total)
 	require.Equal(t, int64(350000), res.Total)
 }
+
+func TestCartUsecaseImpl_Preview_ShopVoucherAndUserLimit(t *testing.T) {
+	for name, tc := range map[string]struct {
+		sellerID *int64
+		minSpend int64
+		used     int64
+		discount int64
+		status   int
+	}{
+		"platform voucher covers all":   {nil, 300, 0, 30, http.StatusOK},
+		"shop voucher covers own items": {new(int64(7)), 200, 0, 20, http.StatusOK},
+		"minimum counts own items only": {new(int64(7)), 201, 0, 0, http.StatusBadRequest},
+		"shop without items":            {new(int64(9)), 0, 0, 0, http.StatusBadRequest},
+		"already used":                  {nil, 0, 1, 0, http.StatusConflict},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newCartUsecase(t)
+			stubPreviewCart(t, f)
+			f.Cart.AttachLiveDataFunc = func(_ context.Context, _ *gorm.DB, itemList *entity.CartItemList) error {
+				for i, sellerID := range []int64{7, 8} {
+					(*itemList)[i].Variant = &entity.ProductVariant{ID: (*itemList)[i].VariantID, Price: 100, Stock: 9, Product: &entity.Product{SellerID: &sellerID}}
+				}
+				return nil
+			}
+			f.Voucher.FindByCodeFunc = func(_ context.Context, _ *gorm.DB, voucher *entity.Voucher, _ string) error {
+				*voucher = entity.Voucher{ID: 3, SellerID: tc.sellerID, DiscountType: "percent", DiscountValue: 10, MinSpend: tc.minSpend, PerUserLimit: 1, ExpiresAt: time.Now().Add(time.Hour)}
+				return nil
+			}
+			f.Voucher.CountUserRedemptionsFunc = func(_ context.Context, _ *gorm.DB, count *int64, _ int64, _ int64) error {
+				*count = tc.used
+				return nil
+			}
+			res, err := f.Usecase.Preview(context.Background(), dto.CartPreviewRequest{UserID: 1, VoucherCode: "X"})
+			if tc.status != http.StatusOK {
+				require.Equal(t, tc.status, errkit.GetHTTPError(err).HTTPCode)
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, tc.discount, res.DiscountAmount)
+		})
+	}
+}
+
+func TestCartUsecaseImpl_AddItem_Fail_DraftProduct(t *testing.T) {
+	f := newCartUsecase(t)
+	f.DB.ExpectBegin()
+	f.DB.ExpectRollback()
+	f.Cart.FindOrCreateByUserIDFunc = func(context.Context, *gorm.DB, *entity.Cart, int64) error { return nil }
+	f.Variant.FindByIDForUpdateFunc = func(_ context.Context, _ *gorm.DB, variant *entity.ProductVariant, id int64) error {
+		*variant = entity.ProductVariant{ID: id, Stock: 9}
+		return nil
+	}
+	f.Cart.AttachLiveDataFunc = func(context.Context, *gorm.DB, *entity.CartItemList) error { return nil }
+
+	_, err := f.Usecase.AddItem(context.Background(), dto.AddCartItemRequest{UserID: 1, VariantID: 42, Quantity: 1})
+	require.Equal(t, http.StatusNotFound, errkit.GetHTTPError(err).HTTPCode)
+	require.NoError(t, f.DB.ExpectationsWereMet())
+}

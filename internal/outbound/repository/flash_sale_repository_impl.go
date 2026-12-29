@@ -76,7 +76,7 @@ func (r *FlashSaleRepositoryImpl) FindByIDForUpdate(ctx context.Context, db *gor
 	return nil
 }
 
-func (r *FlashSaleRepositoryImpl) FindPage(ctx context.Context, db *gorm.DB, saleList *entity.FlashSaleList, cursor pagination.Cursor, hasCursor bool, limit int) error {
+func (r *FlashSaleRepositoryImpl) FindPage(ctx context.Context, db *gorm.DB, saleList *entity.FlashSaleList, sellerID *int64, cursor pagination.Cursor, hasCursor bool, limit int) error {
 	query := db.WithContext(ctx).Table(table.FlashSale).
 		Preload("Variants", func(db *gorm.DB) *gorm.DB {
 			return db.Order(column.ID.Str())
@@ -84,6 +84,10 @@ func (r *FlashSaleRepositoryImpl) FindPage(ctx context.Context, db *gorm.DB, sal
 		Order(column.CreatedAt.Desc()).
 		Order(column.ID.Desc()).
 		Limit(limit)
+	if sellerID != nil {
+		sellerQuery, sellerArg := column.SellerID.Eq(*sellerID)
+		query = query.Where(sellerQuery, sellerArg)
+	}
 	if hasCursor {
 		q, cAt, cID := column.KeysetBefore(cursor.CreatedAt, cursor.ID)
 		query = query.Where(q, cAt, cID)

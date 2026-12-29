@@ -68,7 +68,7 @@ func TestProductFlow(t *testing.T) {
 
 	token := registerAndLoginDefaultUser(t)
 
-	status, data := doProductRequest(t, token, http.MethodPost, "/api/categories", categoryRequest("Electronics", "electronics", nil))
+	status, data := doProductRequest(t, adminToken(t), http.MethodPost, "/api/categories", categoryRequest("Electronics", "electronics", nil))
 	require.Equal(t, http.StatusOK, status, string(data))
 	categoryBody := &response.WebResponse[dto.CategoryResponse]{}
 	require.NoError(t, json.Unmarshal(data, categoryBody))
@@ -76,7 +76,7 @@ func TestProductFlow(t *testing.T) {
 	require.NotZero(t, categoryID)
 
 	// Duplicate category slug is a conflict.
-	status, data = doProductRequest(t, token, http.MethodPost, "/api/categories", categoryRequest("Electronics Again", "electronics", nil))
+	status, data = doProductRequest(t, adminToken(t), http.MethodPost, "/api/categories", categoryRequest("Electronics Again", "electronics", nil))
 	require.Equal(t, http.StatusConflict, status, string(data))
 
 	// Create a draft product.
@@ -108,7 +108,7 @@ func TestProductFlow(t *testing.T) {
 	guestList := listProducts(t, "", "?category_id="+fmt.Sprint(categoryID))
 	require.NotContains(t, productIDs(guestList.Items), productID)
 
-	ownerDrafts := listProducts(t, token, "?category_id="+fmt.Sprint(categoryID)+"&status=draft")
+	ownerDrafts := listProducts(t, token, fmt.Sprintf("?category_id=%d&seller_id=%d&status=draft", categoryID, GetFirstUser(t).ID))
 	require.Contains(t, productIDs(ownerDrafts.Items), productID)
 
 	// Guest detail hides the draft; owner detail shows it.
@@ -220,7 +220,7 @@ func TestProductPagination(t *testing.T) {
 
 	token := registerAndLoginDefaultUser(t)
 
-	status, data := doProductRequest(t, token, http.MethodPost, "/api/categories", categoryRequest("Electronics", "electronics", nil))
+	status, data := doProductRequest(t, adminToken(t), http.MethodPost, "/api/categories", categoryRequest("Electronics", "electronics", nil))
 	require.Equal(t, http.StatusOK, status, string(data))
 	categoryBody := &response.WebResponse[dto.CategoryResponse]{}
 	require.NoError(t, json.Unmarshal(data, categoryBody))

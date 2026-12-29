@@ -44,7 +44,7 @@ var _ repository.FlashSaleRepository = &FlashSaleRepositoryMock{}
 //			FindByIDForUpdateFunc: func(ctx context.Context, db *gorm.DB, sale *entity.FlashSale, id int64) error {
 //				panic("mock out the FindByIDForUpdate method")
 //			},
-//			FindPageFunc: func(ctx context.Context, db *gorm.DB, saleList *entity.FlashSaleList, cursor pagination.Cursor, hasCursor bool, limit int) error {
+//			FindPageFunc: func(ctx context.Context, db *gorm.DB, saleList *entity.FlashSaleList, sellerID *int64, cursor pagination.Cursor, hasCursor bool, limit int) error {
 //				panic("mock out the FindPage method")
 //			},
 //			RedeemFlashFunc: func(ctx context.Context, db *gorm.DB, linkID int64, quantity int64) error {
@@ -85,7 +85,7 @@ type FlashSaleRepositoryMock struct {
 	FindByIDForUpdateFunc func(ctx context.Context, db *gorm.DB, sale *entity.FlashSale, id int64) error
 
 	// FindPageFunc mocks the FindPage method.
-	FindPageFunc func(ctx context.Context, db *gorm.DB, saleList *entity.FlashSaleList, cursor pagination.Cursor, hasCursor bool, limit int) error
+	FindPageFunc func(ctx context.Context, db *gorm.DB, saleList *entity.FlashSaleList, sellerID *int64, cursor pagination.Cursor, hasCursor bool, limit int) error
 
 	// RedeemFlashFunc mocks the RedeemFlash method.
 	RedeemFlashFunc func(ctx context.Context, db *gorm.DB, linkID int64, quantity int64) error
@@ -181,6 +181,8 @@ type FlashSaleRepositoryMock struct {
 			Db *gorm.DB
 			// SaleList is the saleList argument value.
 			SaleList *entity.FlashSaleList
+			// SellerID is the sellerID argument value.
+			SellerID *int64
 			// Cursor is the cursor argument value.
 			Cursor pagination.Cursor
 			// HasCursor is the hasCursor argument value.
@@ -538,7 +540,7 @@ func (mock *FlashSaleRepositoryMock) FindByIDForUpdateCalls() []struct {
 }
 
 // FindPage calls FindPageFunc.
-func (mock *FlashSaleRepositoryMock) FindPage(ctx context.Context, db *gorm.DB, saleList *entity.FlashSaleList, cursor pagination.Cursor, hasCursor bool, limit int) error {
+func (mock *FlashSaleRepositoryMock) FindPage(ctx context.Context, db *gorm.DB, saleList *entity.FlashSaleList, sellerID *int64, cursor pagination.Cursor, hasCursor bool, limit int) error {
 	if mock.FindPageFunc == nil {
 		panic("FlashSaleRepositoryMock.FindPageFunc: method is nil but FlashSaleRepository.FindPage was just called")
 	}
@@ -546,6 +548,7 @@ func (mock *FlashSaleRepositoryMock) FindPage(ctx context.Context, db *gorm.DB, 
 		Ctx       context.Context
 		Db        *gorm.DB
 		SaleList  *entity.FlashSaleList
+		SellerID  *int64
 		Cursor    pagination.Cursor
 		HasCursor bool
 		Limit     int
@@ -553,6 +556,7 @@ func (mock *FlashSaleRepositoryMock) FindPage(ctx context.Context, db *gorm.DB, 
 		Ctx:       ctx,
 		Db:        db,
 		SaleList:  saleList,
+		SellerID:  sellerID,
 		Cursor:    cursor,
 		HasCursor: hasCursor,
 		Limit:     limit,
@@ -560,7 +564,7 @@ func (mock *FlashSaleRepositoryMock) FindPage(ctx context.Context, db *gorm.DB, 
 	mock.lockFindPage.Lock()
 	mock.calls.FindPage = append(mock.calls.FindPage, callInfo)
 	mock.lockFindPage.Unlock()
-	return mock.FindPageFunc(ctx, db, saleList, cursor, hasCursor, limit)
+	return mock.FindPageFunc(ctx, db, saleList, sellerID, cursor, hasCursor, limit)
 }
 
 // FindPageCalls gets all the calls that were made to FindPage.
@@ -571,6 +575,7 @@ func (mock *FlashSaleRepositoryMock) FindPageCalls() []struct {
 	Ctx       context.Context
 	Db        *gorm.DB
 	SaleList  *entity.FlashSaleList
+	SellerID  *int64
 	Cursor    pagination.Cursor
 	HasCursor bool
 	Limit     int
@@ -579,6 +584,7 @@ func (mock *FlashSaleRepositoryMock) FindPageCalls() []struct {
 		Ctx       context.Context
 		Db        *gorm.DB
 		SaleList  *entity.FlashSaleList
+		SellerID  *int64
 		Cursor    pagination.Cursor
 		HasCursor bool
 		Limit     int

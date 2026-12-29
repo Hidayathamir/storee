@@ -28,11 +28,7 @@ func (r delayedUserWrite) Update(ctx context.Context, db *gorm.DB, user *entity.
 
 func TestDelayedUserWritesPostgres(t *testing.T) {
 	cfg, db := testkit.DisposableSchema(t)
-	require.NoError(t, db.Exec(`CREATE TABLE users (
-		id bigint PRIMARY KEY, username text, password text, name text, email text,
-		email_verified_at timestamptz, verification_token text, verification_token_expires_at timestamptz,
-		verification_sent_at timestamptz, avatar_url text, bio text, token_version bigint, notification_pull_seen_at timestamptz,
-		created_at timestamptz, updated_at timestamptz, deleted_at timestamptz)`).Error)
+	require.NoError(t, db.Exec("CREATE TABLE users (LIKE public.users INCLUDING DEFAULTS)").Error)
 	ctx := context.Background()
 	repo := repository.NewUserRepository(cfg)
 	current := userusecase.UserUsecaseImpl{Config: cfg, DB: db, UserRepository: repo,

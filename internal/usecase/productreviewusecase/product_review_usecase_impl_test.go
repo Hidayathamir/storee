@@ -188,7 +188,7 @@ func TestProductReviewUsecaseImpl_ListByProduct_Fail_DraftHiddenFromGuest(t *tes
 		return nil
 	}
 
-	_, err := f.Usecase.ListByProduct(context.Background(), dto.ListProductReviewsRequest{ProductID: 5, IsOwner: false})
+	_, err := f.Usecase.ListByProduct(context.Background(), dto.ListProductReviewsRequest{ProductID: 5})
 	require.Error(t, err)
 	assert.Equal(t, http.StatusNotFound, errkit.GetHTTPError(err).HTTPCode)
 }
@@ -201,7 +201,7 @@ func TestProductReviewUsecaseImpl_GetSummary_Fail_DraftHiddenFromGuest(t *testin
 		return nil
 	}
 
-	_, err := f.Usecase.GetSummary(context.Background(), dto.GetProductReviewSummaryRequest{ProductID: 5, IsOwner: false})
+	_, err := f.Usecase.GetSummary(context.Background(), dto.GetProductReviewSummaryRequest{ProductID: 5})
 	require.Error(t, err)
 	assert.Equal(t, http.StatusNotFound, errkit.GetHTTPError(err).HTTPCode)
 }

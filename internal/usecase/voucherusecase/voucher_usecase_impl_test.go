@@ -17,6 +17,7 @@ import (
 
 func validCreateVoucherRequest() dto.CreateVoucherRequest {
 	return dto.CreateVoucherRequest{
+		Actor:         dto.Actor{UserID: 1, IsAdmin: true},
 		Code:          "SAVE10",
 		DiscountType:  "amount",
 		DiscountValue: 50000,
@@ -101,7 +102,8 @@ func TestVoucherUsecaseImpl_Update_Success(t *testing.T) {
 	}
 
 	res, err := f.Usecase.Update(context.Background(), dto.UpdateVoucherRequest{
-		ID: 5, Code: "SAVE20", DiscountType: "amount", DiscountValue: 20000,
+		Actor: dto.Actor{UserID: 1, IsAdmin: true},
+		ID:    5, Code: "SAVE20", DiscountType: "amount", DiscountValue: 20000,
 		MinSpend: 50000, UsageLimit: 50, ExpiresAt: time.Now().Add(24 * time.Hour),
 	})
 
@@ -121,7 +123,8 @@ func TestVoucherUsecaseImpl_Update_Fail_AlreadyRedeemed(t *testing.T) {
 	}
 
 	_, err := f.Usecase.Update(context.Background(), dto.UpdateVoucherRequest{
-		ID: 5, Code: "SAVE20", DiscountType: "amount", DiscountValue: 20000,
+		Actor: dto.Actor{UserID: 1, IsAdmin: true},
+		ID:    5, Code: "SAVE20", DiscountType: "amount", DiscountValue: 20000,
 		ExpiresAt: time.Now().Add(24 * time.Hour),
 	})
 
@@ -140,7 +143,7 @@ func TestVoucherUsecaseImpl_Delete_Success(t *testing.T) {
 		return nil
 	}
 
-	err := f.Usecase.Delete(context.Background(), dto.DeleteVoucherRequest{ID: 7})
+	err := f.Usecase.Delete(context.Background(), dto.DeleteVoucherRequest{Actor: dto.Actor{UserID: 1, IsAdmin: true}, ID: 7})
 
 	require.NoError(t, err)
 }
@@ -161,7 +164,7 @@ func TestVoucherUsecaseImpl_GetByID_Success(t *testing.T) {
 
 func TestVoucherUsecaseImpl_List_Success(t *testing.T) {
 	f := newVoucherUsecase(t)
-	f.Voucher.FindPageFunc = func(ctx context.Context, db *gorm.DB, voucherList *entity.VoucherList, cursor pagination.Cursor, hasCursor bool, limit int) error {
+	f.Voucher.FindPageFunc = func(ctx context.Context, db *gorm.DB, voucherList *entity.VoucherList, _ *int64, cursor pagination.Cursor, hasCursor bool, limit int) error {
 		require.Equal(t, 21, limit)
 		*voucherList = entity.VoucherList{
 			{ID: 2, Code: "SAVE20", DiscountType: "percent", DiscountValue: 20},
@@ -177,4 +180,31 @@ func TestVoucherUsecaseImpl_List_Success(t *testing.T) {
 	require.Equal(t, "SAVE20", res.Items[0].Code)
 	require.False(t, res.HasMore)
 	require.Equal(t, "", res.NextCursor)
+}
+
+func TestVoucherUsecaseImpl_SellerOwnsTheVoucher(t *testing.T) {
+	f := newVoucherUsecase(t)
+	f.DB.ExpectBegin()
+	f.DB.ExpectRollback()
+	owner, other := dto.Actor{UserID: 7}, dto.Actor{UserID: 8}
+	f.Voucher.CreateFunc = func(context.Context, *gorm.DB, *entity.Voucher) error { return nil }
+	f.Voucher.FindByIDFunc = func(_ context.Context, _ *gorm.DB, voucher *entity.Voucher, id int64) error {
+		*voucher = entity.Voucher{ID: id, SellerID: &owner.UserID}
+		return nil
+	}
+	f.Voucher.FindByIDForUpdateFunc = f.Voucher.FindByIDFunc
+	f.Voucher.DeleteFunc = func(context.Context, *gorm.DB, *entity.Voucher) error { return nil }
+	ctx := context.Background()
+
+	res, err := f.Usecase.Create(ctx, dto.CreateVoucherRequest{Actor: owner, Code: "A", DiscountType: "amount", DiscountValue: 1, ExpiresAt: time.Now().Add(time.Hour)})
+	require.NoError(t, err)
+	require.Equal(t, &owner.UserID, res.SellerID)
+	require.Equal(t, int64(1), res.PerUserLimit, "one use for each buyer is the default")
+
+	_, err = f.Usecase.Update(ctx, dto.UpdateVoucherRequest{Actor: other, ID: 3, Code: "A", DiscountType: "amount", DiscountValue: 1, ExpiresAt: time.Now().Add(time.Hour)})
+	require.Equal(t, http.StatusForbidden, errkit.GetHTTPError(err).HTTPCode)
+	err = f.Usecase.Delete(ctx, dto.DeleteVoucherRequest{Actor: other, ID: 3})
+	require.Equal(t, http.StatusForbidden, errkit.GetHTTPError(err).HTTPCode)
+	require.NoError(t, f.Usecase.Delete(ctx, dto.DeleteVoucherRequest{Actor: owner, ID: 3}))
+	require.NoError(t, f.DB.ExpectationsWereMet())
 }

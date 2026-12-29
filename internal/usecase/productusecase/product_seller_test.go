@@ -2,10 +2,12 @@ package productusecase_test
 
 import (
 	"context"
+	"net/http"
 	"testing"
 
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/entity"
+	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/Hidayathamir/storee/pkg/pagination"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -66,4 +68,30 @@ func TestProductUsecaseImpl_List_FiltersBySellerWhenRequested(t *testing.T) {
 	require.Len(t, res.Items, 1)
 	require.NotNil(t, res.Items[0].SellerID)
 	assert.Equal(t, int64(77), *res.Items[0].SellerID)
+}
+
+func TestProductUsecaseImpl_OtherSellerIsRefused(t *testing.T) {
+	f := newProductUsecase(t)
+	f.DB.ExpectBegin()
+	f.DB.ExpectRollback()
+	f.DB.ExpectBegin()
+	f.DB.ExpectRollback()
+	f.Category.FindByIDFunc = func(context.Context, *gorm.DB, *entity.Category, int64) error { return nil }
+	f.Product.FindByIDFunc = func(_ context.Context, _ *gorm.DB, product *entity.Product, id int64) error {
+		*product = entity.Product{ID: id, SellerID: new(int64(7)), Status: entity.ProductStatusDraft}
+		return nil
+	}
+	f.Product.FindByIDForUpdateFunc = f.Product.FindByIDFunc
+	actor := dto.Actor{UserID: 8}
+	ctx := context.Background()
+
+	_, updateErr := f.Usecase.Update(ctx, dto.UpdateProductRequest{Actor: actor, ID: 5, Name: "X", Slug: "x", CategoryID: 3})
+	deleteErr := f.Usecase.Delete(ctx, dto.DeleteProductRequest{Actor: actor, ID: 5})
+	_, uploadErr := f.Usecase.UploadImage(ctx, dto.UploadProductImageRequest{Actor: actor, ProductID: 5, ContentType: "image/png", Size: 1})
+	for _, err := range []error{updateErr, deleteErr, uploadErr} {
+		require.Equal(t, http.StatusForbidden, errkit.GetHTTPError(err).HTTPCode)
+	}
+	_, getErr := f.Usecase.GetByID(ctx, dto.GetProductRequest{Actor: actor, ID: 5})
+	require.Equal(t, http.StatusNotFound, errkit.GetHTTPError(getErr).HTTPCode, "a draft must look absent")
+	require.NoError(t, f.DB.ExpectationsWereMet())
 }

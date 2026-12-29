@@ -8,6 +8,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/inbound/http/response"
 	"github.com/Hidayathamir/storee/internal/usecase/productvariantusecase"
+	"github.com/Hidayathamir/storee/pkg/ctx/ctxuserauth"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/Hidayathamir/storee/pkg/logkit"
 	"github.com/Hidayathamir/storee/pkg/telemetry"
@@ -55,6 +56,7 @@ func (c *ProductVariantController) Create(ctx *fiber.Ctx) error {
 		return errkit.AddFuncName(err, "http.(*ProductVariantController).Create")
 	}
 	req.ProductID = productID
+	req.Actor = ctxuserauth.Actor(ctx.UserContext())
 
 	res, err := c.Usecase.Create(ctx.UserContext(), req)
 	if err != nil {
@@ -85,7 +87,7 @@ func (c *ProductVariantController) List(ctx *fiber.Ctx) error {
 		return errkit.AddFuncName(err, "http.(*ProductVariantController).List")
 	}
 
-	req := dto.ListProductVariantsRequest{ProductID: productID}
+	req := dto.ListProductVariantsRequest{ProductID: productID, Actor: ctxuserauth.Actor(ctx.UserContext())}
 
 	res, err := c.Usecase.ListByProduct(ctx.UserContext(), req)
 	if err != nil {
@@ -125,6 +127,7 @@ func (c *ProductVariantController) Update(ctx *fiber.Ctx) error {
 		return errkit.AddFuncName(err, "http.(*ProductVariantController).Update")
 	}
 	req.ID = id
+	req.Actor = ctxuserauth.Actor(ctx.UserContext())
 
 	res, err := c.Usecase.Update(ctx.UserContext(), req)
 	if err != nil {
@@ -155,7 +158,7 @@ func (c *ProductVariantController) Delete(ctx *fiber.Ctx) error {
 		return errkit.AddFuncName(err, "http.(*ProductVariantController).Delete")
 	}
 
-	err = c.Usecase.Delete(ctx.UserContext(), dto.DeleteProductVariantRequest{ID: id})
+	err = c.Usecase.Delete(ctx.UserContext(), dto.DeleteProductVariantRequest{ID: id, Actor: ctxuserauth.Actor(ctx.UserContext())})
 	if err != nil {
 		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
 		return errkit.AddFuncName(err, "http.(*ProductVariantController).Delete")

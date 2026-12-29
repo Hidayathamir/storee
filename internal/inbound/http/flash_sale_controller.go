@@ -8,6 +8,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/inbound/http/response"
 	"github.com/Hidayathamir/storee/internal/usecase/flashsaleusecase"
+	"github.com/Hidayathamir/storee/pkg/ctx/ctxuserauth"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/Hidayathamir/storee/pkg/logkit"
 	"github.com/Hidayathamir/storee/pkg/telemetry"
@@ -47,6 +48,8 @@ func (c *FlashSaleController) Create(ctx *fiber.Ctx) error {
 		return errkit.AddFuncName(err, "http.(*FlashSaleController).Create")
 	}
 
+	req.Actor = ctxuserauth.Actor(ctx.UserContext())
+
 	res, err := c.Usecase.Create(ctx.UserContext(), req)
 	if err != nil {
 		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
@@ -85,6 +88,7 @@ func (c *FlashSaleController) Update(ctx *fiber.Ctx) error {
 		return errkit.AddFuncName(err, "http.(*FlashSaleController).Update")
 	}
 	req.ID = id
+	req.Actor = ctxuserauth.Actor(ctx.UserContext())
 
 	res, err := c.Usecase.Update(ctx.UserContext(), req)
 	if err != nil {
@@ -115,7 +119,7 @@ func (c *FlashSaleController) Delete(ctx *fiber.Ctx) error {
 		return errkit.AddFuncName(err, "http.(*FlashSaleController).Delete")
 	}
 
-	req := dto.DeleteFlashSaleRequest{ID: id}
+	req := dto.DeleteFlashSaleRequest{ID: id, Actor: ctxuserauth.Actor(ctx.UserContext())}
 	err = c.Usecase.Delete(ctx.UserContext(), req)
 	if err != nil {
 		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
@@ -160,9 +164,10 @@ func (c *FlashSaleController) GetByID(ctx *fiber.Ctx) error {
 //	@Description	List flash sales with cursor pagination
 //	@Tags			flash-sales
 //	@Security		SimpleApiKeyAuth
-//	@Param			cursor	query		string	false	"Cursor from previous page"
-//	@Param			limit	query		int		false	"Page size (default 20, max 100)"
-//	@Success		200		{object}	response.WebResponse[dto.ListFlashSalesResponse]
+//	@Param			seller_id	query		int		false	"Seller ID filter"
+//	@Param			cursor		query		string	false	"Cursor from previous page"
+//	@Param			limit		query		int		false	"Page size (default 20, max 100)"
+//	@Success		200			{object}	response.WebResponse[dto.ListFlashSalesResponse]
 //	@Router			/api/flash-sales [get]
 func (c *FlashSaleController) List(ctx *fiber.Ctx) error {
 	span := telemetry.StartController(ctx)
@@ -178,6 +183,14 @@ func (c *FlashSaleController) List(ctx *fiber.Ctx) error {
 		}
 		req.Limit = limit
 	}
+
+	sellerID, err := queryInt64(ctx, "seller_id")
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*FlashSaleController).List")
+	}
+	req.SellerID = sellerID
 
 	res, err := c.Usecase.List(ctx.UserContext(), req)
 	if err != nil {

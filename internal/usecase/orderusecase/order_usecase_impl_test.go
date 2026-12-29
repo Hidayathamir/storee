@@ -44,6 +44,7 @@ func stubCheckoutCart(t *testing.T, f orderFakes) {
 		return nil
 	}
 	f.Product.FindByIDForUpdateFunc = func(ctx context.Context, db *gorm.DB, product *entity.Product, id int64) error {
+		product.Status = entity.ProductStatusActive
 		product.ID = id
 		if id == 7 {
 			product.Name = "Phone X"
@@ -216,7 +217,8 @@ func TestOrderUsecaseImpl_Create_LocksProductsInIDOrder(t *testing.T) {
 		*variant = entity.ProductVariant{ID: id, ProductID: map[int64]int64{1: 9, 2: 8, 3: 8, 4: 9}[id], Stock: 5}
 		return nil
 	}
-	f.Product.FindByIDForUpdateFunc = func(_ context.Context, _ *gorm.DB, _ *entity.Product, id int64) error {
+	f.Product.FindByIDForUpdateFunc = func(_ context.Context, _ *gorm.DB, product *entity.Product, id int64) error {
+		product.Status = entity.ProductStatusActive
 		locks = append(locks, fmt.Sprintf("product %d", id))
 		if id == 9 {
 			return assert.AnError

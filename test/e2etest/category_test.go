@@ -63,7 +63,7 @@ func TestCategoryFlow(t *testing.T) {
 
 	token := registerAndLoginDefaultUser(t)
 
-	status, data := doCategoryRequest(t, token, http.MethodPost, "/api/categories", categoryRequest("Electronics", "electronics", nil))
+	status, data := doCategoryRequest(t, adminToken(t), http.MethodPost, "/api/categories", categoryRequest("Electronics", "electronics", nil))
 	require.Equal(t, http.StatusOK, status, string(data))
 	parentBody := &response.WebResponse[dto.CategoryResponse]{}
 	require.NoError(t, json.Unmarshal(data, parentBody))
@@ -72,7 +72,7 @@ func TestCategoryFlow(t *testing.T) {
 	require.Nil(t, parentBody.Data.ParentID)
 	require.Equal(t, "electronics", parentBody.Data.Slug)
 
-	status, data = doCategoryRequest(t, token, http.MethodPost, "/api/categories", categoryRequest("Phones", "phones", &parentID))
+	status, data = doCategoryRequest(t, adminToken(t), http.MethodPost, "/api/categories", categoryRequest("Phones", "phones", &parentID))
 	require.Equal(t, http.StatusOK, status, string(data))
 	childBody := &response.WebResponse[dto.CategoryResponse]{}
 	require.NoError(t, json.Unmarshal(data, childBody))
@@ -88,20 +88,20 @@ func TestCategoryFlow(t *testing.T) {
 	require.Equal(t, childID, tree[0].Children[0].ID)
 
 	// Duplicate slug is a conflict.
-	status, data = doCategoryRequest(t, token, http.MethodPost, "/api/categories", categoryRequest("Electronics Again", "electronics", nil))
+	status, data = doCategoryRequest(t, adminToken(t), http.MethodPost, "/api/categories", categoryRequest("Electronics Again", "electronics", nil))
 	require.Equal(t, http.StatusConflict, status, string(data))
 
 	// Unknown parent is not found.
 	missing := int64(999999)
-	status, data = doCategoryRequest(t, token, http.MethodPost, "/api/categories", categoryRequest("Orphan", "orphan", &missing))
+	status, data = doCategoryRequest(t, adminToken(t), http.MethodPost, "/api/categories", categoryRequest("Orphan", "orphan", &missing))
 	require.Equal(t, http.StatusNotFound, status, string(data))
 
 	// Delete parent is blocked while child exists.
-	status, data = doCategoryRequest(t, token, http.MethodDelete, fmt.Sprintf("/api/categories/%d", parentID), nil)
+	status, data = doCategoryRequest(t, adminToken(t), http.MethodDelete, fmt.Sprintf("/api/categories/%d", parentID), nil)
 	require.Equal(t, http.StatusConflict, status, string(data))
 
 	// Update child.
-	status, data = doCategoryRequest(t, token, http.MethodPut, fmt.Sprintf("/api/categories/%d", childID), dto.UpdateCategoryRequest{
+	status, data = doCategoryRequest(t, adminToken(t), http.MethodPut, fmt.Sprintf("/api/categories/%d", childID), dto.UpdateCategoryRequest{
 		Name: "Mobile Phones",
 		Slug: "mobile-phones",
 	})
@@ -115,17 +115,17 @@ func TestCategoryFlow(t *testing.T) {
 	require.Len(t, tree, 2)
 
 	// Delete child, then parent succeeds.
-	status, data = doCategoryRequest(t, token, http.MethodDelete, fmt.Sprintf("/api/categories/%d", childID), nil)
+	status, data = doCategoryRequest(t, adminToken(t), http.MethodDelete, fmt.Sprintf("/api/categories/%d", childID), nil)
 	require.Equal(t, http.StatusOK, status, string(data))
 
-	status, data = doCategoryRequest(t, token, http.MethodDelete, fmt.Sprintf("/api/categories/%d", parentID), nil)
+	status, data = doCategoryRequest(t, adminToken(t), http.MethodDelete, fmt.Sprintf("/api/categories/%d", parentID), nil)
 	require.Equal(t, http.StatusOK, status, string(data))
 
 	tree = listCategoryTree(t, token)
 	require.Empty(t, tree)
 
 	// Validation failure is a bad request.
-	status, data = doCategoryRequest(t, token, http.MethodPost, "/api/categories", categoryRequest("", "no-name", nil))
+	status, data = doCategoryRequest(t, adminToken(t), http.MethodPost, "/api/categories", categoryRequest("", "no-name", nil))
 	require.Equal(t, http.StatusBadRequest, status, string(data))
 }
 

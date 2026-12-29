@@ -28,7 +28,7 @@ func seedPendingOrder(t *testing.T, token string) (dto.OrderResponse, int64) {
 	addressID := addressBody.Data.ID
 	require.NotZero(t, addressID)
 
-	status, data = doProductRequest(t, token, http.MethodPost, "/api/categories", categoryRequest("Electronics", "electronics", nil))
+	status, data = doProductRequest(t, adminToken(t), http.MethodPost, "/api/categories", categoryRequest("Electronics", "electronics", nil))
 	require.Equal(t, http.StatusOK, status, string(data))
 	categoryBody := &response.WebResponse[dto.CategoryResponse]{}
 	require.NoError(t, json.Unmarshal(data, categoryBody))

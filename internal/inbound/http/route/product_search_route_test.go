@@ -11,6 +11,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/dependency_injection"
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/inbound/http"
+	"github.com/Hidayathamir/storee/internal/inbound/http/middleware"
 	"github.com/Hidayathamir/storee/internal/inbound/http/response"
 	"github.com/Hidayathamir/storee/internal/inbound/http/route"
 	"github.com/Hidayathamir/storee/internal/mock"
@@ -27,7 +28,7 @@ func newProductSearchRouteApp(t *testing.T, searchUsecase *mock.ProductSearchUse
 
 	optionalAuthMiddleware := func(ctx *fiber.Ctx) error {
 		if ctx.Get("Authorization") != "" {
-			auth := &dto.UserAuth{ID: 1, Username: "alice"}
+			auth := &dto.UserAuth{ID: 1, Username: "alice", IsAdmin: ctx.Get("X-Test-Role") != "seller"}
 			ctx.SetUserContext(ctxuserauth.Set(ctx.UserContext(), auth))
 		}
 		return ctx.Next()
@@ -44,6 +45,7 @@ func newProductSearchRouteApp(t *testing.T, searchUsecase *mock.ProductSearchUse
 		ProductSearchController: http.NewProductSearchController(nil, searchUsecase),
 	}
 	middlewares := &dependency_injection.Middlewares{
+		AdminMiddleware:          middleware.NewAdmin(),
 		OptionalAuthMiddleware:   optionalAuthMiddleware,
 		TraceIDMiddleware:        passThrough,
 		OtelFiberMiddleware:      passThrough,

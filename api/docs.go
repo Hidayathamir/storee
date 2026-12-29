@@ -456,6 +456,12 @@ const docTemplate = `{
                 "summary": "List flash sales",
                 "parameters": [
                     {
+                        "type": "integer",
+                        "description": "Seller ID filter",
+                        "name": "seller_id",
+                        "in": "query"
+                    },
+                    {
                         "type": "string",
                         "description": "Cursor from previous page",
                         "name": "cursor",
@@ -2224,6 +2230,12 @@ const docTemplate = `{
                 "summary": "List vouchers",
                 "parameters": [
                     {
+                        "type": "integer",
+                        "description": "Seller ID filter",
+                        "name": "seller_id",
+                        "in": "query"
+                    },
+                    {
                         "type": "string",
                         "description": "Cursor from previous page",
                         "name": "cursor",
@@ -2894,6 +2906,11 @@ const docTemplate = `{
                     "maximum": 9223372036854776000,
                     "minimum": 0
                 },
+                "per_user_limit": {
+                    "type": "integer",
+                    "maximum": 5,
+                    "minimum": 1
+                },
                 "usage_limit": {
                     "type": "integer",
                     "maximum": 9223372036854776000,
@@ -2928,6 +2945,9 @@ const docTemplate = `{
                 },
                 "name": {
                     "type": "string"
+                },
+                "seller_id": {
+                    "type": "integer"
                 },
                 "starts_at": {
                     "type": "string"
@@ -3965,6 +3985,11 @@ const docTemplate = `{
                     "maximum": 9223372036854776000,
                     "minimum": 0
                 },
+                "per_user_limit": {
+                    "type": "integer",
+                    "maximum": 5,
+                    "minimum": 1
+                },
                 "usage_limit": {
                     "type": "integer",
                     "maximum": 9223372036854776000,
@@ -3983,6 +4008,9 @@ const docTemplate = `{
                 },
                 "id": {
                     "type": "integer"
+                },
+                "is_admin": {
+                    "type": "boolean"
                 },
                 "is_seller": {
                     "type": "boolean"
@@ -4021,6 +4049,9 @@ const docTemplate = `{
                 },
                 "id": {
                     "type": "integer"
+                },
+                "is_admin": {
+                    "type": "boolean"
                 },
                 "is_seller": {
                     "type": "boolean"
@@ -4075,6 +4106,12 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "min_spend": {
+                    "type": "integer"
+                },
+                "per_user_limit": {
+                    "type": "integer"
+                },
+                "seller_id": {
                     "type": "integer"
                 },
                 "updated_at": {

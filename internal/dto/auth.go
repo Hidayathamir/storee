@@ -12,6 +12,7 @@ type UserAuth struct {
 	Name            string
 	AvatarURL       string
 	Bio             string
+	IsAdmin         bool
 	Email           string
 	EmailVerifiedAt *time.Time
 	TokenVersion    int64

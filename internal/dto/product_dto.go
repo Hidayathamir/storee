@@ -44,6 +44,7 @@ type CreateProductRequest struct {
 }
 
 type UpdateProductRequest struct {
+	Actor       Actor    `json:"-"`
 	ID          int64    `json:"-"           validate:"required"`
 	Name        string   `json:"name"        validate:"required,max=255"`
 	Slug        string   `json:"slug"        validate:"required,max=255"`
@@ -54,8 +55,8 @@ type UpdateProductRequest struct {
 }
 
 type GetProductRequest struct {
-	ID      int64 `json:"id" validate:"required"`
-	IsOwner bool  `json:"-"`
+	ID    int64 `json:"id" validate:"required"`
+	Actor Actor `json:"-"`
 }
 
 type ListProductsRequest struct {
@@ -74,10 +75,12 @@ type ListProductsResponse struct {
 }
 
 type DeleteProductRequest struct {
-	ID int64 `json:"id" validate:"required"`
+	Actor Actor `json:"-"`
+	ID    int64 `json:"id" validate:"required"`
 }
 
 type UploadProductImageRequest struct {
+	Actor       Actor     `json:"-"`
 	ProductID   int64     `json:"-" validate:"required"`
 	Filename    string    `json:"-"`
 	ContentType string    `json:"-"`
@@ -93,8 +96,8 @@ const (
 // DeleteProductImageRequest removes one gallery image. Exactly one of
 // ImageID or ImageURL selects the target row.
 type DeleteProductImageRequest struct {
+	Actor     Actor  `json:"-"`
 	ProductID int64  `json:"-"         validate:"required"`
-	SellerID  int64  `json:"-"         validate:"required"`
 	ImageID   int64  `json:"image_id"  validate:"omitempty,min=0"`
 	ImageURL  string `json:"image_url" validate:"omitempty,max=2048"`
 	Selector  string `json:"-"         validate:"required,oneof=id url"`

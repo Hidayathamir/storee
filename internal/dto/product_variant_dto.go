@@ -21,6 +21,7 @@ type ProductVariantResponse struct {
 }
 
 type CreateProductVariantRequest struct {
+	Actor     Actor           `json:"-"`
 	ProductID int64           `json:"-"       validate:"required"`
 	SKU       string          `json:"sku"     validate:"required,max=100"`
 	Price     int64           `json:"price"   validate:"min=0,max=9223372036854775807"`
@@ -32,6 +33,7 @@ type CreateProductVariantRequest struct {
 // it is absent. ExpectedStock is the value the seller last saw; the update is
 // refused when sales have changed it since.
 type UpdateProductVariantRequest struct {
+	Actor         Actor           `json:"-"`
 	ID            int64           `json:"-"              validate:"required"`
 	SKU           string          `json:"sku"            validate:"required,max=100"`
 	Price         int64           `json:"price"          validate:"min=0,max=9223372036854775807"`
@@ -41,6 +43,7 @@ type UpdateProductVariantRequest struct {
 }
 
 type ListProductVariantsRequest struct {
+	Actor     Actor `json:"-"`
 	ProductID int64 `json:"-" validate:"required"`
 }
 
@@ -49,7 +52,8 @@ type ListProductVariantsResponse struct {
 }
 
 type DeleteProductVariantRequest struct {
-	ID int64 `json:"id" validate:"required"`
+	Actor Actor `json:"-"`
+	ID    int64 `json:"id" validate:"required"`
 }
 
 type DecrementVariantStockRequest struct {

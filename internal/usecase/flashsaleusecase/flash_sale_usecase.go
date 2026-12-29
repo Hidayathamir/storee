@@ -27,6 +27,7 @@ type FlashSaleUsecaseImpl struct {
 
 	FlashSaleRepository      repository.FlashSaleRepository
 	ProductVariantRepository repository.ProductVariantRepository
+	ProductRepository        repository.ProductRepository
 }
 
 func NewFlashSaleUsecase(
@@ -34,6 +35,7 @@ func NewFlashSaleUsecase(
 	DB *gorm.DB,
 	FlashSaleRepository repository.FlashSaleRepository,
 	ProductVariantRepository repository.ProductVariantRepository,
+	ProductRepository repository.ProductRepository,
 ) *FlashSaleUsecaseImpl {
 	return &FlashSaleUsecaseImpl{
 		Config: Cfg,
@@ -41,5 +43,6 @@ func NewFlashSaleUsecase(
 
 		FlashSaleRepository:      FlashSaleRepository,
 		ProductVariantRepository: ProductVariantRepository,
+		ProductRepository:        ProductRepository,
 	}
 }

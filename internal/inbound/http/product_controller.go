@@ -81,9 +81,8 @@ func (c *ProductController) List(ctx *fiber.Ctx) error {
 	defer span.End()
 
 	req := dto.ListProductsRequest{
-		Status:  ctx.Query("status"),
-		Cursor:  ctx.Query("cursor"),
-		IsOwner: ctxuserauth.Get(ctx.UserContext()) != nil,
+		Status: ctx.Query("status"),
+		Cursor: ctx.Query("cursor"),
 	}
 
 	if raw := ctx.Query("category_id"); raw != "" {
@@ -116,6 +115,9 @@ func (c *ProductController) List(ctx *fiber.Ctx) error {
 		req.Limit = limit
 	}
 
+	// The reason drafts need the seller filter is because only that filter limits the page to products the caller manages.
+	req.IsOwner = req.SellerID != nil && ctxuserauth.Actor(ctx.UserContext()).Manages(req.SellerID)
+
 	res, err := c.Usecase.List(ctx.UserContext(), req)
 	if err != nil {
 		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
@@ -145,8 +147,8 @@ func (c *ProductController) GetByID(ctx *fiber.Ctx) error {
 	}
 
 	req := dto.GetProductRequest{
-		ID:      id,
-		IsOwner: ctxuserauth.Get(ctx.UserContext()) != nil,
+		ID:    id,
+		Actor: ctxuserauth.Actor(ctx.UserContext()),
 	}
 
 	res, err := c.Usecase.GetByID(ctx.UserContext(), req)
@@ -188,6 +190,7 @@ func (c *ProductController) Update(ctx *fiber.Ctx) error {
 	}
 
 	req.ID = id
+	req.Actor = ctxuserauth.Actor(ctx.UserContext())
 
 	res, err := c.Usecase.Update(ctx.UserContext(), req)
 	if err != nil {
@@ -219,7 +222,8 @@ func (c *ProductController) Delete(ctx *fiber.Ctx) error {
 	}
 
 	req := dto.DeleteProductRequest{
-		ID: id,
+		Actor: ctxuserauth.Actor(ctx.UserContext()),
+		ID:    id,
 	}
 
 	err = c.Usecase.Delete(ctx.UserContext(), req)
@@ -278,6 +282,7 @@ func (c *ProductController) UploadImage(ctx *fiber.Ctx) error {
 	body := io.Reader(bytes.NewReader(data))
 
 	req := dto.UploadProductImageRequest{
+		Actor:       ctxuserauth.Actor(ctx.UserContext()),
 		ProductID:   id,
 		Filename:    fileHeader.Filename,
 		ContentType: contentType,
@@ -315,13 +320,9 @@ func (c *ProductController) DeleteImage(ctx *fiber.Ctx) error {
 		return errkit.AddFuncName(err, "http.(*ProductController).DeleteImage")
 	}
 
-	userAuth := ctxuserauth.Get(ctx.UserContext())
-
-	// The reason the seller comes from the session is because a body-supplied
-	// seller_id would let anyone delete another seller's gallery image.
 	req := dto.DeleteProductImageRequest{
 		ProductID: id,
-		SellerID:  userAuth.ID,
+		Actor:     ctxuserauth.Actor(ctx.UserContext()),
 	}
 	if raw := ctx.Query("image_id"); raw != "" {
 		imageID, qerr := strconv.ParseInt(raw, 10, 64)

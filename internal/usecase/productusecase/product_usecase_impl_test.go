@@ -156,7 +156,8 @@ func TestProductUsecaseImpl_Update_KeepsStatusWhenOmitted(t *testing.T) {
 	}
 
 	res, err := f.Usecase.Update(context.Background(), dto.UpdateProductRequest{
-		ID: 9, Name: "Phone X2", Slug: "new-slug", CategoryID: 3,
+		Actor: dto.Actor{UserID: 1, IsAdmin: true},
+		ID:    9, Name: "Phone X2", Slug: "new-slug", CategoryID: 3,
 	})
 
 	require.NoError(t, err)
@@ -188,7 +189,8 @@ func TestProductUsecaseImpl_Update_ReplacesImagesOnlyWhenProvided(t *testing.T) 
 	}
 
 	res, err := f.Usecase.Update(context.Background(), dto.UpdateProductRequest{
-		ID: 9, Name: "Phone X", Slug: "phone-x", CategoryID: 3,
+		Actor: dto.Actor{UserID: 1, IsAdmin: true},
+		ID:    9, Name: "Phone X", Slug: "phone-x", CategoryID: 3,
 	})
 
 	require.NoError(t, err)
@@ -213,7 +215,7 @@ func TestProductUsecaseImpl_Delete_Success(t *testing.T) {
 		return nil
 	}
 
-	err := f.Usecase.Delete(context.Background(), dto.DeleteProductRequest{ID: 5})
+	err := f.Usecase.Delete(context.Background(), dto.DeleteProductRequest{Actor: dto.Actor{UserID: 1, IsAdmin: true}, ID: 5})
 	require.NoError(t, err)
 }
 
@@ -225,7 +227,7 @@ func TestProductUsecaseImpl_GetByID_GuestDraftHidden(t *testing.T) {
 		return nil
 	}
 
-	_, err := f.Usecase.GetByID(context.Background(), dto.GetProductRequest{ID: 5, IsOwner: false})
+	_, err := f.Usecase.GetByID(context.Background(), dto.GetProductRequest{ID: 5})
 
 	require.Error(t, err)
 	require.Equal(t, http.StatusNotFound, errkit.GetHTTPError(err).HTTPCode)
@@ -244,7 +246,7 @@ func TestProductUsecaseImpl_GetByID_PriceIsMinVariantPrice(t *testing.T) {
 		*p = product
 		return nil
 	}
-	res, err := f.Usecase.GetByID(context.Background(), dto.GetProductRequest{ID: 5, IsOwner: false})
+	res, err := f.Usecase.GetByID(context.Background(), dto.GetProductRequest{ID: 5})
 
 	require.NoError(t, err)
 	require.NotNil(t, res.Price)
@@ -260,7 +262,7 @@ func TestProductUsecaseImpl_GetByID_OwnerDraftVisible(t *testing.T) {
 		return nil
 	}
 
-	res, err := f.Usecase.GetByID(context.Background(), dto.GetProductRequest{ID: 5, IsOwner: true})
+	res, err := f.Usecase.GetByID(context.Background(), dto.GetProductRequest{ID: 5, Actor: dto.Actor{UserID: 1, IsAdmin: true}})
 
 	require.NoError(t, err)
 	require.Equal(t, "Phone X", res.Name)
@@ -370,6 +372,7 @@ func TestProductUsecaseImpl_UploadImage_Success(t *testing.T) {
 	}
 
 	res, err := f.Usecase.UploadImage(context.Background(), dto.UploadProductImageRequest{
+		Actor:     dto.Actor{UserID: 1, IsAdmin: true},
 		ProductID: 9, Filename: "photo.jpg", ContentType: "image/jpeg", Size: 12, Body: bodyReader("fake-image!!"),
 	})
 
@@ -381,6 +384,7 @@ func TestProductUsecaseImpl_UploadImage_Fail_NotImage(t *testing.T) {
 	f := newProductUsecase(t)
 
 	_, err := f.Usecase.UploadImage(context.Background(), dto.UploadProductImageRequest{
+		Actor:     dto.Actor{UserID: 1, IsAdmin: true},
 		ProductID: 9, Filename: "x.txt", ContentType: "text/plain", Size: 3, Body: bodyReader("abc"),
 	})
 
@@ -392,6 +396,7 @@ func TestProductUsecaseImpl_UploadImage_Fail_TooLarge(t *testing.T) {
 	f := newProductUsecase(t)
 
 	_, err := f.Usecase.UploadImage(context.Background(), dto.UploadProductImageRequest{
+		Actor:     dto.Actor{UserID: 1, IsAdmin: true},
 		ProductID: 9, Filename: "big.jpg", ContentType: "image/jpeg", Size: 11 << 20, Body: bodyReader("abc"),
 	})
 
@@ -430,6 +435,7 @@ func TestProductUsecaseImpl_UploadImage_Fail_ProductFull(t *testing.T) {
 	}
 
 	_, err := f.Usecase.UploadImage(context.Background(), dto.UploadProductImageRequest{
+		Actor:     dto.Actor{UserID: 1, IsAdmin: true},
 		ProductID: 9, Filename: "photo.jpg", ContentType: "image/jpeg", Size: 4, Body: bodyReader("data"),
 	})
 
@@ -451,7 +457,7 @@ func TestProductUsecaseImpl_GetByID_AttachesSeller(t *testing.T) {
 		return nil
 	}
 
-	res, err := f.Usecase.GetByID(context.Background(), dto.GetProductRequest{ID: 5, IsOwner: false})
+	res, err := f.Usecase.GetByID(context.Background(), dto.GetProductRequest{ID: 5})
 
 	require.NoError(t, err)
 	require.NotNil(t, res.Seller)
@@ -517,7 +523,7 @@ func TestProductUsecaseImpl_DeleteImage_ByID_Success(t *testing.T) {
 	}
 
 	res, err := f.Usecase.DeleteImage(context.Background(), dto.DeleteProductImageRequest{
-		ProductID: 9, SellerID: 77, ImageID: 11, Selector: dto.DeleteProductImageByID,
+		ProductID: 9, Actor: dto.Actor{UserID: 77}, ImageID: 11, Selector: dto.DeleteProductImageByID,
 	})
 
 	require.NoError(t, err)
@@ -555,7 +561,7 @@ func TestProductUsecaseImpl_DeleteImage_ByURL_Success(t *testing.T) {
 	}
 
 	res, err := f.Usecase.DeleteImage(context.Background(), dto.DeleteProductImageRequest{
-		ProductID: 9, SellerID: 77, ImageURL: target, Selector: dto.DeleteProductImageByURL,
+		ProductID: 9, Actor: dto.Actor{UserID: 77}, ImageURL: target, Selector: dto.DeleteProductImageByURL,
 	})
 
 	require.NoError(t, err)
@@ -588,7 +594,7 @@ func TestProductUsecaseImpl_DeleteImage_KeepsFilesThatAreNotFree(t *testing.T) {
 			}
 
 			_, err := f.Usecase.DeleteImage(context.Background(), dto.DeleteProductImageRequest{
-				ProductID: 9, SellerID: 77, ImageID: 11, Selector: dto.DeleteProductImageByID,
+				ProductID: 9, Actor: dto.Actor{UserID: 77}, ImageID: 11, Selector: dto.DeleteProductImageByID,
 			})
 			require.NoError(t, err)
 			require.Empty(t, f.S3.DeleteObjectCalls())
@@ -611,7 +617,7 @@ func TestProductUsecaseImpl_DeleteImage_Fail_NotSeller(t *testing.T) {
 	}
 
 	_, err := f.Usecase.DeleteImage(context.Background(), dto.DeleteProductImageRequest{
-		ProductID: 9, SellerID: 77, ImageID: 11, Selector: dto.DeleteProductImageByID,
+		ProductID: 9, Actor: dto.Actor{UserID: 77}, ImageID: 11, Selector: dto.DeleteProductImageByID,
 	})
 
 	require.Error(t, err)
@@ -622,7 +628,7 @@ func TestProductUsecaseImpl_DeleteImage_Fail_MissingSelectorValue(t *testing.T) 
 	f := newProductUsecase(t)
 
 	_, err := f.Usecase.DeleteImage(context.Background(), dto.DeleteProductImageRequest{
-		ProductID: 9, SellerID: 77, Selector: dto.DeleteProductImageByID,
+		ProductID: 9, Actor: dto.Actor{UserID: 77}, Selector: dto.DeleteProductImageByID,
 	})
 
 	require.Error(t, err)

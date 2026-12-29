@@ -27,6 +27,9 @@ func (u *ShipmentUsecaseImpl) Create(ctx context.Context, req dto.CreateShipment
 		if err := u.OrderRepository.FindByIDForUpdate(ctx, tx, &order, req.OrderID); err != nil {
 			return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).Create")
 		}
+		if err := u.authorizeShipment(ctx, tx, req.Actor, order.ID); err != nil {
+			return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).Create")
+		}
 
 		existing := entity.Shipment{}
 		if err := u.ShipmentRepository.FindByOrderID(ctx, tx, &existing, order.ID); err == nil {
@@ -164,4 +167,21 @@ func (u *ShipmentUsecaseImpl) GetByOrderID(ctx context.Context, req dto.GetShipm
 	res := dto.ShipmentResponse{}
 	converter.EntityShipmentToDtoShipmentResponse(shipment, &res)
 	return res, nil
+}
+
+// authorizeShipment lets an admin or a seller of at least one item ship the order.
+func (u *ShipmentUsecaseImpl) authorizeShipment(ctx context.Context, tx *gorm.DB, actor dto.Actor, orderID int64) error {
+	itemList := entity.OrderItemList{}
+	if err := u.OrderRepository.FindItemsByOrderID(ctx, tx, &itemList, orderID); err != nil {
+		return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).authorizeShipment")
+	}
+	for _, item := range itemList {
+		if actor.Manages(item.SellerID) {
+			return nil
+		}
+	}
+	if err := actor.Authorize(nil); err != nil {
+		return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).authorizeShipment")
+	}
+	return nil
 }

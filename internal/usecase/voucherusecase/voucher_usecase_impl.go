@@ -69,6 +69,9 @@ func (u *VoucherUsecaseImpl) Update(ctx context.Context, req dto.UpdateVoucherRe
 		if err := u.VoucherRepository.FindByIDForUpdate(ctx, tx, &voucher, req.ID); err != nil {
 			return errkit.AddFuncName(err, "voucherusecase.(*VoucherUsecaseImpl).Update")
 		}
+		if err := req.Actor.Authorize(voucher.SellerID); err != nil {
+			return errkit.AddFuncName(err, "voucherusecase.(*VoucherUsecaseImpl).Update")
+		}
 		if voucher.UsedCount > 0 {
 			err := errkit.SetMessage(errkit.SetCode(errors.New("voucher already redeemed"), http.StatusConflict), "voucher already redeemed")
 			return errkit.AddFuncName(err, "voucherusecase.(*VoucherUsecaseImpl).Update")
@@ -97,6 +100,9 @@ func (u *VoucherUsecaseImpl) Delete(ctx context.Context, req dto.DeleteVoucherRe
 
 	voucher := entity.Voucher{}
 	if err := u.VoucherRepository.FindByID(ctx, u.DB, &voucher, req.ID); err != nil {
+		return errkit.AddFuncName(err, "voucherusecase.(*VoucherUsecaseImpl).Delete")
+	}
+	if err := req.Actor.Authorize(voucher.SellerID); err != nil {
 		return errkit.AddFuncName(err, "voucherusecase.(*VoucherUsecaseImpl).Delete")
 	}
 
@@ -145,7 +151,7 @@ func (u *VoucherUsecaseImpl) List(ctx context.Context, req dto.ListVouchersReque
 	}
 
 	voucherList := entity.VoucherList{}
-	if err := u.VoucherRepository.FindPage(ctx, u.DB, &voucherList, cursor, hasCursor, limit+1); err != nil {
+	if err := u.VoucherRepository.FindPage(ctx, u.DB, &voucherList, req.SellerID, cursor, hasCursor, limit+1); err != nil {
 		return dto.ListVouchersResponse{}, errkit.AddFuncName(err, "voucherusecase.(*VoucherUsecaseImpl).List")
 	}
 

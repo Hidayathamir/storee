@@ -150,3 +150,49 @@ func TestWishlistUsecaseImpl_GetStatus_Fail_UnknownProduct(t *testing.T) {
 	require.Error(t, err)
 	assert.Equal(t, http.StatusNotFound, errkit.GetHTTPError(err).HTTPCode)
 }
+
+func TestWishlistUsecaseImpl_HidesDrafts(t *testing.T) {
+	seller := int64(7)
+	f := newWishlistUsecase(t)
+	f.Product.FindByIDFunc = func(ctx context.Context, db *gorm.DB, product *entity.Product, id int64) error {
+		*product = entity.Product{ID: id, SellerID: &seller, Status: entity.ProductStatusDraft}
+		return nil
+	}
+	f.Product.FindByIDsFunc = func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, ids []int64) error {
+		*productList = entity.ProductList{{ID: 5, SellerID: &seller, Status: entity.ProductStatusDraft}}
+		return nil
+	}
+	f.Wishlist.CreateFunc = func(ctx context.Context, db *gorm.DB, item *entity.WishlistItem) error { return nil }
+	f.Wishlist.FindByUserIDAndProductIDFunc = func(ctx context.Context, db *gorm.DB, item *entity.WishlistItem, userID int64, productID int64) error {
+		return nil
+	}
+	f.Wishlist.FindPageByUserIDFunc = func(ctx context.Context, db *gorm.DB, itemList *entity.WishlistItemList, userID int64, cursor pagination.Cursor, hasCursor bool, limit int) error {
+		*itemList = entity.WishlistItemList{{ID: 1, UserID: userID, ProductID: 5}}
+		return nil
+	}
+
+	for name, tc := range map[string]struct {
+		actor   dto.Actor
+		visible bool
+	}{
+		"buyer":  {dto.Actor{UserID: 1}, false},
+		"seller": {dto.Actor{UserID: seller}, true},
+		"admin":  {dto.Actor{UserID: 2, IsAdmin: true}, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, addErr := f.Usecase.Add(context.Background(), dto.AddWishlistItemRequest{Actor: tc.actor, UserID: tc.actor.UserID, ProductID: 5})
+			_, statusErr := f.Usecase.GetStatus(context.Background(), dto.GetWishlistStatusRequest{Actor: tc.actor, UserID: tc.actor.UserID, ProductID: 5})
+			list, err := f.Usecase.List(context.Background(), dto.ListWishlistRequest{Actor: tc.actor, UserID: tc.actor.UserID})
+			require.NoError(t, err)
+			require.Len(t, list.Items, 1)
+			require.Equal(t, tc.visible, list.Items[0].Product != nil)
+			if tc.visible {
+				require.NoError(t, addErr)
+				require.NoError(t, statusErr)
+				return
+			}
+			require.Equal(t, http.StatusNotFound, errkit.GetHTTPError(addErr).HTTPCode)
+			require.Equal(t, http.StatusNotFound, errkit.GetHTTPError(statusErr).HTTPCode)
+		})
+	}
+}

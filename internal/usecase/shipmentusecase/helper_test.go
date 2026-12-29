@@ -8,6 +8,7 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/internal/mock"
 	"github.com/Hidayathamir/storee/internal/usecase/shipmentusecase"
 	"github.com/stretchr/testify/require"
@@ -44,6 +45,10 @@ func newShipmentUsecase(t *testing.T) shipmentFakes {
 	gormDB, sqlMockDB := newFakeDB(t)
 	shipmentRepo := &mock.ShipmentRepositoryMock{}
 	orderRepo := &mock.OrderRepositoryMock{}
+	orderRepo.FindItemsByOrderIDFunc = func(_ context.Context, _ *gorm.DB, itemList *entity.OrderItemList, _ int64) error {
+		*itemList = entity.OrderItemList{{SellerID: new(int64(7))}, {SellerID: nil}}
+		return nil
+	}
 
 	f := shipmentFakes{Shipment: shipmentRepo, Order: orderRepo, DB: sqlMockDB, Events: &[]dto.OrderStatusEvent{}}
 	producer := &mock.OrderStatusProducerMock{}

@@ -66,6 +66,7 @@ func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderReques
 		}
 		orderItems := make(entity.OrderItemList, 0, len(itemList))
 		var subtotal int64
+		sellerSubtotals := map[int64]int64{}
 		flashRedeems := make([]flashRedeem, 0, len(itemList))
 		for i, item := range itemList {
 			variant := variants[i]
@@ -88,6 +89,9 @@ func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderReques
 				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
 			}
 			subtotal += rowSubtotal
+			if product.SellerID != nil {
+				sellerSubtotals[*product.SellerID] += rowSubtotal
+			}
 		}
 
 		discount := int64(0)
@@ -106,11 +110,26 @@ func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderReques
 				err := errkit.SetMessage(errkit.SetCode(errors.New("voucher exhausted"), http.StatusConflict), "voucher exhausted")
 				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
 			}
-			if subtotal < voucher.MinSpend {
+			if voucher.PerUserLimit > 0 {
+				var used int64
+				if err := u.VoucherRepository.CountUserRedemptions(ctx, tx, &used, voucher.ID, req.UserID); err != nil {
+					return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
+				}
+				if used >= voucher.PerUserLimit {
+					err := errkit.SetMessage(errkit.SetCode(errors.New("voucher already used"), http.StatusConflict), "voucher already used")
+					return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
+				}
+			}
+			eligible, ok := voucher.EligibleSubtotal(subtotal, sellerSubtotals)
+			if !ok {
+				err := errkit.SetMessage(errkit.SetCode(errors.New("voucher is for another shop"), http.StatusBadRequest), "voucher is for another shop")
+				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
+			}
+			if eligible < voucher.MinSpend {
 				err := errkit.SetMessage(errkit.SetCode(errors.New("voucher minimum spend not met"), http.StatusBadRequest), "voucher minimum spend not met")
 				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
 			}
-			discount = voucherDiscount(voucher.DiscountType, voucher.DiscountValue, subtotal)
+			discount = voucherDiscount(voucher.DiscountType, voucher.DiscountValue, eligible)
 			if err := u.VoucherRepository.Redeem(ctx, tx, &voucher, now); err != nil {
 				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
 			}
@@ -229,6 +248,10 @@ func (u *OrderUsecaseImpl) lockItems(ctx context.Context, tx *gorm.DB, itemList 
 		product := entity.Product{}
 		if err := u.ProductRepository.FindByIDForUpdate(ctx, tx, &product, id); err != nil {
 			return nil, nil, errkit.AddFuncName(unavailableItem(err), "orderusecase.(*OrderUsecaseImpl).lockItems")
+		}
+		if product.Status != entity.ProductStatusActive {
+			err := errkit.SetMessage(errkit.SetCode(errors.New("cart item unavailable"), http.StatusConflict), "cart item unavailable")
+			return nil, nil, errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).lockItems")
 		}
 		products[id] = product
 	}

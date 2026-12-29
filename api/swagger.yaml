@@ -328,6 +328,10 @@ definitions:
         maximum: 9223372036854776000
         minimum: 0
         type: integer
+      per_user_limit:
+        maximum: 5
+        minimum: 1
+        type: integer
       usage_limit:
         maximum: 9223372036854776000
         minimum: 0
@@ -357,6 +361,8 @@ definitions:
         type: integer
       name:
         type: string
+      seller_id:
+        type: integer
       starts_at:
         type: string
       updated_at:
@@ -1052,6 +1058,10 @@ definitions:
         maximum: 9223372036854776000
         minimum: 0
         type: integer
+      per_user_limit:
+        maximum: 5
+        minimum: 1
+        type: integer
       usage_limit:
         maximum: 9223372036854776000
         minimum: 0
@@ -1070,6 +1080,8 @@ definitions:
         type: string
       id:
         type: integer
+      is_admin:
+        type: boolean
       is_seller:
         type: boolean
       name:
@@ -1095,6 +1107,8 @@ definitions:
         type: string
       id:
         type: integer
+      is_admin:
+        type: boolean
       is_seller:
         type: boolean
       name:
@@ -1131,6 +1145,10 @@ definitions:
       id:
         type: integer
       min_spend:
+        type: integer
+      per_user_limit:
+        type: integer
+      seller_id:
         type: integer
       updated_at:
         type: string
@@ -1869,6 +1887,10 @@ paths:
     get:
       description: List flash sales with cursor pagination
       parameters:
+      - description: Seller ID filter
+        in: query
+        name: seller_id
+        type: integer
       - description: Cursor from previous page
         in: query
         name: cursor
@@ -2992,6 +3014,10 @@ paths:
     get:
       description: List vouchers with cursor pagination
       parameters:
+      - description: Seller ID filter
+        in: query
+        name: seller_id
+        type: integer
       - description: Cursor from previous page
         in: query
         name: cursor

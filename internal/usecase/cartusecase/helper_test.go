@@ -46,6 +46,12 @@ func newCartUsecase(t *testing.T) cartFakes {
 
 	gormDB, sqlMockDB := newFakeDB(t)
 	cartRepo := &mock.CartRepositoryMock{}
+	cartRepo.AttachLiveDataFunc = func(_ context.Context, _ *gorm.DB, itemList *entity.CartItemList) error {
+		for i := range *itemList {
+			(*itemList)[i].Variant = &entity.ProductVariant{ID: (*itemList)[i].VariantID}
+		}
+		return nil
+	}
 	variantRepo := &mock.ProductVariantRepositoryMock{}
 	flashRepo := &mock.FlashSaleRepositoryMock{}
 	voucherRepo := &mock.VoucherRepositoryMock{}

@@ -57,7 +57,7 @@ func TestShipmentUsecaseImpl_Create_Success_ShipsPaidOrder(t *testing.T) {
 		return nil
 	}
 
-	res, err := f.Usecase.Create(context.Background(), dto.CreateShipmentRequest{OrderID: 99, Courier: "jne", Service: "REG", TrackingNumber: "TRK-1"})
+	res, err := f.Usecase.Create(context.Background(), dto.CreateShipmentRequest{Actor: dto.Actor{UserID: 1, IsAdmin: true}, OrderID: 99, Courier: "jne", Service: "REG", TrackingNumber: "TRK-1"})
 	require.NoError(t, err)
 	require.Equal(t, int64(55), res.ID)
 	require.Equal(t, int64(99), res.OrderID)
@@ -88,7 +88,7 @@ func TestShipmentUsecaseImpl_Create_Success_ReturnsPreparingExisting(t *testing.
 		return nil
 	}
 
-	res, err := f.Usecase.Create(context.Background(), dto.CreateShipmentRequest{OrderID: 99, Courier: "jne", TrackingNumber: "TRK-1"})
+	res, err := f.Usecase.Create(context.Background(), dto.CreateShipmentRequest{Actor: dto.Actor{UserID: 1, IsAdmin: true}, OrderID: 99, Courier: "jne", TrackingNumber: "TRK-1"})
 	require.NoError(t, err)
 	require.Equal(t, int64(55), res.ID)
 	require.Equal(t, entity.ShipmentStatusPreparing, res.Status)
@@ -107,7 +107,7 @@ func TestShipmentUsecaseImpl_Create_Fail_AlreadyShipped(t *testing.T) {
 		return nil
 	}
 
-	_, err := f.Usecase.Create(context.Background(), dto.CreateShipmentRequest{OrderID: 99, Courier: "jne", TrackingNumber: "TRK-1"})
+	_, err := f.Usecase.Create(context.Background(), dto.CreateShipmentRequest{Actor: dto.Actor{UserID: 1, IsAdmin: true}, OrderID: 99, Courier: "jne", TrackingNumber: "TRK-1"})
 	require.Error(t, err)
 	assert.Equal(t, http.StatusConflict, errkit.GetHTTPError(err).HTTPCode)
 	require.NoError(t, f.DB.ExpectationsWereMet())
@@ -125,7 +125,7 @@ func TestShipmentUsecaseImpl_Create_Fail_AlreadyDelivered(t *testing.T) {
 		return nil
 	}
 
-	_, err := f.Usecase.Create(context.Background(), dto.CreateShipmentRequest{OrderID: 99, Courier: "jne", TrackingNumber: "TRK-1"})
+	_, err := f.Usecase.Create(context.Background(), dto.CreateShipmentRequest{Actor: dto.Actor{UserID: 1, IsAdmin: true}, OrderID: 99, Courier: "jne", TrackingNumber: "TRK-1"})
 	require.Error(t, err)
 	assert.Equal(t, http.StatusConflict, errkit.GetHTTPError(err).HTTPCode)
 	require.NoError(t, f.DB.ExpectationsWereMet())
@@ -144,7 +144,7 @@ func TestShipmentUsecaseImpl_Create_Fail_NonPaidOrder(t *testing.T) {
 				return nil
 			}
 
-			_, err := f.Usecase.Create(context.Background(), dto.CreateShipmentRequest{OrderID: 99, Courier: "jne", TrackingNumber: "TRK-1"})
+			_, err := f.Usecase.Create(context.Background(), dto.CreateShipmentRequest{Actor: dto.Actor{UserID: 1, IsAdmin: true}, OrderID: 99, Courier: "jne", TrackingNumber: "TRK-1"})
 			require.Error(t, err)
 			assert.Equal(t, http.StatusConflict, errkit.GetHTTPError(err).HTTPCode)
 			require.NoError(t, f.DB.ExpectationsWereMet())
@@ -161,7 +161,7 @@ func TestShipmentUsecaseImpl_Create_Fail_OrderNotFound(t *testing.T) {
 		return errkit.AddFuncName(err, "shipmentusecase_test.TestShipmentUsecaseImpl_Create_Fail_OrderNotFound")
 	}
 
-	_, err := f.Usecase.Create(context.Background(), dto.CreateShipmentRequest{OrderID: 99, Courier: "jne", TrackingNumber: "TRK-1"})
+	_, err := f.Usecase.Create(context.Background(), dto.CreateShipmentRequest{Actor: dto.Actor{UserID: 1, IsAdmin: true}, OrderID: 99, Courier: "jne", TrackingNumber: "TRK-1"})
 	require.Error(t, err)
 	assert.Equal(t, http.StatusNotFound, errkit.GetHTTPError(err).HTTPCode)
 	require.NoError(t, f.DB.ExpectationsWereMet())
@@ -170,7 +170,7 @@ func TestShipmentUsecaseImpl_Create_Fail_OrderNotFound(t *testing.T) {
 func TestShipmentUsecaseImpl_Create_Fail_Validation(t *testing.T) {
 	f := newShipmentUsecase(t)
 
-	_, err := f.Usecase.Create(context.Background(), dto.CreateShipmentRequest{OrderID: 99, TrackingNumber: "TRK-1"})
+	_, err := f.Usecase.Create(context.Background(), dto.CreateShipmentRequest{Actor: dto.Actor{UserID: 1, IsAdmin: true}, OrderID: 99, TrackingNumber: "TRK-1"})
 	require.Error(t, err)
 	assert.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
 	require.NoError(t, f.DB.ExpectationsWereMet())
@@ -423,7 +423,7 @@ func TestShipmentUsecaseImpl_Create_Success_EmitsShippedEvent(t *testing.T) {
 		return nil
 	}
 
-	_, err := f.Usecase.Create(context.Background(), dto.CreateShipmentRequest{OrderID: 99, Courier: "jne", TrackingNumber: "TRK-1"})
+	_, err := f.Usecase.Create(context.Background(), dto.CreateShipmentRequest{Actor: dto.Actor{UserID: 1, IsAdmin: true}, OrderID: 99, Courier: "jne", TrackingNumber: "TRK-1"})
 	require.NoError(t, err)
 	require.Len(t, *f.Events, 1)
 	require.Equal(t, int64(1), (*f.Events)[0].UserID)
@@ -492,7 +492,7 @@ func TestShipmentUsecaseImpl_Create_Fail_ProducerErrorRollsBack(t *testing.T) {
 		},
 	}
 
-	_, err := f.Usecase.Create(context.Background(), dto.CreateShipmentRequest{OrderID: 99, Courier: "jne", TrackingNumber: "TRK-1"})
+	_, err := f.Usecase.Create(context.Background(), dto.CreateShipmentRequest{Actor: dto.Actor{UserID: 1, IsAdmin: true}, OrderID: 99, Courier: "jne", TrackingNumber: "TRK-1"})
 	require.Error(t, err)
 	assert.Equal(t, http.StatusInternalServerError, errkit.GetHTTPError(err).HTTPCode)
 	require.NoError(t, f.DB.ExpectationsWereMet())
@@ -522,4 +522,29 @@ func TestShipmentUsecaseImpl_Complete_Fail_ProducerErrorRollsBack(t *testing.T) 
 	require.Error(t, err)
 	assert.Equal(t, http.StatusInternalServerError, errkit.GetHTTPError(err).HTTPCode)
 	require.NoError(t, f.DB.ExpectationsWereMet())
+}
+
+func TestShipmentUsecaseImpl_Create_OnlySellerOfAnItemMayShip(t *testing.T) {
+	for userID, want := range map[int64]int{7: http.StatusOK, 8: http.StatusForbidden} {
+		f := newShipmentUsecase(t)
+		f.DB.ExpectBegin()
+		if want == http.StatusOK {
+			f.DB.ExpectCommit()
+		} else {
+			f.DB.ExpectRollback()
+		}
+		stubOrderLocked(t, f, entity.OrderStatusPaid, 1)
+		stubNoShipment(t, f)
+		f.Shipment.CreateFunc = func(context.Context, *gorm.DB, *entity.Shipment) error { return nil }
+		f.Order.UpdateStatusFunc = func(context.Context, *gorm.DB, *entity.Order, string) error { return nil }
+
+		_, err := f.Usecase.Create(context.Background(), dto.CreateShipmentRequest{Actor: dto.Actor{UserID: userID}, OrderID: 99, Courier: "jne", TrackingNumber: "T"})
+		if want == http.StatusOK {
+			require.NoError(t, err)
+		} else {
+			require.Equal(t, want, errkit.GetHTTPError(err).HTTPCode)
+			require.Empty(t, f.Shipment.CreateCalls())
+		}
+		require.NoError(t, f.DB.ExpectationsWereMet())
+	}
 }
