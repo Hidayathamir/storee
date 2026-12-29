@@ -116,6 +116,8 @@ const (
 	TrackingNumber             Column = "tracking_number"
 	ShippedAt                  Column = "shipped_at"
 	DeliveredAt                Column = "delivered_at"
+	NextStepAt                 Column = "next_step_at"
+	ShipmentID                 Column = "shipment_id"
 	Rating                     Column = "rating"
 	ReviewText                 Column = "review_text"
 	ReviewID                   Column = "review_id"

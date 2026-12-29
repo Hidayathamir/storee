@@ -17,3 +17,11 @@ func EntityShipmentToDtoShipmentResponse(shipment entity.Shipment, res *dto.Ship
 	res.CreatedAt = shipment.CreatedAt
 	res.UpdatedAt = shipment.UpdatedAt
 }
+
+func EntityShipmentEventsToDtoShipmentEvents(events entity.ShipmentEventList) []dto.ShipmentEventResponse {
+	out := make([]dto.ShipmentEventResponse, 0, len(events))
+	for _, event := range events {
+		out = append(out, dto.ShipmentEventResponse{Status: event.Status, Place: event.Place, CreatedAt: event.CreatedAt})
+	}
+	return out
+}

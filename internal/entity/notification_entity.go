@@ -34,6 +34,7 @@ const (
 	NotificationTypeOrderPaid      = "order_paid"
 	NotificationTypeOrderShipped   = "order_shipped"
 	NotificationTypeOrderCompleted = "order_completed"
+	NotificationTypeOrderDelivered = "order_delivered"
 	NotificationTypeOrderCancelled = "order_cancelled"
 
 	NotificationTypeOrderNotShipped     = "order_not_shipped"

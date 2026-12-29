@@ -539,6 +539,12 @@ func (c *Config) GetOrderAutoComplete() time.Duration {
 	return c.orderPeriod(OrderAutoCompleteSeconds, 7*24*time.Hour)
 }
 
+// GetOrderCourierStep returns how long the simulated courier needs for each step of a
+// parcel.
+func (c *Config) GetOrderCourierStep() time.Duration {
+	return c.orderPeriod(OrderCourierStepSeconds, time.Minute)
+}
+
 // GetOrderReturnAnswer returns how long a seller has to answer a return request.
 // After it the buyer gets the refund.
 func (c *Config) GetOrderReturnAnswer() time.Duration {

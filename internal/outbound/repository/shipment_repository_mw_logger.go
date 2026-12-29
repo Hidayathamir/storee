@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"time"
 
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/logkit"
@@ -82,5 +83,70 @@ func (r *ShipmentRepositoryMwLogger) MarkDelivered(ctx context.Context, db *gorm
 		"shipment": shipment,
 	}
 	logkit.LogMw(ctx, fields, err)
+	return err
+}
+
+func (r *ShipmentRepositoryMwLogger) AddEvent(ctx context.Context, db *gorm.DB, event *entity.ShipmentEvent) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.AddEvent(ctx, db, event)
+	})
+	telemetry.RecordError(span, err)
+
+	logkit.LogMw(ctx, logrus.Fields{"event": event}, err)
+	return err
+}
+
+func (r *ShipmentRepositoryMwLogger) FindEvents(ctx context.Context, db *gorm.DB, eventList *entity.ShipmentEventList, shipmentID int64) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.FindEvents(ctx, db, eventList, shipmentID)
+	})
+	telemetry.RecordError(span, err)
+
+	logkit.LogMw(ctx, logrus.Fields{"event_list": eventList, "shipment_id": shipmentID}, err)
+	return err
+}
+
+func (r *ShipmentRepositoryMwLogger) FindMovingIDs(ctx context.Context, db *gorm.DB, ids *[]int64, now time.Time, limit int, excludeIDs []int64) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.FindMovingIDs(ctx, db, ids, now, limit, excludeIDs)
+	})
+	telemetry.RecordError(span, err)
+
+	logkit.LogMw(ctx, logrus.Fields{"ids": ids, "exclude_ids": excludeIDs}, err)
+	return err
+}
+
+func (r *ShipmentRepositoryMwLogger) FindByIDForUpdate(ctx context.Context, db *gorm.DB, shipment *entity.Shipment, id int64) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.FindByIDForUpdate(ctx, db, shipment, id)
+	})
+	telemetry.RecordError(span, err)
+
+	logkit.LogMw(ctx, logrus.Fields{"shipment": shipment}, err)
+	return err
+}
+
+func (r *ShipmentRepositoryMwLogger) SetNextStepAt(ctx context.Context, db *gorm.DB, shipmentID int64, at *time.Time) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.SetNextStepAt(ctx, db, shipmentID, at)
+	})
+	telemetry.RecordError(span, err)
+
+	logkit.LogMw(ctx, logrus.Fields{"shipment_id": shipmentID, "at": at}, err)
 	return err
 }

@@ -67,8 +67,12 @@ func (u *ShipmentUsecaseImpl) Create(ctx context.Context, req dto.CreateShipment
 			TrackingNumber: req.TrackingNumber,
 			Status:         entity.ShipmentStatusShipped,
 			ShippedAt:      &now,
+			NextStepAt:     new(now.Add(u.Config.GetOrderCourierStep())),
 		}
 		if err := u.ShipmentRepository.Create(ctx, tx, &shipment); err != nil {
+			return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).Create")
+		}
+		if err := u.ShipmentRepository.AddEvent(ctx, tx, &entity.ShipmentEvent{ShipmentID: shipment.ID, Status: entity.ShipmentEventPickedUp}); err != nil {
 			return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).Create")
 		}
 		order.ExpiresAt = now.Add(u.Config.GetOrderAutoComplete())
@@ -179,6 +183,11 @@ func (u *ShipmentUsecaseImpl) GetByOrderID(ctx context.Context, req dto.GetShipm
 
 	res := dto.ShipmentResponse{}
 	converter.EntityShipmentToDtoShipmentResponse(shipment, &res)
+	events := entity.ShipmentEventList{}
+	if err := u.ShipmentRepository.FindEvents(ctx, u.DB, &events, shipment.ID); err != nil {
+		return dto.ShipmentResponse{}, errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).GetByOrderID")
+	}
+	res.Events = converter.EntityShipmentEventsToDtoShipmentEvents(events)
 	return res, nil
 }
 
@@ -205,6 +214,9 @@ func (u *ShipmentUsecaseImpl) completeTx(ctx context.Context, tx *gorm.DB, order
 	caller := "shipmentusecase.(*ShipmentUsecaseImpl).completeTx"
 	if shipment.Status != entity.ShipmentStatusDelivered {
 		if err := u.ShipmentRepository.MarkDelivered(ctx, tx, shipment); err != nil {
+			return errkit.AddFuncName(err, caller)
+		}
+		if err := u.ShipmentRepository.AddEvent(ctx, tx, &entity.ShipmentEvent{ShipmentID: shipment.ID, Status: entity.ShipmentEventDelivered}); err != nil {
 			return errkit.AddFuncName(err, caller)
 		}
 	}
