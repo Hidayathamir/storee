@@ -104,17 +104,34 @@ func (r *ProductReviewRepositoryMwLogger) CountCompletedPurchase(ctx context.Con
 	return count, err
 }
 
-func (r *ProductReviewRepositoryMwLogger) FindPageByProductID(ctx context.Context, db *gorm.DB, reviewList *entity.ProductReviewList, productID int64, cursor pagination.Cursor, hasCursor bool, limit int) error {
+func (r *ProductReviewRepositoryMwLogger) FindPageByProductID(ctx context.Context, db *gorm.DB, reviewList *entity.ProductReviewList, productID int64, filter entity.ProductReviewFilter, cursor pagination.Cursor, hasCursor bool, limit int) error {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()
 
 	err := retrykit.DBRetry(ctx, func() error {
-		return r.Next.FindPageByProductID(ctx, db, reviewList, productID, cursor, hasCursor, limit)
+		return r.Next.FindPageByProductID(ctx, db, reviewList, productID, filter, cursor, hasCursor, limit)
 	})
 	telemetry.RecordError(span, err)
 	fields := logrus.Fields{
 		"product_id": productID,
+		"filter":     filter,
 		"reviews":    reviewList,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}
+
+func (r *ProductReviewRepositoryMwLogger) CountByRating(ctx context.Context, db *gorm.DB, counts *[]entity.ProductReviewRatingCount, productID int64) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.CountByRating(ctx, db, counts, productID)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"product_id": productID,
+		"counts":     counts,
 	}
 	logkit.LogMw(ctx, fields, err)
 	return err

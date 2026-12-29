@@ -57,10 +57,14 @@ func newProductReviewUsecase(t *testing.T) productReviewFakes {
 	reviewRepo.CountCompletedPurchaseFunc = func(ctx context.Context, db *gorm.DB, productID int64, userID int64) (int64, error) {
 		return 1, nil
 	}
-	reviewRepo.FindPageByProductIDFunc = func(ctx context.Context, db *gorm.DB, reviewList *entity.ProductReviewList, productID int64, cursor pagination.Cursor, hasCursor bool, limit int) error {
+	reviewRepo.FindPageByProductIDFunc = func(ctx context.Context, db *gorm.DB, reviewList *entity.ProductReviewList, productID int64, filter entity.ProductReviewFilter, cursor pagination.Cursor, hasCursor bool, limit int) error {
 		*reviewList = entity.ProductReviewList{
 			{ID: 7, ProductID: productID, UserID: 1, Rating: 5, ReviewText: "great"},
 		}
+		return nil
+	}
+	reviewRepo.CountByRatingFunc = func(_ context.Context, _ *gorm.DB, counts *[]entity.ProductReviewRatingCount, _ int64) error {
+		*counts = []entity.ProductReviewRatingCount{{Rating: 5, ReviewCount: 1, PhotoReviewCount: 1}, {Rating: 4, ReviewCount: 1}}
 		return nil
 	}
 	reviewRepo.FindStatsByProductIDFunc = func(ctx context.Context, db *gorm.DB, stats *entity.ProductReviewStats, productID int64) error {

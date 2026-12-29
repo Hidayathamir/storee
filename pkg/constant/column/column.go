@@ -120,6 +120,7 @@ const (
 	SellerRepliedAt            Column = "seller_replied_at"
 	AverageRating              Column = "average_rating"
 	ReviewCount                Column = "review_count"
+	PhotoReviewCount           Column = "photo_review_count"
 	Code                       Column = "code"
 	DiscountType               Column = "discount_type"
 	DiscountValue              Column = "discount_value"

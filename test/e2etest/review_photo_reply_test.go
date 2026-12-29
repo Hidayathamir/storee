@@ -92,6 +92,14 @@ func TestReviewPhotosAndReply(t *testing.T) {
 	require.Empty(t, unanswered(s.owner))
 	require.Len(t, getData[dto.ListProductReviewsResponse](t, s.owner, "/api/products/_reviews").Items, 1)
 
+	for query, want := range map[string]int{"rating=2": 1, "rating=5": 0, "with_photos=true": 1, "rating=2&with_photos=true": 1, "rating=5&with_photos=true": 0} {
+		require.Len(t, getData[dto.ListProductReviewsResponse](t, "", reviews+"?"+query).Items, want, query)
+	}
+	requireStatus(t, http.StatusBadRequest, "", http.MethodGet, reviews+"?rating=6", nil)
+	summary := getData[dto.ProductReviewSummaryResponse](t, "", reviews+"/summary")
+	require.Equal(t, map[int]int64{1: 0, 2: 1, 3: 0, 4: 0, 5: 0}, summary.RatingCounts)
+	require.Equal(t, int64(1), summary.PhotoReviewCount)
+
 	// An update keeps the photos and the reply.
 	requireStatus(t, http.StatusOK, s.buyer, http.MethodPut, review, dto.UpdateProductReviewRequest{Rating: 5, ReviewText: "fixed"})
 	require.Len(t, list().Photos, dto.MaxReviewPhotos-1)

@@ -23,8 +23,9 @@ type ProductReviewRepository interface {
 	DeletePhoto(ctx context.Context, db *gorm.DB, photo *entity.ProductReviewPhoto) error
 	FindPageBySellerID(ctx context.Context, db *gorm.DB, reviewList *entity.ProductReviewList, sellerID int64, unanswered bool, cursor pagination.Cursor, hasCursor bool, limit int) error
 	CountCompletedPurchase(ctx context.Context, db *gorm.DB, productID int64, userID int64) (int64, error)
-	FindPageByProductID(ctx context.Context, db *gorm.DB, reviewList *entity.ProductReviewList, productID int64, cursor pagination.Cursor, hasCursor bool, limit int) error
+	FindPageByProductID(ctx context.Context, db *gorm.DB, reviewList *entity.ProductReviewList, productID int64, filter entity.ProductReviewFilter, cursor pagination.Cursor, hasCursor bool, limit int) error
 	AttachReviewStats(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error
+	CountByRating(ctx context.Context, db *gorm.DB, counts *[]entity.ProductReviewRatingCount, productID int64) error
 	FindStatsByProductID(ctx context.Context, db *gorm.DB, stats *entity.ProductReviewStats, productID int64) error
 }
 

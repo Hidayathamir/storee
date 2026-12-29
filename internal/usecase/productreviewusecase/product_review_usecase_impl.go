@@ -132,8 +132,9 @@ func (u *ProductReviewUsecaseImpl) ListByProduct(ctx context.Context, req dto.Li
 		return dto.ListProductReviewsResponse{}, err
 	}
 
+	filter := entity.ProductReviewFilter{Rating: req.Rating, WithPhotos: req.WithPhotos}
 	return u.listPage(ctx, req.Cursor, req.Limit, "productreviewusecase.(*ProductReviewUsecaseImpl).ListByProduct", func(list *entity.ProductReviewList, cursor pagination.Cursor, hasCursor bool, limit int) error {
-		return u.ProductReviewRepository.FindPageByProductID(ctx, u.DB, list, req.ProductID, cursor, hasCursor, limit)
+		return u.ProductReviewRepository.FindPageByProductID(ctx, u.DB, list, req.ProductID, filter, cursor, hasCursor, limit)
 	})
 }
 
@@ -153,11 +154,22 @@ func (u *ProductReviewUsecaseImpl) GetSummary(ctx context.Context, req dto.GetPr
 		return dto.ProductReviewSummaryResponse{}, errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).GetSummary")
 	}
 
-	return dto.ProductReviewSummaryResponse{
+	counts := []entity.ProductReviewRatingCount{}
+	if err := u.ProductReviewRepository.CountByRating(ctx, u.DB, &counts, req.ProductID); err != nil {
+		return dto.ProductReviewSummaryResponse{}, errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).GetSummary")
+	}
+
+	res := dto.ProductReviewSummaryResponse{
 		ProductID:     stats.ProductID,
 		AverageRating: stats.AverageRating,
 		ReviewCount:   stats.ReviewCount,
-	}, nil
+		RatingCounts:  map[int]int64{1: 0, 2: 0, 3: 0, 4: 0, 5: 0},
+	}
+	for _, count := range counts {
+		res.RatingCounts[count.Rating] = count.ReviewCount
+		res.PhotoReviewCount += count.PhotoReviewCount
+	}
+	return res, nil
 }
 
 func (u *ProductReviewUsecaseImpl) ensureProductVisible(ctx context.Context, productID int64, actor dto.Actor, caller string) error {

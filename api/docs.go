@@ -2170,6 +2170,18 @@ const docTemplate = `{
                         "required": true
                     },
                     {
+                        "type": "integer",
+                        "description": "Only reviews with this many stars (1 to 5)",
+                        "name": "rating",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Only reviews with photos",
+                        "name": "with_photos",
+                        "in": "query"
+                    },
+                    {
                         "type": "string",
                         "description": "Cursor",
                         "name": "cursor",
@@ -4944,8 +4956,18 @@ const docTemplate = `{
                 "average_rating": {
                     "type": "number"
                 },
+                "photo_review_count": {
+                    "type": "integer"
+                },
                 "product_id": {
                     "type": "integer"
+                },
+                "rating_counts": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "integer",
+                        "format": "int64"
+                    }
                 },
                 "review_count": {
                     "type": "integer"

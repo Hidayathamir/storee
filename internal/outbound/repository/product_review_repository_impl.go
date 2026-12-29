@@ -102,13 +102,19 @@ func (r *ProductReviewRepositoryImpl) CountCompletedPurchase(ctx context.Context
 	return count, nil
 }
 
-func (r *ProductReviewRepositoryImpl) FindPageByProductID(ctx context.Context, db *gorm.DB, reviewList *entity.ProductReviewList, productID int64, cursor pagination.Cursor, hasCursor bool, limit int) error {
+func (r *ProductReviewRepositoryImpl) FindPageByProductID(ctx context.Context, db *gorm.DB, reviewList *entity.ProductReviewList, productID int64, filter entity.ProductReviewFilter, cursor pagination.Cursor, hasCursor bool, limit int) error {
 	query := db.WithContext(ctx).
 		Where(column.ProductID.Eq(productID)).
 		Preload("Photos", inIDOrder).
 		Order(column.CreatedAt.Desc()).
 		Order(column.ID.Desc()).
 		Limit(limit)
+	if filter.Rating > 0 {
+		query = query.Where(column.Rating.Eq(filter.Rating))
+	}
+	if filter.WithPhotos {
+		query = query.Where(column.ID.InSubquery(db.Model(&entity.ProductReviewPhoto{}).Select(column.ReviewID.Str())))
+	}
 	if hasCursor {
 		q, cAt, cID := column.KeysetBefore(cursor.CreatedAt, cursor.ID)
 		query = query.Where(q, cAt, cID)
@@ -116,6 +122,20 @@ func (r *ProductReviewRepositoryImpl) FindPageByProductID(ctx context.Context, d
 	err := query.Find(reviewList).Error
 	if err != nil {
 		return errkit.AddFuncName(err, "repository.(*ProductReviewRepositoryImpl).FindPageByProductID")
+	}
+	return nil
+}
+
+// CountByRating counts the reviews of a product per number of stars.
+func (r *ProductReviewRepositoryImpl) CountByRating(ctx context.Context, db *gorm.DB, counts *[]entity.ProductReviewRatingCount, productID int64) error {
+	withPhotos := db.Model(&entity.ProductReviewPhoto{}).Select(column.ReviewID.Str())
+	err := db.WithContext(ctx).Model(&entity.ProductReview{}).
+		Select(column.Rating.Str()+", COUNT(*) AS "+column.ReviewCount.Str()+", COUNT(*) FILTER (WHERE "+column.ID.Str()+" IN (?)) AS "+column.PhotoReviewCount.Str(), withPhotos).
+		Where(column.ProductID.Eq(productID)).
+		Group(column.Rating.Str()).
+		Find(counts).Error
+	if err != nil {
+		return errkit.AddFuncName(err, "repository.(*ProductReviewRepositoryImpl).CountByRating")
 	}
 	return nil
 }
