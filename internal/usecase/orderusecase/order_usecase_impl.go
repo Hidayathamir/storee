@@ -755,20 +755,42 @@ func (u *OrderUsecaseImpl) CancelUnshipped(ctx context.Context, now time.Time, l
 	if err := u.OrderRepository.FindDueIDs(ctx, u.DB, &ids, entity.OrderStatusPaid, now, limit, excludeIDs); err != nil {
 		return 0, 0, nil, errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).CancelUnshipped")
 	}
-	cancelled, failedIDs := sweepkit.Each(ctx, "cancel unshipped", ids, func(id int64) (bool, error) {
+	isDue := func(_ *gorm.DB, order entity.Order) (bool, error) { return !now.Before(order.ExpiresAt), nil }
+	cancelled, failedIDs := u.cancelPaid(ctx, "cancel unshipped", ids, entity.RefundReasonNotShipped, isDue)
+	return len(ids), cancelled, failedIDs, nil
+}
+
+// CancelOfBannedSellers cancels and refunds the paid orders of banned sellers. It also
+// ends an order that the buyer paid after the ban.
+func (u *OrderUsecaseImpl) CancelOfBannedSellers(ctx context.Context, _ time.Time, limit int, excludeIDs []int64) (int, int, []int64, error) {
+	var ids []int64
+	if err := u.OrderRepository.FindIDsOfBannedSellers(ctx, u.DB, &ids, entity.OrderStatusPaid, limit, excludeIDs); err != nil {
+		return 0, 0, nil, errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).CancelOfBannedSellers")
+	}
+	// The reason the ban is checked again is because an admin can remove it while this batch runs, and a cancelled order does not come back.
+	isBanned := func(tx *gorm.DB, order entity.Order) (bool, error) {
+		banned := false
+		err := u.ProductRepository.LockSeller(ctx, tx, &banned, *order.SellerID)
+		return banned, err
+	}
+	cancelled, failedIDs := u.cancelPaid(ctx, "cancel of banned sellers", ids, entity.RefundReasonShopClosed, isBanned)
+	return len(ids), cancelled, failedIDs, nil
+}
+
+func (u *OrderUsecaseImpl) cancelPaid(ctx context.Context, name string, ids []int64, reason string, isDue func(tx *gorm.DB, order entity.Order) (bool, error)) (int, []int64) {
+	return sweepkit.Each(ctx, name, ids, func(id int64) (bool, error) {
 		changed := false
 		err := u.DB.Transaction(func(tx *gorm.DB) error {
 			var err error
-			changed, err = u.cancelUnshippedTx(ctx, tx, id, now)
+			changed, err = u.cancelPaidTx(ctx, tx, id, reason, isDue)
 			return err
 		})
 		return changed, err
 	})
-	return len(ids), cancelled, failedIDs, nil
 }
 
-func (u *OrderUsecaseImpl) cancelUnshippedTx(ctx context.Context, tx *gorm.DB, id int64, now time.Time) (bool, error) {
-	caller := "orderusecase.(*OrderUsecaseImpl).cancelUnshippedTx"
+func (u *OrderUsecaseImpl) cancelPaidTx(ctx context.Context, tx *gorm.DB, id int64, reason string, isDue func(tx *gorm.DB, order entity.Order) (bool, error)) (bool, error) {
+	caller := "orderusecase.(*OrderUsecaseImpl).cancelPaidTx"
 	peek := entity.Order{}
 	if err := u.OrderRepository.FindByID(ctx, tx, &peek, id); err != nil {
 		return false, errkit.AddFuncName(err, caller)
@@ -779,7 +801,14 @@ func (u *OrderUsecaseImpl) cancelUnshippedTx(ctx context.Context, tx *gorm.DB, i
 		return false, errkit.AddFuncName(err, caller)
 	}
 	pos := slices.IndexFunc(orders, func(o entity.Order) bool { return o.ID == id })
-	if pos < 0 || orders[pos].Status != entity.OrderStatusPaid || now.Before(orders[pos].ExpiresAt) {
+	if pos < 0 || orders[pos].Status != entity.OrderStatusPaid {
+		return false, nil
+	}
+	due, err := isDue(tx, orders[pos])
+	if err != nil {
+		return false, errkit.AddFuncName(err, caller)
+	}
+	if !due {
 		return false, nil
 	}
 	order := &orders[pos]
@@ -791,7 +820,7 @@ func (u *OrderUsecaseImpl) cancelUnshippedTx(ctx context.Context, tx *gorm.DB, i
 	if err := u.OrderRepository.UpdateStatus(ctx, tx, order, entity.OrderStatusCancelled); err != nil {
 		return false, errkit.AddFuncName(err, caller)
 	}
-	refund := entity.Refund{OrderID: order.ID, UserID: order.UserID, Amount: order.Total, Reason: entity.RefundReasonNotShipped}
+	refund := entity.Refund{OrderID: order.ID, UserID: order.UserID, Amount: order.Total, Reason: reason}
 	if err := u.OrderRepository.CreateRefund(ctx, tx, &refund); err != nil {
 		return false, errkit.AddFuncName(err, caller)
 	}
@@ -807,7 +836,9 @@ func (u *OrderUsecaseImpl) cancelUnshippedTx(ctx context.Context, tx *gorm.DB, i
 		return false, errkit.AddFuncName(err, caller)
 	}
 	events := []dto.OrderStatusEvent{{UserID: order.UserID, OrderID: order.ID, Status: dto.OrderEventNotShipped}}
-	if order.SellerID != nil {
+	if reason == entity.RefundReasonShopClosed {
+		events[0].Status = dto.OrderEventShopClosed
+	} else if order.SellerID != nil {
 		events = append(events, dto.OrderStatusEvent{UserID: *order.SellerID, OrderID: order.ID, Status: dto.OrderEventSellerNotShipped})
 	}
 	for _, event := range events {

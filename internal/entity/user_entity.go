@@ -22,6 +22,9 @@ type User struct {
 	AvatarURL                  string         `gorm:"column:avatar_url"`
 	Bio                        string         `gorm:"column:bio"`
 	IsAdmin                    bool           `gorm:"column:is_admin"`
+	BannedAt                   *time.Time     `gorm:"column:banned_at"`
+	BanReason                  string         `gorm:"column:ban_reason"`
+	BannedBy                   *int64         `gorm:"column:banned_by"`
 	TokenVersion               int64          `gorm:"column:token_version"`
 	CreatedAt                  time.Time      `gorm:"column:created_at;autoCreateTime"`
 	UpdatedAt                  time.Time      `gorm:"column:updated_at;autoUpdateTime"`

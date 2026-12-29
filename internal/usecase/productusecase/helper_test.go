@@ -67,6 +67,9 @@ func newProductUsecase(t *testing.T) productFakes {
 	productRepo.AttachSellersFunc = func(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error {
 		return nil
 	}
+	productRepo.LockSellerFunc = func(ctx context.Context, db *gorm.DB, banned *bool, sellerID int64) error {
+		return nil
+	}
 	s3Client := &mock.ProductStorageMock{}
 
 	changed := newChangedMock()

@@ -304,3 +304,19 @@ func (r *OrderRepositoryMwLogger) SumSellerAmount(ctx context.Context, db *gorm.
 	logkit.LogMw(ctx, fields, err)
 	return sum, err
 }
+
+func (r *OrderRepositoryMwLogger) FindIDsOfBannedSellers(ctx context.Context, db *gorm.DB, ids *[]int64, status string, limit int, excludeIDs []int64) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.FindIDsOfBannedSellers(ctx, db, ids, status, limit, excludeIDs)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"status": status,
+		"count":  len(*ids),
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}

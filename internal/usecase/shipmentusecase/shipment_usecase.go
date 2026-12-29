@@ -23,6 +23,7 @@ type ShipmentUsecase interface {
 	RejectReturn(ctx context.Context, req dto.DecideReturnRequest) (dto.ReturnResponse, error)
 	CompleteDue(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error)
 	RefundDue(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error)
+	DisputeOfBannedSellers(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error)
 }
 
 var _ ShipmentUsecase = &ShipmentUsecaseImpl{}
@@ -33,6 +34,7 @@ type ShipmentUsecaseImpl struct {
 
 	ShipmentRepository  repository.ShipmentRepository
 	OrderRepository     repository.OrderRepository
+	ProductRepository   repository.ProductRepository
 	OrderStatusProducer messaging.OrderStatusProducer
 }
 
@@ -41,6 +43,7 @@ func NewShipmentUsecase(
 	DB *gorm.DB,
 	ShipmentRepository repository.ShipmentRepository,
 	OrderRepository repository.OrderRepository,
+	ProductRepository repository.ProductRepository,
 	OrderStatusProducer messaging.OrderStatusProducer,
 ) *ShipmentUsecaseImpl {
 	return &ShipmentUsecaseImpl{
@@ -49,6 +52,7 @@ func NewShipmentUsecase(
 
 		ShipmentRepository:  ShipmentRepository,
 		OrderRepository:     OrderRepository,
+		ProductRepository:   ProductRepository,
 		OrderStatusProducer: OrderStatusProducer,
 	}
 }

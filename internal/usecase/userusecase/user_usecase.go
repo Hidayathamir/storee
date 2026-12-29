@@ -25,6 +25,9 @@ type UserUsecase interface {
 	Logout(ctx context.Context, req dto.LogoutUserRequest) error
 	Current(ctx context.Context, req dto.GetUserRequest) (dto.UserResponse, error)
 	GetPublic(ctx context.Context, req dto.GetUserRequest) (dto.SellerProfile, error)
+	Ban(ctx context.Context, req dto.BanUserRequest) error
+	Unban(ctx context.Context, req dto.UnbanUserRequest) error
+	ListBanned(ctx context.Context, req dto.ListBannedUsersRequest) (dto.ListBannedUsersResponse, error)
 	Update(ctx context.Context, req dto.UpdateUserRequest) (dto.UserResponse, error)
 	UploadAvatar(ctx context.Context, req dto.UploadAvatarRequest) (dto.UserResponse, error)
 }
@@ -39,6 +42,8 @@ type UserUsecaseImpl struct {
 	ProductRepository repository.ProductRepository
 
 	EmailProducer messaging.EmailProducer
+
+	ProductChangedProducer messaging.ProductChangedProducer
 
 	EmailSender email.UserEmailSender
 
@@ -57,6 +62,8 @@ func NewUserUsecase(
 
 	EmailProducer messaging.EmailProducer,
 
+	ProductChangedProducer messaging.ProductChangedProducer,
+
 	EmailSender email.UserEmailSender,
 
 	UserCache cache.UserCache,
@@ -72,6 +79,8 @@ func NewUserUsecase(
 		ProductRepository: ProductRepository,
 
 		EmailProducer: EmailProducer,
+
+		ProductChangedProducer: ProductChangedProducer,
 
 		EmailSender: EmailSender,
 

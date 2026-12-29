@@ -60,7 +60,7 @@ func SetupUsecases(
 	idempotencyUsecase = idempotencyusecase.NewIdempotencyUsecaseMwLogger(idempotencyUsecase)
 
 	var userUsecase userusecase.UserUsecase
-	userUsecase = userusecase.NewUserUsecase(cfg, db, repositories.UserRepository, repositories.ProductRepository, messagings.EmailProducer, emails.UserEmailSender, caches.UserCache, storages.AvatarStorage)
+	userUsecase = userusecase.NewUserUsecase(cfg, db, repositories.UserRepository, repositories.ProductRepository, messagings.EmailProducer, messagings.ProductChangedProducer, emails.UserEmailSender, caches.UserCache, storages.AvatarStorage)
 	userUsecase = userusecase.NewUserUsecaseMwLogger(userUsecase)
 
 	var addressUsecase addressusecase.AddressUsecase
@@ -100,7 +100,7 @@ func SetupUsecases(
 	paymentUsecase = paymentusecase.NewPaymentUsecaseMwLogger(paymentUsecase)
 
 	var shipmentUsecase shipmentusecase.ShipmentUsecase
-	shipmentUsecase = shipmentusecase.NewShipmentUsecase(cfg, db, repositories.ShipmentRepository, repositories.OrderRepository, messagings.OrderStatusProducer)
+	shipmentUsecase = shipmentusecase.NewShipmentUsecase(cfg, db, repositories.ShipmentRepository, repositories.OrderRepository, repositories.ProductRepository, messagings.OrderStatusProducer)
 	shipmentUsecase = shipmentusecase.NewShipmentUsecaseMwLogger(shipmentUsecase)
 
 	var productReviewUsecase productreviewusecase.ProductReviewUsecase

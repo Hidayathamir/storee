@@ -91,3 +91,34 @@ type UploadAvatarRequest struct {
 	Size        int64     `json:"-"`
 	Body        io.Reader `json:"-"`
 }
+
+type BanUserRequest struct {
+	AdminID int64  `json:"-"      validate:"required"`
+	UserID  int64  `json:"-"      validate:"required,min=1"`
+	Reason  string `json:"reason" validate:"required,max=500"`
+}
+
+type UnbanUserRequest struct {
+	UserID int64 `json:"-" validate:"required,min=1"`
+}
+
+// ListBannedUsersRequest lists banned users, newest account first. BeforeID is the id
+// of the last user of the previous page.
+type ListBannedUsersRequest struct {
+	BeforeID int64 `json:"before_id" validate:"min=0"`
+	Limit    int   `json:"limit"     validate:"min=0"`
+}
+
+type BannedUserResponse struct {
+	ID        int64      `json:"id"`
+	Username  string     `json:"username"`
+	Name      string     `json:"name"`
+	AvatarURL string     `json:"avatar_url"`
+	Reason    string     `json:"reason"`
+	BannedAt  *time.Time `json:"banned_at"`
+}
+
+type ListBannedUsersResponse struct {
+	Items   []BannedUserResponse `json:"items"`
+	HasMore bool                 `json:"has_more"`
+}

@@ -33,6 +33,7 @@ const (
 	NotificationTypeOrderNotShipped     = "order_not_shipped"
 	NotificationTypeOrderLatePayment    = "order_late_payment"
 	NotificationTypeOrderReturnDisputed = "order_return_disputed"
+	NotificationTypeOrderShopClosed     = "order_shop_closed"
 	NotificationTypeOrderReturnRejected = "order_return_rejected"
 	NotificationTypeOrderRefunded       = "order_refunded"
 

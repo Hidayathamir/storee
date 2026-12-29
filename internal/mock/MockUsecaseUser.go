@@ -20,6 +20,9 @@ var _ userusecase.UserUsecase = &UserUsecaseMock{}
 //
 //		// make and configure a mocked userusecase.UserUsecase
 //		mockedUserUsecase := &UserUsecaseMock{
+//			BanFunc: func(ctx context.Context, req dto.BanUserRequest) error {
+//				panic("mock out the Ban method")
+//			},
 //			CreateFunc: func(ctx context.Context, req dto.RegisterUserRequest) (dto.UserResponse, error) {
 //				panic("mock out the Create method")
 //			},
@@ -28,6 +31,9 @@ var _ userusecase.UserUsecase = &UserUsecaseMock{}
 //			},
 //			GetPublicFunc: func(ctx context.Context, req dto.GetUserRequest) (dto.SellerProfile, error) {
 //				panic("mock out the GetPublic method")
+//			},
+//			ListBannedFunc: func(ctx context.Context, req dto.ListBannedUsersRequest) (dto.ListBannedUsersResponse, error) {
+//				panic("mock out the ListBanned method")
 //			},
 //			LoginFunc: func(ctx context.Context, req dto.LoginUserRequest) (dto.UserLoginResponse, error) {
 //				panic("mock out the Login method")
@@ -40,6 +46,9 @@ var _ userusecase.UserUsecase = &UserUsecaseMock{}
 //			},
 //			SendEmailVerificationFunc: func(ctx context.Context, req dto.EmailVerificationEvent) error {
 //				panic("mock out the SendEmailVerification method")
+//			},
+//			UnbanFunc: func(ctx context.Context, req dto.UnbanUserRequest) error {
+//				panic("mock out the Unban method")
 //			},
 //			UpdateFunc: func(ctx context.Context, req dto.UpdateUserRequest) (dto.UserResponse, error) {
 //				panic("mock out the Update method")
@@ -60,6 +69,9 @@ var _ userusecase.UserUsecase = &UserUsecaseMock{}
 //
 //	}
 type UserUsecaseMock struct {
+	// BanFunc mocks the Ban method.
+	BanFunc func(ctx context.Context, req dto.BanUserRequest) error
+
 	// CreateFunc mocks the Create method.
 	CreateFunc func(ctx context.Context, req dto.RegisterUserRequest) (dto.UserResponse, error)
 
@@ -68,6 +80,9 @@ type UserUsecaseMock struct {
 
 	// GetPublicFunc mocks the GetPublic method.
 	GetPublicFunc func(ctx context.Context, req dto.GetUserRequest) (dto.SellerProfile, error)
+
+	// ListBannedFunc mocks the ListBanned method.
+	ListBannedFunc func(ctx context.Context, req dto.ListBannedUsersRequest) (dto.ListBannedUsersResponse, error)
 
 	// LoginFunc mocks the Login method.
 	LoginFunc func(ctx context.Context, req dto.LoginUserRequest) (dto.UserLoginResponse, error)
@@ -80,6 +95,9 @@ type UserUsecaseMock struct {
 
 	// SendEmailVerificationFunc mocks the SendEmailVerification method.
 	SendEmailVerificationFunc func(ctx context.Context, req dto.EmailVerificationEvent) error
+
+	// UnbanFunc mocks the Unban method.
+	UnbanFunc func(ctx context.Context, req dto.UnbanUserRequest) error
 
 	// UpdateFunc mocks the Update method.
 	UpdateFunc func(ctx context.Context, req dto.UpdateUserRequest) (dto.UserResponse, error)
@@ -95,6 +113,13 @@ type UserUsecaseMock struct {
 
 	// calls tracks calls to the methods.
 	calls struct {
+		// Ban holds details about calls to the Ban method.
+		Ban []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.BanUserRequest
+		}
 		// Create holds details about calls to the Create method.
 		Create []struct {
 			// Ctx is the ctx argument value.
@@ -115,6 +140,13 @@ type UserUsecaseMock struct {
 			Ctx context.Context
 			// Req is the req argument value.
 			Req dto.GetUserRequest
+		}
+		// ListBanned holds details about calls to the ListBanned method.
+		ListBanned []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.ListBannedUsersRequest
 		}
 		// Login holds details about calls to the Login method.
 		Login []struct {
@@ -143,6 +175,13 @@ type UserUsecaseMock struct {
 			Ctx context.Context
 			// Req is the req argument value.
 			Req dto.EmailVerificationEvent
+		}
+		// Unban holds details about calls to the Unban method.
+		Unban []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.UnbanUserRequest
 		}
 		// Update holds details about calls to the Update method.
 		Update []struct {
@@ -173,17 +212,56 @@ type UserUsecaseMock struct {
 			Req dto.VerifyEmailRequest
 		}
 	}
+	lockBan                   sync.RWMutex
 	lockCreate                sync.RWMutex
 	lockCurrent               sync.RWMutex
 	lockGetPublic             sync.RWMutex
+	lockListBanned            sync.RWMutex
 	lockLogin                 sync.RWMutex
 	lockLogout                sync.RWMutex
 	lockResendVerification    sync.RWMutex
 	lockSendEmailVerification sync.RWMutex
+	lockUnban                 sync.RWMutex
 	lockUpdate                sync.RWMutex
 	lockUploadAvatar          sync.RWMutex
 	lockVerify                sync.RWMutex
 	lockVerifyEmail           sync.RWMutex
+}
+
+// Ban calls BanFunc.
+func (mock *UserUsecaseMock) Ban(ctx context.Context, req dto.BanUserRequest) error {
+	if mock.BanFunc == nil {
+		panic("UserUsecaseMock.BanFunc: method is nil but UserUsecase.Ban was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.BanUserRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockBan.Lock()
+	mock.calls.Ban = append(mock.calls.Ban, callInfo)
+	mock.lockBan.Unlock()
+	return mock.BanFunc(ctx, req)
+}
+
+// BanCalls gets all the calls that were made to Ban.
+// Check the length with:
+//
+//	len(mockedUserUsecase.BanCalls())
+func (mock *UserUsecaseMock) BanCalls() []struct {
+	Ctx context.Context
+	Req dto.BanUserRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.BanUserRequest
+	}
+	mock.lockBan.RLock()
+	calls = mock.calls.Ban
+	mock.lockBan.RUnlock()
+	return calls
 }
 
 // Create calls CreateFunc.
@@ -291,6 +369,42 @@ func (mock *UserUsecaseMock) GetPublicCalls() []struct {
 	mock.lockGetPublic.RLock()
 	calls = mock.calls.GetPublic
 	mock.lockGetPublic.RUnlock()
+	return calls
+}
+
+// ListBanned calls ListBannedFunc.
+func (mock *UserUsecaseMock) ListBanned(ctx context.Context, req dto.ListBannedUsersRequest) (dto.ListBannedUsersResponse, error) {
+	if mock.ListBannedFunc == nil {
+		panic("UserUsecaseMock.ListBannedFunc: method is nil but UserUsecase.ListBanned was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.ListBannedUsersRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockListBanned.Lock()
+	mock.calls.ListBanned = append(mock.calls.ListBanned, callInfo)
+	mock.lockListBanned.Unlock()
+	return mock.ListBannedFunc(ctx, req)
+}
+
+// ListBannedCalls gets all the calls that were made to ListBanned.
+// Check the length with:
+//
+//	len(mockedUserUsecase.ListBannedCalls())
+func (mock *UserUsecaseMock) ListBannedCalls() []struct {
+	Ctx context.Context
+	Req dto.ListBannedUsersRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.ListBannedUsersRequest
+	}
+	mock.lockListBanned.RLock()
+	calls = mock.calls.ListBanned
+	mock.lockListBanned.RUnlock()
 	return calls
 }
 
@@ -435,6 +549,42 @@ func (mock *UserUsecaseMock) SendEmailVerificationCalls() []struct {
 	mock.lockSendEmailVerification.RLock()
 	calls = mock.calls.SendEmailVerification
 	mock.lockSendEmailVerification.RUnlock()
+	return calls
+}
+
+// Unban calls UnbanFunc.
+func (mock *UserUsecaseMock) Unban(ctx context.Context, req dto.UnbanUserRequest) error {
+	if mock.UnbanFunc == nil {
+		panic("UserUsecaseMock.UnbanFunc: method is nil but UserUsecase.Unban was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.UnbanUserRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockUnban.Lock()
+	mock.calls.Unban = append(mock.calls.Unban, callInfo)
+	mock.lockUnban.Unlock()
+	return mock.UnbanFunc(ctx, req)
+}
+
+// UnbanCalls gets all the calls that were made to Unban.
+// Check the length with:
+//
+//	len(mockedUserUsecase.UnbanCalls())
+func (mock *UserUsecaseMock) UnbanCalls() []struct {
+	Ctx context.Context
+	Req dto.UnbanUserRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.UnbanUserRequest
+	}
+	mock.lockUnban.RLock()
+	calls = mock.calls.Unban
+	mock.lockUnban.RUnlock()
 	return calls
 }
 

@@ -15,6 +15,8 @@ type UserRepository interface {
 	Update(ctx context.Context, db *gorm.DB, user *entity.User) error
 	CountByUsername(ctx context.Context, db *gorm.DB, username string) (int64, error)
 	FindByID(ctx context.Context, db *gorm.DB, user *entity.User, id int64) error
+	FindByIDForUpdate(ctx context.Context, db *gorm.DB, user *entity.User, id int64) error
+	FindBanned(ctx context.Context, db *gorm.DB, userList *entity.UserList, beforeID int64, limit int) error
 	FindByUsername(ctx context.Context, db *gorm.DB, user *entity.User, username string) error
 	FindByVerificationToken(ctx context.Context, db *gorm.DB, user *entity.User, token string) error
 	FindByEmailForUpdate(ctx context.Context, db *gorm.DB, user *entity.User, email string) error

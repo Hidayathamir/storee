@@ -33,6 +33,8 @@ func (p *Product) TableName() string {
 const (
 	ProductStatusDraft  = "draft"
 	ProductStatusActive = "active"
+	// ProductStatusBanned hides an active product while its seller is banned.
+	ProductStatusBanned = "banned"
 )
 
 type ProductList []Product

@@ -19,6 +19,8 @@ const (
 	OrderEventNotShipped            = "not_shipped"
 	OrderEventLatePayment           = "late_payment"
 	OrderEventReturnDisputed        = "return_disputed"
+	OrderEventReturnEscalated       = "return_escalated"
+	OrderEventShopClosed            = "shop_closed"
 	OrderEventReturnRejected        = "return_rejected"
 	OrderEventRefunded              = "refunded"
 	OrderEventSellerToShip          = "seller_to_ship"
@@ -31,7 +33,7 @@ const (
 type OrderStatusEvent struct {
 	UserID         int64  `json:"user_id"                   validate:"required"`
 	OrderID        int64  `json:"order_id"                  validate:"required"`
-	Status         string `json:"status"                    validate:"required,oneof=paid shipped completed cancelled not_shipped late_payment return_disputed return_rejected refunded seller_to_ship seller_not_shipped seller_return_requested seller_refunded seller_paid_out"`
+	Status         string `json:"status"                    validate:"required,oneof=paid shipped completed cancelled not_shipped late_payment return_disputed return_escalated shop_closed return_rejected refunded seller_to_ship seller_not_shipped seller_return_requested seller_refunded seller_paid_out"`
 	TrackingNumber string `json:"tracking_number,omitempty"`
 }
 

@@ -135,3 +135,34 @@ func TestNotificationUsecaseImpl_Record_Cancelled(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, entity.NotificationTypeOrderCancelled, got.Type)
 }
+
+func TestNotificationUsecaseImpl_Record_KnowsEveryEvent(t *testing.T) {
+	for status, want := range map[string]string{
+		entity.OrderStatusPaid:              entity.NotificationTypeOrderPaid,
+		entity.OrderStatusShipped:           entity.NotificationTypeOrderShipped,
+		entity.OrderStatusCompleted:         entity.NotificationTypeOrderCompleted,
+		entity.OrderStatusCancelled:         entity.NotificationTypeOrderCancelled,
+		dto.OrderEventNotShipped:            entity.NotificationTypeOrderNotShipped,
+		dto.OrderEventLatePayment:           entity.NotificationTypeOrderLatePayment,
+		dto.OrderEventReturnDisputed:        entity.NotificationTypeOrderReturnDisputed,
+		dto.OrderEventReturnEscalated:       entity.NotificationTypeOrderReturnDisputed,
+		dto.OrderEventShopClosed:            entity.NotificationTypeOrderShopClosed,
+		dto.OrderEventReturnRejected:        entity.NotificationTypeOrderReturnRejected,
+		dto.OrderEventRefunded:              entity.NotificationTypeOrderRefunded,
+		dto.OrderEventSellerToShip:          entity.NotificationTypeSellerToShip,
+		dto.OrderEventSellerNotShipped:      entity.NotificationTypeSellerNotShipped,
+		dto.OrderEventSellerReturnRequested: entity.NotificationTypeSellerReturnRequested,
+		dto.OrderEventSellerRefunded:        entity.NotificationTypeSellerRefunded,
+		dto.OrderEventSellerPaidOut:         entity.NotificationTypeSellerPaidOut,
+	} {
+		t.Run(status, func(t *testing.T) {
+			f := newNotificationUsecase(t)
+			f.Notification.CreateFunc = func(ctx context.Context, db *gorm.DB, notification *entity.Notification) error {
+				require.Equal(t, want, notification.Type)
+				return nil
+			}
+			require.NoError(t, f.Usecase.Record(context.Background(), dto.OrderStatusEvent{UserID: 7, OrderID: 99, Status: status}))
+			require.Len(t, f.Notification.CreateCalls(), 1)
+		})
+	}
+}

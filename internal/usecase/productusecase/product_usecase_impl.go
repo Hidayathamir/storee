@@ -51,6 +51,9 @@ func (u *ProductUsecaseImpl) Create(ctx context.Context, req dto.CreateProductRe
 	converter.DtoCreateProductRequestToEntityProduct(req, &product)
 
 	err = u.DB.Transaction(func(tx *gorm.DB) error {
+		if err := u.hideOfBannedSeller(ctx, tx, product.SellerID, &product); err != nil {
+			return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Create")
+		}
 		if err := u.ProductRepository.Create(ctx, tx, &product); err != nil {
 			return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Create")
 		}
@@ -80,6 +83,21 @@ func (u *ProductUsecaseImpl) Create(ctx context.Context, req dto.CreateProductRe
 	return res, nil
 }
 
+// hideOfBannedSeller changes the status active to banned when the seller is banned.
+func (u *ProductUsecaseImpl) hideOfBannedSeller(ctx context.Context, tx *gorm.DB, sellerID *int64, product *entity.Product) error {
+	if sellerID == nil || product.Status != entity.ProductStatusActive {
+		return nil
+	}
+	banned := false
+	if err := u.ProductRepository.LockSeller(ctx, tx, &banned, *sellerID); err != nil {
+		return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).hideOfBannedSeller")
+	}
+	if banned {
+		product.Status = entity.ProductStatusBanned
+	}
+	return nil
+}
+
 func (u *ProductUsecaseImpl) Update(ctx context.Context, req dto.UpdateProductRequest) (dto.ProductResponse, error) {
 	err := validatorkit.Validate.Struct(&req)
 	if err != nil {
@@ -101,8 +119,19 @@ func (u *ProductUsecaseImpl) Update(ctx context.Context, req dto.UpdateProductRe
 		return dto.ProductResponse{}, err
 	}
 
+	peek := entity.Product{}
+	if err := u.ProductRepository.FindByID(ctx, u.DB, &peek, req.ID); err != nil {
+		return dto.ProductResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Update")
+	}
+
 	err = u.DB.Transaction(func(tx *gorm.DB) error {
-		product := entity.Product{}
+		// The reason the seller is locked before the product is because a ban locks them in the same order.
+		product := entity.Product{Status: req.Status}
+		if err := u.hideOfBannedSeller(ctx, tx, peek.SellerID, &product); err != nil {
+			return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Update")
+		}
+		req.Status = product.Status
+		product = entity.Product{}
 		if err := u.ProductRepository.FindByIDForUpdate(ctx, tx, &product, req.ID); err != nil {
 			return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Update")
 		}

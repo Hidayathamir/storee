@@ -304,3 +304,22 @@ func publicProfile(db *gorm.DB) *gorm.DB {
 func checkoutOrders(db *gorm.DB) *gorm.DB {
 	return db.Select(column.ID.Str(), column.CheckoutID.Str()).Order(column.ID.Str())
 }
+
+// FindIDsOfBannedSellers lists the orders in status whose seller is banned. Like
+// FindDueIDs, it only peeks.
+func (r *OrderRepositoryImpl) FindIDsOfBannedSellers(ctx context.Context, db *gorm.DB, ids *[]int64, status string, limit int, excludeIDs []int64) error {
+	banned := db.Session(&gorm.Session{NewDB: true}).Unscoped().Model(&entity.User{}).
+		Select(column.ID.Str()).
+		Not(column.BannedAt.IsNull())
+	query := db.WithContext(ctx).Table(table.Order).
+		Where(column.Status.Eq(status)).
+		Where(column.SellerID.InSubquery(banned))
+	if len(excludeIDs) > 0 {
+		query = query.Where(column.ID.NotIn(excludeIDs))
+	}
+	err := query.Order(column.ID.Str()).Limit(limit).Pluck(column.ID.Str(), ids).Error
+	if err != nil {
+		return errkit.AddFuncName(err, "repository.(*OrderRepositoryImpl).FindIDsOfBannedSellers")
+	}
+	return nil
+}

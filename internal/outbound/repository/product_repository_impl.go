@@ -325,3 +325,46 @@ func (r *ProductRepositoryImpl) CountBySellerID(ctx context.Context, db *gorm.DB
 	}
 	return total, nil
 }
+
+// ChangeStatusOfSeller moves all products of the seller from one status to another. It
+// returns the ids of the changed products.
+func (r *ProductRepositoryImpl) ChangeStatusOfSeller(ctx context.Context, db *gorm.DB, ids *[]int64, sellerID int64, from string, to string) error {
+	// The reason the rows are locked in id order first is because a checkout locks products in the same order, so the two cannot deadlock.
+	err := db.WithContext(ctx).Model(&entity.Product{}).Clauses(lockForUpdate()).
+		Where(column.SellerID.Eq(sellerID)).
+		Where(column.Status.Eq(from)).
+		Order(column.ID.Str()).
+		Pluck(column.ID.Str(), ids).Error
+	if err != nil {
+		return errkit.AddFuncName(err, "repository.(*ProductRepositoryImpl).ChangeStatusOfSeller")
+	}
+	if len(*ids) == 0 {
+		return nil
+	}
+	err = db.WithContext(ctx).Model(&entity.Product{}).
+		Where(column.SellerID.Eq(sellerID)).
+		Where(column.Status.Eq(from)).
+		Update(column.Status.Str(), to).Error
+	if err != nil {
+		return errkit.AddFuncName(err, "repository.(*ProductRepositoryImpl).ChangeStatusOfSeller")
+	}
+	return nil
+}
+
+// LockSeller reports whether the seller is banned. The answer stays true until the end
+// of the transaction, because a ban or its end waits for the lock.
+func (r *ProductRepositoryImpl) LockSeller(ctx context.Context, db *gorm.DB, banned *bool, sellerID int64) error {
+	seller := entity.User{}
+	err := db.WithContext(ctx).Unscoped().Clauses(clause.Locking{Strength: "SHARE"}).
+		Select(column.ID.Str(), column.BannedAt.Str()).
+		Where(column.ID.Eq(sellerID)).
+		Take(&seller).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetCode(err, http.StatusNotFound)
+		}
+		return errkit.AddFuncName(err, "repository.(*ProductRepositoryImpl).LockSeller")
+	}
+	*banned = seller.BannedAt != nil
+	return nil
+}

@@ -53,6 +53,9 @@ var _ repository.OrderRepository = &OrderRepositoryMock{}
 //			FindDueIDsFunc: func(ctx context.Context, db *gorm.DB, ids *[]int64, status string, due time.Time, limit int, excludeIDs []int64) error {
 //				panic("mock out the FindDueIDs method")
 //			},
+//			FindIDsOfBannedSellersFunc: func(ctx context.Context, db *gorm.DB, ids *[]int64, status string, limit int, excludeIDs []int64) error {
+//				panic("mock out the FindIDsOfBannedSellers method")
+//			},
 //			FindItemsByOrderIDFunc: func(ctx context.Context, db *gorm.DB, itemList *entity.OrderItemList, orderID int64) error {
 //				panic("mock out the FindItemsByOrderID method")
 //			},
@@ -110,6 +113,9 @@ type OrderRepositoryMock struct {
 
 	// FindDueIDsFunc mocks the FindDueIDs method.
 	FindDueIDsFunc func(ctx context.Context, db *gorm.DB, ids *[]int64, status string, due time.Time, limit int, excludeIDs []int64) error
+
+	// FindIDsOfBannedSellersFunc mocks the FindIDsOfBannedSellers method.
+	FindIDsOfBannedSellersFunc func(ctx context.Context, db *gorm.DB, ids *[]int64, status string, limit int, excludeIDs []int64) error
 
 	// FindItemsByOrderIDFunc mocks the FindItemsByOrderID method.
 	FindItemsByOrderIDFunc func(ctx context.Context, db *gorm.DB, itemList *entity.OrderItemList, orderID int64) error
@@ -238,6 +244,21 @@ type OrderRepositoryMock struct {
 			// ExcludeIDs is the excludeIDs argument value.
 			ExcludeIDs []int64
 		}
+		// FindIDsOfBannedSellers holds details about calls to the FindIDsOfBannedSellers method.
+		FindIDsOfBannedSellers []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// Ids is the ids argument value.
+			Ids *[]int64
+			// Status is the status argument value.
+			Status string
+			// Limit is the limit argument value.
+			Limit int
+			// ExcludeIDs is the excludeIDs argument value.
+			ExcludeIDs []int64
+		}
 		// FindItemsByOrderID holds details about calls to the FindItemsByOrderID method.
 		FindItemsByOrderID []struct {
 			// Ctx is the ctx argument value.
@@ -340,6 +361,7 @@ type OrderRepositoryMock struct {
 	lockFindByID                  sync.RWMutex
 	lockFindByIDForUpdate         sync.RWMutex
 	lockFindDueIDs                sync.RWMutex
+	lockFindIDsOfBannedSellers    sync.RWMutex
 	lockFindItemsByOrderID        sync.RWMutex
 	lockFindPage                  sync.RWMutex
 	lockFindPageByUserID          sync.RWMutex
@@ -774,6 +796,58 @@ func (mock *OrderRepositoryMock) FindDueIDsCalls() []struct {
 	mock.lockFindDueIDs.RLock()
 	calls = mock.calls.FindDueIDs
 	mock.lockFindDueIDs.RUnlock()
+	return calls
+}
+
+// FindIDsOfBannedSellers calls FindIDsOfBannedSellersFunc.
+func (mock *OrderRepositoryMock) FindIDsOfBannedSellers(ctx context.Context, db *gorm.DB, ids *[]int64, status string, limit int, excludeIDs []int64) error {
+	if mock.FindIDsOfBannedSellersFunc == nil {
+		panic("OrderRepositoryMock.FindIDsOfBannedSellersFunc: method is nil but OrderRepository.FindIDsOfBannedSellers was just called")
+	}
+	callInfo := struct {
+		Ctx        context.Context
+		Db         *gorm.DB
+		Ids        *[]int64
+		Status     string
+		Limit      int
+		ExcludeIDs []int64
+	}{
+		Ctx:        ctx,
+		Db:         db,
+		Ids:        ids,
+		Status:     status,
+		Limit:      limit,
+		ExcludeIDs: excludeIDs,
+	}
+	mock.lockFindIDsOfBannedSellers.Lock()
+	mock.calls.FindIDsOfBannedSellers = append(mock.calls.FindIDsOfBannedSellers, callInfo)
+	mock.lockFindIDsOfBannedSellers.Unlock()
+	return mock.FindIDsOfBannedSellersFunc(ctx, db, ids, status, limit, excludeIDs)
+}
+
+// FindIDsOfBannedSellersCalls gets all the calls that were made to FindIDsOfBannedSellers.
+// Check the length with:
+//
+//	len(mockedOrderRepository.FindIDsOfBannedSellersCalls())
+func (mock *OrderRepositoryMock) FindIDsOfBannedSellersCalls() []struct {
+	Ctx        context.Context
+	Db         *gorm.DB
+	Ids        *[]int64
+	Status     string
+	Limit      int
+	ExcludeIDs []int64
+} {
+	var calls []struct {
+		Ctx        context.Context
+		Db         *gorm.DB
+		Ids        *[]int64
+		Status     string
+		Limit      int
+		ExcludeIDs []int64
+	}
+	mock.lockFindIDsOfBannedSellers.RLock()
+	calls = mock.calls.FindIDsOfBannedSellers
+	mock.lockFindIDsOfBannedSellers.RUnlock()
 	return calls
 }
 

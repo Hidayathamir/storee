@@ -95,3 +95,33 @@ func TestProductUsecaseImpl_OtherSellerIsRefused(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, errkit.GetHTTPError(getErr).HTTPCode, "a draft must look absent")
 	require.NoError(t, f.DB.ExpectationsWereMet())
 }
+
+func TestProductUsecaseImpl_ActiveProductOfABannedSellerStaysHidden(t *testing.T) {
+	for _, tc := range []struct{ status, want string }{
+		{entity.ProductStatusActive, entity.ProductStatusBanned},
+		{entity.ProductStatusDraft, entity.ProductStatusDraft},
+		{"", entity.ProductStatusBanned},
+	} {
+		t.Run("update to "+tc.status, func(t *testing.T) {
+			f := newProductUsecase(t)
+			stubCategoryFound(f)
+			f.Product.FindByIDFunc = func(ctx context.Context, db *gorm.DB, product *entity.Product, id int64) error {
+				*product = entity.Product{ID: id, SellerID: new(int64(7)), Status: entity.ProductStatusBanned}
+				return nil
+			}
+			f.Product.FindByIDForUpdateFunc = f.Product.FindByIDFunc
+			f.Product.LockSellerFunc = func(ctx context.Context, db *gorm.DB, banned *bool, sellerID int64) error {
+				require.Equal(t, int64(7), sellerID)
+				require.Empty(t, f.Product.FindByIDForUpdateCalls(), "the seller is locked first")
+				*banned = true
+				return nil
+			}
+			f.Product.UpdateFunc = func(ctx context.Context, db *gorm.DB, product *entity.Product) error { return nil }
+			f.DB.ExpectBegin()
+			f.DB.ExpectCommit()
+			_, err := f.Usecase.Update(context.Background(), dto.UpdateProductRequest{Actor: dto.Actor{UserID: 50, IsAdmin: true}, ID: 5, Name: "X", Slug: "x", CategoryID: 3, Status: tc.status})
+			require.NoError(t, err)
+			require.Equal(t, tc.want, f.Product.UpdateCalls()[0].Product.Status)
+		})
+	}
+}

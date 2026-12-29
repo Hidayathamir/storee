@@ -28,6 +28,9 @@ var _ repository.ProductRepository = &ProductRepositoryMock{}
 //			AttachSellersFunc: func(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error {
 //				panic("mock out the AttachSellers method")
 //			},
+//			ChangeStatusOfSellerFunc: func(ctx context.Context, db *gorm.DB, ids *[]int64, sellerID int64, from string, to string) error {
+//				panic("mock out the ChangeStatusOfSeller method")
+//			},
 //			CountBySellerIDFunc: func(ctx context.Context, db *gorm.DB, sellerID int64) (int64, error) {
 //				panic("mock out the CountBySellerID method")
 //			},
@@ -58,6 +61,9 @@ var _ repository.ProductRepository = &ProductRepositoryMock{}
 //			IsImageKeyUsedFunc: func(ctx context.Context, db *gorm.DB, used *bool, key string) error {
 //				panic("mock out the IsImageKeyUsed method")
 //			},
+//			LockSellerFunc: func(ctx context.Context, db *gorm.DB, banned *bool, sellerID int64) error {
+//				panic("mock out the LockSeller method")
+//			},
 //			ReplaceImagesFunc: func(ctx context.Context, db *gorm.DB, productID int64, images []entity.ProductImage) error {
 //				panic("mock out the ReplaceImages method")
 //			},
@@ -76,6 +82,9 @@ type ProductRepositoryMock struct {
 
 	// AttachSellersFunc mocks the AttachSellers method.
 	AttachSellersFunc func(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error
+
+	// ChangeStatusOfSellerFunc mocks the ChangeStatusOfSeller method.
+	ChangeStatusOfSellerFunc func(ctx context.Context, db *gorm.DB, ids *[]int64, sellerID int64, from string, to string) error
 
 	// CountBySellerIDFunc mocks the CountBySellerID method.
 	CountBySellerIDFunc func(ctx context.Context, db *gorm.DB, sellerID int64) (int64, error)
@@ -107,6 +116,9 @@ type ProductRepositoryMock struct {
 	// IsImageKeyUsedFunc mocks the IsImageKeyUsed method.
 	IsImageKeyUsedFunc func(ctx context.Context, db *gorm.DB, used *bool, key string) error
 
+	// LockSellerFunc mocks the LockSeller method.
+	LockSellerFunc func(ctx context.Context, db *gorm.DB, banned *bool, sellerID int64) error
+
 	// ReplaceImagesFunc mocks the ReplaceImages method.
 	ReplaceImagesFunc func(ctx context.Context, db *gorm.DB, productID int64, images []entity.ProductImage) error
 
@@ -132,6 +144,21 @@ type ProductRepositoryMock struct {
 			Db *gorm.DB
 			// ProductList is the productList argument value.
 			ProductList *entity.ProductList
+		}
+		// ChangeStatusOfSeller holds details about calls to the ChangeStatusOfSeller method.
+		ChangeStatusOfSeller []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// Ids is the ids argument value.
+			Ids *[]int64
+			// SellerID is the sellerID argument value.
+			SellerID int64
+			// From is the from argument value.
+			From string
+			// To is the to argument value.
+			To string
 		}
 		// CountBySellerID holds details about calls to the CountBySellerID method.
 		CountBySellerID []struct {
@@ -247,6 +274,17 @@ type ProductRepositoryMock struct {
 			// Key is the key argument value.
 			Key string
 		}
+		// LockSeller holds details about calls to the LockSeller method.
+		LockSeller []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// Banned is the banned argument value.
+			Banned *bool
+			// SellerID is the sellerID argument value.
+			SellerID int64
+		}
 		// ReplaceImages holds details about calls to the ReplaceImages method.
 		ReplaceImages []struct {
 			// Ctx is the ctx argument value.
@@ -268,20 +306,22 @@ type ProductRepositoryMock struct {
 			Product *entity.Product
 		}
 	}
-	lockAttachMinPrices   sync.RWMutex
-	lockAttachSellers     sync.RWMutex
-	lockCountBySellerID   sync.RWMutex
-	lockCreate            sync.RWMutex
-	lockDelete            sync.RWMutex
-	lockDeleteImageByID   sync.RWMutex
-	lockDeleteImageByURL  sync.RWMutex
-	lockFindByID          sync.RWMutex
-	lockFindByIDForUpdate sync.RWMutex
-	lockFindByIDs         sync.RWMutex
-	lockFindPage          sync.RWMutex
-	lockIsImageKeyUsed    sync.RWMutex
-	lockReplaceImages     sync.RWMutex
-	lockUpdate            sync.RWMutex
+	lockAttachMinPrices      sync.RWMutex
+	lockAttachSellers        sync.RWMutex
+	lockChangeStatusOfSeller sync.RWMutex
+	lockCountBySellerID      sync.RWMutex
+	lockCreate               sync.RWMutex
+	lockDelete               sync.RWMutex
+	lockDeleteImageByID      sync.RWMutex
+	lockDeleteImageByURL     sync.RWMutex
+	lockFindByID             sync.RWMutex
+	lockFindByIDForUpdate    sync.RWMutex
+	lockFindByIDs            sync.RWMutex
+	lockFindPage             sync.RWMutex
+	lockIsImageKeyUsed       sync.RWMutex
+	lockLockSeller           sync.RWMutex
+	lockReplaceImages        sync.RWMutex
+	lockUpdate               sync.RWMutex
 }
 
 // AttachMinPrices calls AttachMinPricesFunc.
@@ -361,6 +401,58 @@ func (mock *ProductRepositoryMock) AttachSellersCalls() []struct {
 	mock.lockAttachSellers.RLock()
 	calls = mock.calls.AttachSellers
 	mock.lockAttachSellers.RUnlock()
+	return calls
+}
+
+// ChangeStatusOfSeller calls ChangeStatusOfSellerFunc.
+func (mock *ProductRepositoryMock) ChangeStatusOfSeller(ctx context.Context, db *gorm.DB, ids *[]int64, sellerID int64, from string, to string) error {
+	if mock.ChangeStatusOfSellerFunc == nil {
+		panic("ProductRepositoryMock.ChangeStatusOfSellerFunc: method is nil but ProductRepository.ChangeStatusOfSeller was just called")
+	}
+	callInfo := struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		Ids      *[]int64
+		SellerID int64
+		From     string
+		To       string
+	}{
+		Ctx:      ctx,
+		Db:       db,
+		Ids:      ids,
+		SellerID: sellerID,
+		From:     from,
+		To:       to,
+	}
+	mock.lockChangeStatusOfSeller.Lock()
+	mock.calls.ChangeStatusOfSeller = append(mock.calls.ChangeStatusOfSeller, callInfo)
+	mock.lockChangeStatusOfSeller.Unlock()
+	return mock.ChangeStatusOfSellerFunc(ctx, db, ids, sellerID, from, to)
+}
+
+// ChangeStatusOfSellerCalls gets all the calls that were made to ChangeStatusOfSeller.
+// Check the length with:
+//
+//	len(mockedProductRepository.ChangeStatusOfSellerCalls())
+func (mock *ProductRepositoryMock) ChangeStatusOfSellerCalls() []struct {
+	Ctx      context.Context
+	Db       *gorm.DB
+	Ids      *[]int64
+	SellerID int64
+	From     string
+	To       string
+} {
+	var calls []struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		Ids      *[]int64
+		SellerID int64
+		From     string
+		To       string
+	}
+	mock.lockChangeStatusOfSeller.RLock()
+	calls = mock.calls.ChangeStatusOfSeller
+	mock.lockChangeStatusOfSeller.RUnlock()
 	return calls
 }
 
@@ -809,6 +901,50 @@ func (mock *ProductRepositoryMock) IsImageKeyUsedCalls() []struct {
 	mock.lockIsImageKeyUsed.RLock()
 	calls = mock.calls.IsImageKeyUsed
 	mock.lockIsImageKeyUsed.RUnlock()
+	return calls
+}
+
+// LockSeller calls LockSellerFunc.
+func (mock *ProductRepositoryMock) LockSeller(ctx context.Context, db *gorm.DB, banned *bool, sellerID int64) error {
+	if mock.LockSellerFunc == nil {
+		panic("ProductRepositoryMock.LockSellerFunc: method is nil but ProductRepository.LockSeller was just called")
+	}
+	callInfo := struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		Banned   *bool
+		SellerID int64
+	}{
+		Ctx:      ctx,
+		Db:       db,
+		Banned:   banned,
+		SellerID: sellerID,
+	}
+	mock.lockLockSeller.Lock()
+	mock.calls.LockSeller = append(mock.calls.LockSeller, callInfo)
+	mock.lockLockSeller.Unlock()
+	return mock.LockSellerFunc(ctx, db, banned, sellerID)
+}
+
+// LockSellerCalls gets all the calls that were made to LockSeller.
+// Check the length with:
+//
+//	len(mockedProductRepository.LockSellerCalls())
+func (mock *ProductRepositoryMock) LockSellerCalls() []struct {
+	Ctx      context.Context
+	Db       *gorm.DB
+	Banned   *bool
+	SellerID int64
+} {
+	var calls []struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		Banned   *bool
+		SellerID int64
+	}
+	mock.lockLockSeller.RLock()
+	calls = mock.calls.LockSeller
+	mock.lockLockSeller.RUnlock()
 	return calls
 }
 

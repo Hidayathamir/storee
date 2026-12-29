@@ -97,3 +97,33 @@ func TestOrderUsecaseImpl_CancelUnshipped_SkipsAMovedDeadline(t *testing.T) {
 	require.Empty(t, failed)
 	require.Empty(t, *refunds)
 }
+
+func TestOrderUsecaseImpl_CancelOfBannedSellers(t *testing.T) {
+	now := time.Now()
+	for _, banned := range []bool{true, false} {
+		f, refunds, _, events := stubUnshipped(t, now.Add(time.Hour), entity.OrderStatusPaid)
+		f.Order.FindIDsOfBannedSellersFunc = func(_ context.Context, _ *gorm.DB, ids *[]int64, status string, _ int, _ []int64) error {
+			require.Equal(t, entity.OrderStatusPaid, status)
+			*ids = []int64{1}
+			return nil
+		}
+		f.Product.LockSellerFunc = func(_ context.Context, _ *gorm.DB, got *bool, sellerID int64) error {
+			require.Equal(t, int64(77), sellerID)
+			*got = banned
+			return nil
+		}
+		stubBeginCommit(f)
+		scanned, done, failed, err := f.Usecase.CancelOfBannedSellers(context.Background(), now, 10, nil)
+		require.NoError(t, err)
+		require.Empty(t, failed)
+		require.Equal(t, 1, scanned)
+		if !banned {
+			require.Zero(t, done, "the ban ended after the scan")
+			require.Empty(t, *refunds)
+			continue
+		}
+		require.Equal(t, 1, done, "before the deadline to ship")
+		require.Equal(t, []entity.Refund{{OrderID: 1, UserID: 3, Amount: 900, Reason: entity.RefundReasonShopClosed}}, *refunds)
+		require.Equal(t, []string{dto.OrderEventShopClosed}, *events)
+	}
+}

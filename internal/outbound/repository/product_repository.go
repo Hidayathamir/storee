@@ -25,6 +25,8 @@ type ProductRepository interface {
 	AttachMinPrices(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error
 	FindByIDs(ctx context.Context, db *gorm.DB, productList *entity.ProductList, ids []int64) error
 	AttachSellers(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error
+	ChangeStatusOfSeller(ctx context.Context, db *gorm.DB, ids *[]int64, sellerID int64, from string, to string) error
+	LockSeller(ctx context.Context, db *gorm.DB, banned *bool, sellerID int64) error
 	CountBySellerID(ctx context.Context, db *gorm.DB, sellerID int64) (int64, error)
 }
 

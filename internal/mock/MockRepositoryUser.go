@@ -27,11 +27,17 @@ var _ repository.UserRepository = &UserRepositoryMock{}
 //			CreateFunc: func(ctx context.Context, db *gorm.DB, user *entity.User) error {
 //				panic("mock out the Create method")
 //			},
+//			FindBannedFunc: func(ctx context.Context, db *gorm.DB, userList *entity.UserList, beforeID int64, limit int) error {
+//				panic("mock out the FindBanned method")
+//			},
 //			FindByEmailForUpdateFunc: func(ctx context.Context, db *gorm.DB, user *entity.User, email string) error {
 //				panic("mock out the FindByEmailForUpdate method")
 //			},
 //			FindByIDFunc: func(ctx context.Context, db *gorm.DB, user *entity.User, id int64) error {
 //				panic("mock out the FindByID method")
+//			},
+//			FindByIDForUpdateFunc: func(ctx context.Context, db *gorm.DB, user *entity.User, id int64) error {
+//				panic("mock out the FindByIDForUpdate method")
 //			},
 //			FindByIDsFunc: func(ctx context.Context, db *gorm.DB, userList *entity.UserList, ids []int64) error {
 //				panic("mock out the FindByIDs method")
@@ -61,11 +67,17 @@ type UserRepositoryMock struct {
 	// CreateFunc mocks the Create method.
 	CreateFunc func(ctx context.Context, db *gorm.DB, user *entity.User) error
 
+	// FindBannedFunc mocks the FindBanned method.
+	FindBannedFunc func(ctx context.Context, db *gorm.DB, userList *entity.UserList, beforeID int64, limit int) error
+
 	// FindByEmailForUpdateFunc mocks the FindByEmailForUpdate method.
 	FindByEmailForUpdateFunc func(ctx context.Context, db *gorm.DB, user *entity.User, email string) error
 
 	// FindByIDFunc mocks the FindByID method.
 	FindByIDFunc func(ctx context.Context, db *gorm.DB, user *entity.User, id int64) error
+
+	// FindByIDForUpdateFunc mocks the FindByIDForUpdate method.
+	FindByIDForUpdateFunc func(ctx context.Context, db *gorm.DB, user *entity.User, id int64) error
 
 	// FindByIDsFunc mocks the FindByIDs method.
 	FindByIDsFunc func(ctx context.Context, db *gorm.DB, userList *entity.UserList, ids []int64) error
@@ -102,6 +114,19 @@ type UserRepositoryMock struct {
 			// User is the user argument value.
 			User *entity.User
 		}
+		// FindBanned holds details about calls to the FindBanned method.
+		FindBanned []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// UserList is the userList argument value.
+			UserList *entity.UserList
+			// BeforeID is the beforeID argument value.
+			BeforeID int64
+			// Limit is the limit argument value.
+			Limit int
+		}
 		// FindByEmailForUpdate holds details about calls to the FindByEmailForUpdate method.
 		FindByEmailForUpdate []struct {
 			// Ctx is the ctx argument value.
@@ -115,6 +140,17 @@ type UserRepositoryMock struct {
 		}
 		// FindByID holds details about calls to the FindByID method.
 		FindByID []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// User is the user argument value.
+			User *entity.User
+			// ID is the id argument value.
+			ID int64
+		}
+		// FindByIDForUpdate holds details about calls to the FindByIDForUpdate method.
+		FindByIDForUpdate []struct {
 			// Ctx is the ctx argument value.
 			Ctx context.Context
 			// Db is the db argument value.
@@ -180,8 +216,10 @@ type UserRepositoryMock struct {
 	}
 	lockCountByUsername         sync.RWMutex
 	lockCreate                  sync.RWMutex
+	lockFindBanned              sync.RWMutex
 	lockFindByEmailForUpdate    sync.RWMutex
 	lockFindByID                sync.RWMutex
+	lockFindByIDForUpdate       sync.RWMutex
 	lockFindByIDs               sync.RWMutex
 	lockFindByUsername          sync.RWMutex
 	lockFindByUsernames         sync.RWMutex
@@ -266,6 +304,54 @@ func (mock *UserRepositoryMock) CreateCalls() []struct {
 	mock.lockCreate.RLock()
 	calls = mock.calls.Create
 	mock.lockCreate.RUnlock()
+	return calls
+}
+
+// FindBanned calls FindBannedFunc.
+func (mock *UserRepositoryMock) FindBanned(ctx context.Context, db *gorm.DB, userList *entity.UserList, beforeID int64, limit int) error {
+	if mock.FindBannedFunc == nil {
+		panic("UserRepositoryMock.FindBannedFunc: method is nil but UserRepository.FindBanned was just called")
+	}
+	callInfo := struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		UserList *entity.UserList
+		BeforeID int64
+		Limit    int
+	}{
+		Ctx:      ctx,
+		Db:       db,
+		UserList: userList,
+		BeforeID: beforeID,
+		Limit:    limit,
+	}
+	mock.lockFindBanned.Lock()
+	mock.calls.FindBanned = append(mock.calls.FindBanned, callInfo)
+	mock.lockFindBanned.Unlock()
+	return mock.FindBannedFunc(ctx, db, userList, beforeID, limit)
+}
+
+// FindBannedCalls gets all the calls that were made to FindBanned.
+// Check the length with:
+//
+//	len(mockedUserRepository.FindBannedCalls())
+func (mock *UserRepositoryMock) FindBannedCalls() []struct {
+	Ctx      context.Context
+	Db       *gorm.DB
+	UserList *entity.UserList
+	BeforeID int64
+	Limit    int
+} {
+	var calls []struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		UserList *entity.UserList
+		BeforeID int64
+		Limit    int
+	}
+	mock.lockFindBanned.RLock()
+	calls = mock.calls.FindBanned
+	mock.lockFindBanned.RUnlock()
 	return calls
 }
 
@@ -354,6 +440,50 @@ func (mock *UserRepositoryMock) FindByIDCalls() []struct {
 	mock.lockFindByID.RLock()
 	calls = mock.calls.FindByID
 	mock.lockFindByID.RUnlock()
+	return calls
+}
+
+// FindByIDForUpdate calls FindByIDForUpdateFunc.
+func (mock *UserRepositoryMock) FindByIDForUpdate(ctx context.Context, db *gorm.DB, user *entity.User, id int64) error {
+	if mock.FindByIDForUpdateFunc == nil {
+		panic("UserRepositoryMock.FindByIDForUpdateFunc: method is nil but UserRepository.FindByIDForUpdate was just called")
+	}
+	callInfo := struct {
+		Ctx  context.Context
+		Db   *gorm.DB
+		User *entity.User
+		ID   int64
+	}{
+		Ctx:  ctx,
+		Db:   db,
+		User: user,
+		ID:   id,
+	}
+	mock.lockFindByIDForUpdate.Lock()
+	mock.calls.FindByIDForUpdate = append(mock.calls.FindByIDForUpdate, callInfo)
+	mock.lockFindByIDForUpdate.Unlock()
+	return mock.FindByIDForUpdateFunc(ctx, db, user, id)
+}
+
+// FindByIDForUpdateCalls gets all the calls that were made to FindByIDForUpdate.
+// Check the length with:
+//
+//	len(mockedUserRepository.FindByIDForUpdateCalls())
+func (mock *UserRepositoryMock) FindByIDForUpdateCalls() []struct {
+	Ctx  context.Context
+	Db   *gorm.DB
+	User *entity.User
+	ID   int64
+} {
+	var calls []struct {
+		Ctx  context.Context
+		Db   *gorm.DB
+		User *entity.User
+		ID   int64
+	}
+	mock.lockFindByIDForUpdate.RLock()
+	calls = mock.calls.FindByIDForUpdate
+	mock.lockFindByIDForUpdate.RUnlock()
 	return calls
 }
 
