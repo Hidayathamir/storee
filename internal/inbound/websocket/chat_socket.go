@@ -1,0 +1,173 @@
+package websocket
+
+import (
+	"context"
+	"net/http"
+	"strconv"
+	"strings"
+	"sync/atomic"
+	"time"
+
+	"github.com/Hidayathamir/storee/internal/config"
+	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/inbound/http/middleware"
+	"github.com/Hidayathamir/storee/internal/usecase/userusecase"
+	"github.com/Hidayathamir/storee/pkg/constant/cachekey"
+	"github.com/Hidayathamir/storee/pkg/ctx/ctxuserauth"
+	"github.com/Hidayathamir/storee/pkg/logkit"
+	"github.com/gofiber/contrib/websocket"
+	"github.com/gofiber/fiber/v2"
+	"github.com/redis/go-redis/v9"
+)
+
+const writeWait = 10 * time.Second
+
+// ChatSocket tells an open page that the chats of its user changed. It never sends the
+// messages: the page loads them from the API, which checks what the user can see.
+// CheckEvery is the time between two checks of the login and of the connection.
+type ChatSocket struct {
+	Config      *config.Config
+	RedisClient *redis.Client
+	Usecase     userusecase.UserUsecase
+	Hub         *Hub
+	CheckEvery  time.Duration
+}
+
+func NewChatSocket(cfg *config.Config, redisClient *redis.Client, usecase userusecase.UserUsecase) *ChatSocket {
+	return &ChatSocket{Config: cfg, RedisClient: redisClient, Usecase: usecase, Hub: NewHub(), CheckEvery: 30 * time.Second}
+}
+
+// Run passes the changes from Redis to the connections until ctx ends. Then it ends
+// the connections.
+func (s *ChatSocket) Run(ctx context.Context) {
+	defer s.Hub.Close()
+	pubsub := s.RedisClient.Subscribe(ctx, cachekey.ChatChanged)
+	defer func() { logkit.LogIfErr(pubsub.Close()) }()
+	messages := pubsub.Channel()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case message, ok := <-messages:
+			if !ok {
+				return
+			}
+			userID, err := strconv.ParseInt(message.Payload, 10, 64)
+			if err != nil {
+				logkit.Logger.WithContext(ctx).WithError(err).Error("invalid chat change")
+				continue
+			}
+			s.Hub.Notify(userID)
+		}
+	}
+}
+
+// Handle godoc
+//
+//	@Summary		Wait for chat changes
+//	@Description	WebSocket. It sends {"type":"chat"} when a chat of the current user changed; the client then loads the chats again. It sends {"type":"alive"} every 30 seconds. The Origin must be an allowed web origin.
+//	@Tags			chats
+//	@Security		SimpleApiKeyAuth
+//	@Success		101
+//	@Router			/api/chats/_ws [get]
+func (s *ChatSocket) Handle(ctx *fiber.Ctx) error {
+	if !websocket.IsWebSocketUpgrade(ctx) {
+		return fiber.NewError(http.StatusUpgradeRequired, "this address needs a websocket")
+	}
+	userID := ctxuserauth.Get(ctx.UserContext()).ID
+	token, _ := middleware.AccessToken(ctx)
+	// The reason the token is copied is because fiber uses the memory of the request again after this handler.
+	token = strings.Clone(token)
+	return websocket.New(func(conn *websocket.Conn) {
+		s.serve(conn, userID, token)
+	}, websocket.Config{Origins: s.origins(ctx)})(ctx)
+}
+
+// origins lists the web origins that can connect: those of CORS, and this server itself.
+func (s *ChatSocket) origins(ctx *fiber.Ctx) []string {
+	host := strings.Clone(ctx.Hostname())
+	origins := []string{"https://" + host, "http://" + host}
+	for origin := range strings.SplitSeq(s.Config.GetWebCORSAllowedOrigins(), ",") {
+		// The reason a wildcard is left out is because the login cookie would then work from any site.
+		if origin = strings.TrimSpace(origin); origin != "" && origin != "*" {
+			origins = append(origins, origin)
+		}
+	}
+	return origins
+}
+
+func (s *ChatSocket) serve(conn *websocket.Conn, userID int64, token string) {
+	send := func(message string) error {
+		_ = conn.SetWriteDeadline(time.Now().Add(writeWait))
+		return conn.WriteMessage(websocket.TextMessage, []byte(message))
+	}
+	end := func(code int, reason string) {
+		_ = conn.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(code, reason), time.Now().Add(writeWait))
+	}
+	client, ok := s.Hub.Register(userID)
+	if !ok {
+		end(websocket.CloseTryAgainLater, "too many connections")
+		return
+	}
+	defer s.Hub.Unregister(userID, client)
+
+	lastPong := atomic.Int64{}
+	lastPong.Store(time.Now().UnixNano())
+	conn.SetPongHandler(func(string) error {
+		lastPong.Store(time.Now().UnixNano())
+		return nil
+	})
+	conn.SetReadLimit(512)
+	readerDone := make(chan struct{})
+	go func() {
+		defer close(readerDone)
+		for {
+			if _, _, err := conn.ReadMessage(); err != nil {
+				return
+			}
+		}
+	}()
+	defer func() {
+		// The reason the reader is stopped and awaited is because another connection uses this object after the handler returns.
+		_ = conn.SetReadDeadline(time.Now())
+		<-readerDone
+	}()
+
+	check := time.NewTicker(s.CheckEvery)
+	defer check.Stop()
+	for {
+		select {
+		case <-readerDone:
+			return
+		case <-s.Hub.Closed:
+			end(websocket.CloseGoingAway, "server stops")
+			return
+		case <-client.Changed:
+			if err := send(`{"type":"chat"}`); err != nil {
+				return
+			}
+		case <-check.C:
+			if time.Since(time.Unix(0, lastPong.Load())) > 3*s.CheckEvery {
+				return
+			}
+			if !s.isLoggedIn(token, userID) {
+				end(websocket.ClosePolicyViolation, "login ended")
+				return
+			}
+			if err := conn.WriteControl(websocket.PingMessage, nil, time.Now().Add(writeWait)); err != nil {
+				return
+			}
+			// The reason a message follows the ping is because a page cannot see pings, and must notice a dead connection too.
+			if err := send(`{"type":"alive"}`); err != nil {
+				return
+			}
+		}
+	}
+}
+
+func (s *ChatSocket) isLoggedIn(token string, userID int64) bool {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	user, err := s.Usecase.Verify(ctx, dto.VerifyUserRequest{Token: token})
+	return err == nil && user.ID == userID
+}

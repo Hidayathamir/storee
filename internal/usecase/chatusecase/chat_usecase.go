@@ -5,6 +5,7 @@ import (
 
 	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/dto"
+	"github.com/Hidayathamir/storee/internal/outbound/cache"
 	"github.com/Hidayathamir/storee/internal/outbound/repository"
 	"github.com/Hidayathamir/storee/internal/outbound/storage"
 	"gorm.io/gorm"
@@ -35,6 +36,7 @@ type ChatUsecaseImpl struct {
 	ProductRepository   repository.ProductRepository
 	ChatStorage         storage.ChatStorage
 	ChatBlockRepository repository.ChatBlockRepository
+	ChatPublisher       cache.ChatPublisher
 }
 
 func NewChatUsecase(
@@ -45,6 +47,7 @@ func NewChatUsecase(
 	ProductRepository repository.ProductRepository,
 	ChatStorage storage.ChatStorage,
 	ChatBlockRepository repository.ChatBlockRepository,
+	ChatPublisher cache.ChatPublisher,
 ) *ChatUsecaseImpl {
 	return &ChatUsecaseImpl{
 		Config:              Cfg,
@@ -54,5 +57,6 @@ func NewChatUsecase(
 		ProductRepository:   ProductRepository,
 		ChatStorage:         ChatStorage,
 		ChatBlockRepository: ChatBlockRepository,
+		ChatPublisher:       ChatPublisher,
 	}
 }

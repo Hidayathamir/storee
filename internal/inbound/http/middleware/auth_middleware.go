@@ -17,21 +17,10 @@ func unauthorizedError() error {
 }
 
 // NewAuth accepts either "Authorization: Bearer <jwt>" or the httpOnly access_token cookie.
-// The reason Bearer wins over the cookie is because existing clients send a fresher explicit token during the migration window.
 func NewAuth(userUserCase userusecase.UserUsecase) fiber.Handler {
 	return func(ctx *fiber.Ctx) error {
-		headerAuth := ctx.Get("Authorization")
-
-		var token string
-		if hasAuthorizationHeader(headerAuth) {
-			extracted, ok := extractBearerToken(headerAuth)
-			if !ok {
-				return unauthorizedError()
-			}
-			token = extracted
-		} else if cookieToken := ctx.Cookies(AccessTokenCookieName); cookieToken != "" {
-			token = cookieToken
-		} else {
+		token, ok := AccessToken(ctx)
+		if !ok {
 			return unauthorizedError()
 		}
 

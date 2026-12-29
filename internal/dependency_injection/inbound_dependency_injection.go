@@ -5,6 +5,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/inbound/http"
 	"github.com/Hidayathamir/storee/internal/inbound/http/middleware"
 	"github.com/Hidayathamir/storee/internal/inbound/messaging"
+	"github.com/Hidayathamir/storee/internal/inbound/websocket"
 	"github.com/gofiber/fiber/v2"
 	"github.com/redis/go-redis/v9"
 )
@@ -27,10 +28,11 @@ type Controllers struct {
 	SellerFollowController   *http.SellerFollowController
 	NotificationController   *http.NotificationController
 	ChatController           *http.ChatController
+	ChatSocket               *websocket.ChatSocket
 	ChatReportController     *http.ChatReportController
 }
 
-func SetupControllers(cfg *config.Config, usecases *Usecases) *Controllers {
+func SetupControllers(cfg *config.Config, redisClient *redis.Client, usecases *Usecases) *Controllers {
 	userController := http.NewUserController(cfg, usecases.UserUsecase)
 	addressController := http.NewAddressController(cfg, usecases.AddressUsecase)
 	categoryController := http.NewCategoryController(cfg, usecases.CategoryUsecase)
@@ -48,6 +50,7 @@ func SetupControllers(cfg *config.Config, usecases *Usecases) *Controllers {
 	sellerFollowController := http.NewSellerFollowController(cfg, usecases.SellerFollowUsecase)
 	notificationController := http.NewNotificationController(cfg, usecases.NotificationUsecase)
 	chatController := http.NewChatController(cfg, usecases.ChatUsecase)
+	chatSocket := websocket.NewChatSocket(cfg, redisClient, usecases.UserUsecase)
 	chatReportController := http.NewChatReportController(cfg, usecases.ChatReportUsecase)
 
 	return &Controllers{
@@ -68,6 +71,7 @@ func SetupControllers(cfg *config.Config, usecases *Usecases) *Controllers {
 		SellerFollowController:   sellerFollowController,
 		NotificationController:   notificationController,
 		ChatController:           chatController,
+		ChatSocket:               chatSocket,
 		ChatReportController:     chatReportController,
 	}
 }

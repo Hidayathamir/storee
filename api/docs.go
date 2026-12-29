@@ -651,6 +651,25 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/chats/_ws": {
+            "get": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "WebSocket. It sends {\"type\":\"chat\"} when a chat of the current user changed; the client then loads the chats again. It sends {\"type\":\"alive\"} every 30 seconds. The Origin must be an allowed web origin.",
+                "tags": [
+                    "chats"
+                ],
+                "summary": "Wait for chat changes",
+                "responses": {
+                    "101": {
+                        "description": "Switching Protocols"
+                    }
+                }
+            }
+        },
         "/api/chats/photos/{id}": {
             "get": {
                 "security": [

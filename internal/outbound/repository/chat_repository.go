@@ -17,7 +17,7 @@ type ChatRepository interface {
 	CanWrite(ctx context.Context, db *gorm.DB, senderID int64, recipientID int64) (bool, error)
 	FindThread(ctx context.Context, db *gorm.DB, chatList *entity.ChatList, userID int64, peerID int64, beforeID int64, limit int) error
 	ListConversations(ctx context.Context, db *gorm.DB, conversationList *entity.ConversationList, userID int64, beforeID int64, limit int) error
-	MarkThreadRead(ctx context.Context, db *gorm.DB, userID int64, peerID int64, upToID int64) error
+	MarkThreadRead(ctx context.Context, db *gorm.DB, userID int64, peerID int64, upToID int64) (bool, error)
 	CountUnread(ctx context.Context, db *gorm.DB, userID int64) (int64, error)
 }
 

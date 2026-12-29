@@ -8,12 +8,14 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/Hidayathamir/storee/internal/converter"
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/internal/outbound/repository"
 	"github.com/Hidayathamir/storee/pkg/errkit"
+	"github.com/Hidayathamir/storee/pkg/logkit"
 	"github.com/Hidayathamir/storee/pkg/validatorkit"
 	"gorm.io/gorm"
 )
@@ -46,6 +48,7 @@ func (u *ChatUsecaseImpl) Send(ctx context.Context, req dto.SendChatRequest) (dt
 		if err := u.ChatRepository.Create(ctx, u.DB, &chat); err != nil {
 			return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).Send")
 		}
+		u.publishChanged(ctx, chat.RecipientID, chat.SenderID)
 	}
 	if chat.RecipientID != req.RecipientID || chat.Content != req.Content || !sameID(chat.ProductID, req.ProductID) || chat.PhotoKey != nil {
 		err := errkit.SetMessage(errkit.SetCode(errors.New("client message id already used"), http.StatusConflict), "client_message_id was used for another message")
@@ -92,6 +95,7 @@ func (u *ChatUsecaseImpl) SendPhoto(ctx context.Context, req dto.SendChatPhotoRe
 		if err := u.ChatRepository.Create(ctx, u.DB, &chat); err != nil {
 			return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).SendPhoto")
 		}
+		u.publishChanged(ctx, chat.RecipientID, chat.SenderID)
 	}
 	if chat.RecipientID != req.RecipientID || chat.PhotoKey == nil || *chat.PhotoKey != key {
 		err := errkit.SetMessage(errkit.SetCode(errors.New("client message id already used"), http.StatusConflict), "client_message_id was used for another message")
@@ -253,10 +257,24 @@ func (u *ChatUsecaseImpl) MarkRead(ctx context.Context, req dto.MarkChatReadRequ
 		err = errkit.SetCode(err, http.StatusBadRequest)
 		return errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).MarkRead")
 	}
-	if err := u.ChatRepository.MarkThreadRead(ctx, u.DB, req.UserID, req.PeerID, req.UpToID); err != nil {
+	changed, err := u.ChatRepository.MarkThreadRead(ctx, u.DB, req.UserID, req.PeerID, req.UpToID)
+	if err != nil {
 		return errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).MarkRead")
 	}
+	if changed {
+		u.publishChanged(ctx, req.PeerID, req.UserID)
+	}
 	return nil
+}
+
+// publishChanged tells the open pages of the users to load their chats again.
+func (u *ChatUsecaseImpl) publishChanged(ctx context.Context, userIDs ...int64) {
+	// The reason the error is only logged is because the message is stored already, and the pages also ask for changes by themselves.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
+	defer cancel()
+	if err := u.ChatPublisher.PublishChanged(ctx, userIDs); err != nil {
+		logkit.Logger.WithContext(ctx).WithError(err).Warn("could not publish a chat change")
+	}
 }
 
 // Block stops the messages between the user and the peer, in both directions.
