@@ -42,7 +42,7 @@ var _ repository.ChatRepository = &ChatRepositoryMock{}
 //			ListConversationsFunc: func(ctx context.Context, db *gorm.DB, conversationList *entity.ConversationList, userID int64, beforeID int64, limit int) error {
 //				panic("mock out the ListConversations method")
 //			},
-//			MarkThreadReadFunc: func(ctx context.Context, db *gorm.DB, userID int64, peerID int64, upToID int64) error {
+//			MarkThreadReadFunc: func(ctx context.Context, db *gorm.DB, userID int64, peerID int64, upToID int64) (bool, error) {
 //				panic("mock out the MarkThreadRead method")
 //			},
 //		}
@@ -74,7 +74,7 @@ type ChatRepositoryMock struct {
 	ListConversationsFunc func(ctx context.Context, db *gorm.DB, conversationList *entity.ConversationList, userID int64, beforeID int64, limit int) error
 
 	// MarkThreadReadFunc mocks the MarkThreadRead method.
-	MarkThreadReadFunc func(ctx context.Context, db *gorm.DB, userID int64, peerID int64, upToID int64) error
+	MarkThreadReadFunc func(ctx context.Context, db *gorm.DB, userID int64, peerID int64, upToID int64) (bool, error)
 
 	// calls tracks calls to the methods.
 	calls struct {
@@ -518,7 +518,7 @@ func (mock *ChatRepositoryMock) ListConversationsCalls() []struct {
 }
 
 // MarkThreadRead calls MarkThreadReadFunc.
-func (mock *ChatRepositoryMock) MarkThreadRead(ctx context.Context, db *gorm.DB, userID int64, peerID int64, upToID int64) error {
+func (mock *ChatRepositoryMock) MarkThreadRead(ctx context.Context, db *gorm.DB, userID int64, peerID int64, upToID int64) (bool, error) {
 	if mock.MarkThreadReadFunc == nil {
 		panic("ChatRepositoryMock.MarkThreadReadFunc: method is nil but ChatRepository.MarkThreadRead was just called")
 	}

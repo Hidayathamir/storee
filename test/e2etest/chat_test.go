@@ -7,12 +7,15 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
+	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/internal/inbound/http/response"
+	"github.com/fasthttp/websocket"
 	"github.com/stretchr/testify/require"
 )
 
@@ -323,4 +326,53 @@ func TestAdminSeesOnlyTheReportedMessages(t *testing.T) {
 	require.Len(t, resolved, 1)
 	require.NotNil(t, resolved[0].ResolvedAt)
 	createdID(t, buyer, reportShop, report)
+}
+
+// TestChatSignal waits on an open connection for a new message and for its receipt.
+func TestChatSignal(t *testing.T) {
+	shop, _, _ := seedShop(t)
+	buyer := otherUser(t, "buyer")
+	shopID, buyerID := userIDOf(t, shop), userIDOf(t, buyer)
+	url := "ws" + strings.TrimPrefix(e2eBaseURL(), "http") + "/api/chats/_ws"
+	dial := func(token, origin string) (*websocket.Conn, int) {
+		conn, res, err := websocket.DefaultDialer.Dial(url, http.Header{"Origin": {origin}, "Cookie": {"access_token=" + token}})
+		if err != nil {
+			require.NotNil(t, res, err)
+			return nil, res.StatusCode
+		}
+		t.Cleanup(func() { _ = conn.Close() })
+		return conn, res.StatusCode
+	}
+	const web = "http://localhost:5173"
+	_, status := dial("", web)
+	require.Equal(t, http.StatusUnauthorized, status)
+	conn, status := dial(buyer, "http://evil.example")
+	require.Nil(t, conn)
+	require.NotEqual(t, http.StatusSwitchingProtocols, status)
+
+	shopPage, status := dial(shop, web)
+	require.Equal(t, http.StatusSwitchingProtocols, status)
+	buyerPage, _ := dial(buyer, web)
+	signal := func(page *websocket.Conn) {
+		t.Helper()
+		require.NoError(t, page.SetReadDeadline(time.Now().Add(2*time.Second)))
+		_, data, err := page.ReadMessage()
+		require.NoError(t, err)
+		require.JSONEq(t, `{"type":"chat"}`, string(data))
+	}
+	sent := createdID(t, buyer, "/api/chats", message(shopID, "secret", "a"))
+	signal(shopPage)
+	signal(buyerPage)
+	requireStatus(t, http.StatusOK, shop, http.MethodPut, fmt.Sprintf("/api/chats/%d/read", buyerID), dto.MarkChatReadRequest{UpToID: sent})
+	signal(buyerPage)
+
+	requireStatus(t, http.StatusOK, adminToken(t), http.MethodPut, fmt.Sprintf("/api/users/%d/ban", shopID), dto.BanUserRequest{Reason: "fraud"})
+	require.NoError(t, shopPage.SetReadDeadline(time.Now().Add(45*time.Second)))
+	for {
+		_, _, err := shopPage.ReadMessage()
+		if err != nil {
+			require.True(t, websocket.IsCloseError(err, websocket.ClosePolicyViolation), err)
+			break
+		}
+	}
 }

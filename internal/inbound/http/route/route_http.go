@@ -117,6 +117,7 @@ func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Contr
 
 	chats := router.Group("/chats")
 	{
+		chats.Get("/_ws", middlewares.AuthMiddleware, controllers.ChatSocket.Handle)
 		chats.Get("/unread-count", middlewares.AuthMiddleware, controllers.ChatController.UnreadCount)
 		chats.Get("", middlewares.AuthMiddleware, controllers.ChatController.ListConversations)
 		chats.Post("", middlewares.AuthMiddleware, controllers.ChatController.Send)

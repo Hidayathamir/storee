@@ -14,7 +14,8 @@ import (
 )
 
 type Caches struct {
-	UserCache cache.UserCache
+	UserCache     cache.UserCache
+	ChatPublisher cache.ChatPublisher
 }
 
 func SetupCaches(redisClient *redis.Client) *Caches {
@@ -22,8 +23,13 @@ func SetupCaches(redisClient *redis.Client) *Caches {
 	userCache = cache.NewUserCache(redisClient)
 	userCache = cache.NewUserCacheMwLogger(userCache)
 
+	var chatPublisher cache.ChatPublisher
+	chatPublisher = cache.NewChatPublisher(redisClient)
+	chatPublisher = cache.NewChatPublisherMwLogger(chatPublisher)
+
 	return &Caches{
-		UserCache: userCache,
+		UserCache:     userCache,
+		ChatPublisher: chatPublisher,
 	}
 }
 

@@ -2,6 +2,8 @@ package middleware
 
 import (
 	"strings"
+
+	"github.com/gofiber/fiber/v2"
 )
 
 // AccessTokenCookieName is the httpOnly cookie that mirrors the JWT access token.
@@ -27,4 +29,14 @@ func extractBearerToken(headerAuth string) (string, bool) {
 
 func hasAuthorizationHeader(headerAuth string) bool {
 	return strings.TrimSpace(headerAuth) != ""
+}
+
+// AccessToken returns the token of a request, from the Authorization header or the cookie.
+// The reason Bearer wins over the cookie is because existing clients send a fresher explicit token during the migration window.
+func AccessToken(ctx *fiber.Ctx) (string, bool) {
+	if headerAuth := ctx.Get("Authorization"); hasAuthorizationHeader(headerAuth) {
+		return extractBearerToken(headerAuth)
+	}
+	token := ctx.Cookies(AccessTokenCookieName)
+	return token, token != ""
 }

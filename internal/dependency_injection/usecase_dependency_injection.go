@@ -124,7 +124,7 @@ func SetupUsecases(
 	notificationUsecase = notificationusecase.NewNotificationUsecaseMwLogger(notificationUsecase)
 
 	var chatUsecase chatusecase.ChatUsecase
-	chatUsecase = chatusecase.NewChatUsecase(cfg, db, repositories.ChatRepository, repositories.UserRepository, repositories.ProductRepository, storages.ChatStorage, repositories.ChatBlockRepository)
+	chatUsecase = chatusecase.NewChatUsecase(cfg, db, repositories.ChatRepository, repositories.UserRepository, repositories.ProductRepository, storages.ChatStorage, repositories.ChatBlockRepository, caches.ChatPublisher)
 	chatUsecase = chatusecase.NewChatUsecaseMwLogger(chatUsecase)
 
 	var chatReportUsecase chatusecase.ChatReportUsecase

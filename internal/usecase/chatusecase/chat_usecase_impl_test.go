@@ -86,7 +86,55 @@ func newChatUsecase(t *testing.T) (*chatusecase.ChatUsecaseImpl, *mock.ChatRepos
 		FindBetweenFunc: func(ctx context.Context, db *gorm.DB, blockList *entity.ChatBlockList, userID int64, peerID int64) error {
 			return nil
 		},
+	}, &mock.ChatPublisherMock{
+		PublishChangedFunc: func(ctx context.Context, userIDs []int64) error { return nil },
 	}), chats
+}
+
+func published(usecase *chatusecase.ChatUsecaseImpl) [][]int64 {
+	all := [][]int64{}
+	for _, call := range usecase.ChatPublisher.(*mock.ChatPublisherMock).PublishChangedCalls() {
+		all = append(all, call.UserIDs)
+	}
+	return all
+}
+
+func TestChatUsecaseImpl_PublishesChanges(t *testing.T) {
+	usecase, chats := newChatUsecase(t)
+	both := []int64{sellerID, buyerID}
+	_, err := usecase.Send(context.Background(), sendRequest())
+	require.NoError(t, err)
+	require.Equal(t, [][]int64{both}, published(usecase))
+
+	_, err = usecase.SendPhoto(context.Background(), dto.SendChatPhotoRequest{UserID: buyerID, RecipientID: sellerID, ClientMessageID: "p", Data: []byte(png)})
+	require.NoError(t, err)
+	require.Equal(t, [][]int64{both, both}, published(usecase))
+
+	unread := true
+	chats.MarkThreadReadFunc = func(context.Context, *gorm.DB, int64, int64, int64) (bool, error) { return unread, nil }
+	read := dto.MarkChatReadRequest{UserID: buyerID, PeerID: sellerID, UpToID: 30}
+	require.NoError(t, usecase.MarkRead(context.Background(), read))
+	require.Equal(t, [][]int64{both, both, both}, published(usecase))
+	unread = false
+	require.NoError(t, usecase.MarkRead(context.Background(), read))
+	require.Len(t, published(usecase), 3, "nothing changed")
+
+	bad := sendRequest()
+	bad.Content = ""
+	_, err = usecase.Send(context.Background(), bad)
+	require.Error(t, err)
+	require.Len(t, published(usecase), 3)
+}
+
+func TestChatUsecaseImpl_Send_WorksWithoutTheSignal(t *testing.T) {
+	usecase, _ := newChatUsecase(t)
+	usecase.ChatPublisher.(*mock.ChatPublisherMock).PublishChangedFunc = func(ctx context.Context, _ []int64) error {
+		_, hasLimit := ctx.Deadline()
+		require.True(t, hasLimit)
+		return errors.New("redis is down")
+	}
+	_, err := usecase.Send(context.Background(), sendRequest())
+	require.NoError(t, err)
 }
 
 func sendRequest() dto.SendChatRequest {
@@ -352,9 +400,9 @@ func TestChatUsecaseImpl_GetThread(t *testing.T) {
 
 func TestChatUsecaseImpl_MarkReadAndUnreadCount(t *testing.T) {
 	usecase, chats := newChatUsecase(t)
-	chats.MarkThreadReadFunc = func(ctx context.Context, db *gorm.DB, userID int64, peerID int64, upToID int64) error {
+	chats.MarkThreadReadFunc = func(ctx context.Context, db *gorm.DB, userID int64, peerID int64, upToID int64) (bool, error) {
 		require.Equal(t, []int64{buyerID, sellerID, 30}, []int64{userID, peerID, upToID})
-		return nil
+		return true, nil
 	}
 	chats.CountUnreadFunc = func(ctx context.Context, db *gorm.DB, userID int64) (int64, error) {
 		return 4, nil
@@ -371,7 +419,7 @@ func TestChatUsecaseImpl_RepositoryErrors(t *testing.T) {
 	boom := errors.New("boom")
 	chats.ListConversationsFunc = func(context.Context, *gorm.DB, *entity.ConversationList, int64, int64, int) error { return boom }
 	chats.FindThreadFunc = func(context.Context, *gorm.DB, *entity.ChatList, int64, int64, int64, int) error { return boom }
-	chats.MarkThreadReadFunc = func(context.Context, *gorm.DB, int64, int64, int64) error { return boom }
+	chats.MarkThreadReadFunc = func(context.Context, *gorm.DB, int64, int64, int64) (bool, error) { return false, boom }
 	chats.CountUnreadFunc = func(context.Context, *gorm.DB, int64) (int64, error) { return 0, boom }
 	ctx := context.Background()
 

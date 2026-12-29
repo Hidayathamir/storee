@@ -2667,6 +2667,19 @@ paths:
       summary: Resolve a chat report
       tags:
       - chat
+  /api/chats/_ws:
+    get:
+      description: WebSocket. It sends {"type":"chat"} when a chat of the current
+        user changed; the client then loads the chats again. It sends {"type":"alive"}
+        every 30 seconds. The Origin must be an allowed web origin.
+      responses:
+        "101":
+          description: Switching Protocols
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Wait for chat changes
+      tags:
+      - chats
   /api/chats/{userId}:
     get:
       description: List the messages with one user, newest first

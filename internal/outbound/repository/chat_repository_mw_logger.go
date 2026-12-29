@@ -119,19 +119,20 @@ func (r *ChatRepositoryMwLogger) ListConversations(ctx context.Context, db *gorm
 	return err
 }
 
-func (r *ChatRepositoryMwLogger) MarkThreadRead(ctx context.Context, db *gorm.DB, userID int64, peerID int64, upToID int64) error {
+func (r *ChatRepositoryMwLogger) MarkThreadRead(ctx context.Context, db *gorm.DB, userID int64, peerID int64, upToID int64) (bool, error) {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()
 
-	err := retrykit.DBRetry(ctx, func() error {
+	changed, err := retrykit.DBRetryWithData(ctx, func() (bool, error) {
 		return r.Next.MarkThreadRead(ctx, db, userID, peerID, upToID)
 	})
 	telemetry.RecordError(span, err)
 	fields := logrus.Fields{
 		"user_id": userID,
+		"changed": changed,
 	}
 	logkit.LogMw(ctx, fields, err)
-	return err
+	return changed, err
 }
 
 func (r *ChatRepositoryMwLogger) CountUnread(ctx context.Context, db *gorm.DB, userID int64) (int64, error) {

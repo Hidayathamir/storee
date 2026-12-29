@@ -130,17 +130,18 @@ order by c.id desc`
 	return nil
 }
 
-func (r *ChatRepositoryImpl) MarkThreadRead(ctx context.Context, db *gorm.DB, userID int64, peerID int64, upToID int64) error {
-	err := db.WithContext(ctx).Model(&entity.Chat{}).
+// MarkThreadRead reports whether a message was unread until now.
+func (r *ChatRepositoryImpl) MarkThreadRead(ctx context.Context, db *gorm.DB, userID int64, peerID int64, upToID int64) (bool, error) {
+	res := db.WithContext(ctx).Model(&entity.Chat{}).
 		Where(column.RecipientID.Eq(userID)).
 		Where(column.SenderID.Eq(peerID)).
 		Where(column.ID.Lte(upToID)).
 		Where(column.ReadAt.IsNull()).
-		Update(column.ReadAt.Str(), gorm.Expr("now()")).Error
-	if err != nil {
-		return errkit.AddFuncName(err, "repository.(*ChatRepositoryImpl).MarkThreadRead")
+		Update(column.ReadAt.Str(), gorm.Expr("now()"))
+	if res.Error != nil {
+		return false, errkit.AddFuncName(res.Error, "repository.(*ChatRepositoryImpl).MarkThreadRead")
 	}
-	return nil
+	return res.RowsAffected > 0, nil
 }
 
 func (r *ChatRepositoryImpl) CountUnread(ctx context.Context, db *gorm.DB, userID int64) (int64, error) {
