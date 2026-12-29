@@ -2,6 +2,7 @@ package websocket_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/Hidayathamir/storee/internal/inbound/websocket"
 	"github.com/stretchr/testify/require"
@@ -36,9 +37,10 @@ func TestHub(t *testing.T) {
 	_, ok = hub.Register(1)
 	require.True(t, ok)
 
-	hub.Close()
-	hub.Close()
+	require.False(t, hub.Close(20*time.Millisecond), "pages are still connected")
 	<-hub.Closed
+	empty := websocket.NewHub()
+	require.True(t, empty.Close(time.Second))
 	_, ok = hub.Register(3)
 	require.False(t, ok)
 }

@@ -31,7 +31,7 @@ func startSocket(t *testing.T, checkEvery time.Duration) (socket *websocket.Chat
 		return dto.UserAuth{ID: 7}, nil
 	}}
 	cfg := config.NewConfig()
-	cfg.SetWebCORSAllowedOrigins(webOrigin + ", *")
+	cfg.SetWebCORSAllowedOrigins("http://Shop.example/, *, https://*.shops.example")
 	socket = websocket.NewChatSocket(cfg, nil, users)
 	socket.CheckEvery = checkEvery
 	app := fiber.New(fiber.Config{DisableStartupMessage: true})
@@ -40,8 +40,8 @@ func startSocket(t *testing.T, checkEvery time.Duration) (socket *websocket.Chat
 	require.NoError(t, err)
 	go func() { _ = app.Listener(listener) }()
 	t.Cleanup(func() {
-		socket.Hub.Close()
-		require.NoError(t, app.ShutdownWithTimeout(5*time.Second), "open sockets must not block a stop")
+		require.True(t, socket.Hub.Close(5*time.Second), "every connection ends when the server stops")
+		require.NoError(t, app.ShutdownWithTimeout(5*time.Second))
 	})
 	return socket, "ws://" + listener.Addr().String() + "/ws", banned
 }
@@ -92,7 +92,7 @@ func TestChatSocket_SendsOnlyASignal(t *testing.T) {
 	}
 	require.Positive(t, alive)
 	require.Greater(t, time.Since(start), 300*time.Millisecond, "a quiet page stays connected")
-	socket.Hub.Close()
+	require.True(t, socket.Hub.Close(5*time.Second))
 	require.Equal(t, client.CloseGoingAway, endOf(t, conn))
 }
 
@@ -103,6 +103,9 @@ func TestChatSocket_Refuses(t *testing.T) {
 		want           int
 	}{
 		"other site":    {"http://evil.example", "good", http.StatusUpgradeRequired},
+		"no subdomain":  {"https://.shops.example", "good", http.StatusUpgradeRequired},
+		"similar site":  {"https://evilshops.example", "good", http.StatusUpgradeRequired},
+		"no origin":     {"", "good", http.StatusUpgradeRequired},
 		"no login":      {webOrigin, "", http.StatusInternalServerError},
 		"expired login": {webOrigin, "old", http.StatusInternalServerError},
 	} {
@@ -112,6 +115,8 @@ func TestChatSocket_Refuses(t *testing.T) {
 			require.Equal(t, tc.want, status)
 		})
 	}
+	conn, _ := dial(url, "https://a.shops.example", "good")
+	require.NotNil(t, conn, "a subdomain of a wildcard is allowed, as in CORS")
 	res, err := http.Get("http" + url[2:])
 	require.NoError(t, err)
 	require.NoError(t, res.Body.Close())
@@ -126,9 +131,11 @@ func TestChatSocket_EndsWithTheLogin(t *testing.T) {
 	require.Equal(t, client.ClosePolicyViolation, endOf(t, conn))
 	require.Eventually(t, func() bool {
 		for range 20 {
-			if _, ok := socket.Hub.Register(7); !ok {
+			page, ok := socket.Hub.Register(7)
+			if !ok {
 				return false
 			}
+			defer socket.Hub.Unregister(7, page)
 		}
 		return true
 	}, time.Second, 10*time.Millisecond, "the connection leaves the hub")

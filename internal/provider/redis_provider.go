@@ -12,5 +12,7 @@ func NewRedisClient(cfg *config.Config) *redis.Client {
 		Password:   cfg.GetRedisPassword(),
 		DB:         cfg.GetRedisDB(),
 		MaxRetries: 3,
+		// The reason the deadline of the caller counts is because a hanging Redis would otherwise hold each request for seconds.
+		ContextTimeoutEnabled: true,
 	})
 }

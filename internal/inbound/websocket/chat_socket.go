@@ -3,6 +3,7 @@ package websocket
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -40,9 +41,12 @@ func NewChatSocket(cfg *config.Config, redisClient *redis.Client, usecase userus
 // Run passes the changes from Redis to the connections until ctx ends. Then it ends
 // the connections.
 func (s *ChatSocket) Run(ctx context.Context) {
-	defer s.Hub.Close()
 	pubsub := s.RedisClient.Subscribe(ctx, cachekey.ChatChanged)
-	defer func() { logkit.LogIfErr(pubsub.Close()) }()
+	defer func() {
+		// The reason the pages come first is because a hanging Redis must not stop them from getting the close message.
+		s.Hub.Close(2 * time.Second)
+		logkit.LogIfErr(pubsub.Close())
+	}()
 	messages := pubsub.Channel()
 	for {
 		select {
@@ -83,17 +87,28 @@ func (s *ChatSocket) Handle(ctx *fiber.Ctx) error {
 	}, websocket.Config{Origins: s.origins(ctx)})(ctx)
 }
 
-// origins lists the web origins that can connect: those of CORS, and this server itself.
+// origins returns the origin of the request when it can connect: an origin of the CORS
+// list, compared in the same way, or this server itself.
 func (s *ChatSocket) origins(ctx *fiber.Ctx) []string {
-	host := strings.Clone(ctx.Hostname())
-	origins := []string{"https://" + host, "http://" + host}
-	for origin := range strings.SplitSeq(s.Config.GetWebCORSAllowedOrigins(), ",") {
-		// The reason a wildcard is left out is because the login cookie would then work from any site.
-		if origin = strings.TrimSpace(origin); origin != "" && origin != "*" {
-			origins = append(origins, origin)
-		}
+	origin := strings.Clone(ctx.Get(fiber.HeaderOrigin))
+	allowed := append(strings.Split(s.Config.GetWebCORSAllowedOrigins(), ","), "https://"+ctx.Hostname(), "http://"+ctx.Hostname())
+	if origin != "" && slices.ContainsFunc(allowed, func(pattern string) bool { return matchesOrigin(pattern, origin) }) {
+		return []string{origin}
 	}
-	return origins
+	// The reason a refused request gets an origin that cannot exist is because an empty list lets every site in.
+	return []string{"https://invalid.invalid"}
+}
+
+func matchesOrigin(pattern string, origin string) bool {
+	pattern = strings.TrimSuffix(strings.ToLower(strings.TrimSpace(pattern)), "/")
+	origin = strings.ToLower(origin)
+	// The reason a lone wildcard matches nothing is because the login cookie would then work from any site.
+	scheme, domain, isWildcard := strings.Cut(pattern, "://*.")
+	if !isWildcard {
+		return pattern == origin
+	}
+	prefix, suffix := scheme+"://", "."+domain
+	return len(origin) > len(prefix)+len(suffix) && strings.HasPrefix(origin, prefix) && strings.HasSuffix(origin, suffix)
 }
 
 func (s *ChatSocket) serve(conn *websocket.Conn, userID int64, token string) {

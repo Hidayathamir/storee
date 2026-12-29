@@ -1,6 +1,9 @@
 package websocket
 
-import "sync"
+import (
+	"sync"
+	"time"
+)
 
 // maxClients is the number of pages that one user can keep connected.
 const maxClients = 20
@@ -60,12 +63,26 @@ func (h *Hub) Notify(userID int64) {
 	}
 }
 
-// Close ends every connection.
-func (h *Hub) Close() {
+// Close ends every connection and waits up to budget until they are gone.
+func (h *Hub) Close(budget time.Duration) bool {
 	h.mu.Lock()
-	defer h.mu.Unlock()
 	if !h.isClosed {
 		h.isClosed = true
 		close(h.Closed)
 	}
+	h.mu.Unlock()
+	deadline := time.Now().Add(budget)
+	for h.isUsed() {
+		if time.Now().After(deadline) {
+			return false
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	return true
+}
+
+func (h *Hub) isUsed() bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return len(h.clients) > 0
 }
