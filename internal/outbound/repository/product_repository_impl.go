@@ -368,3 +368,14 @@ func (r *ProductRepositoryImpl) LockSeller(ctx context.Context, db *gorm.DB, ban
 	*banned = seller.BannedAt != nil
 	return nil
 }
+
+func (r *ProductRepositoryImpl) AddSold(ctx context.Context, db *gorm.DB, productID int64, quantity int64) error {
+	q, arg := column.ID.Eq(productID)
+	// The reason deleted products count too is because an order can complete after the seller removed the product.
+	err := db.WithContext(ctx).Unscoped().Table(table.Product).Where(q, arg).
+		UpdateColumn(column.SoldCount.Str(), gorm.Expr(column.SoldCount.Str()+" + ?", quantity)).Error
+	if err != nil {
+		return errkit.AddFuncName(err, "repository.(*ProductRepositoryImpl).AddSold")
+	}
+	return nil
+}

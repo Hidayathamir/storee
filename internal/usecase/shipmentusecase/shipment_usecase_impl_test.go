@@ -495,6 +495,7 @@ func TestShipmentUsecaseImpl_Complete_Success_EmitsCompletedEvent(t *testing.T) 
 	require.NoError(t, err)
 	require.Len(t, *f.Events, 1)
 	require.Equal(t, entity.OrderStatusCompleted, (*f.Events)[0].Status)
+	require.Equal(t, [][2]int64{{4, 1}, {5, 5}}, *f.Sold, "each product counts once, in a fixed order")
 	require.NoError(t, f.DB.ExpectationsWereMet())
 }
 

@@ -80,6 +80,7 @@ const (
 	Detail                     Column = "detail"
 	Name                       Column = "name"
 	Slug                       Column = "slug"
+	SoldCount                  Column = "sold_count"
 	ParentID                   Column = "parent_id"
 	CategoryID                 Column = "category_id"
 	SellerID                   Column = "seller_id"

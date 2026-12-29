@@ -3,7 +3,9 @@ package shipmentusecase
 import (
 	"context"
 	"errors"
+	"maps"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -218,8 +220,34 @@ func (u *ShipmentUsecaseImpl) completeTx(ctx context.Context, tx *gorm.DB, order
 	if err := u.OrderRepository.UpdateStatus(ctx, tx, order, entity.OrderStatusCompleted); err != nil {
 		return errkit.AddFuncName(err, caller)
 	}
+	if err := u.countSold(ctx, tx, order.ID); err != nil {
+		return errkit.AddFuncName(err, caller)
+	}
 	if err := u.send(ctx, tx, *order, event, dto.OrderEventSellerPaidOut); err != nil {
 		return errkit.AddFuncName(err, caller)
+	}
+	return nil
+}
+
+// countSold adds the units of a completed order to its products and tells search.
+func (u *ShipmentUsecaseImpl) countSold(ctx context.Context, tx *gorm.DB, orderID int64) error {
+	caller := "shipmentusecase.(*ShipmentUsecaseImpl).countSold"
+	itemList := entity.OrderItemList{}
+	if err := u.OrderRepository.FindItemsByOrderID(ctx, tx, &itemList, orderID); err != nil {
+		return errkit.AddFuncName(err, caller)
+	}
+	sold := map[int64]int64{}
+	for _, item := range itemList {
+		sold[item.ProductID] += int64(item.Quantity)
+	}
+	// The reason the products are sorted is because two orders that lock them in a different order would wait for each other.
+	for _, productID := range slices.Sorted(maps.Keys(sold)) {
+		if err := u.ProductRepository.AddSold(ctx, tx, productID, sold[productID]); err != nil {
+			return errkit.AddFuncName(err, caller)
+		}
+		if err := u.ProductChangedProducer.SendProductChanged(ctx, tx, &dto.ProductChangedEvent{ProductID: productID}); err != nil {
+			return errkit.AddFuncName(err, caller)
+		}
 	}
 	return nil
 }

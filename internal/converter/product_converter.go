@@ -54,6 +54,7 @@ func EntityProductToDtoProductResponse(product entity.Product, res *dto.ProductR
 	res.CategoryID = product.CategoryID
 	res.Status = product.Status
 	res.WeightGrams = product.WeightGrams
+	res.SoldCount = product.SoldCount
 	if product.MinPrice != nil {
 		res.Price = product.MinPrice
 	} else if len(product.Variants) > 0 {
@@ -92,6 +93,7 @@ func EntityProductToDtoProductSearchDocument(product entity.Product) dto.Product
 		Status:      product.Status,
 		Images:      ProductImageURLs(product.Images),
 		Price:       product.MinPrice,
+		SoldCount:   product.SoldCount,
 		CreatedAt:   product.CreatedAt,
 	}
 	if doc.Price == nil && len(product.Variants) > 0 {

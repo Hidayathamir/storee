@@ -198,6 +198,16 @@ where not exists (
 )
 on conflict do nothing;
 
+update products set sold_count = sold.quantity
+from (
+    select order_items.product_id, sum(order_items.quantity) as quantity
+    from order_items
+    join orders on orders.id = order_items.order_id
+    where orders.status = 'completed'
+    group by order_items.product_id
+) sold
+where sold.product_id = products.id;
+
 -- +migrate Down
 delete from product_reviews where user_id in (select id from users where username in ('budi_santoso', 'dewi_lestari', 'rina_marlina'));
 delete from shipments where tracking_number in ('JNE-SEED-001', 'JNE-SEED-002', 'SIC-SEED-003');

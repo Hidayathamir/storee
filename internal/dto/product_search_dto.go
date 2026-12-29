@@ -18,6 +18,7 @@ type ProductSearchDocument struct {
 	InStock       bool      `json:"in_stock"`
 	AverageRating float64   `json:"average_rating"`
 	ReviewCount   int64     `json:"review_count"`
+	SoldCount     int64     `json:"sold_count"`
 	CreatedAt     time.Time `json:"created_at"`
 }
 
@@ -34,7 +35,7 @@ type SearchProductsRequest struct {
 	MaxPrice   *int64   `json:"max_price"   validate:"omitempty,min=0"`
 	MinRating  *float64 `json:"min_rating"  validate:"omitempty,min=0,max=5"`
 	InStock    bool     `json:"in_stock"`
-	Sort       string   `json:"sort"        validate:"omitempty,oneof=relevance price_asc price_desc newest rating"`
+	Sort       string   `json:"sort"        validate:"omitempty,oneof=relevance price_asc price_desc newest rating best_selling"`
 	Limit      int      `json:"limit"       validate:"min=0"`
 	Offset     int      `json:"offset"      validate:"min=0,max=9900"`
 	IsOwner    bool     `json:"-"`
@@ -42,11 +43,12 @@ type SearchProductsRequest struct {
 
 // SearchProductsSortRelevance sorts by text relevance, then newest.
 const (
-	SearchProductsSortRelevance = "relevance"
-	SearchProductsSortPriceAsc  = "price_asc"
-	SearchProductsSortPriceDesc = "price_desc"
-	SearchProductsSortNewest    = "newest"
-	SearchProductsSortRating    = "rating"
+	SearchProductsSortRelevance   = "relevance"
+	SearchProductsSortPriceAsc    = "price_asc"
+	SearchProductsSortPriceDesc   = "price_desc"
+	SearchProductsSortNewest      = "newest"
+	SearchProductsSortRating      = "rating"
+	SearchProductsSortBestSelling = "best_selling"
 )
 
 // CategoryFacet is the matching-product count for one category.

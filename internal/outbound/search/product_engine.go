@@ -77,6 +77,7 @@ const productIndexMapping = `{
 			"in_stock": {"type": "boolean"},
 			"average_rating": {"type": "float"},
 			"review_count": {"type": "long"},
+			"sold_count": {"type": "long"},
 			"created_at": {"type": "date"}
 		}
 	}
@@ -283,6 +284,12 @@ func sortFields(req dto.SearchProductsRequest) []any {
 	case dto.SearchProductsSortNewest:
 		return []any{
 			map[string]any{"created_at": map[string]any{"order": "desc", "missing": "_last"}},
+			map[string]any{"_score": map[string]any{"order": "desc"}},
+		}
+	case dto.SearchProductsSortBestSelling:
+		return []any{
+			// The reason the type is given is because an index from before this field has no mapping for it.
+			map[string]any{"sold_count": map[string]any{"order": "desc", "missing": "_last", "unmapped_type": "long"}},
 			map[string]any{"_score": map[string]any{"order": "desc"}},
 		}
 	case dto.SearchProductsSortRating:

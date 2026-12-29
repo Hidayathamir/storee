@@ -22,6 +22,9 @@ var _ repository.ProductRepository = &ProductRepositoryMock{}
 //
 //		// make and configure a mocked repository.ProductRepository
 //		mockedProductRepository := &ProductRepositoryMock{
+//			AddSoldFunc: func(ctx context.Context, db *gorm.DB, productID int64, quantity int64) error {
+//				panic("mock out the AddSold method")
+//			},
 //			AttachMinPricesFunc: func(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error {
 //				panic("mock out the AttachMinPrices method")
 //			},
@@ -77,6 +80,9 @@ var _ repository.ProductRepository = &ProductRepositoryMock{}
 //
 //	}
 type ProductRepositoryMock struct {
+	// AddSoldFunc mocks the AddSold method.
+	AddSoldFunc func(ctx context.Context, db *gorm.DB, productID int64, quantity int64) error
+
 	// AttachMinPricesFunc mocks the AttachMinPrices method.
 	AttachMinPricesFunc func(ctx context.Context, db *gorm.DB, productList *entity.ProductList) error
 
@@ -127,6 +133,17 @@ type ProductRepositoryMock struct {
 
 	// calls tracks calls to the methods.
 	calls struct {
+		// AddSold holds details about calls to the AddSold method.
+		AddSold []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// ProductID is the productID argument value.
+			ProductID int64
+			// Quantity is the quantity argument value.
+			Quantity int64
+		}
 		// AttachMinPrices holds details about calls to the AttachMinPrices method.
 		AttachMinPrices []struct {
 			// Ctx is the ctx argument value.
@@ -306,6 +323,7 @@ type ProductRepositoryMock struct {
 			Product *entity.Product
 		}
 	}
+	lockAddSold              sync.RWMutex
 	lockAttachMinPrices      sync.RWMutex
 	lockAttachSellers        sync.RWMutex
 	lockChangeStatusOfSeller sync.RWMutex
@@ -322,6 +340,50 @@ type ProductRepositoryMock struct {
 	lockLockSeller           sync.RWMutex
 	lockReplaceImages        sync.RWMutex
 	lockUpdate               sync.RWMutex
+}
+
+// AddSold calls AddSoldFunc.
+func (mock *ProductRepositoryMock) AddSold(ctx context.Context, db *gorm.DB, productID int64, quantity int64) error {
+	if mock.AddSoldFunc == nil {
+		panic("ProductRepositoryMock.AddSoldFunc: method is nil but ProductRepository.AddSold was just called")
+	}
+	callInfo := struct {
+		Ctx       context.Context
+		Db        *gorm.DB
+		ProductID int64
+		Quantity  int64
+	}{
+		Ctx:       ctx,
+		Db:        db,
+		ProductID: productID,
+		Quantity:  quantity,
+	}
+	mock.lockAddSold.Lock()
+	mock.calls.AddSold = append(mock.calls.AddSold, callInfo)
+	mock.lockAddSold.Unlock()
+	return mock.AddSoldFunc(ctx, db, productID, quantity)
+}
+
+// AddSoldCalls gets all the calls that were made to AddSold.
+// Check the length with:
+//
+//	len(mockedProductRepository.AddSoldCalls())
+func (mock *ProductRepositoryMock) AddSoldCalls() []struct {
+	Ctx       context.Context
+	Db        *gorm.DB
+	ProductID int64
+	Quantity  int64
+} {
+	var calls []struct {
+		Ctx       context.Context
+		Db        *gorm.DB
+		ProductID int64
+		Quantity  int64
+	}
+	mock.lockAddSold.RLock()
+	calls = mock.calls.AddSold
+	mock.lockAddSold.RUnlock()
+	return calls
 }
 
 // AttachMinPrices calls AttachMinPricesFunc.
