@@ -5,18 +5,12 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/Hidayathamir/storee/internal/converter"
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/Hidayathamir/storee/pkg/pagination"
 	"github.com/Hidayathamir/storee/pkg/validatorkit"
 	"gorm.io/gorm"
-)
-
-const (
-	defaultListLimit = 20
-	maxListLimit     = 100
 )
 
 func (u *ProductReviewUsecaseImpl) Create(ctx context.Context, req dto.CreateProductReviewRequest) (dto.ProductReviewResponse, error) {
@@ -58,9 +52,7 @@ func (u *ProductReviewUsecaseImpl) Create(ctx context.Context, req dto.CreatePro
 		return dto.ProductReviewResponse{}, errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).Create")
 	}
 
-	res := dto.ProductReviewResponse{}
-	converter.EntityProductReviewToDtoProductReviewResponse(review, &res)
-	return res, nil
+	return u.response(ctx, review, "productreviewusecase.(*ProductReviewUsecaseImpl).Create")
 }
 
 func (u *ProductReviewUsecaseImpl) Update(ctx context.Context, req dto.UpdateProductReviewRequest) (dto.ProductReviewResponse, error) {
@@ -94,9 +86,7 @@ func (u *ProductReviewUsecaseImpl) Update(ctx context.Context, req dto.UpdatePro
 		return dto.ProductReviewResponse{}, errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).Update")
 	}
 
-	res := dto.ProductReviewResponse{}
-	converter.EntityProductReviewToDtoProductReviewResponse(review, &res)
-	return res, nil
+	return u.response(ctx, review, "productreviewusecase.(*ProductReviewUsecaseImpl).Update")
 }
 
 func (u *ProductReviewUsecaseImpl) Delete(ctx context.Context, req dto.DeleteProductReviewRequest) error {
@@ -107,16 +97,14 @@ func (u *ProductReviewUsecaseImpl) Delete(ctx context.Context, req dto.DeletePro
 	}
 
 	review := entity.ProductReview{}
-	if err := u.ProductReviewRepository.FindByIDAndUserID(ctx, u.DB, &review, req.ID, req.UserID); err != nil {
-		return errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).Delete")
-	}
-	if review.ProductID != req.ProductID {
-		err := errkit.SetMessage(errkit.SetCode(errors.New("product review not found"), http.StatusNotFound), "product review not found")
-		return errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).Delete")
-	}
-
 	err = u.DB.Transaction(func(tx *gorm.DB) error {
-		if err := u.ProductReviewRepository.DeleteByIDAndUserID(ctx, tx, req.ID, req.UserID); err != nil {
+		if err := u.findReview(ctx, tx, &review, req.ID, req.ProductID); err != nil {
+			return errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).Delete")
+		}
+		if review.UserID != req.Actor.UserID && !req.Actor.IsAdmin {
+			return errkit.AddFuncName(errReviewNotFound(), "productreviewusecase.(*ProductReviewUsecaseImpl).Delete")
+		}
+		if err := u.ProductReviewRepository.DeleteByIDAndUserID(ctx, tx, review.ID, review.UserID); err != nil {
 			return errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).Delete")
 		}
 		if err := u.ProductChangedProducer.SendProductChanged(ctx, tx, &dto.ProductChangedEvent{ProductID: req.ProductID}); err != nil {
@@ -126,6 +114,9 @@ func (u *ProductReviewUsecaseImpl) Delete(ctx context.Context, req dto.DeletePro
 	})
 	if err != nil {
 		return errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).Delete")
+	}
+	for _, photo := range review.Photos {
+		u.deleteFile(ctx, photo.PhotoKey)
 	}
 	return nil
 }
@@ -141,45 +132,9 @@ func (u *ProductReviewUsecaseImpl) ListByProduct(ctx context.Context, req dto.Li
 		return dto.ListProductReviewsResponse{}, err
 	}
 
-	cursor, hasCursor, derr := pagination.Decode(req.Cursor)
-	if derr != nil {
-		derr = errkit.SetCode(derr, http.StatusBadRequest)
-		return dto.ListProductReviewsResponse{}, errkit.AddFuncName(derr, "productreviewusecase.(*ProductReviewUsecaseImpl).ListByProduct")
-	}
-
-	limit := req.Limit
-	if limit <= 0 {
-		limit = defaultListLimit
-	}
-	if limit > maxListLimit {
-		limit = maxListLimit
-	}
-
-	reviewList := entity.ProductReviewList{}
-	err = u.ProductReviewRepository.FindPageByProductID(ctx, u.DB, &reviewList, req.ProductID, cursor, hasCursor, limit+1)
-	if err != nil {
-		return dto.ListProductReviewsResponse{}, errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).ListByProduct")
-	}
-
-	hasMore := len(reviewList) > limit
-	if hasMore {
-		reviewList = reviewList[:limit]
-	}
-
-	items := make([]dto.ProductReviewResponse, 0, len(reviewList))
-	for _, review := range reviewList {
-		res := dto.ProductReviewResponse{}
-		converter.EntityProductReviewToDtoProductReviewResponse(review, &res)
-		items = append(items, res)
-	}
-
-	nextCursor := ""
-	if hasMore && len(reviewList) > 0 {
-		last := reviewList[len(reviewList)-1]
-		nextCursor = pagination.Encode(pagination.Cursor{CreatedAt: last.CreatedAt, ID: last.ID})
-	}
-
-	return dto.ListProductReviewsResponse{Items: items, NextCursor: nextCursor, HasMore: hasMore}, nil
+	return u.listPage(ctx, req.Cursor, req.Limit, "productreviewusecase.(*ProductReviewUsecaseImpl).ListByProduct", func(list *entity.ProductReviewList, cursor pagination.Cursor, hasCursor bool, limit int) error {
+		return u.ProductReviewRepository.FindPageByProductID(ctx, u.DB, list, req.ProductID, cursor, hasCursor, limit)
+	})
 }
 
 func (u *ProductReviewUsecaseImpl) GetSummary(ctx context.Context, req dto.GetProductReviewSummaryRequest) (dto.ProductReviewSummaryResponse, error) {

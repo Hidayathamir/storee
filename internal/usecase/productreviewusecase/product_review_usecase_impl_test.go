@@ -128,34 +128,6 @@ func TestProductReviewUsecaseImpl_Update_Fail_WrongProduct(t *testing.T) {
 	assert.Equal(t, http.StatusNotFound, errkit.GetHTTPError(err).HTTPCode)
 }
 
-func TestProductReviewUsecaseImpl_Delete_Success_Owner(t *testing.T) {
-	f := newProductReviewUsecase(t)
-	f.DB.ExpectBegin()
-	f.DB.ExpectCommit()
-	t.Cleanup(func() { require.Len(t, f.Changed.SendProductChangedCalls(), 1) })
-	stubOwnReview(t, f)
-	f.Review.DeleteByIDAndUserIDFunc = func(ctx context.Context, db *gorm.DB, id int64, userID int64) error {
-		require.Equal(t, int64(42), id)
-		require.Equal(t, int64(1), userID)
-		return nil
-	}
-
-	err := f.Usecase.Delete(context.Background(), dto.DeleteProductReviewRequest{ID: 42, ProductID: 5, UserID: 1})
-	require.NoError(t, err)
-}
-
-func TestProductReviewUsecaseImpl_Delete_Fail_NotOwner(t *testing.T) {
-	f := newProductReviewUsecase(t)
-	f.Review.FindByIDAndUserIDFunc = func(ctx context.Context, db *gorm.DB, review *entity.ProductReview, id int64, userID int64) error {
-		err := errkit.SetCode(gorm.ErrRecordNotFound, http.StatusNotFound)
-		return errkit.AddFuncName(err, "productreviewusecase_test.TestProductReviewUsecaseImpl_Delete_Fail_NotOwner")
-	}
-
-	err := f.Usecase.Delete(context.Background(), dto.DeleteProductReviewRequest{ID: 42, ProductID: 5, UserID: 2})
-	require.Error(t, err)
-	assert.Equal(t, http.StatusNotFound, errkit.GetHTTPError(err).HTTPCode)
-}
-
 func TestProductReviewUsecaseImpl_ListByProduct_Success_Pagination(t *testing.T) {
 	f := newProductReviewUsecase(t)
 	now := time.Now()

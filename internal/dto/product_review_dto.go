@@ -2,14 +2,75 @@ package dto
 
 import "time"
 
+// MaxReviewPhotos is the number of photos that one review can have.
+const MaxReviewPhotos = 5
+
+// ProductReviewResponse is one review. ProductName is set only in the list of a seller.
 type ProductReviewResponse struct {
-	ID         int64     `json:"id"`
-	ProductID  int64     `json:"product_id"`
-	UserID     int64     `json:"user_id"`
-	Rating     int       `json:"rating"`
-	ReviewText string    `json:"review_text"`
-	CreatedAt  time.Time `json:"created_at"`
-	UpdatedAt  time.Time `json:"updated_at"`
+	ID              int64                 `json:"id"`
+	ProductID       int64                 `json:"product_id"`
+	ProductName     string                `json:"product_name,omitempty"`
+	UserID          int64                 `json:"user_id"`
+	Author          ReviewAuthor          `json:"author"`
+	Rating          int                   `json:"rating"`
+	ReviewText      string                `json:"review_text"`
+	Photos          []ReviewPhotoResponse `json:"photos"`
+	SellerReply     string                `json:"seller_reply"`
+	SellerRepliedAt *time.Time            `json:"seller_replied_at"`
+	CreatedAt       time.Time             `json:"created_at"`
+	UpdatedAt       time.Time             `json:"updated_at"`
+}
+
+// ReviewAuthor is the public part of the user who wrote a review.
+type ReviewAuthor struct {
+	Name      string `json:"name"`
+	AvatarURL string `json:"avatar_url"`
+}
+
+type ReviewPhotoResponse struct {
+	ID  int64  `json:"id"`
+	URL string `json:"url"`
+}
+
+type AddReviewPhotoRequest struct {
+	ReviewID  int64  `json:"-" validate:"required"`
+	ProductID int64  `json:"-" validate:"required"`
+	UserID    int64  `json:"-" validate:"required"`
+	Data      []byte `json:"-" validate:"required"`
+}
+
+type DeleteReviewPhotoRequest struct {
+	ID        int64 `json:"-" validate:"required"`
+	ReviewID  int64 `json:"-" validate:"required"`
+	ProductID int64 `json:"-" validate:"required"`
+	UserID    int64 `json:"-" validate:"required"`
+}
+
+type ReplyToReviewRequest struct {
+	ReviewID  int64  `json:"-"    validate:"required"`
+	ProductID int64  `json:"-"    validate:"required"`
+	UserID    int64  `json:"-"    validate:"required"`
+	Text      string `json:"text" validate:"required,max=2000"`
+}
+
+// ListSellerReviewsRequest lists the reviews of all products of one seller.
+type ListSellerReviewsRequest struct {
+	SellerID   int64  `json:"-"      validate:"required"`
+	Unanswered bool   `json:"unanswered"`
+	Cursor     string `json:"cursor"`
+	Limit      int    `json:"limit"  validate:"min=0"`
+}
+
+type GetMyReviewRequest struct {
+	ProductID int64 `json:"-" validate:"required"`
+	UserID    int64 `json:"-" validate:"required"`
+}
+
+// MyReviewResponse has the caller's own review of a product, or null. CanReview is
+// true when the caller has a completed order and no review yet.
+type MyReviewResponse struct {
+	Review    *ProductReviewResponse `json:"review"`
+	CanReview bool                   `json:"can_review"`
 }
 
 type CreateProductReviewRequest struct {
@@ -27,10 +88,11 @@ type UpdateProductReviewRequest struct {
 	ReviewText string `json:"review_text" validate:"max=2000"`
 }
 
+// DeleteProductReviewRequest deletes a review of the actor. An admin deletes any review.
 type DeleteProductReviewRequest struct {
 	ID        int64 `json:"-" validate:"required"`
 	ProductID int64 `json:"-" validate:"required"`
-	UserID    int64 `json:"-" validate:"required"`
+	Actor     Actor `json:"-"`
 }
 
 type ListProductReviewsRequest struct {

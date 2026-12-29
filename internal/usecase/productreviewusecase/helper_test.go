@@ -37,6 +37,7 @@ type productReviewFakes struct {
 	Usecase *productreviewusecase.ProductReviewUsecaseImpl
 	Review  *mock.ProductReviewRepositoryMock
 	Product *mock.ProductRepositoryMock
+	Storage *mock.ReviewStorageMock
 	DB      sqlmock.Sqlmock
 }
 
@@ -69,6 +70,18 @@ func newProductReviewUsecase(t *testing.T) productReviewFakes {
 		return nil
 	}
 
+	userRepo := &mock.UserRepositoryMock{
+		FindByIDsFunc: func(_ context.Context, _ *gorm.DB, users *entity.UserList, ids []int64) error {
+			for _, id := range ids {
+				*users = append(*users, entity.User{ID: id, Name: "Buyer", AvatarURL: "https://cdn.example/b.png", Email: "buyer@example.com"})
+			}
+			return nil
+		},
+	}
+	storage := &mock.ReviewStorageMock{
+		UploadPhotoFunc: func(context.Context, string, []byte) error { return nil },
+		DeletePhotoFunc: func(context.Context, string) error { return nil },
+	}
 	changed := newChangedMock()
 	u := &productreviewusecase.ProductReviewUsecaseImpl{
 		ProductChangedProducer:  changed,
@@ -76,9 +89,11 @@ func newProductReviewUsecase(t *testing.T) productReviewFakes {
 		DB:                      gormDB,
 		ProductReviewRepository: reviewRepo,
 		ProductRepository:       productRepo,
+		UserRepository:          userRepo,
+		ReviewStorage:           storage,
 	}
 
-	return productReviewFakes{Usecase: u, Changed: changed, Review: reviewRepo, Product: productRepo, DB: sqlMockDB}
+	return productReviewFakes{Usecase: u, Changed: changed, Review: reviewRepo, Product: productRepo, Storage: storage, DB: sqlMockDB}
 }
 
 func stubBeginCommit(f productReviewFakes) {

@@ -21,6 +21,7 @@ const (
 	Payment              = "payments"
 	Shipment             = "shipments"
 	ProductReview        = "product_reviews"
+	ProductReviewPhoto   = "product_review_photos"
 	Voucher              = "vouchers"
 	FlashSale            = "flash_sales"
 	FlashSaleVariant     = "flash_sale_variants"

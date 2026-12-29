@@ -168,15 +168,23 @@ func TestSameChatMessageSentAtTheSameTimeIsStoredOnce(t *testing.T) {
 // sendPhoto sends the file and returns the status and the body.
 func sendPhoto(t *testing.T, token string, to int64, clientID string, data []byte) (int, []byte) {
 	t.Helper()
+	return uploadPhoto(t, token, fmt.Sprintf("/api/chats/%d/photos", to), data, "client_message_id", clientID)
+}
+
+// uploadPhoto sends the file with form fields, given as pairs of name and value.
+func uploadPhoto(t *testing.T, token, path string, data []byte, fields ...string) (int, []byte) {
+	t.Helper()
 	body := &bytes.Buffer{}
 	form := multipart.NewWriter(body)
-	require.NoError(t, form.WriteField("client_message_id", clientID))
+	for i := 0; i < len(fields); i += 2 {
+		require.NoError(t, form.WriteField(fields[i], fields[i+1]))
+	}
 	file, err := form.CreateFormFile("file", "photo.png")
 	require.NoError(t, err)
 	_, err = file.Write(data)
 	require.NoError(t, err)
 	require.NoError(t, form.Close())
-	req, err := http.NewRequest(http.MethodPost, fmt.Sprintf("%s/api/chats/%d/photos", e2eBaseURL(), to), body)
+	req, err := http.NewRequest(http.MethodPost, e2eBaseURL()+path, body)
 	require.NoError(t, err)
 	req.Header.Set("Content-Type", form.FormDataContentType())
 	req.Header.Set("Authorization", bearerToken(token))

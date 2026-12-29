@@ -38,6 +38,19 @@ func TestProductReviewUsecaseMwLogger_CreateUpdateDeleteListSummary(t *testing.T
 		return dto.ProductReviewSummaryResponse{ProductID: 5, AverageRating: 4.5, ReviewCount: 2}, nil
 	}
 
+	next.AddPhotoFunc = func(context.Context, dto.AddReviewPhotoRequest) (dto.ProductReviewResponse, error) {
+		return dto.ProductReviewResponse{ID: 1}, nil
+	}
+	next.DeletePhotoFunc = func(context.Context, dto.DeleteReviewPhotoRequest) (dto.ProductReviewResponse, error) {
+		return dto.ProductReviewResponse{ID: 1}, nil
+	}
+	next.ReplyFunc = func(context.Context, dto.ReplyToReviewRequest) (dto.ProductReviewResponse, error) {
+		return dto.ProductReviewResponse{ID: 1}, nil
+	}
+	next.ListBySellerFunc = func(context.Context, dto.ListSellerReviewsRequest) (dto.ListProductReviewsResponse, error) {
+		return dto.ListProductReviewsResponse{HasMore: true}, nil
+	}
+
 	res, err := u.Create(context.Background(), dto.CreateProductReviewRequest{})
 	require.NotEmpty(t, res)
 	require.Nil(t, err)
@@ -54,5 +67,25 @@ func TestProductReviewUsecaseMwLogger_CreateUpdateDeleteListSummary(t *testing.T
 
 	summary, err := u.GetSummary(context.Background(), dto.GetProductReviewSummaryRequest{})
 	require.NotEmpty(t, summary)
+	require.Nil(t, err)
+
+	res, err = u.AddPhoto(context.Background(), dto.AddReviewPhotoRequest{})
+	require.NotEmpty(t, res)
+	require.Nil(t, err)
+	res, err = u.DeletePhoto(context.Background(), dto.DeleteReviewPhotoRequest{})
+	require.NotEmpty(t, res)
+	require.Nil(t, err)
+	res, err = u.Reply(context.Background(), dto.ReplyToReviewRequest{})
+	require.NotEmpty(t, res)
+	require.Nil(t, err)
+	list, err = u.ListBySeller(context.Background(), dto.ListSellerReviewsRequest{})
+	require.True(t, list.HasMore)
+	require.Nil(t, err)
+
+	next.GetMineFunc = func(context.Context, dto.GetMyReviewRequest) (dto.MyReviewResponse, error) {
+		return dto.MyReviewResponse{CanReview: true}, nil
+	}
+	mine, err := u.GetMine(context.Background(), dto.GetMyReviewRequest{})
+	require.True(t, mine.CanReview)
 	require.Nil(t, err)
 }

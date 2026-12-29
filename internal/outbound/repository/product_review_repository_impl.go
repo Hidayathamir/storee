@@ -8,7 +8,6 @@ import (
 
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/constant/column"
-	"github.com/Hidayathamir/storee/pkg/constant/table"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/Hidayathamir/storee/pkg/pagination"
 	"gorm.io/gorm"
@@ -74,6 +73,7 @@ func (r *ProductReviewRepositoryImpl) FindByIDAndUserID(ctx context.Context, db 
 	err := db.WithContext(ctx).
 		Where(column.ID.Eq(id)).
 		Where(column.UserID.Eq(userID)).
+		Preload("Photos", inIDOrder).
 		Take(review).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -103,8 +103,9 @@ func (r *ProductReviewRepositoryImpl) CountCompletedPurchase(ctx context.Context
 }
 
 func (r *ProductReviewRepositoryImpl) FindPageByProductID(ctx context.Context, db *gorm.DB, reviewList *entity.ProductReviewList, productID int64, cursor pagination.Cursor, hasCursor bool, limit int) error {
-	query := db.WithContext(ctx).Table(table.ProductReview).
+	query := db.WithContext(ctx).
 		Where(column.ProductID.Eq(productID)).
+		Preload("Photos", inIDOrder).
 		Order(column.CreatedAt.Desc()).
 		Order(column.ID.Desc()).
 		Limit(limit)
@@ -115,6 +116,75 @@ func (r *ProductReviewRepositoryImpl) FindPageByProductID(ctx context.Context, d
 	err := query.Find(reviewList).Error
 	if err != nil {
 		return errkit.AddFuncName(err, "repository.(*ProductReviewRepositoryImpl).FindPageByProductID")
+	}
+	return nil
+}
+
+func inIDOrder(db *gorm.DB) *gorm.DB {
+	return db.Order(column.ID.Str())
+}
+
+// FindPageBySellerID returns the reviews of all products of the seller, newest first.
+func (r *ProductReviewRepositoryImpl) FindPageBySellerID(ctx context.Context, db *gorm.DB, reviewList *entity.ProductReviewList, sellerID int64, unanswered bool, cursor pagination.Cursor, hasCursor bool, limit int) error {
+	products := db.Model(&entity.Product{}).Select(column.ID.Str()).Where(column.SellerID.Eq(sellerID))
+	query := db.WithContext(ctx).
+		Where(column.ProductID.InSubquery(products)).
+		Preload("Photos", inIDOrder).
+		Order(column.CreatedAt.Desc()).
+		Order(column.ID.Desc()).
+		Limit(limit)
+	if unanswered {
+		query = query.Where(column.SellerReply.Eq(""))
+	}
+	if hasCursor {
+		q, cAt, cID := column.KeysetBefore(cursor.CreatedAt, cursor.ID)
+		query = query.Where(q, cAt, cID)
+	}
+	if err := query.Find(reviewList).Error; err != nil {
+		return errkit.AddFuncName(err, "repository.(*ProductReviewRepositoryImpl).FindPageBySellerID")
+	}
+	return nil
+}
+
+// FindByIDForUpdate locks the review until the end of the transaction.
+func (r *ProductReviewRepositoryImpl) FindByIDForUpdate(ctx context.Context, db *gorm.DB, review *entity.ProductReview, id int64) error {
+	err := db.WithContext(ctx).Clauses(lockForUpdate()).
+		Where(column.ID.Eq(id)).
+		Preload("Photos", inIDOrder).
+		Take(review).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetMessage(errkit.SetCode(err, http.StatusNotFound), "product review not found")
+		}
+		return errkit.AddFuncName(err, "repository.(*ProductReviewRepositoryImpl).FindByIDForUpdate")
+	}
+	return nil
+}
+
+// SetReply stores the reply of the seller. It does not change the time of the review.
+func (r *ProductReviewRepositoryImpl) SetReply(ctx context.Context, db *gorm.DB, review *entity.ProductReview) error {
+	err := db.WithContext(ctx).Model(&entity.ProductReview{}).
+		Where(column.ID.Eq(review.ID)).
+		UpdateColumns(map[string]any{
+			column.SellerReply.Str():     review.SellerReply,
+			column.SellerRepliedAt.Str(): review.SellerRepliedAt,
+		}).Error
+	if err != nil {
+		return errkit.AddFuncName(err, "repository.(*ProductReviewRepositoryImpl).SetReply")
+	}
+	return nil
+}
+
+func (r *ProductReviewRepositoryImpl) CreatePhoto(ctx context.Context, db *gorm.DB, photo *entity.ProductReviewPhoto) error {
+	if err := db.WithContext(ctx).Create(photo).Error; err != nil {
+		return errkit.AddFuncName(err, "repository.(*ProductReviewRepositoryImpl).CreatePhoto")
+	}
+	return nil
+}
+
+func (r *ProductReviewRepositoryImpl) DeletePhoto(ctx context.Context, db *gorm.DB, photo *entity.ProductReviewPhoto) error {
+	if err := db.WithContext(ctx).Where(column.ID.Eq(photo.ID)).Delete(&entity.ProductReviewPhoto{}).Error; err != nil {
+		return errkit.AddFuncName(err, "repository.(*ProductReviewRepositoryImpl).DeletePhoto")
 	}
 	return nil
 }
@@ -172,5 +242,20 @@ func (r *ProductReviewRepositoryImpl) FindStatsByProductID(ctx context.Context, 
 		return errkit.AddFuncName(err, "repository.(*ProductReviewRepositoryImpl).FindStatsByProductID")
 	}
 	stats.AverageRating = roundAverageRating(stats.AverageRating)
+	return nil
+}
+
+// FindByProductIDAndUserID finds the only review that a user can have for a product.
+// Without one, review.ID stays 0.
+func (r *ProductReviewRepositoryImpl) FindByProductIDAndUserID(ctx context.Context, db *gorm.DB, review *entity.ProductReview, productID int64, userID int64) error {
+	err := db.WithContext(ctx).
+		Where(column.ProductID.Eq(productID)).
+		Where(column.UserID.Eq(userID)).
+		Preload("Photos", inIDOrder).
+		Limit(1).
+		Find(review).Error
+	if err != nil {
+		return errkit.AddFuncName(err, "repository.(*ProductReviewRepositoryImpl).FindByProductIDAndUserID")
+	}
 	return nil
 }

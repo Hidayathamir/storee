@@ -20,17 +20,32 @@ var _ productreviewusecase.ProductReviewUsecase = &ProductReviewUsecaseMock{}
 //
 //		// make and configure a mocked productreviewusecase.ProductReviewUsecase
 //		mockedProductReviewUsecase := &ProductReviewUsecaseMock{
+//			AddPhotoFunc: func(ctx context.Context, req dto.AddReviewPhotoRequest) (dto.ProductReviewResponse, error) {
+//				panic("mock out the AddPhoto method")
+//			},
 //			CreateFunc: func(ctx context.Context, req dto.CreateProductReviewRequest) (dto.ProductReviewResponse, error) {
 //				panic("mock out the Create method")
 //			},
 //			DeleteFunc: func(ctx context.Context, req dto.DeleteProductReviewRequest) error {
 //				panic("mock out the Delete method")
 //			},
+//			DeletePhotoFunc: func(ctx context.Context, req dto.DeleteReviewPhotoRequest) (dto.ProductReviewResponse, error) {
+//				panic("mock out the DeletePhoto method")
+//			},
+//			GetMineFunc: func(ctx context.Context, req dto.GetMyReviewRequest) (dto.MyReviewResponse, error) {
+//				panic("mock out the GetMine method")
+//			},
 //			GetSummaryFunc: func(ctx context.Context, req dto.GetProductReviewSummaryRequest) (dto.ProductReviewSummaryResponse, error) {
 //				panic("mock out the GetSummary method")
 //			},
 //			ListByProductFunc: func(ctx context.Context, req dto.ListProductReviewsRequest) (dto.ListProductReviewsResponse, error) {
 //				panic("mock out the ListByProduct method")
+//			},
+//			ListBySellerFunc: func(ctx context.Context, req dto.ListSellerReviewsRequest) (dto.ListProductReviewsResponse, error) {
+//				panic("mock out the ListBySeller method")
+//			},
+//			ReplyFunc: func(ctx context.Context, req dto.ReplyToReviewRequest) (dto.ProductReviewResponse, error) {
+//				panic("mock out the Reply method")
 //			},
 //			UpdateFunc: func(ctx context.Context, req dto.UpdateProductReviewRequest) (dto.ProductReviewResponse, error) {
 //				panic("mock out the Update method")
@@ -42,11 +57,20 @@ var _ productreviewusecase.ProductReviewUsecase = &ProductReviewUsecaseMock{}
 //
 //	}
 type ProductReviewUsecaseMock struct {
+	// AddPhotoFunc mocks the AddPhoto method.
+	AddPhotoFunc func(ctx context.Context, req dto.AddReviewPhotoRequest) (dto.ProductReviewResponse, error)
+
 	// CreateFunc mocks the Create method.
 	CreateFunc func(ctx context.Context, req dto.CreateProductReviewRequest) (dto.ProductReviewResponse, error)
 
 	// DeleteFunc mocks the Delete method.
 	DeleteFunc func(ctx context.Context, req dto.DeleteProductReviewRequest) error
+
+	// DeletePhotoFunc mocks the DeletePhoto method.
+	DeletePhotoFunc func(ctx context.Context, req dto.DeleteReviewPhotoRequest) (dto.ProductReviewResponse, error)
+
+	// GetMineFunc mocks the GetMine method.
+	GetMineFunc func(ctx context.Context, req dto.GetMyReviewRequest) (dto.MyReviewResponse, error)
 
 	// GetSummaryFunc mocks the GetSummary method.
 	GetSummaryFunc func(ctx context.Context, req dto.GetProductReviewSummaryRequest) (dto.ProductReviewSummaryResponse, error)
@@ -54,11 +78,24 @@ type ProductReviewUsecaseMock struct {
 	// ListByProductFunc mocks the ListByProduct method.
 	ListByProductFunc func(ctx context.Context, req dto.ListProductReviewsRequest) (dto.ListProductReviewsResponse, error)
 
+	// ListBySellerFunc mocks the ListBySeller method.
+	ListBySellerFunc func(ctx context.Context, req dto.ListSellerReviewsRequest) (dto.ListProductReviewsResponse, error)
+
+	// ReplyFunc mocks the Reply method.
+	ReplyFunc func(ctx context.Context, req dto.ReplyToReviewRequest) (dto.ProductReviewResponse, error)
+
 	// UpdateFunc mocks the Update method.
 	UpdateFunc func(ctx context.Context, req dto.UpdateProductReviewRequest) (dto.ProductReviewResponse, error)
 
 	// calls tracks calls to the methods.
 	calls struct {
+		// AddPhoto holds details about calls to the AddPhoto method.
+		AddPhoto []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.AddReviewPhotoRequest
+		}
 		// Create holds details about calls to the Create method.
 		Create []struct {
 			// Ctx is the ctx argument value.
@@ -72,6 +109,20 @@ type ProductReviewUsecaseMock struct {
 			Ctx context.Context
 			// Req is the req argument value.
 			Req dto.DeleteProductReviewRequest
+		}
+		// DeletePhoto holds details about calls to the DeletePhoto method.
+		DeletePhoto []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.DeleteReviewPhotoRequest
+		}
+		// GetMine holds details about calls to the GetMine method.
+		GetMine []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.GetMyReviewRequest
 		}
 		// GetSummary holds details about calls to the GetSummary method.
 		GetSummary []struct {
@@ -87,6 +138,20 @@ type ProductReviewUsecaseMock struct {
 			// Req is the req argument value.
 			Req dto.ListProductReviewsRequest
 		}
+		// ListBySeller holds details about calls to the ListBySeller method.
+		ListBySeller []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.ListSellerReviewsRequest
+		}
+		// Reply holds details about calls to the Reply method.
+		Reply []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.ReplyToReviewRequest
+		}
 		// Update holds details about calls to the Update method.
 		Update []struct {
 			// Ctx is the ctx argument value.
@@ -95,11 +160,52 @@ type ProductReviewUsecaseMock struct {
 			Req dto.UpdateProductReviewRequest
 		}
 	}
+	lockAddPhoto      sync.RWMutex
 	lockCreate        sync.RWMutex
 	lockDelete        sync.RWMutex
+	lockDeletePhoto   sync.RWMutex
+	lockGetMine       sync.RWMutex
 	lockGetSummary    sync.RWMutex
 	lockListByProduct sync.RWMutex
+	lockListBySeller  sync.RWMutex
+	lockReply         sync.RWMutex
 	lockUpdate        sync.RWMutex
+}
+
+// AddPhoto calls AddPhotoFunc.
+func (mock *ProductReviewUsecaseMock) AddPhoto(ctx context.Context, req dto.AddReviewPhotoRequest) (dto.ProductReviewResponse, error) {
+	if mock.AddPhotoFunc == nil {
+		panic("ProductReviewUsecaseMock.AddPhotoFunc: method is nil but ProductReviewUsecase.AddPhoto was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.AddReviewPhotoRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockAddPhoto.Lock()
+	mock.calls.AddPhoto = append(mock.calls.AddPhoto, callInfo)
+	mock.lockAddPhoto.Unlock()
+	return mock.AddPhotoFunc(ctx, req)
+}
+
+// AddPhotoCalls gets all the calls that were made to AddPhoto.
+// Check the length with:
+//
+//	len(mockedProductReviewUsecase.AddPhotoCalls())
+func (mock *ProductReviewUsecaseMock) AddPhotoCalls() []struct {
+	Ctx context.Context
+	Req dto.AddReviewPhotoRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.AddReviewPhotoRequest
+	}
+	mock.lockAddPhoto.RLock()
+	calls = mock.calls.AddPhoto
+	mock.lockAddPhoto.RUnlock()
+	return calls
 }
 
 // Create calls CreateFunc.
@@ -174,6 +280,78 @@ func (mock *ProductReviewUsecaseMock) DeleteCalls() []struct {
 	return calls
 }
 
+// DeletePhoto calls DeletePhotoFunc.
+func (mock *ProductReviewUsecaseMock) DeletePhoto(ctx context.Context, req dto.DeleteReviewPhotoRequest) (dto.ProductReviewResponse, error) {
+	if mock.DeletePhotoFunc == nil {
+		panic("ProductReviewUsecaseMock.DeletePhotoFunc: method is nil but ProductReviewUsecase.DeletePhoto was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.DeleteReviewPhotoRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockDeletePhoto.Lock()
+	mock.calls.DeletePhoto = append(mock.calls.DeletePhoto, callInfo)
+	mock.lockDeletePhoto.Unlock()
+	return mock.DeletePhotoFunc(ctx, req)
+}
+
+// DeletePhotoCalls gets all the calls that were made to DeletePhoto.
+// Check the length with:
+//
+//	len(mockedProductReviewUsecase.DeletePhotoCalls())
+func (mock *ProductReviewUsecaseMock) DeletePhotoCalls() []struct {
+	Ctx context.Context
+	Req dto.DeleteReviewPhotoRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.DeleteReviewPhotoRequest
+	}
+	mock.lockDeletePhoto.RLock()
+	calls = mock.calls.DeletePhoto
+	mock.lockDeletePhoto.RUnlock()
+	return calls
+}
+
+// GetMine calls GetMineFunc.
+func (mock *ProductReviewUsecaseMock) GetMine(ctx context.Context, req dto.GetMyReviewRequest) (dto.MyReviewResponse, error) {
+	if mock.GetMineFunc == nil {
+		panic("ProductReviewUsecaseMock.GetMineFunc: method is nil but ProductReviewUsecase.GetMine was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.GetMyReviewRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockGetMine.Lock()
+	mock.calls.GetMine = append(mock.calls.GetMine, callInfo)
+	mock.lockGetMine.Unlock()
+	return mock.GetMineFunc(ctx, req)
+}
+
+// GetMineCalls gets all the calls that were made to GetMine.
+// Check the length with:
+//
+//	len(mockedProductReviewUsecase.GetMineCalls())
+func (mock *ProductReviewUsecaseMock) GetMineCalls() []struct {
+	Ctx context.Context
+	Req dto.GetMyReviewRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.GetMyReviewRequest
+	}
+	mock.lockGetMine.RLock()
+	calls = mock.calls.GetMine
+	mock.lockGetMine.RUnlock()
+	return calls
+}
+
 // GetSummary calls GetSummaryFunc.
 func (mock *ProductReviewUsecaseMock) GetSummary(ctx context.Context, req dto.GetProductReviewSummaryRequest) (dto.ProductReviewSummaryResponse, error) {
 	if mock.GetSummaryFunc == nil {
@@ -243,6 +421,78 @@ func (mock *ProductReviewUsecaseMock) ListByProductCalls() []struct {
 	mock.lockListByProduct.RLock()
 	calls = mock.calls.ListByProduct
 	mock.lockListByProduct.RUnlock()
+	return calls
+}
+
+// ListBySeller calls ListBySellerFunc.
+func (mock *ProductReviewUsecaseMock) ListBySeller(ctx context.Context, req dto.ListSellerReviewsRequest) (dto.ListProductReviewsResponse, error) {
+	if mock.ListBySellerFunc == nil {
+		panic("ProductReviewUsecaseMock.ListBySellerFunc: method is nil but ProductReviewUsecase.ListBySeller was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.ListSellerReviewsRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockListBySeller.Lock()
+	mock.calls.ListBySeller = append(mock.calls.ListBySeller, callInfo)
+	mock.lockListBySeller.Unlock()
+	return mock.ListBySellerFunc(ctx, req)
+}
+
+// ListBySellerCalls gets all the calls that were made to ListBySeller.
+// Check the length with:
+//
+//	len(mockedProductReviewUsecase.ListBySellerCalls())
+func (mock *ProductReviewUsecaseMock) ListBySellerCalls() []struct {
+	Ctx context.Context
+	Req dto.ListSellerReviewsRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.ListSellerReviewsRequest
+	}
+	mock.lockListBySeller.RLock()
+	calls = mock.calls.ListBySeller
+	mock.lockListBySeller.RUnlock()
+	return calls
+}
+
+// Reply calls ReplyFunc.
+func (mock *ProductReviewUsecaseMock) Reply(ctx context.Context, req dto.ReplyToReviewRequest) (dto.ProductReviewResponse, error) {
+	if mock.ReplyFunc == nil {
+		panic("ProductReviewUsecaseMock.ReplyFunc: method is nil but ProductReviewUsecase.Reply was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.ReplyToReviewRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockReply.Lock()
+	mock.calls.Reply = append(mock.calls.Reply, callInfo)
+	mock.lockReply.Unlock()
+	return mock.ReplyFunc(ctx, req)
+}
+
+// ReplyCalls gets all the calls that were made to Reply.
+// Check the length with:
+//
+//	len(mockedProductReviewUsecase.ReplyCalls())
+func (mock *ProductReviewUsecaseMock) ReplyCalls() []struct {
+	Ctx context.Context
+	Req dto.ReplyToReviewRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.ReplyToReviewRequest
+	}
+	mock.lockReply.RLock()
+	calls = mock.calls.Reply
+	mock.lockReply.RUnlock()
 	return calls
 }
 

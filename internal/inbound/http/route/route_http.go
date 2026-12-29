@@ -66,8 +66,10 @@ func setupProductPublicRoute(router fiber.Router, controllers *dependency_inject
 	{
 		products.Get("", middlewares.OptionalAuthMiddleware, controllers.ProductController.List)
 		products.Get("/_search", middlewares.OptionalAuthMiddleware, controllers.ProductSearchController.Search)
+		products.Get("/_reviews", middlewares.AuthMiddleware, controllers.ProductReviewController.ListBySeller)
 		products.Get("/:id", middlewares.OptionalAuthMiddleware, controllers.ProductController.GetByID)
 		products.Get("/:id/reviews", middlewares.OptionalAuthMiddleware, controllers.ProductReviewController.ListByProduct)
+		products.Get("/:id/reviews/_mine", middlewares.AuthMiddleware, controllers.ProductReviewController.GetMine)
 		products.Get("/:id/reviews/summary", middlewares.OptionalAuthMiddleware, controllers.ProductReviewController.GetSummary)
 	}
 	users := router.Group("/users")
@@ -161,6 +163,9 @@ func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Contr
 		products.Post("/_reindex", middlewares.AuthMiddleware, middlewares.AdminMiddleware, controllers.ProductSearchController.Reindex)
 		products.Put("/:id/reviews/:review_id", middlewares.AuthMiddleware, controllers.ProductReviewController.Update)
 		products.Delete("/:id/reviews/:review_id", middlewares.AuthMiddleware, controllers.ProductReviewController.Delete)
+		products.Post("/:id/reviews/:review_id/photos", middlewares.AuthMiddleware, controllers.ProductReviewController.AddPhoto)
+		products.Delete("/:id/reviews/:review_id/photos/:photo_id", middlewares.AuthMiddleware, controllers.ProductReviewController.DeletePhoto)
+		products.Put("/:id/reviews/:review_id/reply", middlewares.AuthMiddleware, controllers.ProductReviewController.Reply)
 		products.Post("/:id/variants", middlewares.AuthMiddleware, controllers.ProductVariantController.Create)
 		products.Get("/:id/variants", middlewares.AuthMiddleware, controllers.ProductVariantController.List)
 	}

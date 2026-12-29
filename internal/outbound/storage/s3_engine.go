@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net/http"
 
 	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/dto"
@@ -98,7 +99,9 @@ func (c *s3Engine) DeleteObject(ctx context.Context, req dto.S3DeleteObjectReque
 }
 
 func (c *s3Engine) putBytes(ctx context.Context, bucket string, key string, data []byte) error {
-	_, err := c.AWSS3Client.PutObject(ctx, &s3.PutObjectInput{Bucket: &bucket, Key: &key, Body: bytes.NewReader(data)})
+	// The reason the type is set is because a browser downloads a file without one, and does not show it.
+	contentType := http.DetectContentType(data)
+	_, err := c.AWSS3Client.PutObject(ctx, &s3.PutObjectInput{Bucket: &bucket, Key: &key, Body: bytes.NewReader(data), ContentType: &contentType})
 	if err != nil {
 		return errkit.AddFuncName(err, "storage.(*s3Engine).putBytes")
 	}

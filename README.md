@@ -137,12 +137,15 @@ Release the old `storee-web` too. `storee-new-data.dump` keeps the lost data, so
 | Decide a disputed return, list every order | no | no | yes |
 | Read reported chat messages, resolve a report | no | no | yes, but not about their own chat |
 | Ban a user, remove a ban | no | no | yes, but not another admin |
+| Reply to a review | no | own products | no |
+| Delete a review | own | no | all |
 | Manage categories, rebuild the search index | no | no | yes |
 | See draft products | no | own, with `seller_id` in the list and search | all, with `seller_id` in the list and search |
 
 - A shop voucher discounts only the items of that shop. A platform voucher discounts the whole cart.
 - A checkout makes one order per shop. One payment covers all of them, so they are paid, cancelled or expired together. Each seller then ships only their own order.
 - A seller cannot buy their own products.
+- Only a buyer with a completed order can review the product, once (`GET /api/products/{id}/reviews/_mine` tells it). The review can have 5 photos (JPEG, PNG, WebP or GIF, up to 10 MB each); they are public. The seller of the product can write one reply and change it later. An admin can delete any review. `GET /api/products/_reviews?unanswered=true` lists the reviews that a seller must still answer.
 - Each shop has a public page. `GET /api/users/{id}/shop` gives its description, its number of active products and followers, and its rating: the average of all reviews of its products. A banned shop shows only its name.
 - The buyer pays shipping for each shop: price per kilogram (rounded up) by courier and by the zone of the buyer's province. The prices in `internal/entity/shipping_entity.go` are examples, not real courier prices. An unknown province gets the highest price.
 - Chat (`/api/chats`): a user can write to a shop that has an active product. A shop can write only to a user who wrote to it or ordered from it. Two users with a chat or an order can always write to each other. Only the two users see the messages, except after a report. A message can show one active product of the two users. A photo (JPEG, PNG, WebP or GIF, up to 10 MB) is its own message; the private bucket `chat-photo` keeps it, and the API shows it only to the two users, and to an admin after a report. The web page asks for new messages every few seconds.

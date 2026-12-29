@@ -176,6 +176,7 @@ type Storages struct {
 	ProductStorage storage.ProductStorage
 	AvatarStorage  storage.AvatarStorage
 	ChatStorage    storage.ChatStorage
+	ReviewStorage  storage.ReviewStorage
 }
 
 func SetupStorages(cfg *config.Config, awsS3Client *s3.Client) *Storages {
@@ -191,10 +192,15 @@ func SetupStorages(cfg *config.Config, awsS3Client *s3.Client) *Storages {
 	chatStorage = storage.NewChatStorage(cfg, awsS3Client)
 	chatStorage = storage.NewChatStorageMwLogger(chatStorage)
 
+	var reviewStorage storage.ReviewStorage
+	reviewStorage = storage.NewReviewStorage(cfg, awsS3Client)
+	reviewStorage = storage.NewReviewStorageMwLogger(reviewStorage)
+
 	return &Storages{
 		ProductStorage: productStorage,
 		AvatarStorage:  avatarStorage,
 		ChatStorage:    chatStorage,
+		ReviewStorage:  reviewStorage,
 	}
 }
 

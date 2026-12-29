@@ -1806,6 +1806,48 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/products/_reviews": {
+            "get": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Reviews of all products of the current user, newest first, cursor paginated",
+                "tags": [
+                    "product-reviews"
+                ],
+                "summary": "List the reviews of my shop",
+                "parameters": [
+                    {
+                        "type": "boolean",
+                        "description": "Only reviews without a reply",
+                        "name": "unanswered",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Cursor",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Limit",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListProductReviewsResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/products/_search": {
             "get": {
                 "description": "Full-text product search via Elasticsearch; guests see active only",
@@ -2133,6 +2175,37 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/products/{id}/reviews/_mine": {
+            "get": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "The current user's own review, or null, and if the current user can write one",
+                "tags": [
+                    "product-reviews"
+                ],
+                "summary": "Get my review of a product",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Product ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_MyReviewResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/products/{id}/reviews/summary": {
             "get": {
                 "description": "Get average rating and review count for one product",
@@ -2211,7 +2284,7 @@ const docTemplate = `{
                         "SimpleApiKeyAuth": []
                     }
                 ],
-                "description": "Delete the current user's review of a product",
+                "description": "Delete the current user's review of a product; an admin deletes any review",
                 "tags": [
                     "product-reviews"
                 ],
@@ -2230,6 +2303,146 @@ const docTemplate = `{
                         "name": "review_id",
                         "in": "path",
                         "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ProductReviewResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/products/{id}/reviews/{review_id}/photos": {
+            "post": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Add one photo (multipart field: file) to the current user's review; a review can have 5 photos",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "tags": [
+                    "product-reviews"
+                ],
+                "summary": "Add a review photo",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Product ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Review ID",
+                        "name": "review_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "JPEG, PNG, WebP or GIF, up to 10 MB",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ProductReviewResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/products/{id}/reviews/{review_id}/photos/{photo_id}": {
+            "delete": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Delete one photo of the current user's review",
+                "tags": [
+                    "product-reviews"
+                ],
+                "summary": "Delete a review photo",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Product ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Review ID",
+                        "name": "review_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Photo ID",
+                        "name": "photo_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ProductReviewResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/products/{id}/reviews/{review_id}/reply": {
+            "put": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "The seller of the product answers a review; a new reply replaces the old one",
+                "tags": [
+                    "product-reviews"
+                ],
+                "summary": "Reply to a review",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Product ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Review ID",
+                        "name": "review_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Reply",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ReplyToReviewRequest"
+                        }
                     }
                 ],
                 "responses": {
@@ -4319,6 +4532,17 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.MyReviewResponse": {
+            "type": "object",
+            "properties": {
+                "can_review": {
+                    "type": "boolean"
+                },
+                "review": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ProductReviewResponse"
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.NotificationResponse": {
             "type": "object",
             "properties": {
@@ -4618,19 +4842,37 @@ const docTemplate = `{
         "github_com_Hidayathamir_storee_internal_dto.ProductReviewResponse": {
             "type": "object",
             "properties": {
+                "author": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ReviewAuthor"
+                },
                 "created_at": {
                     "type": "string"
                 },
                 "id": {
                     "type": "integer"
                 },
+                "photos": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ReviewPhotoResponse"
+                    }
+                },
                 "product_id": {
                     "type": "integer"
+                },
+                "product_name": {
+                    "type": "string"
                 },
                 "rating": {
                     "type": "integer"
                 },
                 "review_text": {
+                    "type": "string"
+                },
+                "seller_replied_at": {
+                    "type": "string"
+                },
+                "seller_reply": {
                     "type": "string"
                 },
                 "updated_at": {
@@ -4743,6 +4985,18 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.ReplyToReviewRequest": {
+            "type": "object",
+            "required": [
+                "text"
+            ],
+            "properties": {
+                "text": {
+                    "type": "string",
+                    "maxLength": 2000
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.RequestReturnRequest": {
             "type": "object",
             "required": [
@@ -4796,6 +5050,28 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "seller_note": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_dto.ReviewAuthor": {
+            "type": "object",
+            "properties": {
+                "avatar_url": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_dto.ReviewPhotoResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer"
+                },
+                "url": {
                     "type": "string"
                 }
             }
@@ -6004,6 +6280,23 @@ const docTemplate = `{
             "properties": {
                 "data": {
                     "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ListWishlistResponse"
+                },
+                "error_detail": {
+                    "type": "string"
+                },
+                "error_message": {
+                    "type": "string"
+                },
+                "paging": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_MyReviewResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.MyReviewResponse"
                 },
                 "error_detail": {
                     "type": "string"

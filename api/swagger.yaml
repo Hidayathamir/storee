@@ -740,6 +740,13 @@ definitions:
     required:
     - up_to_id
     type: object
+  github_com_Hidayathamir_storee_internal_dto.MyReviewResponse:
+    properties:
+      can_review:
+        type: boolean
+      review:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ProductReviewResponse'
+    type: object
   github_com_Hidayathamir_storee_internal_dto.NotificationResponse:
     properties:
       created_at:
@@ -937,15 +944,27 @@ definitions:
     type: object
   github_com_Hidayathamir_storee_internal_dto.ProductReviewResponse:
     properties:
+      author:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ReviewAuthor'
       created_at:
         type: string
       id:
         type: integer
+      photos:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ReviewPhotoResponse'
+        type: array
       product_id:
         type: integer
+      product_name:
+        type: string
       rating:
         type: integer
       review_text:
+        type: string
+      seller_replied_at:
+        type: string
+      seller_reply:
         type: string
       updated_at:
         type: string
@@ -1021,6 +1040,14 @@ definitions:
       indexed:
         type: integer
     type: object
+  github_com_Hidayathamir_storee_internal_dto.ReplyToReviewRequest:
+    properties:
+      text:
+        maxLength: 2000
+        type: string
+    required:
+    - text
+    type: object
   github_com_Hidayathamir_storee_internal_dto.RequestReturnRequest:
     properties:
       detail:
@@ -1058,6 +1085,20 @@ definitions:
       reason:
         type: string
       seller_note:
+        type: string
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.ReviewAuthor:
+    properties:
+      avatar_url:
+        type: string
+      name:
+        type: string
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.ReviewPhotoResponse:
+    properties:
+      id:
+        type: integer
+      url:
         type: string
     type: object
   github_com_Hidayathamir_storee_internal_dto.SearchFacets:
@@ -1868,6 +1909,17 @@ definitions:
   : properties:
       data:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ListWishlistResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_MyReviewResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.MyReviewResponse'
       error_detail:
         type: string
       error_message:
@@ -3276,6 +3328,33 @@ paths:
       summary: Reindex products
       tags:
       - products
+  /api/products/_reviews:
+    get:
+      description: Reviews of all products of the current user, newest first, cursor
+        paginated
+      parameters:
+      - description: Only reviews without a reply
+        in: query
+        name: unanswered
+        type: boolean
+      - description: Cursor
+        in: query
+        name: cursor
+        type: string
+      - description: Limit
+        in: query
+        name: limit
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListProductReviewsResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: List the reviews of my shop
+      tags:
+      - product-reviews
   /api/products/_search:
     get:
       description: Full-text product search via Elasticsearch; guests see active only
@@ -3487,9 +3566,30 @@ paths:
       summary: Create product review
       tags:
       - product-reviews
+  /api/products/{id}/reviews/_mine:
+    get:
+      description: The current user's own review, or null, and if the current user
+        can write one
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_MyReviewResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Get my review of a product
+      tags:
+      - product-reviews
   /api/products/{id}/reviews/{review_id}:
     delete:
-      description: Delete the current user's review of a product
+      description: Delete the current user's review of a product; an admin deletes
+        any review
       parameters:
       - description: Product ID
         in: path
@@ -3538,6 +3638,98 @@ paths:
       security:
       - SimpleApiKeyAuth: []
       summary: Update product review
+      tags:
+      - product-reviews
+  /api/products/{id}/reviews/{review_id}/photos:
+    post:
+      consumes:
+      - multipart/form-data
+      description: 'Add one photo (multipart field: file) to the current user''s review;
+        a review can have 5 photos'
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Review ID
+        in: path
+        name: review_id
+        required: true
+        type: integer
+      - description: JPEG, PNG, WebP or GIF, up to 10 MB
+        in: formData
+        name: file
+        required: true
+        type: file
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ProductReviewResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Add a review photo
+      tags:
+      - product-reviews
+  /api/products/{id}/reviews/{review_id}/photos/{photo_id}:
+    delete:
+      description: Delete one photo of the current user's review
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Review ID
+        in: path
+        name: review_id
+        required: true
+        type: integer
+      - description: Photo ID
+        in: path
+        name: photo_id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ProductReviewResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Delete a review photo
+      tags:
+      - product-reviews
+  /api/products/{id}/reviews/{review_id}/reply:
+    put:
+      description: The seller of the product answers a review; a new reply replaces
+        the old one
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Review ID
+        in: path
+        name: review_id
+        required: true
+        type: integer
+      - description: Reply
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ReplyToReviewRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ProductReviewResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Reply to a review
       tags:
       - product-reviews
   /api/products/{id}/reviews/summary:
