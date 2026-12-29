@@ -6036,6 +6036,20 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.ShipmentEventResponse": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "place": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.ShipmentResponse": {
             "type": "object",
             "properties": {
@@ -6047,6 +6061,12 @@ const docTemplate = `{
                 },
                 "delivered_at": {
                     "type": "string"
+                },
+                "events": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ShipmentEventResponse"
+                    }
                 },
                 "id": {
                     "type": "integer"

@@ -86,6 +86,7 @@ func main() {
 		{"unpaid orders cancelled", orderUsecase.ExpirePending},
 		{"orders of banned sellers refunded", orderUsecase.CancelOfBannedSellers},
 		{"unshipped orders refunded", orderUsecase.CancelUnshipped},
+		{"parcels moved", shipmentUsecase.MoveParcels},
 		{"shipped orders completed", shipmentUsecase.CompleteDue},
 		{"returns of banned sellers disputed", shipmentUsecase.DisputeOfBannedSellers},
 		{"unanswered returns refunded", shipmentUsecase.RefundDue},

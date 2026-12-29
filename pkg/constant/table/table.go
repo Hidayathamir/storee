@@ -20,6 +20,7 @@ const (
 	Refund               = "refunds"
 	Payment              = "payments"
 	Shipment             = "shipments"
+	ShipmentEvent        = "shipment_events"
 	ProductReview        = "product_reviews"
 	ProductReviewPhoto   = "product_review_photos"
 	Voucher              = "vouchers"

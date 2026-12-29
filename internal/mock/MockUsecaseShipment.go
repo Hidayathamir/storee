@@ -42,6 +42,9 @@ var _ shipmentusecase.ShipmentUsecase = &ShipmentUsecaseMock{}
 //			GetByOrderIDFunc: func(ctx context.Context, req dto.GetShipmentRequest) (dto.ShipmentResponse, error) {
 //				panic("mock out the GetByOrderID method")
 //			},
+//			MoveParcelsFunc: func(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error) {
+//				panic("mock out the MoveParcels method")
+//			},
 //			RefundDueFunc: func(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error) {
 //				panic("mock out the RefundDue method")
 //			},
@@ -78,6 +81,9 @@ type ShipmentUsecaseMock struct {
 
 	// GetByOrderIDFunc mocks the GetByOrderID method.
 	GetByOrderIDFunc func(ctx context.Context, req dto.GetShipmentRequest) (dto.ShipmentResponse, error)
+
+	// MoveParcelsFunc mocks the MoveParcels method.
+	MoveParcelsFunc func(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error)
 
 	// RefundDueFunc mocks the RefundDue method.
 	RefundDueFunc func(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error)
@@ -147,6 +153,17 @@ type ShipmentUsecaseMock struct {
 			// Req is the req argument value.
 			Req dto.GetShipmentRequest
 		}
+		// MoveParcels holds details about calls to the MoveParcels method.
+		MoveParcels []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Now is the now argument value.
+			Now time.Time
+			// Limit is the limit argument value.
+			Limit int
+			// ExcludeIDs is the excludeIDs argument value.
+			ExcludeIDs []int64
+		}
 		// RefundDue holds details about calls to the RefundDue method.
 		RefundDue []struct {
 			// Ctx is the ctx argument value.
@@ -180,6 +197,7 @@ type ShipmentUsecaseMock struct {
 	lockDisputeOfBannedSellers sync.RWMutex
 	lockDisputeReturn          sync.RWMutex
 	lockGetByOrderID           sync.RWMutex
+	lockMoveParcels            sync.RWMutex
 	lockRefundDue              sync.RWMutex
 	lockRejectReturn           sync.RWMutex
 	lockRequestReturn          sync.RWMutex
@@ -450,6 +468,50 @@ func (mock *ShipmentUsecaseMock) GetByOrderIDCalls() []struct {
 	mock.lockGetByOrderID.RLock()
 	calls = mock.calls.GetByOrderID
 	mock.lockGetByOrderID.RUnlock()
+	return calls
+}
+
+// MoveParcels calls MoveParcelsFunc.
+func (mock *ShipmentUsecaseMock) MoveParcels(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error) {
+	if mock.MoveParcelsFunc == nil {
+		panic("ShipmentUsecaseMock.MoveParcelsFunc: method is nil but ShipmentUsecase.MoveParcels was just called")
+	}
+	callInfo := struct {
+		Ctx        context.Context
+		Now        time.Time
+		Limit      int
+		ExcludeIDs []int64
+	}{
+		Ctx:        ctx,
+		Now:        now,
+		Limit:      limit,
+		ExcludeIDs: excludeIDs,
+	}
+	mock.lockMoveParcels.Lock()
+	mock.calls.MoveParcels = append(mock.calls.MoveParcels, callInfo)
+	mock.lockMoveParcels.Unlock()
+	return mock.MoveParcelsFunc(ctx, now, limit, excludeIDs)
+}
+
+// MoveParcelsCalls gets all the calls that were made to MoveParcels.
+// Check the length with:
+//
+//	len(mockedShipmentUsecase.MoveParcelsCalls())
+func (mock *ShipmentUsecaseMock) MoveParcelsCalls() []struct {
+	Ctx        context.Context
+	Now        time.Time
+	Limit      int
+	ExcludeIDs []int64
+} {
+	var calls []struct {
+		Ctx        context.Context
+		Now        time.Time
+		Limit      int
+		ExcludeIDs []int64
+	}
+	mock.lockMoveParcels.RLock()
+	calls = mock.calls.MoveParcels
+	mock.lockMoveParcels.RUnlock()
 	return calls
 }
 

@@ -76,6 +76,7 @@
     "ship_ttl_seconds": 259200,
     "auto_complete_seconds": 604800,
     "return_answer_seconds": 259200,
+    "courier_step_seconds": 60,
     "expiry_poll_interval_seconds": 10,
     "expiry_batch_size": 100,
     "expiry_max_batches": 10

@@ -9,6 +9,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/outbound/repository"
 	"gorm.io/gorm"
 	"sync"
+	"time"
 )
 
 // Ensure, that ShipmentRepositoryMock does implement repository.ShipmentRepository.
@@ -21,8 +22,14 @@ var _ repository.ShipmentRepository = &ShipmentRepositoryMock{}
 //
 //		// make and configure a mocked repository.ShipmentRepository
 //		mockedShipmentRepository := &ShipmentRepositoryMock{
+//			AddEventFunc: func(ctx context.Context, db *gorm.DB, event *entity.ShipmentEvent) error {
+//				panic("mock out the AddEvent method")
+//			},
 //			CreateFunc: func(ctx context.Context, db *gorm.DB, shipment *entity.Shipment) error {
 //				panic("mock out the Create method")
+//			},
+//			FindByIDForUpdateFunc: func(ctx context.Context, db *gorm.DB, shipment *entity.Shipment, id int64) error {
+//				panic("mock out the FindByIDForUpdate method")
 //			},
 //			FindByOrderIDFunc: func(ctx context.Context, db *gorm.DB, shipment *entity.Shipment, orderID int64) error {
 //				panic("mock out the FindByOrderID method")
@@ -30,8 +37,17 @@ var _ repository.ShipmentRepository = &ShipmentRepositoryMock{}
 //			FindByOrderIDForUpdateFunc: func(ctx context.Context, db *gorm.DB, shipment *entity.Shipment, orderID int64) error {
 //				panic("mock out the FindByOrderIDForUpdate method")
 //			},
+//			FindEventsFunc: func(ctx context.Context, db *gorm.DB, eventList *entity.ShipmentEventList, shipmentID int64) error {
+//				panic("mock out the FindEvents method")
+//			},
+//			FindMovingIDsFunc: func(ctx context.Context, db *gorm.DB, ids *[]int64, now time.Time, limit int, excludeIDs []int64) error {
+//				panic("mock out the FindMovingIDs method")
+//			},
 //			MarkDeliveredFunc: func(ctx context.Context, db *gorm.DB, shipment *entity.Shipment) error {
 //				panic("mock out the MarkDelivered method")
+//			},
+//			SetNextStepAtFunc: func(ctx context.Context, db *gorm.DB, shipmentID int64, at *time.Time) error {
+//				panic("mock out the SetNextStepAt method")
 //			},
 //		}
 //
@@ -40,8 +56,14 @@ var _ repository.ShipmentRepository = &ShipmentRepositoryMock{}
 //
 //	}
 type ShipmentRepositoryMock struct {
+	// AddEventFunc mocks the AddEvent method.
+	AddEventFunc func(ctx context.Context, db *gorm.DB, event *entity.ShipmentEvent) error
+
 	// CreateFunc mocks the Create method.
 	CreateFunc func(ctx context.Context, db *gorm.DB, shipment *entity.Shipment) error
+
+	// FindByIDForUpdateFunc mocks the FindByIDForUpdate method.
+	FindByIDForUpdateFunc func(ctx context.Context, db *gorm.DB, shipment *entity.Shipment, id int64) error
 
 	// FindByOrderIDFunc mocks the FindByOrderID method.
 	FindByOrderIDFunc func(ctx context.Context, db *gorm.DB, shipment *entity.Shipment, orderID int64) error
@@ -49,11 +71,29 @@ type ShipmentRepositoryMock struct {
 	// FindByOrderIDForUpdateFunc mocks the FindByOrderIDForUpdate method.
 	FindByOrderIDForUpdateFunc func(ctx context.Context, db *gorm.DB, shipment *entity.Shipment, orderID int64) error
 
+	// FindEventsFunc mocks the FindEvents method.
+	FindEventsFunc func(ctx context.Context, db *gorm.DB, eventList *entity.ShipmentEventList, shipmentID int64) error
+
+	// FindMovingIDsFunc mocks the FindMovingIDs method.
+	FindMovingIDsFunc func(ctx context.Context, db *gorm.DB, ids *[]int64, now time.Time, limit int, excludeIDs []int64) error
+
 	// MarkDeliveredFunc mocks the MarkDelivered method.
 	MarkDeliveredFunc func(ctx context.Context, db *gorm.DB, shipment *entity.Shipment) error
 
+	// SetNextStepAtFunc mocks the SetNextStepAt method.
+	SetNextStepAtFunc func(ctx context.Context, db *gorm.DB, shipmentID int64, at *time.Time) error
+
 	// calls tracks calls to the methods.
 	calls struct {
+		// AddEvent holds details about calls to the AddEvent method.
+		AddEvent []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// Event is the event argument value.
+			Event *entity.ShipmentEvent
+		}
 		// Create holds details about calls to the Create method.
 		Create []struct {
 			// Ctx is the ctx argument value.
@@ -62,6 +102,17 @@ type ShipmentRepositoryMock struct {
 			Db *gorm.DB
 			// Shipment is the shipment argument value.
 			Shipment *entity.Shipment
+		}
+		// FindByIDForUpdate holds details about calls to the FindByIDForUpdate method.
+		FindByIDForUpdate []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// Shipment is the shipment argument value.
+			Shipment *entity.Shipment
+			// ID is the id argument value.
+			ID int64
 		}
 		// FindByOrderID holds details about calls to the FindByOrderID method.
 		FindByOrderID []struct {
@@ -85,6 +136,32 @@ type ShipmentRepositoryMock struct {
 			// OrderID is the orderID argument value.
 			OrderID int64
 		}
+		// FindEvents holds details about calls to the FindEvents method.
+		FindEvents []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// EventList is the eventList argument value.
+			EventList *entity.ShipmentEventList
+			// ShipmentID is the shipmentID argument value.
+			ShipmentID int64
+		}
+		// FindMovingIDs holds details about calls to the FindMovingIDs method.
+		FindMovingIDs []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// Ids is the ids argument value.
+			Ids *[]int64
+			// Now is the now argument value.
+			Now time.Time
+			// Limit is the limit argument value.
+			Limit int
+			// ExcludeIDs is the excludeIDs argument value.
+			ExcludeIDs []int64
+		}
 		// MarkDelivered holds details about calls to the MarkDelivered method.
 		MarkDelivered []struct {
 			// Ctx is the ctx argument value.
@@ -94,11 +171,67 @@ type ShipmentRepositoryMock struct {
 			// Shipment is the shipment argument value.
 			Shipment *entity.Shipment
 		}
+		// SetNextStepAt holds details about calls to the SetNextStepAt method.
+		SetNextStepAt []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// ShipmentID is the shipmentID argument value.
+			ShipmentID int64
+			// At is the at argument value.
+			At *time.Time
+		}
 	}
+	lockAddEvent               sync.RWMutex
 	lockCreate                 sync.RWMutex
+	lockFindByIDForUpdate      sync.RWMutex
 	lockFindByOrderID          sync.RWMutex
 	lockFindByOrderIDForUpdate sync.RWMutex
+	lockFindEvents             sync.RWMutex
+	lockFindMovingIDs          sync.RWMutex
 	lockMarkDelivered          sync.RWMutex
+	lockSetNextStepAt          sync.RWMutex
+}
+
+// AddEvent calls AddEventFunc.
+func (mock *ShipmentRepositoryMock) AddEvent(ctx context.Context, db *gorm.DB, event *entity.ShipmentEvent) error {
+	if mock.AddEventFunc == nil {
+		panic("ShipmentRepositoryMock.AddEventFunc: method is nil but ShipmentRepository.AddEvent was just called")
+	}
+	callInfo := struct {
+		Ctx   context.Context
+		Db    *gorm.DB
+		Event *entity.ShipmentEvent
+	}{
+		Ctx:   ctx,
+		Db:    db,
+		Event: event,
+	}
+	mock.lockAddEvent.Lock()
+	mock.calls.AddEvent = append(mock.calls.AddEvent, callInfo)
+	mock.lockAddEvent.Unlock()
+	return mock.AddEventFunc(ctx, db, event)
+}
+
+// AddEventCalls gets all the calls that were made to AddEvent.
+// Check the length with:
+//
+//	len(mockedShipmentRepository.AddEventCalls())
+func (mock *ShipmentRepositoryMock) AddEventCalls() []struct {
+	Ctx   context.Context
+	Db    *gorm.DB
+	Event *entity.ShipmentEvent
+} {
+	var calls []struct {
+		Ctx   context.Context
+		Db    *gorm.DB
+		Event *entity.ShipmentEvent
+	}
+	mock.lockAddEvent.RLock()
+	calls = mock.calls.AddEvent
+	mock.lockAddEvent.RUnlock()
+	return calls
 }
 
 // Create calls CreateFunc.
@@ -138,6 +271,50 @@ func (mock *ShipmentRepositoryMock) CreateCalls() []struct {
 	mock.lockCreate.RLock()
 	calls = mock.calls.Create
 	mock.lockCreate.RUnlock()
+	return calls
+}
+
+// FindByIDForUpdate calls FindByIDForUpdateFunc.
+func (mock *ShipmentRepositoryMock) FindByIDForUpdate(ctx context.Context, db *gorm.DB, shipment *entity.Shipment, id int64) error {
+	if mock.FindByIDForUpdateFunc == nil {
+		panic("ShipmentRepositoryMock.FindByIDForUpdateFunc: method is nil but ShipmentRepository.FindByIDForUpdate was just called")
+	}
+	callInfo := struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		Shipment *entity.Shipment
+		ID       int64
+	}{
+		Ctx:      ctx,
+		Db:       db,
+		Shipment: shipment,
+		ID:       id,
+	}
+	mock.lockFindByIDForUpdate.Lock()
+	mock.calls.FindByIDForUpdate = append(mock.calls.FindByIDForUpdate, callInfo)
+	mock.lockFindByIDForUpdate.Unlock()
+	return mock.FindByIDForUpdateFunc(ctx, db, shipment, id)
+}
+
+// FindByIDForUpdateCalls gets all the calls that were made to FindByIDForUpdate.
+// Check the length with:
+//
+//	len(mockedShipmentRepository.FindByIDForUpdateCalls())
+func (mock *ShipmentRepositoryMock) FindByIDForUpdateCalls() []struct {
+	Ctx      context.Context
+	Db       *gorm.DB
+	Shipment *entity.Shipment
+	ID       int64
+} {
+	var calls []struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		Shipment *entity.Shipment
+		ID       int64
+	}
+	mock.lockFindByIDForUpdate.RLock()
+	calls = mock.calls.FindByIDForUpdate
+	mock.lockFindByIDForUpdate.RUnlock()
 	return calls
 }
 
@@ -229,6 +406,102 @@ func (mock *ShipmentRepositoryMock) FindByOrderIDForUpdateCalls() []struct {
 	return calls
 }
 
+// FindEvents calls FindEventsFunc.
+func (mock *ShipmentRepositoryMock) FindEvents(ctx context.Context, db *gorm.DB, eventList *entity.ShipmentEventList, shipmentID int64) error {
+	if mock.FindEventsFunc == nil {
+		panic("ShipmentRepositoryMock.FindEventsFunc: method is nil but ShipmentRepository.FindEvents was just called")
+	}
+	callInfo := struct {
+		Ctx        context.Context
+		Db         *gorm.DB
+		EventList  *entity.ShipmentEventList
+		ShipmentID int64
+	}{
+		Ctx:        ctx,
+		Db:         db,
+		EventList:  eventList,
+		ShipmentID: shipmentID,
+	}
+	mock.lockFindEvents.Lock()
+	mock.calls.FindEvents = append(mock.calls.FindEvents, callInfo)
+	mock.lockFindEvents.Unlock()
+	return mock.FindEventsFunc(ctx, db, eventList, shipmentID)
+}
+
+// FindEventsCalls gets all the calls that were made to FindEvents.
+// Check the length with:
+//
+//	len(mockedShipmentRepository.FindEventsCalls())
+func (mock *ShipmentRepositoryMock) FindEventsCalls() []struct {
+	Ctx        context.Context
+	Db         *gorm.DB
+	EventList  *entity.ShipmentEventList
+	ShipmentID int64
+} {
+	var calls []struct {
+		Ctx        context.Context
+		Db         *gorm.DB
+		EventList  *entity.ShipmentEventList
+		ShipmentID int64
+	}
+	mock.lockFindEvents.RLock()
+	calls = mock.calls.FindEvents
+	mock.lockFindEvents.RUnlock()
+	return calls
+}
+
+// FindMovingIDs calls FindMovingIDsFunc.
+func (mock *ShipmentRepositoryMock) FindMovingIDs(ctx context.Context, db *gorm.DB, ids *[]int64, now time.Time, limit int, excludeIDs []int64) error {
+	if mock.FindMovingIDsFunc == nil {
+		panic("ShipmentRepositoryMock.FindMovingIDsFunc: method is nil but ShipmentRepository.FindMovingIDs was just called")
+	}
+	callInfo := struct {
+		Ctx        context.Context
+		Db         *gorm.DB
+		Ids        *[]int64
+		Now        time.Time
+		Limit      int
+		ExcludeIDs []int64
+	}{
+		Ctx:        ctx,
+		Db:         db,
+		Ids:        ids,
+		Now:        now,
+		Limit:      limit,
+		ExcludeIDs: excludeIDs,
+	}
+	mock.lockFindMovingIDs.Lock()
+	mock.calls.FindMovingIDs = append(mock.calls.FindMovingIDs, callInfo)
+	mock.lockFindMovingIDs.Unlock()
+	return mock.FindMovingIDsFunc(ctx, db, ids, now, limit, excludeIDs)
+}
+
+// FindMovingIDsCalls gets all the calls that were made to FindMovingIDs.
+// Check the length with:
+//
+//	len(mockedShipmentRepository.FindMovingIDsCalls())
+func (mock *ShipmentRepositoryMock) FindMovingIDsCalls() []struct {
+	Ctx        context.Context
+	Db         *gorm.DB
+	Ids        *[]int64
+	Now        time.Time
+	Limit      int
+	ExcludeIDs []int64
+} {
+	var calls []struct {
+		Ctx        context.Context
+		Db         *gorm.DB
+		Ids        *[]int64
+		Now        time.Time
+		Limit      int
+		ExcludeIDs []int64
+	}
+	mock.lockFindMovingIDs.RLock()
+	calls = mock.calls.FindMovingIDs
+	mock.lockFindMovingIDs.RUnlock()
+	return calls
+}
+
 // MarkDelivered calls MarkDeliveredFunc.
 func (mock *ShipmentRepositoryMock) MarkDelivered(ctx context.Context, db *gorm.DB, shipment *entity.Shipment) error {
 	if mock.MarkDeliveredFunc == nil {
@@ -266,5 +539,49 @@ func (mock *ShipmentRepositoryMock) MarkDeliveredCalls() []struct {
 	mock.lockMarkDelivered.RLock()
 	calls = mock.calls.MarkDelivered
 	mock.lockMarkDelivered.RUnlock()
+	return calls
+}
+
+// SetNextStepAt calls SetNextStepAtFunc.
+func (mock *ShipmentRepositoryMock) SetNextStepAt(ctx context.Context, db *gorm.DB, shipmentID int64, at *time.Time) error {
+	if mock.SetNextStepAtFunc == nil {
+		panic("ShipmentRepositoryMock.SetNextStepAtFunc: method is nil but ShipmentRepository.SetNextStepAt was just called")
+	}
+	callInfo := struct {
+		Ctx        context.Context
+		Db         *gorm.DB
+		ShipmentID int64
+		At         *time.Time
+	}{
+		Ctx:        ctx,
+		Db:         db,
+		ShipmentID: shipmentID,
+		At:         at,
+	}
+	mock.lockSetNextStepAt.Lock()
+	mock.calls.SetNextStepAt = append(mock.calls.SetNextStepAt, callInfo)
+	mock.lockSetNextStepAt.Unlock()
+	return mock.SetNextStepAtFunc(ctx, db, shipmentID, at)
+}
+
+// SetNextStepAtCalls gets all the calls that were made to SetNextStepAt.
+// Check the length with:
+//
+//	len(mockedShipmentRepository.SetNextStepAtCalls())
+func (mock *ShipmentRepositoryMock) SetNextStepAtCalls() []struct {
+	Ctx        context.Context
+	Db         *gorm.DB
+	ShipmentID int64
+	At         *time.Time
+} {
+	var calls []struct {
+		Ctx        context.Context
+		Db         *gorm.DB
+		ShipmentID int64
+		At         *time.Time
+	}
+	mock.lockSetNextStepAt.RLock()
+	calls = mock.calls.SetNextStepAt
+	mock.lockSetNextStepAt.RUnlock()
 	return calls
 }

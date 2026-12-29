@@ -1439,6 +1439,15 @@ definitions:
     - content
     - recipient_id
     type: object
+  github_com_Hidayathamir_storee_internal_dto.ShipmentEventResponse:
+    properties:
+      created_at:
+        type: string
+      place:
+        type: string
+      status:
+        type: string
+    type: object
   github_com_Hidayathamir_storee_internal_dto.ShipmentResponse:
     properties:
       courier:
@@ -1447,6 +1456,10 @@ definitions:
         type: string
       delivered_at:
         type: string
+      events:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ShipmentEventResponse'
+        type: array
       id:
         type: integer
       order_id:

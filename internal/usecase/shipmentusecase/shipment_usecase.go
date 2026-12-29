@@ -23,6 +23,7 @@ type ShipmentUsecase interface {
 	RejectReturn(ctx context.Context, req dto.DecideReturnRequest) (dto.ReturnResponse, error)
 	CompleteDue(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error)
 	RefundDue(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error)
+	MoveParcels(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error)
 	DisputeOfBannedSellers(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error)
 }
 

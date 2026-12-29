@@ -120,6 +120,8 @@ func notificationText(req dto.OrderStatusEvent) (string, string, string) {
 		return entity.NotificationTypeOrderReturnDisputed, "We review your return", fmt.Sprintf("The shop of order #%d is closed. We review your return and decide.", req.OrderID)
 	case dto.OrderEventShopClosed:
 		return entity.NotificationTypeOrderShopClosed, "Order cancelled and refunded", fmt.Sprintf("The shop of order #%d is closed. We cancelled the order and refunded your money.", req.OrderID)
+	case dto.OrderEventDelivered:
+		return entity.NotificationTypeOrderDelivered, "Parcel delivered", fmt.Sprintf("The parcel of order #%d is delivered. Check it, then confirm the receipt.", req.OrderID)
 	case dto.OrderEventReturnRejected:
 		return entity.NotificationTypeOrderReturnRejected, "Return rejected", fmt.Sprintf("We reviewed the return of order #%d and rejected it. The order is completed.", req.OrderID)
 	case dto.OrderEventRefunded:

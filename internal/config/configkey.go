@@ -57,6 +57,7 @@ const (
 	OrderPaymentTTLSeconds         = "order.payment_ttl_seconds"
 	OrderShipTTLSeconds            = "order.ship_ttl_seconds"
 	OrderAutoCompleteSeconds       = "order.auto_complete_seconds"
+	OrderCourierStepSeconds        = "order.courier_step_seconds"
 	OrderReturnAnswerSeconds       = "order.return_answer_seconds"
 	OrderExpiryPollIntervalSeconds = "order.expiry_poll_interval_seconds"
 	OrderExpiryBatchSize           = "order.expiry_batch_size"

@@ -45,6 +45,8 @@ func newShipmentUsecase(t *testing.T) shipmentFakes {
 
 	gormDB, sqlMockDB := newFakeDB(t)
 	shipmentRepo := &mock.ShipmentRepositoryMock{}
+	shipmentRepo.AddEventFunc = func(context.Context, *gorm.DB, *entity.ShipmentEvent) error { return nil }
+	shipmentRepo.FindEventsFunc = func(context.Context, *gorm.DB, *entity.ShipmentEventList, int64) error { return nil }
 	orderRepo := &mock.OrderRepositoryMock{}
 	orderRepo.FindItemsByOrderIDFunc = func(_ context.Context, _ *gorm.DB, itemList *entity.OrderItemList, _ int64) error {
 		*itemList = entity.OrderItemList{{SellerID: new(int64(7)), ProductID: 5, Quantity: 2}, {SellerID: nil, ProductID: 4, Quantity: 1}, {SellerID: new(int64(7)), ProductID: 5, Quantity: 3}}
