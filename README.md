@@ -50,6 +50,7 @@ Put these in `.env`:
 - `AUTH_JWT_SECRET`: random, 32 bytes or more. A new value signs out all users.
 - `WEB_CORS_ALLOWED_ORIGINS`: the address of `storee-web`.
 - `AWS_EXTERNAL_ENDPOINT`: the public address of the API, without a path.
+- The reverse proxy in front of the API must pass WebSocket upgrades (`/api/chats/_ws`), or new chat messages take a few seconds.
 - `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`, `EMAIL_SMTP_USERNAME`, `EMAIL_SMTP_PASSWORD`, `EMAIL_FROM`: a real mail server.
 
 The API and `storee-web` must be on the same site (for example `api.example.com` and `www.example.com`), or the login cookie does not work.
@@ -100,7 +101,7 @@ docker compose -p storee ps -a
 db -c "update users set is_admin = true where username = '<name>'"
 ```
 
-- Log in on `storee-web`, open an old order, search for a product, and send a chat message.
+- Log in on `storee-web`, open an old order, search for a product, and send a chat message. With the chat open in two browsers, the message must appear in about one second.
 - Log in as the admin, and open the "Chat reports" and "Banned users" pages.
 
 ### 6. Go back to the old version

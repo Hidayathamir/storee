@@ -1,5 +1,5 @@
 # The reason one image holds every binary is because Compose derives each service command from it, so a code change rebuilds all services in one step.
-FROM golang:1.27-alpine AS build
+FROM golang:1.27.5-alpine AS build
 
 WORKDIR /src
 
