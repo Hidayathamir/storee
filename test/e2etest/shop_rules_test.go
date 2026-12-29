@@ -123,7 +123,7 @@ func TestFlashPriceAboveRegularPriceIsIgnored(t *testing.T) {
 	orderID := placeOrder(t, buyer, dto.CreateOrderRequest{AddressID: addressID}).Orders[0].ID
 	order := entity.Order{}
 	require.NoError(t, db.Take(&order, orderID).Error)
-	require.Equal(t, int64(50), order.Total)
+	require.Equal(t, int64(12050), order.Total)
 	require.Zero(t, flashUsedCount(t, variantID))
 }
 

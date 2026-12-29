@@ -326,13 +326,77 @@ func (u *CartUsecaseImpl) Preview(ctx context.Context, req dto.CartPreviewReques
 		discount = voucherDiscount(voucher.DiscountType, voucher.DiscountValue, eligible)
 	}
 
+	quotes, shippingCost, err := u.quoteShipping(ctx, req, items)
+	if err != nil {
+		return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
+	}
+	total := subtotal - discount + shippingCost
+	if total < 0 {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("order total overflow"), http.StatusBadRequest), "order total overflow")
+		return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
+	}
+
 	return dto.CartPreviewResponse{
 		Subtotal:       subtotal,
 		DiscountAmount: discount,
-		ShippingCost:   manualShippingCost,
-		ShippingMethod: manualShippingMethod,
-		Total:          subtotal - discount + manualShippingCost,
+		ShippingCost:   shippingCost,
+		Shipping:       quotes,
+		Total:          total,
 	}, nil
+}
+
+// quoteShipping returns one quote per shop, in the order in which the shops first
+// appear, and the sum of their costs.
+func (u *CartUsecaseImpl) quoteShipping(ctx context.Context, req dto.CartPreviewRequest, items entity.CartItemList) ([]dto.ShippingQuote, int64, error) {
+	quotes := []dto.ShippingQuote{}
+	if req.AddressID == 0 {
+		return quotes, 0, nil
+	}
+	address := entity.Address{}
+	if err := u.AddressRepository.FindByID(ctx, u.DB, &address, req.AddressID, req.UserID); err != nil {
+		return nil, 0, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).quoteShipping")
+	}
+
+	quoteOf := map[int64]int{}
+	for _, item := range items {
+		product := item.Variant.Product
+		if product == nil {
+			continue
+		}
+		quote := dto.ShippingQuote{}
+		if product.SellerID != nil {
+			quote.SellerID = *product.SellerID
+		}
+		if product.Seller != nil {
+			quote.SellerName = product.Seller.Name
+		}
+		pos, ok := quoteOf[quote.SellerID]
+		if !ok {
+			pos = len(quotes)
+			quoteOf[quote.SellerID] = pos
+			quotes = append(quotes, quote)
+		}
+		quotes[pos].WeightGrams, ok = entity.AddWeight(quotes[pos].WeightGrams, product.WeightGrams, item.Quantity)
+		if !ok {
+			err := errkit.SetMessage(errkit.SetCode(errors.New("order is too heavy"), http.StatusBadRequest), "order is too heavy")
+			return nil, 0, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).quoteShipping")
+		}
+	}
+
+	var cost int64
+	codes := converter.DtoShippingChoicesToCodes(req.Shipping)
+	for i := range quotes {
+		options := entity.ShippingOptions(address.Province, quotes[i].WeightGrams)
+		option, ok := entity.PickShipping(options, codes[quotes[i].SellerID])
+		if !ok {
+			err := errkit.SetMessage(errkit.SetCode(errors.New("unknown shipping option"), http.StatusBadRequest), "unknown shipping option")
+			return nil, 0, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).quoteShipping")
+		}
+		quotes[i].Code, quotes[i].Cost = option.Code, option.Cost
+		quotes[i].Options = converter.EntityShippingOptionsToDtoShippingOptions(options)
+		cost += option.Cost
+	}
+	return quotes, cost, nil
 }
 
 func flashSubtotal(regularPrice int64, flashPrice *int64, flashAvailable *int64, quantity int64, caller string) (int64, error) {
@@ -382,11 +446,6 @@ func voucherDiscount(discountType string, discountValue int64, subtotal int64) i
 	}
 	return discount
 }
-
-const (
-	manualShippingMethod = "manual"
-	manualShippingCost   = int64(0)
-)
 
 func multipliedOverflows(a int64, b int64) bool {
 	if a == 0 || b == 0 {

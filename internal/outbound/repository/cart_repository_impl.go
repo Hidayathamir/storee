@@ -139,7 +139,7 @@ func (r *CartRepositoryImpl) AttachLiveData(ctx context.Context, db *gorm.DB, it
 	if err := db.WithContext(ctx).Preload("Options", func(db *gorm.DB) *gorm.DB {
 		return db.Order(column.ID.Str())
 	}).Preload("Product", func(db *gorm.DB) *gorm.DB {
-		return db.Preload("Images", func(db *gorm.DB) *gorm.DB {
+		return db.Preload("Seller").Preload("Images", func(db *gorm.DB) *gorm.DB {
 			return db.Order(column.Position.Str()).Order(column.ID.Str())
 		})
 	}).Where(q, arg).Find(&variantList).Error; err != nil {

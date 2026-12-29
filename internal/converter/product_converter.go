@@ -17,6 +17,10 @@ func DtoCreateProductRequestToEntityProduct(req dto.CreateProductRequest, produc
 	if req.Status != "" {
 		product.Status = req.Status
 	}
+	product.WeightGrams = entity.DefaultWeightGrams
+	if req.WeightGrams > 0 {
+		product.WeightGrams = req.WeightGrams
+	}
 }
 
 func DtoUpdateProductRequestToEntityProduct(req dto.UpdateProductRequest, product *entity.Product) {
@@ -26,6 +30,9 @@ func DtoUpdateProductRequestToEntityProduct(req dto.UpdateProductRequest, produc
 	product.CategoryID = req.CategoryID
 	if req.Status != "" {
 		product.Status = req.Status
+	}
+	if req.WeightGrams > 0 {
+		product.WeightGrams = req.WeightGrams
 	}
 }
 
@@ -46,6 +53,7 @@ func EntityProductToDtoProductResponse(product entity.Product, res *dto.ProductR
 	res.Description = product.Description
 	res.CategoryID = product.CategoryID
 	res.Status = product.Status
+	res.WeightGrams = product.WeightGrams
 	if product.MinPrice != nil {
 		res.Price = product.MinPrice
 	} else if len(product.Variants) > 0 {

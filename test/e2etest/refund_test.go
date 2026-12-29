@@ -92,7 +92,7 @@ func TestUnshippedOrderIsRefunded(t *testing.T) {
 
 	passDeadline(t, lamp.ID)
 	got := requireOrderStatusSoon(t, s.buyer, lamp.ID, "cancelled")
-	require.Equal(t, int64(1800), got.Refund.Amount, "the buyer gets what they paid")
+	require.Equal(t, int64(25800), got.Refund.Amount, "the buyer gets what they paid")
 	require.Equal(t, "not_shipped", got.Refund.Reason)
 	require.Equal(t, "paid", getOrder(t, s.buyer, mug.ID).Status)
 	require.Equal(t, []int64{50, 49}, []int64{stockOf(t, s.lamp), stockOf(t, s.mug)})
@@ -158,7 +158,7 @@ func TestReturnIsAgreedOrDecided(t *testing.T) {
 	requireStatus(t, http.StatusOK, s.owner, http.MethodPost, path(lamp.ID, "/approve"), nil)
 	got := getOrder(t, s.buyer, lamp.ID)
 	require.Equal(t, "refunded", got.Status)
-	require.Equal(t, int64(2000), got.Refund.Amount)
+	require.Equal(t, int64(26000), got.Refund.Amount)
 	require.Equal(t, "approved", got.Return.Decision)
 	require.Equal(t, held-2000, balanceOf(t, s.owner).Held)
 	require.Equal(t, stock, stockOf(t, s.lamp), "the seller decides whether the goods can be sold again")

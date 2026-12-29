@@ -71,9 +71,10 @@ func TestOrderUsecaseImpl_Create_OneOrderPerShop(t *testing.T) {
 	res, err := f.Usecase.Create(context.Background(), dto.CreateOrderRequest{UserID: 1, AddressID: 5})
 	require.NoError(t, err)
 	assert.Equal(t, int64(500), res.ID)
-	assert.Equal(t, int64(350000), res.Total)
+	assert.Equal(t, int64(374000), res.Total)
+	assert.Equal(t, int64(24000), res.ShippingCost)
 	require.Len(t, res.Orders, 2)
-	for i, want := range []struct{ id, seller, total int64 }{{97, 77, 300000}, {98, 88, 50000}} {
+	for i, want := range []struct{ id, seller, total int64 }{{97, 77, 312000}, {98, 88, 62000}} {
 		order := res.Orders[i]
 		assert.Equal(t, want.id, order.ID)
 		assert.Equal(t, want.total, order.Total)
@@ -82,7 +83,45 @@ func TestOrderUsecaseImpl_Create_OneOrderPerShop(t *testing.T) {
 		require.Len(t, order.Items, 1)
 		assert.Equal(t, want.id, order.Items[0].OrderID)
 		assert.Equal(t, want.seller, *order.Items[0].SellerID)
-		assert.Equal(t, &dto.OrderCheckout{ID: 500, Total: 350000, OrderIDs: []int64{97, 98}}, order.Checkout)
+		assert.Equal(t, &dto.OrderCheckout{ID: 500, Total: 374000, OrderIDs: []int64{97, 98}}, order.Checkout)
+	}
+}
+
+func TestOrderUsecaseImpl_Create_ShippingPerShop(t *testing.T) {
+	f := twoShopCart(t)
+	find := f.Product.FindByIDForUpdateFunc
+	f.Product.FindByIDForUpdateFunc = func(ctx context.Context, db *gorm.DB, product *entity.Product, id int64) error {
+		product.WeightGrams = 600
+		return find(ctx, db, product, id)
+	}
+	res, err := f.Usecase.Create(context.Background(), dto.CreateOrderRequest{UserID: 1, AddressID: 5, Shipping: []dto.ShippingChoice{{SellerID: 77, Code: "sicepat_halu"}, {SellerID: 5, Code: "jnt_ez"}}})
+	require.NoError(t, err)
+	assert.Equal(t, []int64{18000, 12000, 30000}, []int64{res.Orders[0].ShippingCost, res.Orders[1].ShippingCost, res.ShippingCost}, "two items of 600 g cost two kilograms")
+	assert.Equal(t, []string{"SiCepat", "HALU", "JNE"}, []string{res.Orders[0].ShippingCourier, res.Orders[0].ShippingService, res.Orders[1].ShippingCourier})
+}
+
+func TestOrderUsecaseImpl_Create_Fail_Shipping(t *testing.T) {
+	for name, tc := range map[string]struct {
+		grams   int64
+		choices []dto.ShippingChoice
+		message string
+	}{
+		"unknown option": {1000, []dto.ShippingChoice{{SellerID: 88, Code: "pigeon"}}, "unknown shipping option"},
+		"too heavy":      {entity.MaxParcelGrams, nil, "order is too heavy"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := twoShopCart(t)
+			find := f.Product.FindByIDForUpdateFunc
+			f.Product.FindByIDForUpdateFunc = func(ctx context.Context, db *gorm.DB, product *entity.Product, id int64) error {
+				product.WeightGrams = tc.grams
+				return find(ctx, db, product, id)
+			}
+			_, err := f.Usecase.Create(context.Background(), dto.CreateOrderRequest{UserID: 1, AddressID: 5, Shipping: tc.choices})
+			require.Error(t, err)
+			assert.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
+			assert.Equal(t, tc.message, errkit.GetHTTPError(err).Message)
+			assert.Empty(t, f.Variant.DecrementStockCalls())
+		})
 	}
 }
 
@@ -140,7 +179,7 @@ func TestOrderUsecaseImpl_Create_SharesTheDiscount(t *testing.T) {
 				sellerGets[1] = 45000
 			}
 			assert.Equal(t, sellerGets, [2]int64{res.Orders[0].SellerAmount, res.Orders[1].SellerAmount}, "the shop pays only its own voucher")
-			assert.Equal(t, int64(350000)-tc.discounts[0]-tc.discounts[1], res.Total)
+			assert.Equal(t, int64(350000+24000)-tc.discounts[0]-tc.discounts[1], res.Total)
 			assert.Equal(t, "CODE", res.VoucherCode)
 			assert.Equal(t, tc.voucher.SellerID == nil, res.Orders[0].VoucherID != nil)
 			assert.NotNil(t, res.Orders[1].VoucherID)

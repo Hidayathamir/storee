@@ -15,6 +15,7 @@ type Product struct {
 	Description string              `gorm:"column:description"`
 	CategoryID  int64               `gorm:"column:category_id"`
 	Status      string              `gorm:"column:status"`
+	WeightGrams int64               `gorm:"column:weight_grams"`
 	CreatedAt   time.Time           `gorm:"column:created_at;autoCreateTime"`
 	UpdatedAt   time.Time           `gorm:"column:updated_at;autoUpdateTime"`
 	DeletedAt   gorm.DeletedAt      `gorm:"column:deleted_at"`

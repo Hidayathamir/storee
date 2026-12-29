@@ -70,7 +70,7 @@ func TestOnePaymentCoversOneOrderPerShop(t *testing.T) {
 	s := seedTwoShops(t)
 	createdID(t, adminToken(t), "/api/vouchers", dto.CreateVoucherRequest{Code: "ALL700", DiscountType: "amount", DiscountValue: 700, ExpiresAt: time.Now().Add(time.Hour)})
 	placed, lamp, mug := s.checkout(t, "ALL700")
-	require.Equal(t, []int64{1800, 4500, 6300}, []int64{lamp.Total, mug.Total, placed.Total})
+	require.Equal(t, []int64{25800, 16500, 42300}, []int64{lamp.Total, mug.Total, placed.Total})
 	var used int64
 	require.NoError(t, db.Raw("select used_count from vouchers where code = 'ALL700'").Scan(&used).Error)
 	require.Equal(t, int64(1), used)
@@ -86,7 +86,7 @@ func TestOnePaymentCoversOneOrderPerShop(t *testing.T) {
 	require.Equal(t, http.StatusOK, status, string(data))
 	payment := response.WebResponse[dto.PaymentResponse]{}
 	require.NoError(t, json.Unmarshal(data, &payment))
-	require.Equal(t, int64(6300), payment.Data.Amount)
+	require.Equal(t, int64(42300), payment.Data.Amount)
 	status, data = doPaymentRequest(t, s.buyer, http.MethodPost, fmt.Sprintf("/api/orders/%d/pay", lamp.ID), dto.CreatePaymentRequest{Method: "mock_card"})
 	require.Equal(t, http.StatusOK, status, string(data))
 	again := response.WebResponse[dto.PaymentResponse]{}
@@ -99,7 +99,7 @@ func TestOnePaymentCoversOneOrderPerShop(t *testing.T) {
 		got := getOrder(t, s.buyer, order.ID)
 		require.Equal(t, "paid", got.Status)
 		require.ElementsMatch(t, []int64{lamp.ID, mug.ID}, got.Checkout.OrderIDs)
-		require.Equal(t, int64(6300), got.Checkout.Total)
+		require.Equal(t, int64(42300), got.Checkout.Total)
 		require.NotNil(t, got.Seller)
 	}
 	requireStatus(t, http.StatusConflict, s.buyer, http.MethodPost, fmt.Sprintf("/api/orders/%d/cancel", lamp.ID), nil)
@@ -192,4 +192,49 @@ func TestPayAndCancelRaceAcrossOneCheckout(t *testing.T) {
 		require.Equal(t, []int64{before[0] - 2, before[1] - 1}, after)
 		require.Equal(t, []int{http.StatusConflict, http.StatusConflict}, statuses[1:])
 	}
+}
+
+// TestShippingCostPerShop follows the shipping cost from the preview to the refund.
+// The buyer pays it, the seller does not get it, and the seller cannot change the courier.
+func TestShippingCostPerShop(t *testing.T) {
+	s := seedTwoShops(t)
+	require.NoError(t, db.Exec("update products set weight_grams = 600 where name <> 'Mug'").Error)
+	var owner int64
+	require.NoError(t, db.Raw("select seller_id from products where name <> 'Mug'").Scan(&owner).Error)
+	createdID(t, s.buyer, "/api/cart/items", dto.AddCartItemRequest{VariantID: s.lamp, Quantity: 2})
+	createdID(t, s.buyer, "/api/cart/items", dto.AddCartItemRequest{VariantID: s.mug, Quantity: 1})
+	choice := []dto.ShippingChoice{{SellerID: owner, Code: "sicepat_halu"}}
+
+	status, data := doCartRequest(t, s.buyer, http.MethodPost, "/api/cart/preview", dto.CartPreviewRequest{AddressID: s.address, Shipping: choice})
+	require.Equal(t, http.StatusOK, status, string(data))
+	preview := response.WebResponse[dto.CartPreviewResponse]{}
+	require.NoError(t, json.Unmarshal(data, &preview))
+	require.Equal(t, []int64{7000, 30000, 37000}, []int64{preview.Data.Subtotal, preview.Data.ShippingCost, preview.Data.Total})
+	require.Len(t, preview.Data.Shipping, 2)
+	require.NotEmpty(t, preview.Data.Shipping[0].SellerName)
+	requireStatus(t, http.StatusNotFound, s.owner, http.MethodPost, "/api/cart/preview", dto.CartPreviewRequest{AddressID: s.address})
+	bad := []dto.ShippingChoice{{SellerID: owner, Code: "pigeon"}}
+	requireStatus(t, http.StatusBadRequest, s.buyer, http.MethodPost, "/api/orders", dto.CreateOrderRequest{AddressID: s.address, Shipping: bad})
+
+	placed := placeOrder(t, s.buyer, dto.CreateOrderRequest{AddressID: s.address, Shipping: choice})
+	require.Equal(t, preview.Data.Total, placed.Total, "the buyer pays the price of the preview")
+	lamp := placed.Orders[0]
+	if lamp.Items[0].VariantID != s.lamp {
+		lamp = placed.Orders[1]
+	}
+	require.Equal(t, []int64{20000, 18000, 2000}, []int64{lamp.Total, lamp.ShippingCost, lamp.SellerAmount})
+	s.pay(t, lamp.ID)
+	require.Equal(t, int64(2000), balanceOf(t, s.owner).Held, "the seller does not get the shipping cost")
+
+	path := fmt.Sprintf("/api/orders/%d/shipments", lamp.ID)
+	requireStatus(t, http.StatusBadRequest, s.owner, http.MethodPost, path, dto.CreateShipmentRequest{Courier: "JNE", TrackingNumber: "T1"})
+	status, data = doShipmentRequest(t, s.owner, http.MethodPost, path, dto.CreateShipmentRequest{TrackingNumber: "T1"})
+	require.Equal(t, http.StatusOK, status, string(data))
+	shipment := response.WebResponse[dto.ShipmentResponse]{}
+	require.NoError(t, json.Unmarshal(data, &shipment))
+	require.Equal(t, []string{"SiCepat", "HALU"}, []string{shipment.Data.Courier, shipment.Data.Service})
+
+	requireStatus(t, http.StatusOK, s.buyer, http.MethodPost, fmt.Sprintf("/api/orders/%d/return", lamp.ID), dto.RequestReturnRequest{Reason: "damaged"})
+	requireStatus(t, http.StatusOK, s.owner, http.MethodPost, fmt.Sprintf("/api/orders/%d/return/approve", lamp.ID), nil)
+	require.Equal(t, int64(20000), getOrder(t, s.buyer, lamp.ID).Refund.Amount, "a refund contains the shipping cost")
 }

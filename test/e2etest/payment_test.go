@@ -59,7 +59,7 @@ func seedPendingOrder(t *testing.T, token string) (dto.OrderResponse, int64) {
 	orderBody := &response.WebResponse[dto.CheckoutResponse]{}
 	require.NoError(t, json.Unmarshal(data, orderBody))
 	require.Equal(t, "pending_payment", orderBody.Data.Orders[0].Status)
-	require.Equal(t, int64(300000), orderBody.Data.Total)
+	require.Equal(t, int64(324000), orderBody.Data.Total)
 
 	return orderBody.Data.Orders[0], addressID
 }
@@ -88,7 +88,7 @@ func TestPaymentFlow(t *testing.T) {
 	require.NotZero(t, payment.ID)
 	require.Equal(t, order.Checkout.ID, payment.CheckoutID)
 	require.Equal(t, "pending", payment.Status)
-	require.Equal(t, int64(300000), payment.Amount)
+	require.Equal(t, int64(324000), payment.Amount)
 	require.NotEmpty(t, payment.Token)
 	require.Contains(t, payment.PaymentURL, fmt.Sprintf("/api/payments/%d/confirm?token=%s", payment.ID, payment.Token))
 

@@ -2716,6 +2716,15 @@ const docTemplate = `{
         "github_com_Hidayathamir_storee_internal_dto.CartPreviewRequest": {
             "type": "object",
             "properties": {
+                "address_id": {
+                    "type": "integer"
+                },
+                "shipping": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ShippingChoice"
+                    }
+                },
                 "voucher_code": {
                     "type": "string",
                     "maxLength": 100
@@ -2728,11 +2737,14 @@ const docTemplate = `{
                 "discount_amount": {
                     "type": "integer"
                 },
+                "shipping": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ShippingQuote"
+                    }
+                },
                 "shipping_cost": {
                     "type": "integer"
-                },
-                "shipping_method": {
-                    "type": "string"
                 },
                 "subtotal": {
                     "type": "integer"
@@ -2825,6 +2837,9 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.OrderResponse"
                     }
+                },
+                "shipping_cost": {
+                    "type": "integer"
                 },
                 "subtotal": {
                     "type": "integer"
@@ -2948,6 +2963,12 @@ const docTemplate = `{
                 "address_id": {
                     "type": "integer"
                 },
+                "shipping": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ShippingChoice"
+                    }
+                },
                 "voucher_code": {
                     "type": "string",
                     "maxLength": 100
@@ -3002,6 +3023,11 @@ const docTemplate = `{
                         "draft",
                         "active"
                     ]
+                },
+                "weight_grams": {
+                    "type": "integer",
+                    "maximum": 100000,
+                    "minimum": 1
                 }
             }
         },
@@ -3054,7 +3080,6 @@ const docTemplate = `{
         "github_com_Hidayathamir_storee_internal_dto.CreateShipmentRequest": {
             "type": "object",
             "required": [
-                "courier",
                 "tracking_number"
             ],
             "properties": {
@@ -3587,6 +3612,15 @@ const docTemplate = `{
                 "seller_id": {
                     "type": "integer"
                 },
+                "shipping_cost": {
+                    "type": "integer"
+                },
+                "shipping_courier": {
+                    "type": "string"
+                },
+                "shipping_service": {
+                    "type": "string"
+                },
                 "status": {
                     "type": "string"
                 },
@@ -3715,6 +3749,9 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ProductVariantResponse"
                     }
+                },
+                "weight_grams": {
+                    "type": "integer"
                 }
             }
         },
@@ -4069,6 +4106,64 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.ShippingChoice": {
+            "type": "object",
+            "required": [
+                "code"
+            ],
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "maxLength": 50
+                },
+                "seller_id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_dto.ShippingOption": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "cost": {
+                    "type": "integer"
+                },
+                "courier": {
+                    "type": "string"
+                },
+                "service": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_dto.ShippingQuote": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "cost": {
+                    "type": "integer"
+                },
+                "options": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ShippingOption"
+                    }
+                },
+                "seller_id": {
+                    "type": "integer"
+                },
+                "seller_name": {
+                    "type": "string"
+                },
+                "weight_grams": {
+                    "type": "integer"
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.UnreadCountResponse": {
             "type": "object",
             "properties": {
@@ -4218,6 +4313,11 @@ const docTemplate = `{
                         "draft",
                         "active"
                     ]
+                },
+                "weight_grams": {
+                    "type": "integer",
+                    "maximum": 100000,
+                    "minimum": 1
                 }
             }
         },

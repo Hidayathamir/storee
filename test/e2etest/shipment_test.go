@@ -51,7 +51,7 @@ func TestShipmentFlow(t *testing.T) {
 	shipment := shipmentBody.Data
 	require.NotZero(t, shipment.ID)
 	require.Equal(t, order.ID, shipment.OrderID)
-	require.Equal(t, "jne", shipment.Courier)
+	require.Equal(t, "JNE", shipment.Courier)
 	require.Equal(t, "REG", shipment.Service)
 	require.Equal(t, "TRK-1", shipment.TrackingNumber)
 	require.Equal(t, "shipped", shipment.Status)

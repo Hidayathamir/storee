@@ -173,7 +173,7 @@ func TestVoucherFlashSaleFlow(t *testing.T) {
 	require.NotZero(t, order.ID)
 	require.Equal(t, int64(250000), order.Subtotal)
 	require.Equal(t, int64(50000), order.DiscountAmount)
-	require.Equal(t, int64(200000), order.Total)
+	require.Equal(t, int64(224000), order.Total)
 	require.NotNil(t, order.VoucherID)
 	require.Equal(t, voucher.ID, *order.VoucherID)
 	require.Equal(t, "SAVE10", order.VoucherCode)
@@ -239,7 +239,7 @@ func TestVoucherFlashSaleFlow(t *testing.T) {
 	require.Equal(t, http.StatusOK, status, string(data))
 	fetched := &response.WebResponse[dto.OrderResponse]{}
 	require.NoError(t, json.Unmarshal(data, fetched))
-	require.Equal(t, int64(200000), fetched.Data.Total)
+	require.Equal(t, int64(224000), fetched.Data.Total)
 	require.Equal(t, int64(250000), fetched.Data.Subtotal)
 	require.Equal(t, int64(100000), *fetched.Data.Items[0].FlashSalePrice)
 }

@@ -42,6 +42,9 @@ func EntityOrderToDtoOrderResponse(order entity.Order, res *dto.OrderResponse) {
 		res.DeliveryAddress = &address
 	}
 	res.SellerAmount = order.SellerAmount
+	res.ShippingCost = order.ShippingCost
+	res.ShippingCourier = order.ShippingCourier
+	res.ShippingService = order.ShippingService
 	if order.Refund != nil {
 		res.Refund = &dto.RefundResponse{Amount: order.Refund.Amount, Reason: order.Refund.Reason, CreatedAt: order.Refund.CreatedAt}
 	}
@@ -55,7 +58,7 @@ func EntityOrderToDtoOrderResponse(order entity.Order, res *dto.OrderResponse) {
 	res.Total = order.Total
 	res.Subtotal = order.Subtotal
 	if res.Subtotal == 0 && order.DiscountAmount == 0 {
-		res.Subtotal = order.Total
+		res.Subtotal = order.Total - order.ShippingCost
 	}
 	res.VoucherID = order.VoucherID
 	res.VoucherCode = order.VoucherCode
@@ -99,6 +102,7 @@ func EntityCheckoutToDtoCheckoutResponse(checkout entity.Checkout, res *dto.Chec
 		res.Orders = append(res.Orders, orderRes)
 		res.Subtotal += order.Subtotal
 		res.DiscountAmount += order.DiscountAmount
+		res.ShippingCost += order.ShippingCost
 		res.ExpiresAt = order.ExpiresAt
 		if order.VoucherCode != "" {
 			res.VoucherCode = order.VoucherCode

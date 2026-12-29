@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/Hidayathamir/storee/internal/converter"
@@ -52,11 +53,15 @@ func (u *ShipmentUsecaseImpl) Create(ctx context.Context, req dto.CreateShipment
 			return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).Create")
 		}
 
+		courier, service, err := courierOf(order, req)
+		if err != nil {
+			return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).Create")
+		}
 		now := time.Now()
 		shipment = entity.Shipment{
 			OrderID:        order.ID,
-			Courier:        req.Courier,
-			Service:        req.Service,
+			Courier:        courier,
+			Service:        service,
 			TrackingNumber: req.TrackingNumber,
 			Status:         entity.ShipmentStatusShipped,
 			ShippedAt:      &now,
@@ -81,6 +86,24 @@ func (u *ShipmentUsecaseImpl) Create(ctx context.Context, req dto.CreateShipment
 	res := dto.ShipmentResponse{}
 	converter.EntityShipmentToDtoShipmentResponse(shipment, &res)
 	return res, nil
+}
+
+// courierOf returns the courier that the buyer paid for. An order from before shipping
+// costs has none, so the seller names it.
+func courierOf(order entity.Order, req dto.CreateShipmentRequest) (courier string, service string, err error) {
+	if order.ShippingCourier == "" {
+		if req.Courier == "" {
+			err := errkit.SetMessage(errkit.SetCode(errors.New("courier is required"), http.StatusBadRequest), "courier is required")
+			return "", "", errkit.AddFuncName(err, "shipmentusecase.courierOf")
+		}
+		return req.Courier, req.Service, nil
+	}
+	if (req.Courier != "" && !strings.EqualFold(req.Courier, order.ShippingCourier)) || (req.Service != "" && !strings.EqualFold(req.Service, order.ShippingService)) {
+		msg := "the buyer chose " + order.ShippingCourier + " " + order.ShippingService
+		err := errkit.SetMessage(errkit.SetCode(errors.New("another courier"), http.StatusBadRequest), msg)
+		return "", "", errkit.AddFuncName(err, "shipmentusecase.courierOf")
+	}
+	return order.ShippingCourier, order.ShippingService, nil
 }
 
 func (u *ShipmentUsecaseImpl) Complete(ctx context.Context, req dto.CompleteShipmentRequest) (dto.ShipmentResponse, error) {

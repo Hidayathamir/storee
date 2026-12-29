@@ -103,6 +103,18 @@ func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderReques
 		}
 
 		orders, orderOf := splitByShop(orderItems, rowSubtotals)
+		parcels := make([]int64, len(orders))
+		for i, item := range orderItems {
+			var ok bool
+			parcels[orderOf[i]], ok = entity.AddWeight(parcels[orderOf[i]], products[item.ProductID].WeightGrams, item.Quantity)
+			if !ok {
+				err := errkit.SetMessage(errkit.SetCode(errors.New("order is too heavy"), http.StatusBadRequest), "order is too heavy")
+				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
+			}
+		}
+		if err := chooseShipping(orders, parcels, address.Province, req.Shipping); err != nil {
+			return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
+		}
 		shopVoucher := false
 		if code := strings.TrimSpace(req.VoucherCode); code != "" {
 			voucher, err := u.redeemVoucher(ctx, tx, orders, code, req.UserID, subtotal)
@@ -127,13 +139,17 @@ func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderReques
 			}
 			orders[i].Status = entity.OrderStatusPendingPayment
 			orders[i].ExpiresAt = expiresAt
-			orders[i].Total = orders[i].Subtotal - orders[i].DiscountAmount
-			orders[i].SellerAmount = orders[i].Total
+			orders[i].Total = orders[i].Subtotal - orders[i].DiscountAmount + orders[i].ShippingCost
+			orders[i].SellerAmount = orders[i].Subtotal - orders[i].DiscountAmount
 			if !shopVoucher {
 				// The reason the seller gets the discount back is because the platform pays its own vouchers.
 				orders[i].SellerAmount = orders[i].Subtotal
 			}
 			checkout.Total += orders[i].Total
+			if orders[i].Total < 0 || checkout.Total < 0 {
+				err := errkit.SetMessage(errkit.SetCode(errors.New("order total overflow"), http.StatusBadRequest), "order total overflow")
+				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
+			}
 		}
 		if err := u.OrderRepository.CreateCheckout(ctx, tx, &checkout); err != nil {
 			return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
@@ -220,6 +236,25 @@ func splitByShop(itemList entity.OrderItemList, subtotals []int64) (entity.Order
 		orderOf[i] = pos
 	}
 	return orders, orderOf
+}
+
+// chooseShipping puts the courier and the shipping cost on every order. parcels has
+// the weight of each order in grams.
+func chooseShipping(orders entity.OrderList, parcels []int64, province string, choices []dto.ShippingChoice) error {
+	codes := converter.DtoShippingChoicesToCodes(choices)
+	for i := range orders {
+		seller := int64(0)
+		if orders[i].SellerID != nil {
+			seller = *orders[i].SellerID
+		}
+		option, ok := entity.PickShipping(entity.ShippingOptions(province, parcels[i]), codes[seller])
+		if !ok {
+			err := errkit.SetMessage(errkit.SetCode(errors.New("unknown shipping option"), http.StatusBadRequest), "unknown shipping option")
+			return errkit.AddFuncName(err, "orderusecase.chooseShipping")
+		}
+		orders[i].ShippingCost, orders[i].ShippingCourier, orders[i].ShippingService = option.Cost, option.Courier, option.Service
+	}
+	return nil
 }
 
 // redeemVoucher uses the voucher one time for the checkout and puts the discount

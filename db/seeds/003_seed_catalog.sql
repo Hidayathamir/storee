@@ -6,19 +6,19 @@ values ('Elektronik', 'elektronik'),
        ('Alat Tulis', 'alat-tulis')
 on conflict do nothing;
 
-insert into products (name, slug, description, category_id, status, seller_id)
-select v.name, v.slug, v.description, c.id, 'active', (select id from users where username = v.seller)
+insert into products (name, slug, description, category_id, status, weight_grams, seller_id)
+select v.name, v.slug, v.description, c.id, 'active', v.weight_grams, (select id from users where username = v.seller)
 from categories c,
      (values
-         ('Keyboard Mekanik RGB 75%', 'keyboard-mekanik-rgb-75', 'Keyboard mekanik 75% dengan switch hot-swap, keycap PBT, dan lampu RGB untuk kerja dan gaming.', 'elektronik', 'rizky_pratama'),
-         ('Mouse Wireless Senyap', 'mouse-wireless-senyap', 'Mouse wireless dengan klik senyap dan baterai tahan lama sampai 18 bulan.', 'elektronik', 'rizky_pratama'),
-         ('Monitor 27 Inci QHD', 'monitor-27-inci-qhd', 'Monitor IPS 27 inci resolusi QHD dengan refresh rate 165 Hz, cocok untuk kerja dan gaming.', 'elektronik', 'rizky_pratama'),
-         ('Headphone Bluetooth ANC', 'headphone-bluetooth-anc', 'Headphone over-ear dengan noise cancelling aktif dan baterai sampai 40 jam.', 'elektronik', 'rizky_pratama'),
-         ('Mug Keramik 350ml', 'mug-keramik-350ml', 'Mug keramik 350ml dengan lapisan mengkilap, aman untuk microwave dan dishwasher.', 'rumah-dan-dapur', 'andi_wijaya'),
-         ('Tas Ransel Laptop 14 Inci', 'tas-ransel-laptop-14', 'Ransel harian dengan slot laptop 14 inci, kantong anti air, dan port USB eksternal.', 'fashion', 'andi_wijaya'),
-         ('Buku Catatan Grid A5', 'buku-catatan-grid-a5', 'Buku catatan grid A5, 200 halaman kertas 80gsm, sampul hardcover.', 'alat-tulis', 'siti_rahma'),
-         ('Pulpen Gel Set Isi 3', 'pulpen-gel-set-isi-3', 'Set tiga pulpen gel 0.5mm warna hitam, biru, dan merah dengan tinta cepat kering.', 'alat-tulis', 'siti_rahma')
-     ) as v(name, slug, description, category_slug, seller)
+         ('Keyboard Mekanik RGB 75%', 'keyboard-mekanik-rgb-75', 'Keyboard mekanik 75% dengan switch hot-swap, keycap PBT, dan lampu RGB untuk kerja dan gaming.', 'elektronik', 'rizky_pratama', 1200),
+         ('Mouse Wireless Senyap', 'mouse-wireless-senyap', 'Mouse wireless dengan klik senyap dan baterai tahan lama sampai 18 bulan.', 'elektronik', 'rizky_pratama', 200),
+         ('Monitor 27 Inci QHD', 'monitor-27-inci-qhd', 'Monitor IPS 27 inci resolusi QHD dengan refresh rate 165 Hz, cocok untuk kerja dan gaming.', 'elektronik', 'rizky_pratama', 6500),
+         ('Headphone Bluetooth ANC', 'headphone-bluetooth-anc', 'Headphone over-ear dengan noise cancelling aktif dan baterai sampai 40 jam.', 'elektronik', 'rizky_pratama', 500),
+         ('Mug Keramik 350ml', 'mug-keramik-350ml', 'Mug keramik 350ml dengan lapisan mengkilap, aman untuk microwave dan dishwasher.', 'rumah-dan-dapur', 'andi_wijaya', 400),
+         ('Tas Ransel Laptop 14 Inci', 'tas-ransel-laptop-14', 'Ransel harian dengan slot laptop 14 inci, kantong anti air, dan port USB eksternal.', 'fashion', 'andi_wijaya', 900),
+         ('Buku Catatan Grid A5', 'buku-catatan-grid-a5', 'Buku catatan grid A5, 200 halaman kertas 80gsm, sampul hardcover.', 'alat-tulis', 'siti_rahma', 350),
+         ('Pulpen Gel Set Isi 3', 'pulpen-gel-set-isi-3', 'Set tiga pulpen gel 0.5mm warna hitam, biru, dan merah dengan tinta cepat kering.', 'alat-tulis', 'siti_rahma', 100)
+     ) as v(name, slug, description, category_slug, seller, weight_grams)
 where c.slug = v.category_slug
   and exists (select 1 from users where username = v.seller)
 on conflict do nothing;
