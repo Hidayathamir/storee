@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
@@ -23,6 +24,11 @@ import (
 const (
 	buyerID  = int64(7)
 	sellerID = int64(9)
+
+	lampID     = int64(1)
+	draftID    = int64(2)
+	strangeID  = int64(3)
+	platformID = int64(4)
 )
 
 func newChatUsecase(t *testing.T) (*chatusecase.ChatUsecaseImpl, *mock.ChatRepositoryMock) {
@@ -51,7 +57,24 @@ func newChatUsecase(t *testing.T) (*chatusecase.ChatUsecaseImpl, *mock.ChatRepos
 			return nil
 		},
 	}
-	return chatusecase.NewChatUsecase(config.NewConfig(), nil, chats, users), chats
+	seller, other, price := sellerID, int64(99), int64(5000)
+	products := &mock.ProductRepositoryMock{
+		FindByIDsFunc: func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, ids []int64) error {
+			all := entity.ProductList{
+				{ID: lampID, SellerID: &seller, Status: entity.ProductStatusActive, Name: "Lamp", MinPrice: &price, Images: []entity.ProductImage{{ImageURL: "lamp.jpg"}, {ImageURL: "back.jpg"}}},
+				{ID: draftID, SellerID: &seller, Status: entity.ProductStatusDraft},
+				{ID: strangeID, SellerID: &other, Status: entity.ProductStatusActive},
+				{ID: platformID, Status: entity.ProductStatusActive},
+			}
+			for _, product := range all {
+				if slices.Contains(ids, product.ID) {
+					*productList = append(*productList, product)
+				}
+			}
+			return nil
+		},
+	}
+	return chatusecase.NewChatUsecase(config.NewConfig(), nil, chats, users, products), chats
 }
 
 func sendRequest() dto.SendChatRequest {
@@ -105,6 +128,32 @@ func TestChatUsecaseImpl_Send_ClientMessageIDOfAnotherMessage(t *testing.T) {
 	require.Equal(t, http.StatusConflict, errkit.GetHTTPError(err).HTTPCode)
 }
 
+func TestChatUsecaseImpl_Send_Product(t *testing.T) {
+	usecase, chats := newChatUsecase(t)
+	price := int64(5000)
+	req := sendRequest()
+	req.ProductID = new(lampID)
+	res, err := usecase.Send(context.Background(), req)
+	require.NoError(t, err)
+	require.Equal(t, lampID, *chats.CreateCalls()[0].Chat.ProductID)
+	require.Equal(t, &dto.ChatProduct{ID: lampID, Name: "Lamp", ImageURL: "lamp.jpg", Price: &price}, res.Product)
+
+	for _, id := range []int64{draftID, strangeID, platformID, 404} {
+		req.ProductID = &id
+		_, err := usecase.Send(context.Background(), req)
+		require.Equal(t, http.StatusNotFound, errkit.GetHTTPError(err).HTTPCode, "product %d", id)
+	}
+	require.Len(t, chats.CreateCalls(), 1)
+
+	chats.CreateFunc = func(ctx context.Context, db *gorm.DB, chat *entity.Chat) error {
+		chat.ProductID = nil
+		return nil
+	}
+	req.ProductID = new(lampID)
+	_, err = usecase.Send(context.Background(), req)
+	require.Equal(t, http.StatusConflict, errkit.GetHTTPError(err).HTTPCode, "the stored message has no product")
+}
+
 func TestChatUsecaseImpl_ListConversations(t *testing.T) {
 	usecase, chats := newChatUsecase(t)
 	chats.ListConversationsFunc = func(ctx context.Context, db *gorm.DB, list *entity.ConversationList, userID int64, beforeID int64, limit int) error {
@@ -129,13 +178,21 @@ func TestChatUsecaseImpl_GetThread(t *testing.T) {
 	usecase, chats := newChatUsecase(t)
 	chats.FindThreadFunc = func(ctx context.Context, db *gorm.DB, list *entity.ChatList, userID int64, peerID int64, beforeID int64, limit int) error {
 		require.Equal(t, 31, limit)
-		*list = entity.ChatList{{ID: 1, SenderID: buyerID, RecipientID: sellerID}}
+		*list = entity.ChatList{
+			{ID: 3, SenderID: buyerID, RecipientID: sellerID, ProductID: new(draftID)},
+			{ID: 2, SenderID: sellerID, RecipientID: buyerID, ProductID: new(lampID)},
+			{ID: 1, SenderID: buyerID, RecipientID: sellerID},
+		}
 		return nil
 	}
 	res, err := usecase.GetThread(context.Background(), dto.GetThreadRequest{UserID: buyerID, PeerID: sellerID})
 	require.NoError(t, err)
 	require.False(t, res.HasMore)
-	require.Len(t, res.Items, 1)
+	require.Len(t, res.Items, 3)
+	require.Equal(t, draftID, *res.Items[0].ProductID)
+	require.Nil(t, res.Items[0].Product, "a product that is not for sale any more")
+	require.Equal(t, "Lamp", res.Items[1].Product.Name)
+	require.Nil(t, res.Items[2].Product)
 	require.Equal(t, "Shop", res.Peer.Name)
 
 	_, err = usecase.GetThread(context.Background(), dto.GetThreadRequest{UserID: buyerID, PeerID: 404})

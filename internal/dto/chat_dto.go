@@ -2,13 +2,26 @@ package dto
 
 import "time"
 
+// ChatResponse is one message. Product is null when the message has no ProductID, or
+// when the product is not for sale any more.
 type ChatResponse struct {
-	ID          int64      `json:"id"`
-	SenderID    int64      `json:"sender_id"`
-	RecipientID int64      `json:"recipient_id"`
-	Content     string     `json:"content"`
-	ReadAt      *time.Time `json:"read_at"`
-	CreatedAt   time.Time  `json:"created_at"`
+	ID          int64        `json:"id"`
+	SenderID    int64        `json:"sender_id"`
+	RecipientID int64        `json:"recipient_id"`
+	Content     string       `json:"content"`
+	ProductID   *int64       `json:"product_id"`
+	Product     *ChatProduct `json:"product"`
+	ReadAt      *time.Time   `json:"read_at"`
+	CreatedAt   time.Time    `json:"created_at"`
+}
+
+// ChatProduct is the product card of a message. Price is the lowest price of its
+// variants.
+type ChatProduct struct {
+	ID       int64  `json:"id"`
+	Name     string `json:"name"`
+	ImageURL string `json:"image_url"`
+	Price    *int64 `json:"price"`
 }
 
 // ChatPeer is the other user of a conversation.
@@ -20,12 +33,14 @@ type ChatPeer struct {
 }
 
 // SendChatRequest sends a message. A request with a ClientMessageID that the sender
-// used before returns the stored message.
+// used before returns the stored message. ProductID attaches an active product of one
+// of the two users.
 type SendChatRequest struct {
 	UserID          int64  `json:"-"                 validate:"required"`
 	RecipientID     int64  `json:"recipient_id"      validate:"required,min=1"`
 	Content         string `json:"content"           validate:"required,max=2000"`
 	ClientMessageID string `json:"client_message_id" validate:"required,max=64"`
+	ProductID       *int64 `json:"product_id"        validate:"omitempty,min=1"`
 }
 
 // ListConversationsRequest lists the conversations of a user, newest first. BeforeID

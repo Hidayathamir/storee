@@ -100,6 +100,34 @@ func TestChatBetweenBuyerAndShop(t *testing.T) {
 	require.Empty(t, getData[dto.ThreadResponse](t, stranger, fmt.Sprintf("/api/chats/%d", buyerID)).Items)
 }
 
+func TestChatShowsTheProduct(t *testing.T) {
+	s := seedTwoShops(t)
+	ownerID := userIDOf(t, s.owner)
+	productOf := func(variantID int64) *int64 {
+		variant := entity.ProductVariant{}
+		require.NoError(t, db.First(&variant, variantID).Error)
+		return &variant.ProductID
+	}
+	lamp, mug := productOf(s.lamp), productOf(s.mug)
+
+	ask := message(ownerID, "Is it bright?", "p1")
+	ask.ProductID = mug
+	requireStatus(t, http.StatusNotFound, s.buyer, http.MethodPost, "/api/chats", ask)
+	ask.ProductID = lamp
+	id := createdID(t, s.buyer, "/api/chats", ask)
+	require.Equal(t, id, createdID(t, s.buyer, "/api/chats", ask), "a repeated request")
+
+	path := fmt.Sprintf("/api/chats/%d", userIDOf(t, s.buyer))
+	chat := getData[dto.ThreadResponse](t, s.owner, path).Items[0]
+	require.Equal(t, "Quokka Lamp", chat.Product.Name)
+	require.Equal(t, int64(1000), *chat.Product.Price)
+
+	require.NoError(t, db.Exec("update products set status = 'draft' where id = ?", *lamp).Error)
+	chat = getData[dto.ThreadResponse](t, s.owner, path).Items[0]
+	require.Equal(t, *lamp, *chat.ProductID)
+	require.Nil(t, chat.Product)
+}
+
 func TestShopMayWriteFirstToItsCustomer(t *testing.T) {
 	s := seedTwoShops(t)
 	s.checkout(t, "")

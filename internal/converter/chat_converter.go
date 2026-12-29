@@ -10,8 +10,18 @@ func EntityChatToDtoChatResponse(chat entity.Chat, res *dto.ChatResponse) {
 	res.SenderID = chat.SenderID
 	res.RecipientID = chat.RecipientID
 	res.Content = chat.Content
+	res.ProductID = chat.ProductID
 	res.ReadAt = chat.ReadAt
 	res.CreatedAt = chat.CreatedAt
+}
+
+func EntityProductToDtoChatProduct(product entity.Product, res *dto.ChatProduct) {
+	res.ID = product.ID
+	res.Name = product.Name
+	res.Price = product.MinPrice
+	if len(product.Images) > 0 {
+		res.ImageURL = product.Images[0].ImageURL
+	}
 }
 
 func EntityUserToDtoChatPeer(user entity.User, res *dto.ChatPeer) {

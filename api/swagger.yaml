@@ -158,6 +158,17 @@ definitions:
       username:
         type: string
     type: object
+  github_com_Hidayathamir_storee_internal_dto.ChatProduct:
+    properties:
+      id:
+        type: integer
+      image_url:
+        type: string
+      name:
+        type: string
+      price:
+        type: integer
+    type: object
   github_com_Hidayathamir_storee_internal_dto.ChatResponse:
     properties:
       content:
@@ -165,6 +176,10 @@ definitions:
       created_at:
         type: string
       id:
+        type: integer
+      product:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ChatProduct'
+      product_id:
         type: integer
       read_at:
         type: string
@@ -1052,6 +1067,9 @@ definitions:
       content:
         maxLength: 2000
         type: string
+      product_id:
+        minimum: 1
+        type: integer
       recipient_id:
         minimum: 1
         type: integer
