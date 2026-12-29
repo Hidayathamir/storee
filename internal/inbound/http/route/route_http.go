@@ -114,6 +114,8 @@ func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Contr
 		chats.Get("/unread-count", middlewares.AuthMiddleware, controllers.ChatController.UnreadCount)
 		chats.Get("", middlewares.AuthMiddleware, controllers.ChatController.ListConversations)
 		chats.Post("", middlewares.AuthMiddleware, controllers.ChatController.Send)
+		chats.Get("/photos/:id", middlewares.AuthMiddleware, controllers.ChatController.GetPhoto)
+		chats.Post("/:userId/photos", middlewares.AuthMiddleware, controllers.ChatController.SendPhoto)
 		chats.Get("/:userId", middlewares.AuthMiddleware, controllers.ChatController.GetThread)
 		chats.Put("/:userId/read", middlewares.AuthMiddleware, controllers.ChatController.MarkRead)
 	}

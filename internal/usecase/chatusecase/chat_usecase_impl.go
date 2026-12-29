@@ -2,8 +2,11 @@ package chatusecase
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
+	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/Hidayathamir/storee/internal/converter"
@@ -16,7 +19,10 @@ import (
 const (
 	defaultListLimit = 30
 	maxListLimit     = 100
+	maxPhotoBytes    = 10 << 20
 )
+
+var photoTypes = []string{"image/jpeg", "image/png", "image/webp", "image/gif"}
 
 func (u *ChatUsecaseImpl) Send(ctx context.Context, req dto.SendChatRequest) (dto.ChatResponse, error) {
 	req.Content = strings.TrimSpace(req.Content)
@@ -25,11 +31,6 @@ func (u *ChatUsecaseImpl) Send(ctx context.Context, req dto.SendChatRequest) (dt
 		err = errkit.SetCode(err, http.StatusBadRequest)
 		return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).Send")
 	}
-	if req.RecipientID == req.UserID {
-		err := errkit.SetMessage(errkit.SetCode(errors.New("cannot write to yourself"), http.StatusBadRequest), "you cannot write to yourself")
-		return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).Send")
-	}
-
 	// The reason a repeated message skips the checks is because the shop or the product can be gone since the first request.
 	chat := entity.Chat{SenderID: req.UserID, RecipientID: req.RecipientID, Content: req.Content, ClientMessageID: req.ClientMessageID, ProductID: req.ProductID}
 	repeated, err := u.ChatRepository.FindByClientMessageID(ctx, u.DB, &chat, req.UserID, req.ClientMessageID)
@@ -44,7 +45,7 @@ func (u *ChatUsecaseImpl) Send(ctx context.Context, req dto.SendChatRequest) (dt
 			return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).Send")
 		}
 	}
-	if chat.RecipientID != req.RecipientID || chat.Content != req.Content || !sameID(chat.ProductID, req.ProductID) {
+	if chat.RecipientID != req.RecipientID || chat.Content != req.Content || !sameID(chat.ProductID, req.ProductID) || chat.PhotoKey != nil {
 		err := errkit.SetMessage(errkit.SetCode(errors.New("client message id already used"), http.StatusConflict), "client_message_id was used for another message")
 		return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).Send")
 	}
@@ -56,9 +57,72 @@ func (u *ChatUsecaseImpl) Send(ctx context.Context, req dto.SendChatRequest) (dt
 	return chatResponse(chat, cards), nil
 }
 
+// SendPhoto stores a photo as its own message.
+func (u *ChatUsecaseImpl) SendPhoto(ctx context.Context, req dto.SendChatPhotoRequest) (dto.ChatResponse, error) {
+	err := validatorkit.Validate.Struct(&req)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).SendPhoto")
+	}
+	if len(req.Data) > maxPhotoBytes || !slices.Contains(photoTypes, http.DetectContentType(req.Data)) {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("not an allowed photo"), http.StatusBadRequest), "send a JPEG, PNG, WebP or GIF photo of up to 10 MB")
+		return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).SendPhoto")
+	}
+
+	// The reason the key comes from the client id and the photo is because a repeated request then replaces its own file, and never the file of another photo.
+	key := fmt.Sprintf("%d/%x", req.UserID, sha256.Sum256(append([]byte(req.ClientMessageID+"\n"), req.Data...)))
+	chat := entity.Chat{SenderID: req.UserID, RecipientID: req.RecipientID, ClientMessageID: req.ClientMessageID, PhotoKey: &key}
+	repeated, err := u.ChatRepository.FindByClientMessageID(ctx, u.DB, &chat, req.UserID, req.ClientMessageID)
+	if err != nil {
+		return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).SendPhoto")
+	}
+	if !repeated {
+		if err := u.checkNew(ctx, chat); err != nil {
+			return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).SendPhoto")
+		}
+		if err := u.ChatStorage.UploadPhoto(ctx, key, req.Data); err != nil {
+			return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).SendPhoto")
+		}
+		if err := u.ChatRepository.Create(ctx, u.DB, &chat); err != nil {
+			return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).SendPhoto")
+		}
+	}
+	if chat.RecipientID != req.RecipientID || chat.PhotoKey == nil || *chat.PhotoKey != key {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("client message id already used"), http.StatusConflict), "client_message_id was used for another message")
+		return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).SendPhoto")
+	}
+	return chatResponse(chat, nil), nil
+}
+
+// GetPhoto returns the photo of a message that the user sent or received.
+func (u *ChatUsecaseImpl) GetPhoto(ctx context.Context, req dto.GetChatPhotoRequest) (dto.ChatPhotoResponse, error) {
+	err := validatorkit.Validate.Struct(&req)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		return dto.ChatPhotoResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).GetPhoto")
+	}
+	chat := entity.Chat{}
+	if err := u.ChatRepository.FindByIDOfUser(ctx, u.DB, &chat, req.ID, req.UserID); err != nil {
+		return dto.ChatPhotoResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).GetPhoto")
+	}
+	if chat.PhotoKey == nil {
+		err := errkit.SetCode(errors.New("message has no photo"), http.StatusNotFound)
+		return dto.ChatPhotoResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).GetPhoto")
+	}
+	data, err := u.ChatStorage.DownloadPhoto(ctx, *chat.PhotoKey)
+	if err != nil {
+		return dto.ChatPhotoResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).GetPhoto")
+	}
+	return dto.ChatPhotoResponse{Data: data, ContentType: http.DetectContentType(data)}, nil
+}
+
 // checkNew refuses a message to a user that the sender may not write to, and a
 // product that is not for sale by one of the two users.
 func (u *ChatUsecaseImpl) checkNew(ctx context.Context, chat entity.Chat) error {
+	if chat.RecipientID == chat.SenderID {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("cannot write to yourself"), http.StatusBadRequest), "you cannot write to yourself")
+		return errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).checkNew")
+	}
 	recipient := entity.User{}
 	if err := u.UserRepository.FindByID(ctx, u.DB, &recipient, chat.RecipientID); err != nil {
 		return errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).checkNew")

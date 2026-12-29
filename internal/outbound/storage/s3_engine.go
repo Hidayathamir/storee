@@ -1,8 +1,10 @@
 package storage
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"io"
 
 	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/dto"
@@ -93,4 +95,25 @@ func (c *s3Engine) DeleteObject(ctx context.Context, req dto.S3DeleteObjectReque
 	}
 
 	return dto.S3DeleteObjectResponse{Deleted: true}, nil
+}
+
+func (c *s3Engine) putBytes(ctx context.Context, bucket string, key string, data []byte) error {
+	_, err := c.AWSS3Client.PutObject(ctx, &s3.PutObjectInput{Bucket: &bucket, Key: &key, Body: bytes.NewReader(data)})
+	if err != nil {
+		return errkit.AddFuncName(err, "storage.(*s3Engine).putBytes")
+	}
+	return nil
+}
+
+func (c *s3Engine) getBytes(ctx context.Context, bucket string, key string) ([]byte, error) {
+	out, err := c.AWSS3Client.GetObject(ctx, &s3.GetObjectInput{Bucket: &bucket, Key: &key})
+	if err != nil {
+		return nil, errkit.AddFuncName(err, "storage.(*s3Engine).getBytes")
+	}
+	defer func() { _ = out.Body.Close() }()
+	data, err := io.ReadAll(out.Body)
+	if err != nil {
+		return nil, errkit.AddFuncName(err, "storage.(*s3Engine).getBytes")
+	}
+	return data, nil
 }

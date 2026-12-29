@@ -6,6 +6,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/outbound/repository"
+	"github.com/Hidayathamir/storee/internal/outbound/storage"
 	"gorm.io/gorm"
 )
 
@@ -13,6 +14,8 @@ import (
 
 type ChatUsecase interface {
 	Send(ctx context.Context, req dto.SendChatRequest) (dto.ChatResponse, error)
+	SendPhoto(ctx context.Context, req dto.SendChatPhotoRequest) (dto.ChatResponse, error)
+	GetPhoto(ctx context.Context, req dto.GetChatPhotoRequest) (dto.ChatPhotoResponse, error)
 	ListConversations(ctx context.Context, req dto.ListConversationsRequest) (dto.ListConversationsResponse, error)
 	GetThread(ctx context.Context, req dto.GetThreadRequest) (dto.ThreadResponse, error)
 	MarkRead(ctx context.Context, req dto.MarkChatReadRequest) error
@@ -28,6 +31,7 @@ type ChatUsecaseImpl struct {
 	ChatRepository    repository.ChatRepository
 	UserRepository    repository.UserRepository
 	ProductRepository repository.ProductRepository
+	ChatStorage       storage.ChatStorage
 }
 
 func NewChatUsecase(
@@ -36,6 +40,7 @@ func NewChatUsecase(
 	ChatRepository repository.ChatRepository,
 	UserRepository repository.UserRepository,
 	ProductRepository repository.ProductRepository,
+	ChatStorage storage.ChatStorage,
 ) *ChatUsecaseImpl {
 	return &ChatUsecaseImpl{
 		Config:            Cfg,
@@ -43,5 +48,6 @@ func NewChatUsecase(
 		ChatRepository:    ChatRepository,
 		UserRepository:    UserRepository,
 		ProductRepository: ProductRepository,
+		ChatStorage:       ChatStorage,
 	}
 }

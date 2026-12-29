@@ -56,6 +56,22 @@ func (r *ChatRepositoryMwLogger) FindByClientMessageID(ctx context.Context, db *
 	return res, err
 }
 
+func (r *ChatRepositoryMwLogger) FindByIDOfUser(ctx context.Context, db *gorm.DB, chat *entity.Chat, id int64, userID int64) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.FindByIDOfUser(ctx, db, chat, id, userID)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"id":      id,
+		"user_id": userID,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}
+
 func (r *ChatRepositoryMwLogger) CanWrite(ctx context.Context, db *gorm.DB, senderID int64, recipientID int64) (bool, error) {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()

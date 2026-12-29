@@ -13,6 +13,7 @@ import (
 type ChatRepository interface {
 	Create(ctx context.Context, db *gorm.DB, chat *entity.Chat) error
 	FindByClientMessageID(ctx context.Context, db *gorm.DB, chat *entity.Chat, senderID int64, clientMessageID string) (bool, error)
+	FindByIDOfUser(ctx context.Context, db *gorm.DB, chat *entity.Chat, id int64, userID int64) error
 	CanWrite(ctx context.Context, db *gorm.DB, senderID int64, recipientID int64) (bool, error)
 	FindThread(ctx context.Context, db *gorm.DB, chatList *entity.ChatList, userID int64, peerID int64, beforeID int64, limit int) error
 	ListConversations(ctx context.Context, db *gorm.DB, conversationList *entity.ConversationList, userID int64, beforeID int64, limit int) error

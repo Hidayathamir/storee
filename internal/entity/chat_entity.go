@@ -8,7 +8,7 @@ import (
 
 // Chat is one message from one user to another. ClientMessageID comes from the
 // client, so a repeated request does not store the message again. ProductID is the
-// product that the message is about.
+// product that the message is about. A message has a Content or a PhotoKey.
 type Chat struct {
 	ID              int64      `gorm:"column:id;primaryKey"`
 	SenderID        int64      `gorm:"column:sender_id"`
@@ -16,6 +16,7 @@ type Chat struct {
 	Content         string     `gorm:"column:content"`
 	ClientMessageID string     `gorm:"column:client_message_id"`
 	ProductID       *int64     `gorm:"column:product_id"`
+	PhotoKey        *string    `gorm:"column:photo_key"`
 	ReadAt          *time.Time `gorm:"column:read_at"`
 	CreatedAt       time.Time  `gorm:"column:created_at;autoCreateTime"`
 	UpdatedAt       time.Time  `gorm:"column:updated_at;autoUpdateTime"`

@@ -36,7 +36,8 @@ func NewAWSS3Client(cfg *config.Config) *s3.Client {
 		o.UsePathStyle = true
 	})
 
-	ensureBucketExists(awsS3Client, bucketname.File)
+	ensureBucketExists(awsS3Client, bucketname.File, ensureBucketPublicRead)
+	ensureBucketExists(awsS3Client, bucketname.ChatPhoto, ensureBucketPrivate)
 
 	return awsS3Client
 }
@@ -45,11 +46,11 @@ func NewAWSS3Client(cfg *config.Config) *s3.Client {
 // (local MinIO) works without a manual setup step. Both binaries call
 // NewAWSS3Client, so this is the single bootstrap point. S3 may not be ready
 // the instant the app boots, hence the retry loop, mirroring NewDatabase.
-func ensureBucketExists(client *s3.Client, bucket string) {
+func ensureBucketExists(client *s3.Client, bucket string, ensure func(client *s3.Client, ctx context.Context, bucket string) error) {
 	const maxAttempts = 5
 
 	for attempt := 1; attempt <= maxAttempts; attempt++ {
-		if err := ensureBucketPublicRead(client, context.Background(), bucket); err != nil {
+		if err := ensure(client, context.Background(), bucket); err != nil {
 			logkit.Logger.Warnf("s3 bucket %q attempt %d/%d failed", bucket, attempt, maxAttempts)
 			time.Sleep(1 * time.Second)
 			continue
@@ -80,6 +81,16 @@ func ensureBucketPublicRead(client *s3.Client, ctx context.Context, bucket strin
 		Policy: aws.String(string(policy)),
 	})
 
+	return err
+}
+
+// ensureBucketPrivate creates the bucket when missing and removes any policy, so
+// nobody can read it without the server credentials.
+func ensureBucketPrivate(client *s3.Client, ctx context.Context, bucket string) error {
+	if err := createBucketIfMissing(client, bucket); err != nil {
+		return err
+	}
+	_, err := client.DeleteBucketPolicy(ctx, &s3.DeleteBucketPolicyInput{Bucket: aws.String(bucket)})
 	return err
 }
 
