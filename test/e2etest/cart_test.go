@@ -42,7 +42,7 @@ func TestCartFlow(t *testing.T) {
 	categoryID := categoryBody.Data.ID
 	require.NotZero(t, categoryID)
 
-	status, data = doProductRequest(t, token, http.MethodPost, "/api/products", dto.CreateProductRequest{
+	status, data = doProductRequest(t, shopToken(t), http.MethodPost, "/api/products", dto.CreateProductRequest{
 		Name: "Phone X", Slug: "phone-x", Description: "A phone", CategoryID: categoryID, Status: "active",
 		Images: []string{"https://example.com/phone.jpg"},
 	})
@@ -52,7 +52,7 @@ func TestCartFlow(t *testing.T) {
 	productID := productBody.Data.ID
 	require.NotZero(t, productID)
 
-	status, data = doVariantRequest(t, token, http.MethodPost, fmt.Sprintf("/api/products/%d/variants", productID), dto.CreateProductVariantRequest{
+	status, data = doVariantRequest(t, shopToken(t), http.MethodPost, fmt.Sprintf("/api/products/%d/variants", productID), dto.CreateProductVariantRequest{
 		SKU: "PHONE-RED-M", Price: 150000, Stock: 5,
 		Options: []dto.VariantOption{{Name: "color", Value: "red"}},
 	})
@@ -62,7 +62,7 @@ func TestCartFlow(t *testing.T) {
 	variantID := variantBody.Data.ID
 	require.NotZero(t, variantID)
 
-	status, data = doVariantRequest(t, token, http.MethodPost, fmt.Sprintf("/api/products/%d/variants", productID), dto.CreateProductVariantRequest{
+	status, data = doVariantRequest(t, shopToken(t), http.MethodPost, fmt.Sprintf("/api/products/%d/variants", productID), dto.CreateProductVariantRequest{
 		SKU: "PHONE-BLUE-M", Price: 100000, Stock: 0,
 		Options: []dto.VariantOption{{Name: "color", Value: "blue"}},
 	})
@@ -160,14 +160,14 @@ func TestCartRequiresAuthAndIsolation(t *testing.T) {
 	categoryBody := &response.WebResponse[dto.CategoryResponse]{}
 	require.NoError(t, json.Unmarshal(data, categoryBody))
 
-	status, data = doProductRequest(t, tokenA, http.MethodPost, "/api/products", dto.CreateProductRequest{
+	status, data = doProductRequest(t, shopToken(t), http.MethodPost, "/api/products", dto.CreateProductRequest{
 		Name: "Phone X", Slug: "phone-x", Description: "A phone", CategoryID: categoryBody.Data.ID, Status: "active",
 	})
 	require.Equal(t, http.StatusOK, status, string(data))
 	productBody := &response.WebResponse[dto.ProductResponse]{}
 	require.NoError(t, json.Unmarshal(data, productBody))
 
-	status, data = doVariantRequest(t, tokenA, http.MethodPost, fmt.Sprintf("/api/products/%d/variants", productBody.Data.ID), dto.CreateProductVariantRequest{
+	status, data = doVariantRequest(t, shopToken(t), http.MethodPost, fmt.Sprintf("/api/products/%d/variants", productBody.Data.ID), dto.CreateProductVariantRequest{
 		SKU: "PHONE-RED-M", Price: 150000, Stock: 10,
 	})
 	require.Equal(t, http.StatusOK, status, string(data))

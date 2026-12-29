@@ -35,7 +35,7 @@ func seedPendingOrder(t *testing.T, token string) (dto.OrderResponse, int64) {
 	categoryID := categoryBody.Data.ID
 	require.NotZero(t, categoryID)
 
-	status, data = doProductRequest(t, token, http.MethodPost, "/api/products", dto.CreateProductRequest{
+	status, data = doProductRequest(t, shopToken(t), http.MethodPost, "/api/products", dto.CreateProductRequest{
 		Name: "Phone X", Slug: "phone-x", Description: "A phone", CategoryID: categoryID, Status: "active",
 		Images: []string{"https://example.com/phone.jpg"},
 	})
@@ -43,7 +43,7 @@ func seedPendingOrder(t *testing.T, token string) (dto.OrderResponse, int64) {
 	productBody := &response.WebResponse[dto.ProductResponse]{}
 	require.NoError(t, json.Unmarshal(data, productBody))
 
-	status, data = doVariantRequest(t, token, http.MethodPost, fmt.Sprintf("/api/products/%d/variants", productBody.Data.ID), dto.CreateProductVariantRequest{
+	status, data = doVariantRequest(t, shopToken(t), http.MethodPost, fmt.Sprintf("/api/products/%d/variants", productBody.Data.ID), dto.CreateProductVariantRequest{
 		SKU: "PHONE-RED-M", Price: 150000, Stock: 5,
 		Options: []dto.VariantOption{{Name: "color", Value: "red"}},
 	})

@@ -27,7 +27,8 @@ func requireStatus(t *testing.T, want int, token, method, path string, body any)
 
 // TestOnlyTheOwnerManagesAShop sends every seller write as another seller, then as an admin.
 func TestOnlyTheOwnerManagesAShop(t *testing.T) {
-	owner, addressID, productID := seedShop(t)
+	owner, _, productID := seedShop(t)
+	buyer, addressID := seedBuyer(t)
 	variantID := addVariant(t, owner, productID, "LAMP", 100, 10)
 	expires := time.Now().Add(time.Hour)
 	voucher := dto.CreateVoucherRequest{Code: "SHOP", DiscountType: "amount", DiscountValue: 10, ExpiresAt: expires}
@@ -37,8 +38,8 @@ func TestOnlyTheOwnerManagesAShop(t *testing.T) {
 		Variants: []dto.FlashSaleVariantRequest{{VariantID: variantID, FlashPrice: 80, FlashStock: 5}},
 	}
 	saleID := createdID(t, owner, "/api/flash-sales", sale)
-	createdID(t, owner, "/api/cart/items", dto.AddCartItemRequest{VariantID: variantID, Quantity: 1})
-	orderID := placeOrder(t, owner, dto.CreateOrderRequest{AddressID: addressID}).Orders[0].ID
+	createdID(t, buyer, "/api/cart/items", dto.AddCartItemRequest{VariantID: variantID, Quantity: 1})
+	orderID := placeOrder(t, buyer, dto.CreateOrderRequest{AddressID: addressID}).Orders[0].ID
 	require.NoError(t, db.Exec("update orders set status = 'paid' where id = ?", orderID).Error)
 
 	product := dto.UpdateProductRequest{Name: "Taken", Slug: "taken", CategoryID: categoryOf(t, productID), Status: "active"}

@@ -86,6 +86,29 @@ func TestOrderUsecaseImpl_Create_OneOrderPerShop(t *testing.T) {
 	}
 }
 
+func TestOrderUsecaseImpl_Create_Fail_OwnProduct(t *testing.T) {
+	f := newOrderUsecase(t)
+	f.DB.ExpectBegin()
+	f.DB.ExpectRollback()
+	stubAddressFound(t, f)
+	stubCheckoutCart(t, f)
+	stubVariantLocked(t, f, map[int64]int64{42: 12, 43: 3})
+	f.Product.FindByIDForUpdateFunc = func(_ context.Context, _ *gorm.DB, product *entity.Product, id int64) error {
+		*product = entity.Product{ID: id, Name: "Phone X", Status: entity.ProductStatusActive}
+		if id != 7 {
+			product.Name, product.SellerID = "Phone Case", new(int64(1))
+		}
+		return nil
+	}
+
+	_, err := f.Usecase.Create(context.Background(), dto.CreateOrderRequest{UserID: 1, AddressID: 5})
+	require.Error(t, err)
+	assert.Equal(t, http.StatusConflict, errkit.GetHTTPError(err).HTTPCode)
+	assert.Equal(t, "you cannot buy your own product: Phone Case", errkit.GetHTTPError(err).Message)
+	assert.Empty(t, f.Variant.DecrementStockCalls())
+	require.NoError(t, f.DB.ExpectationsWereMet())
+}
+
 func TestOrderUsecaseImpl_Create_SharesTheDiscount(t *testing.T) {
 	shop := int64(88)
 	for name, tc := range map[string]struct {

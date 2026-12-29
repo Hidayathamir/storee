@@ -43,6 +43,7 @@ Use `APP_ENV=development DEV_INFRA=1 make run-all` to publish development servic
 
 - A shop voucher discounts only the items of that shop. A platform voucher discounts the whole cart.
 - A checkout makes one order per shop. One payment covers all of them, so they are paid, cancelled or expired together. Each seller then ships only their own order.
+- A seller cannot buy their own products.
 - An order keeps a copy of the delivery address. A seller sees it only after payment.
 - A seller must ship within 3 days after payment (`order.ship_ttl_seconds`). Then the order is cancelled, the stock comes back, and the buyer gets a refund.
 - The platform holds the money until the buyer confirms the receipt, or until 7 days after shipping (`order.auto_complete_seconds`). `GET /api/orders/_balance` shows the held and the released money of a shop. A shop pays its own vouchers, and the platform pays the platform vouchers.

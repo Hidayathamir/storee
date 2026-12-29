@@ -118,6 +118,23 @@ func TestCartUsecaseImpl_AddItem_Merge_Success(t *testing.T) {
 	require.NoError(t, f.DB.ExpectationsWereMet())
 }
 
+func TestCartUsecaseImpl_AddItem_Fail_OwnProduct(t *testing.T) {
+	f := newCartUsecase(t)
+	f.DB.ExpectBegin()
+	f.DB.ExpectRollback()
+	stubCartFound(t, f, 10)
+	stubVariantFound(t, f, 12)
+	f.Cart.AttachLiveDataFunc = func(_ context.Context, _ *gorm.DB, itemList *entity.CartItemList) error {
+		(*itemList)[0].Variant = &entity.ProductVariant{ID: 42, Product: &entity.Product{SellerID: new(int64(1))}}
+		return nil
+	}
+
+	_, err := f.Usecase.AddItem(context.Background(), dto.AddCartItemRequest{UserID: 1, VariantID: 42, Quantity: 1})
+	require.Error(t, err)
+	assert.Equal(t, http.StatusConflict, errkit.GetHTTPError(err).HTTPCode)
+	require.NoError(t, f.DB.ExpectationsWereMet())
+}
+
 func TestCartUsecaseImpl_AddItem_Fail_OutOfStock(t *testing.T) {
 	f := newCartUsecase(t)
 	f.DB.ExpectBegin()

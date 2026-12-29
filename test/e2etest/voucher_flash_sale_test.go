@@ -65,7 +65,7 @@ func TestVoucherFlashSaleFlow(t *testing.T) {
 	categoryID := categoryBody.Data.ID
 	require.NotZero(t, categoryID)
 
-	status, data = doProductRequest(t, token, http.MethodPost, "/api/products", dto.CreateProductRequest{
+	status, data = doProductRequest(t, shopToken(t), http.MethodPost, "/api/products", dto.CreateProductRequest{
 		Name: "Phone X", Slug: "phone-x", Description: "A phone", CategoryID: categoryID, Status: "active",
 	})
 	require.Equal(t, http.StatusOK, status, string(data))
@@ -74,7 +74,7 @@ func TestVoucherFlashSaleFlow(t *testing.T) {
 	productID := productBody.Data.ID
 	require.NotZero(t, productID)
 
-	status, data = doVariantRequest(t, token, http.MethodPost, fmt.Sprintf("/api/products/%d/variants", productID), dto.CreateProductVariantRequest{
+	status, data = doVariantRequest(t, shopToken(t), http.MethodPost, fmt.Sprintf("/api/products/%d/variants", productID), dto.CreateProductVariantRequest{
 		SKU: "PHONE-RED-M", Price: 150000, Stock: 20,
 		Options: []dto.VariantOption{{Name: "color", Value: "red"}},
 	})
@@ -85,7 +85,7 @@ func TestVoucherFlashSaleFlow(t *testing.T) {
 	require.NotZero(t, variantID)
 
 	// Voucher CRUD: create amount voucher, read it back.
-	status, data = doVoucherRequest(t, token, http.MethodPost, "/api/vouchers", dto.CreateVoucherRequest{
+	status, data = doVoucherRequest(t, shopToken(t), http.MethodPost, "/api/vouchers", dto.CreateVoucherRequest{
 		Code: "SAVE10", DiscountType: "amount", DiscountValue: 50000, MinSpend: 100000, UsageLimit: 100,
 		ExpiresAt: time.Now().Add(30 * 24 * time.Hour),
 	})
@@ -100,20 +100,20 @@ func TestVoucherFlashSaleFlow(t *testing.T) {
 	require.Equal(t, int64(0), voucher.UsedCount)
 
 	// Duplicate code conflicts.
-	status, _ = doVoucherRequest(t, token, http.MethodPost, "/api/vouchers", dto.CreateVoucherRequest{
+	status, _ = doVoucherRequest(t, shopToken(t), http.MethodPost, "/api/vouchers", dto.CreateVoucherRequest{
 		Code: "SAVE10", DiscountType: "amount", DiscountValue: 10000, ExpiresAt: time.Now().Add(24 * time.Hour),
 	})
 	require.Equal(t, http.StatusConflict, status)
 
 	// Percent voucher above 100 is rejected.
-	status, _ = doVoucherRequest(t, token, http.MethodPost, "/api/vouchers", dto.CreateVoucherRequest{
+	status, _ = doVoucherRequest(t, shopToken(t), http.MethodPost, "/api/vouchers", dto.CreateVoucherRequest{
 		Code: "PCT150", DiscountType: "percent", DiscountValue: 150, ExpiresAt: time.Now().Add(24 * time.Hour),
 	})
 	require.Equal(t, http.StatusBadRequest, status)
 
 	// Flash sale: active window with one promo unit on the variant, pool of 1.
 	now := time.Now()
-	status, data = doFlashSaleRequest(t, token, http.MethodPost, "/api/flash-sales", dto.CreateFlashSaleRequest{
+	status, data = doFlashSaleRequest(t, shopToken(t), http.MethodPost, "/api/flash-sales", dto.CreateFlashSaleRequest{
 		Name: "Midnight Sale", StartsAt: now.Add(-time.Hour), EndsAt: now.Add(2 * time.Hour),
 		Variants: []dto.FlashSaleVariantRequest{{VariantID: variantID, FlashPrice: 100000, FlashStock: 1}},
 	})
@@ -157,7 +157,7 @@ func TestVoucherFlashSaleFlow(t *testing.T) {
 	// exercise the below-minimum path by previewing with a huge-minimum voucher below.
 	require.Equal(t, http.StatusOK, status)
 
-	status, data = doVoucherRequest(t, token, http.MethodPost, "/api/vouchers", dto.CreateVoucherRequest{
+	status, data = doVoucherRequest(t, shopToken(t), http.MethodPost, "/api/vouchers", dto.CreateVoucherRequest{
 		Code: "HUGE10", DiscountType: "amount", DiscountValue: 10000, MinSpend: 1000000, ExpiresAt: time.Now().Add(24 * time.Hour),
 	})
 	require.Equal(t, http.StatusOK, status, string(data))
@@ -229,7 +229,7 @@ func TestVoucherFlashSaleFlow(t *testing.T) {
 	require.NotEmpty(t, saleList.Data.Items)
 
 	// Editing the variant price later does not change the stored order snapshot.
-	status, data = doVariantRequest(t, token, http.MethodPut, fmt.Sprintf("/api/variants/%d", variantID), dto.UpdateProductVariantRequest{
+	status, data = doVariantRequest(t, shopToken(t), http.MethodPut, fmt.Sprintf("/api/variants/%d", variantID), dto.UpdateProductVariantRequest{
 		SKU: "PHONE-RED-M", Price: 999999,
 		Options: []dto.VariantOption{{Name: "color", Value: "red"}},
 	})

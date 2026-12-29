@@ -69,14 +69,14 @@ func seedCancelOrder(t *testing.T) (token string, order dto.OrderResponse, varia
 	categoryBody := &response.WebResponse[dto.CategoryResponse]{}
 	require.NoError(t, json.Unmarshal(data, categoryBody))
 
-	status, data = doProductRequest(t, token, http.MethodPost, "/api/products", dto.CreateProductRequest{
+	status, data = doProductRequest(t, shopToken(t), http.MethodPost, "/api/products", dto.CreateProductRequest{
 		Name: "Phone X", Slug: "phone-x", Description: "A phone", CategoryID: categoryBody.Data.ID, Status: "active",
 	})
 	require.Equal(t, http.StatusOK, status, string(data))
 	productBody := &response.WebResponse[dto.ProductResponse]{}
 	require.NoError(t, json.Unmarshal(data, productBody))
 
-	status, data = doVariantRequest(t, token, http.MethodPost, fmt.Sprintf("/api/products/%d/variants", productBody.Data.ID), dto.CreateProductVariantRequest{
+	status, data = doVariantRequest(t, shopToken(t), http.MethodPost, fmt.Sprintf("/api/products/%d/variants", productBody.Data.ID), dto.CreateProductVariantRequest{
 		SKU: "PHONE-RED-M", Price: 150000, Stock: 20,
 		Options: []dto.VariantOption{{Name: "color", Value: "red"}},
 	})
@@ -86,7 +86,7 @@ func seedCancelOrder(t *testing.T) (token string, order dto.OrderResponse, varia
 	variantID = variantBody.Data.ID
 	require.NotZero(t, variantID)
 
-	status, data = doVoucherRequest(t, token, http.MethodPost, "/api/vouchers", dto.CreateVoucherRequest{
+	status, data = doVoucherRequest(t, shopToken(t), http.MethodPost, "/api/vouchers", dto.CreateVoucherRequest{
 		Code: "SAVE10", DiscountType: "amount", DiscountValue: 50000, MinSpend: 100000, UsageLimit: 100,
 		ExpiresAt: time.Now().Add(30 * 24 * time.Hour),
 	})
@@ -97,7 +97,7 @@ func seedCancelOrder(t *testing.T) (token string, order dto.OrderResponse, varia
 	require.NotZero(t, voucherID)
 
 	now := time.Now()
-	status, data = doFlashSaleRequest(t, token, http.MethodPost, "/api/flash-sales", dto.CreateFlashSaleRequest{
+	status, data = doFlashSaleRequest(t, shopToken(t), http.MethodPost, "/api/flash-sales", dto.CreateFlashSaleRequest{
 		Name: "Midnight Sale", StartsAt: now.Add(-time.Hour), EndsAt: now.Add(2 * time.Hour),
 		Variants: []dto.FlashSaleVariantRequest{{VariantID: variantID, FlashPrice: 100000, FlashStock: 1}},
 	})
