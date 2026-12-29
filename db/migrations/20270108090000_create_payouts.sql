@@ -14,4 +14,14 @@ create table payouts
 create index idx_payouts_seller_created on payouts (seller_id, created_at desc, id desc);
 
 -- +migrate Down
+-- Without the records the same money could be paid out again.
+-- +migrate StatementBegin
+do $$
+begin
+    if exists (select 1 from payouts) then
+        raise exception 'cannot go back: there are payouts';
+    end if;
+end
+$$;
+-- +migrate StatementEnd
 drop table payouts;

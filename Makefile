@@ -175,7 +175,7 @@ verify:
 	$(MAKE) check-codegen
 	go build ./...
 	go vet ./...
-	CGO_ENABLED=1 go test -race $$(go list ./... | grep -v '/test/e2etest')
+	CGO_ENABLED=1 go test -race $$(go list ./... | grep -v '/test/e2etest\|/test/limittest')
 	@test -z "$$(git status --porcelain)" || { git status --short; echo "❌ The checks changed these files. Commit the result."; exit 1; }
 	@echo "✅ verify passed"
 

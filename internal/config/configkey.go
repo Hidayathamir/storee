@@ -79,4 +79,6 @@ const (
 	WebPrefork            = "web.prefork"
 	WebExposeErrorDetail  = "web.expose_error_detail"
 	WebCORSAllowedOrigins = "web.cors.allowed_origins"
+	WebTrustedProxies     = "web.trusted_proxies"
+	WebProxyHeader        = "web.proxy_header"
 )

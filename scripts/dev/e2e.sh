@@ -130,5 +130,11 @@ if [[ $test_status -ne 0 ]]; then
 	exit "$test_status"
 fi
 
+log "checking the request limits"
+# The reason the limits get their own server and their own test is because the suite sends more requests than they allow.
+RATELIMIT_ENABLED=true compose up -d --no-deps webserver
+wait_http "${BASE}/swagger/index.html" "webserver with limits" 120
+go test -count=1 ./test/limittest
+
 log "E2E PASSED"
 grep -c -- '--- PASS' logs/go_e2e_test.jsonl || true

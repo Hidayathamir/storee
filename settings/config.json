@@ -90,10 +90,10 @@
     "password": ""
   },
   "ratelimit": {
-    "enabled": false,
-    "guest_max": 10,
+    "enabled": true,
+    "guest_max": 30,
     "guest_window_seconds": 60,
-    "login_max": 5,
+    "login_max": 10,
     "login_window_seconds": 300
   },
   "telemetry": {
@@ -105,6 +105,8 @@
     "prefork": false,
     "port": 23001,
     "expose_error_detail": false,
+    "trusted_proxies": "",
+    "proxy_header": "X-Real-IP",
     "cors": {
       "allowed_origins": "http://localhost:5173,http://127.0.0.1:5173"
     }

@@ -50,6 +50,8 @@ Put these in `.env`:
 - `AUTH_JWT_SECRET`: random, 32 bytes or more. A new value signs out all users.
 - `WEB_CORS_ALLOWED_ORIGINS`: the address of `storee-web`.
 - `AWS_EXTERNAL_ENDPOINT`: the public address of the API, without a path.
+- `WEB_TRUSTED_PROXIES`: the address or range of the reverse proxy, as the API sees it. The proxy must set `X-Real-IP` to the address of the client. Without this all users share one request limit.
+- `APP_BIND_ADDRESS=127.0.0.1`, when the proxy runs on the same server. Then nobody can go around the proxy. `WEB_TRUSTED_PROXIES` is then the Docker network of the API: `docker network inspect storee_default -f '{{(index .IPAM.Config 0).Subnet}}'` (start the stack once to create it).
 - The reverse proxy in front of the API must pass WebSocket upgrades (`/api/chats/_ws`), or new chat messages take a few seconds.
 - `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`, `EMAIL_SMTP_USERNAME`, `EMAIL_SMTP_PASSWORD`, `EMAIL_FROM`: a real mail server.
 
@@ -164,6 +166,7 @@ Release the old `storee-web` too. `storee-new-data.dump` keeps the lost data, so
 - A payment that comes after the deadline is refunded.
 - A seller moves available money to a bank account with `POST /api/payouts` (10,000 rupiah or more) and sees the list with `GET /api/payouts`. The client sends a `request_id`, so a request that is sent twice makes one payout. The list and the logs never show the full account number.
 - Refunds and payouts are only records. No payment provider moves real money yet.
+- Request limits are on (`ratelimit.*`): one address can send 30 requests per minute to register, log in, verify an email or confirm a payment, and can try one username 10 times in 5 minutes. Set `RATELIMIT_ENABLED=false` to turn them off for tests.
 - `workerorderexpiry` does all steps that depend on a deadline, so it must run.
 - `per_user_limit` (1 to 5, default 1) limits how often one buyer can use a voucher. A cancelled order gives the use back.
 - Vouchers and flash sales from before this rule belong to the platform. Those vouchers have no limit per buyer.
