@@ -209,6 +209,8 @@ func TestChatPhotoIsPrivate(t *testing.T) {
 		ids = append(ids, res.Data.ID)
 	}
 	require.Equal(t, ids[0], ids[1], "a repeated request")
+	status, _ = sendPhoto(t, buyer, shopID, "p1", append(photo, '!'))
+	require.Equal(t, http.StatusConflict, status, "the same id with another photo")
 	require.Equal(t, int64(1), unreadChats(t, shop))
 	require.True(t, getData[dto.ListConversationsResponse](t, shop, "/api/chats").Items[0].LastChat.HasPhoto)
 
@@ -229,4 +231,10 @@ func TestChatPhotoIsPrivate(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, res.Body.Close())
 	require.Equal(t, http.StatusForbidden, res.StatusCode)
+	for _, dir := range []string{"/image/chat-photo/", "/image/image/../chat-photo/", "/image/image/%2e%2e/chat-photo/", "/image/image/%252e%252e/chat-photo/"} {
+		res, err := http.Get(e2eBaseURL() + dir + *chat.PhotoKey)
+		require.NoError(t, err)
+		require.NoError(t, res.Body.Close())
+		require.GreaterOrEqual(t, res.StatusCode, http.StatusBadRequest, dir)
+	}
 }

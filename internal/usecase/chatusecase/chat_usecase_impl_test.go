@@ -236,6 +236,28 @@ func TestChatUsecaseImpl_SendPhoto_Refused(t *testing.T) {
 	}
 }
 
+func TestChatUsecaseImpl_SendPhoto_SameIDWithAnotherPhoto(t *testing.T) {
+	usecase, chats := newChatUsecase(t)
+	first, err := usecase.SendPhoto(context.Background(), photoRequest())
+	require.NoError(t, err)
+	stored := *chats.CreateCalls()[0].Chat
+	chats.CreateFunc = func(ctx context.Context, db *gorm.DB, chat *entity.Chat) error {
+		*chat = stored
+		return nil
+	}
+	again, err := usecase.SendPhoto(context.Background(), photoRequest())
+	require.NoError(t, err)
+	require.Equal(t, first.ID, again.ID)
+
+	other := photoRequest()
+	other.Data = []byte(png + "other")
+	_, err = usecase.SendPhoto(context.Background(), other)
+	require.Equal(t, http.StatusConflict, errkit.GetHTTPError(err).HTTPCode)
+	uploads := usecase.ChatStorage.(*mock.ChatStorageMock).UploadPhotoCalls()
+	require.Equal(t, uploads[0].Key, uploads[1].Key)
+	require.NotEqual(t, uploads[0].Key, uploads[2].Key, "the first photo stays")
+}
+
 func TestChatUsecaseImpl_SendPhoto_NoMessageWithoutTheFile(t *testing.T) {
 	usecase, chats := newChatUsecase(t)
 	boom := errors.New("boom")

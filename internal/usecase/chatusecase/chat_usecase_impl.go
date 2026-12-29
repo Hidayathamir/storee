@@ -69,8 +69,8 @@ func (u *ChatUsecaseImpl) SendPhoto(ctx context.Context, req dto.SendChatPhotoRe
 		return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).SendPhoto")
 	}
 
-	// The reason the key comes from the client id is because a repeated request then replaces its own file and leaves no unused one.
-	key := fmt.Sprintf("%d/%x", req.UserID, sha256.Sum256([]byte(req.ClientMessageID)))
+	// The reason the key comes from the client id and the photo is because a repeated request then replaces its own file, and never the file of another photo.
+	key := fmt.Sprintf("%d/%x", req.UserID, sha256.Sum256(append([]byte(req.ClientMessageID+"\n"), req.Data...)))
 	chat := entity.Chat{SenderID: req.UserID, RecipientID: req.RecipientID, ClientMessageID: req.ClientMessageID, PhotoKey: &key}
 	repeated, err := u.ChatRepository.FindByClientMessageID(ctx, u.DB, &chat, req.UserID, req.ClientMessageID)
 	if err != nil {
@@ -87,7 +87,7 @@ func (u *ChatUsecaseImpl) SendPhoto(ctx context.Context, req dto.SendChatPhotoRe
 			return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).SendPhoto")
 		}
 	}
-	if chat.RecipientID != req.RecipientID || chat.PhotoKey == nil {
+	if chat.RecipientID != req.RecipientID || chat.PhotoKey == nil || *chat.PhotoKey != key {
 		err := errkit.SetMessage(errkit.SetCode(errors.New("client message id already used"), http.StatusConflict), "client_message_id was used for another message")
 		return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).SendPhoto")
 	}
