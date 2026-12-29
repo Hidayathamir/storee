@@ -50,7 +50,8 @@ Put these in `.env`:
 - `AUTH_JWT_SECRET`: random, 32 bytes or more. A new value signs out all users.
 - `WEB_CORS_ALLOWED_ORIGINS`: the address of `storee-web`.
 - `AWS_EXTERNAL_ENDPOINT`: the public address of the API, without a path.
-- `WEB_TRUSTED_PROXIES`: the address or range of the reverse proxy, as the API sees it. For a proxy on the same server this is the Docker network, usually `172.16.0.0/12`. The proxy must set `X-Real-IP` to the address of the client. Without this all users share one request limit.
+- `WEB_TRUSTED_PROXIES`: the address or range of the reverse proxy, as the API sees it. The proxy must set `X-Real-IP` to the address of the client. Without this all users share one request limit.
+- `APP_BIND_ADDRESS=127.0.0.1`, when the proxy runs on the same server. Then nobody can go around the proxy. `WEB_TRUSTED_PROXIES` is then the Docker network of the API: `docker network inspect storee_default -f '{{(index .IPAM.Config 0).Subnet}}'` (start the stack once to create it).
 - The reverse proxy in front of the API must pass WebSocket upgrades (`/api/chats/_ws`), or new chat messages take a few seconds.
 - `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`, `EMAIL_SMTP_USERNAME`, `EMAIL_SMTP_PASSWORD`, `EMAIL_FROM`: a real mail server.
 
