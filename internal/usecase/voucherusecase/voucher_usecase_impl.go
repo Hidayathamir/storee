@@ -36,6 +36,10 @@ func (u *VoucherUsecaseImpl) Create(ctx context.Context, req dto.CreateVoucherRe
 		return dto.VoucherResponse{}, err
 	}
 
+	if err := checkShippingVoucher(req.DiscountType, req.Actor.OwnerID()); err != nil {
+		return dto.VoucherResponse{}, errkit.AddFuncName(err, "voucherusecase.(*VoucherUsecaseImpl).Create")
+	}
+
 	voucher := entity.Voucher{}
 	converter.DtoCreateVoucherRequestToEntityVoucher(req, &voucher)
 
@@ -74,6 +78,9 @@ func (u *VoucherUsecaseImpl) Update(ctx context.Context, req dto.UpdateVoucherRe
 		}
 		if voucher.UsedCount > 0 {
 			err := errkit.SetMessage(errkit.SetCode(errors.New("voucher already redeemed"), http.StatusConflict), "voucher already redeemed")
+			return errkit.AddFuncName(err, "voucherusecase.(*VoucherUsecaseImpl).Update")
+		}
+		if err := checkShippingVoucher(req.DiscountType, voucher.SellerID); err != nil {
 			return errkit.AddFuncName(err, "voucherusecase.(*VoucherUsecaseImpl).Update")
 		}
 		converter.DtoUpdateVoucherRequestToEntityVoucher(req, &voucher)
@@ -186,4 +193,15 @@ func validateVoucherRules(discountType string, discountValue int64, caller strin
 		return errkit.AddFuncName(err, caller)
 	}
 	return nil
+}
+
+// checkShippingVoucher lets only the platform give free shipping, because the seller
+// does not get the shipping cost.
+func checkShippingVoucher(discountType string, sellerID *int64) error {
+	if discountType != entity.VoucherDiscountShipping || sellerID == nil {
+		return nil
+	}
+	const message = "only an admin can make a free shipping voucher"
+	err := errkit.SetMessage(errkit.SetCode(errors.New(message), http.StatusForbidden), message)
+	return errkit.AddFuncName(err, "voucherusecase.checkShippingVoucher")
 }

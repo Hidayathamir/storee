@@ -63,6 +63,8 @@ func EntityOrderToDtoOrderResponse(order entity.Order, res *dto.OrderResponse) {
 	res.VoucherID = order.VoucherID
 	res.VoucherCode = order.VoucherCode
 	res.DiscountAmount = order.DiscountAmount
+	res.ShippingVoucherCode = order.ShippingVoucherCode
+	res.ShippingDiscount = order.ShippingDiscount
 	res.ExpiresAt = order.ExpiresAt
 	res.Items = make([]dto.OrderItemResponse, 0, len(order.Items))
 	for _, item := range order.Items {
@@ -103,9 +105,13 @@ func EntityCheckoutToDtoCheckoutResponse(checkout entity.Checkout, res *dto.Chec
 		res.Subtotal += order.Subtotal
 		res.DiscountAmount += order.DiscountAmount
 		res.ShippingCost += order.ShippingCost
+		res.ShippingDiscount += order.ShippingDiscount
 		res.ExpiresAt = order.ExpiresAt
 		if order.VoucherCode != "" {
 			res.VoucherCode = order.VoucherCode
+		}
+		if order.ShippingVoucherCode != "" {
+			res.ShippingVoucherCode = order.ShippingVoucherCode
 		}
 	}
 }

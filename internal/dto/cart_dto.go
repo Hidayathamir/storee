@@ -25,10 +25,11 @@ type CartItemResponse struct {
 }
 
 type CartPreviewRequest struct {
-	UserID      int64            `json:"-"            validate:"required"`
-	VoucherCode string           `json:"voucher_code" validate:"omitempty,max=100"`
-	AddressID   int64            `json:"address_id"`
-	Shipping    []ShippingChoice `json:"shipping" validate:"omitempty,dive"`
+	UserID              int64            `json:"-"            validate:"required"`
+	VoucherCode         string           `json:"voucher_code" validate:"omitempty,max=100"`
+	ShippingVoucherCode string           `json:"shipping_voucher_code" validate:"omitempty,max=100"`
+	AddressID           int64            `json:"address_id"`
+	Shipping            []ShippingChoice `json:"shipping" validate:"omitempty,dive"`
 }
 
 // ShippingChoice is the courier service for the parcel of one shop. SellerID 0 is
@@ -58,11 +59,12 @@ type ShippingQuote struct {
 // CartPreviewResponse is what a checkout would cost. Without an address there are no
 // shipping quotes, and the total has no shipping cost.
 type CartPreviewResponse struct {
-	Subtotal       int64           `json:"subtotal"`
-	DiscountAmount int64           `json:"discount_amount"`
-	ShippingCost   int64           `json:"shipping_cost"`
-	Shipping       []ShippingQuote `json:"shipping"`
-	Total          int64           `json:"total"`
+	Subtotal         int64           `json:"subtotal"`
+	DiscountAmount   int64           `json:"discount_amount"`
+	ShippingCost     int64           `json:"shipping_cost"`
+	ShippingDiscount int64           `json:"shipping_discount"`
+	Shipping         []ShippingQuote `json:"shipping"`
+	Total            int64           `json:"total"`
 }
 
 type CartResponse struct {

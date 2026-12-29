@@ -108,6 +108,9 @@ definitions:
         items:
           $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ShippingChoice'
         type: array
+      shipping_voucher_code:
+        maxLength: 100
+        type: string
       voucher_code:
         maxLength: 100
         type: string
@@ -121,6 +124,8 @@ definitions:
           $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ShippingQuote'
         type: array
       shipping_cost:
+        type: integer
+      shipping_discount:
         type: integer
       subtotal:
         type: integer
@@ -255,6 +260,10 @@ definitions:
         type: array
       shipping_cost:
         type: integer
+      shipping_discount:
+        type: integer
+      shipping_voucher_code:
+        type: string
       subtotal:
         type: integer
       total:
@@ -369,6 +378,9 @@ definitions:
         items:
           $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ShippingChoice'
         type: array
+      shipping_voucher_code:
+        maxLength: 100
+        type: string
       voucher_code:
         maxLength: 100
         type: string
@@ -494,6 +506,7 @@ definitions:
         enum:
         - amount
         - percent
+        - shipping
         type: string
       discount_value:
         maximum: 9223372036854776000
@@ -896,7 +909,11 @@ definitions:
         type: integer
       shipping_courier:
         type: string
+      shipping_discount:
+        type: integer
       shipping_service:
+        type: string
+      shipping_voucher_code:
         type: string
       status:
         type: string
@@ -1638,6 +1655,7 @@ definitions:
         enum:
         - amount
         - percent
+        - shipping
         type: string
       discount_value:
         maximum: 9223372036854776000

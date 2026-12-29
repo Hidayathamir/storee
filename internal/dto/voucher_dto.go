@@ -20,7 +20,7 @@ type VoucherResponse struct {
 type CreateVoucherRequest struct {
 	Actor         Actor     `json:"-"`
 	Code          string    `json:"code"           validate:"required,max=100"`
-	DiscountType  string    `json:"discount_type"  validate:"required,oneof=amount percent"`
+	DiscountType  string    `json:"discount_type"  validate:"required,oneof=amount percent shipping"`
 	DiscountValue int64     `json:"discount_value" validate:"required,min=1,max=9223372036854775807"`
 	MinSpend      int64     `json:"min_spend"      validate:"min=0,max=9223372036854775807"`
 	UsageLimit    int64     `json:"usage_limit"    validate:"min=0,max=9223372036854775807"`
@@ -32,7 +32,7 @@ type UpdateVoucherRequest struct {
 	Actor         Actor     `json:"-"`
 	ID            int64     `json:"-"              validate:"required"`
 	Code          string    `json:"code"           validate:"required,max=100"`
-	DiscountType  string    `json:"discount_type"  validate:"required,oneof=amount percent"`
+	DiscountType  string    `json:"discount_type"  validate:"required,oneof=amount percent shipping"`
 	DiscountValue int64     `json:"discount_value" validate:"required,min=1,max=9223372036854775807"`
 	MinSpend      int64     `json:"min_spend"      validate:"min=0,max=9223372036854775807"`
 	UsageLimit    int64     `json:"usage_limit"    validate:"min=0,max=9223372036854775807"`

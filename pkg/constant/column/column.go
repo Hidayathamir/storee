@@ -137,6 +137,7 @@ const (
 	FlashStock                 Column = "flash_stock"
 	FlashUsed                  Column = "flash_used"
 	VoucherID                  Column = "voucher_id"
+	ShippingVoucherID          Column = "shipping_voucher_id"
 	VoucherCode                Column = "voucher_code"
 	DiscountAmount             Column = "discount_amount"
 	Subtotal                   Column = "subtotal"

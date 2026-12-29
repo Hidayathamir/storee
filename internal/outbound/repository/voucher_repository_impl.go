@@ -148,10 +148,11 @@ func (r *VoucherRepositoryImpl) Release(ctx context.Context, db *gorm.DB, vouche
 // cancelled checkout gave its redemption back, so it does not count.
 func (r *VoucherRepositoryImpl) CountUserRedemptions(ctx context.Context, db *gorm.DB, count *int64, voucherID int64, userID int64) error {
 	voucherQuery, voucherArg := column.VoucherID.Eq(voucherID)
+	shippingQuery, shippingArg := column.ShippingVoucherID.Eq(voucherID)
 	userQuery, userArg := column.UserID.Eq(userID)
 	statusQuery, statusArg := column.Status.NotIn([]string{entity.OrderStatusCancelled})
 	err := db.WithContext(ctx).Table(table.Order).
-		Where(voucherQuery, voucherArg).
+		Where(db.Where(voucherQuery, voucherArg).Or(shippingQuery, shippingArg)).
 		Where(userQuery, userArg).
 		Where(statusQuery, statusArg).
 		Distinct(column.CheckoutID.Str()).
