@@ -41,6 +41,7 @@ type Usecases struct {
 	SellerFollowUsecase   sellerfollowusecase.SellerFollowUsecase
 	NotificationUsecase   notificationusecase.NotificationUsecase
 	ChatUsecase           chatusecase.ChatUsecase
+	ChatReportUsecase     chatusecase.ChatReportUsecase
 	IdempotencyUsecase    idempotencyusecase.IdempotencyUsecase
 }
 
@@ -123,8 +124,12 @@ func SetupUsecases(
 	notificationUsecase = notificationusecase.NewNotificationUsecaseMwLogger(notificationUsecase)
 
 	var chatUsecase chatusecase.ChatUsecase
-	chatUsecase = chatusecase.NewChatUsecase(cfg, db, repositories.ChatRepository, repositories.UserRepository, repositories.ProductRepository, storages.ChatStorage)
+	chatUsecase = chatusecase.NewChatUsecase(cfg, db, repositories.ChatRepository, repositories.UserRepository, repositories.ProductRepository, storages.ChatStorage, repositories.ChatBlockRepository)
 	chatUsecase = chatusecase.NewChatUsecaseMwLogger(chatUsecase)
+
+	var chatReportUsecase chatusecase.ChatReportUsecase
+	chatReportUsecase = chatusecase.NewChatReportUsecase(cfg, db, repositories.ChatReportRepository, repositories.ChatRepository, repositories.UserRepository, repositories.ProductRepository, storages.ChatStorage)
+	chatReportUsecase = chatusecase.NewChatReportUsecaseMwLogger(chatReportUsecase)
 
 	return &Usecases{
 		UserUsecase:           userUsecase,
@@ -144,6 +149,7 @@ func SetupUsecases(
 		SellerFollowUsecase:   sellerFollowUsecase,
 		NotificationUsecase:   notificationUsecase,
 		ChatUsecase:           chatUsecase,
+		ChatReportUsecase:     chatReportUsecase,
 		IdempotencyUsecase:    idempotencyUsecase,
 	}
 }

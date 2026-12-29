@@ -38,6 +38,7 @@ Use `APP_ENV=development DEV_INFRA=1 make run-all` to publish development servic
 | See and ship a paid order | no | own | all |
 | Answer a return request | no | own | all |
 | Decide a disputed return, list every order | no | no | yes |
+| Read reported chat messages, resolve a report | no | no | yes, but not about their own chat |
 | Manage categories, rebuild the search index | no | no | yes |
 | See draft products | no | own, with `seller_id` in the list and search | all, with `seller_id` in the list and search |
 
@@ -45,7 +46,9 @@ Use `APP_ENV=development DEV_INFRA=1 make run-all` to publish development servic
 - A checkout makes one order per shop. One payment covers all of them, so they are paid, cancelled or expired together. Each seller then ships only their own order.
 - A seller cannot buy their own products.
 - The buyer pays shipping for each shop: price per kilogram (rounded up) by courier and by the zone of the buyer's province. The prices in `internal/entity/shipping_entity.go` are examples, not real courier prices. An unknown province gets the highest price.
-- Chat (`/api/chats`): a user can write to a shop that has an active product. A shop can write only to a user who wrote to it or ordered from it. Two users with a chat or an order can always write to each other. Only the two users see the messages. A message can show one active product of the two users. A photo (JPEG, PNG, WebP or GIF, up to 10 MB) is its own message; the private bucket `chat-photo` keeps it, and the API shows it only to the two users. The web page asks for new messages every few seconds.
+- Chat (`/api/chats`): a user can write to a shop that has an active product. A shop can write only to a user who wrote to it or ordered from it. Two users with a chat or an order can always write to each other. Only the two users see the messages, except after a report. A message can show one active product of the two users. A photo (JPEG, PNG, WebP or GIF, up to 10 MB) is its own message; the private bucket `chat-photo` keeps it, and the API shows it only to the two users. The web page asks for new messages every few seconds.
+- Block: a user can block a chat partner. Then neither of them can send messages to the other. Old messages stay, and orders still work.
+- Report: a user can report a partner who wrote to them (spam, fraud, abuse or other). An admin then sees the last 50 messages before the report, with their photos, but no later ones. Each user can have one open report about the same partner. To resolve a report only closes it; the project has no way to ban a user yet.
 - A product weighs `weight_grams` (default 1000). A voucher does not lower the shipping cost, the seller does not get it, and a refund gives it back.
 - The buyer chooses the courier at checkout. The seller ships with that courier and gives only the tracking number.
 - An order keeps a copy of the delivery address. A seller sees it only after payment.

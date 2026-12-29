@@ -82,6 +82,10 @@ func newChatUsecase(t *testing.T) (*chatusecase.ChatUsecaseImpl, *mock.ChatRepos
 	return chatusecase.NewChatUsecase(config.NewConfig(), nil, chats, users, products, &mock.ChatStorageMock{
 		UploadPhotoFunc:   func(ctx context.Context, key string, data []byte) error { return nil },
 		DownloadPhotoFunc: func(ctx context.Context, key string) ([]byte, error) { return []byte(png), nil },
+	}, &mock.ChatBlockRepositoryMock{
+		FindBetweenFunc: func(ctx context.Context, db *gorm.DB, blockList *entity.ChatBlockList, userID int64, peerID int64) error {
+			return nil
+		},
 	}), chats
 }
 
@@ -380,4 +384,41 @@ func TestChatUsecaseMwLogger_DoesNotLogTheMessage(t *testing.T) {
 	require.NoError(t, err)
 	require.Contains(t, out.String(), "ChatUsecaseMwLogger")
 	require.NotContains(t, out.String(), "in stock")
+}
+
+func TestChatUsecaseImpl_Block(t *testing.T) {
+	usecase, chats := newChatUsecase(t)
+	blocks := usecase.ChatBlockRepository.(*mock.ChatBlockRepositoryMock)
+	blocks.CreateFunc = func(ctx context.Context, db *gorm.DB, block *entity.ChatBlock) error {
+		require.Equal(t, entity.ChatBlock{BlockerID: buyerID, BlockedID: sellerID}, *block)
+		return nil
+	}
+	blocks.DeleteFunc = func(ctx context.Context, db *gorm.DB, blockerID int64, blockedID int64) error {
+		require.Equal(t, []int64{buyerID, sellerID}, []int64{blockerID, blockedID})
+		return nil
+	}
+	ctx := context.Background()
+	req := dto.BlockChatRequest{UserID: buyerID, PeerID: sellerID}
+	require.NoError(t, usecase.Block(ctx, req))
+	require.NoError(t, usecase.Unblock(ctx, req))
+	require.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(usecase.Block(ctx, dto.BlockChatRequest{UserID: buyerID, PeerID: buyerID})).HTTPCode)
+	require.Equal(t, http.StatusNotFound, errkit.GetHTTPError(usecase.Block(ctx, dto.BlockChatRequest{UserID: buyerID, PeerID: 404})).HTTPCode)
+	require.Len(t, blocks.CreateCalls(), 1)
+
+	chats.FindThreadFunc = func(context.Context, *gorm.DB, *entity.ChatList, int64, int64, int64, int) error { return nil }
+	for blocker, message := range map[int64]string{buyerID: "you blocked this user", sellerID: "this user does not get messages from you"} {
+		blocks.FindBetweenFunc = func(ctx context.Context, db *gorm.DB, blockList *entity.ChatBlockList, userID int64, peerID int64) error {
+			*blockList = entity.ChatBlockList{{BlockerID: blocker, BlockedID: buyerID + sellerID - blocker}}
+			return nil
+		}
+		_, err := usecase.Send(ctx, sendRequest())
+		require.Equal(t, http.StatusForbidden, errkit.GetHTTPError(err).HTTPCode)
+		require.Equal(t, message, errkit.GetHTTPError(err).Message)
+		_, err = usecase.SendPhoto(ctx, photoRequest())
+		require.Equal(t, http.StatusForbidden, errkit.GetHTTPError(err).HTTPCode)
+		thread, err := usecase.GetThread(ctx, dto.GetThreadRequest{UserID: buyerID, PeerID: sellerID})
+		require.NoError(t, err)
+		require.Equal(t, blocker == buyerID, thread.Blocked, "the peer's block is not shown")
+	}
+	require.Empty(t, chats.CreateCalls())
 }

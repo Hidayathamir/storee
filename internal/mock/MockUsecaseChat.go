@@ -20,6 +20,9 @@ var _ chatusecase.ChatUsecase = &ChatUsecaseMock{}
 //
 //		// make and configure a mocked chatusecase.ChatUsecase
 //		mockedChatUsecase := &ChatUsecaseMock{
+//			BlockFunc: func(ctx context.Context, req dto.BlockChatRequest) error {
+//				panic("mock out the Block method")
+//			},
 //			GetPhotoFunc: func(ctx context.Context, req dto.GetChatPhotoRequest) (dto.ChatPhotoResponse, error) {
 //				panic("mock out the GetPhoto method")
 //			},
@@ -38,6 +41,9 @@ var _ chatusecase.ChatUsecase = &ChatUsecaseMock{}
 //			SendPhotoFunc: func(ctx context.Context, req dto.SendChatPhotoRequest) (dto.ChatResponse, error) {
 //				panic("mock out the SendPhoto method")
 //			},
+//			UnblockFunc: func(ctx context.Context, req dto.BlockChatRequest) error {
+//				panic("mock out the Unblock method")
+//			},
 //			UnreadCountFunc: func(ctx context.Context, req dto.GetUnreadCountRequest) (dto.UnreadCountResponse, error) {
 //				panic("mock out the UnreadCount method")
 //			},
@@ -48,6 +54,9 @@ var _ chatusecase.ChatUsecase = &ChatUsecaseMock{}
 //
 //	}
 type ChatUsecaseMock struct {
+	// BlockFunc mocks the Block method.
+	BlockFunc func(ctx context.Context, req dto.BlockChatRequest) error
+
 	// GetPhotoFunc mocks the GetPhoto method.
 	GetPhotoFunc func(ctx context.Context, req dto.GetChatPhotoRequest) (dto.ChatPhotoResponse, error)
 
@@ -66,11 +75,21 @@ type ChatUsecaseMock struct {
 	// SendPhotoFunc mocks the SendPhoto method.
 	SendPhotoFunc func(ctx context.Context, req dto.SendChatPhotoRequest) (dto.ChatResponse, error)
 
+	// UnblockFunc mocks the Unblock method.
+	UnblockFunc func(ctx context.Context, req dto.BlockChatRequest) error
+
 	// UnreadCountFunc mocks the UnreadCount method.
 	UnreadCountFunc func(ctx context.Context, req dto.GetUnreadCountRequest) (dto.UnreadCountResponse, error)
 
 	// calls tracks calls to the methods.
 	calls struct {
+		// Block holds details about calls to the Block method.
+		Block []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.BlockChatRequest
+		}
 		// GetPhoto holds details about calls to the GetPhoto method.
 		GetPhoto []struct {
 			// Ctx is the ctx argument value.
@@ -113,6 +132,13 @@ type ChatUsecaseMock struct {
 			// Req is the req argument value.
 			Req dto.SendChatPhotoRequest
 		}
+		// Unblock holds details about calls to the Unblock method.
+		Unblock []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.BlockChatRequest
+		}
 		// UnreadCount holds details about calls to the UnreadCount method.
 		UnreadCount []struct {
 			// Ctx is the ctx argument value.
@@ -121,13 +147,51 @@ type ChatUsecaseMock struct {
 			Req dto.GetUnreadCountRequest
 		}
 	}
+	lockBlock             sync.RWMutex
 	lockGetPhoto          sync.RWMutex
 	lockGetThread         sync.RWMutex
 	lockListConversations sync.RWMutex
 	lockMarkRead          sync.RWMutex
 	lockSend              sync.RWMutex
 	lockSendPhoto         sync.RWMutex
+	lockUnblock           sync.RWMutex
 	lockUnreadCount       sync.RWMutex
+}
+
+// Block calls BlockFunc.
+func (mock *ChatUsecaseMock) Block(ctx context.Context, req dto.BlockChatRequest) error {
+	if mock.BlockFunc == nil {
+		panic("ChatUsecaseMock.BlockFunc: method is nil but ChatUsecase.Block was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.BlockChatRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockBlock.Lock()
+	mock.calls.Block = append(mock.calls.Block, callInfo)
+	mock.lockBlock.Unlock()
+	return mock.BlockFunc(ctx, req)
+}
+
+// BlockCalls gets all the calls that were made to Block.
+// Check the length with:
+//
+//	len(mockedChatUsecase.BlockCalls())
+func (mock *ChatUsecaseMock) BlockCalls() []struct {
+	Ctx context.Context
+	Req dto.BlockChatRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.BlockChatRequest
+	}
+	mock.lockBlock.RLock()
+	calls = mock.calls.Block
+	mock.lockBlock.RUnlock()
+	return calls
 }
 
 // GetPhoto calls GetPhotoFunc.
@@ -343,6 +407,42 @@ func (mock *ChatUsecaseMock) SendPhotoCalls() []struct {
 	mock.lockSendPhoto.RLock()
 	calls = mock.calls.SendPhoto
 	mock.lockSendPhoto.RUnlock()
+	return calls
+}
+
+// Unblock calls UnblockFunc.
+func (mock *ChatUsecaseMock) Unblock(ctx context.Context, req dto.BlockChatRequest) error {
+	if mock.UnblockFunc == nil {
+		panic("ChatUsecaseMock.UnblockFunc: method is nil but ChatUsecase.Unblock was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.BlockChatRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockUnblock.Lock()
+	mock.calls.Unblock = append(mock.calls.Unblock, callInfo)
+	mock.lockUnblock.Unlock()
+	return mock.UnblockFunc(ctx, req)
+}
+
+// UnblockCalls gets all the calls that were made to Unblock.
+// Check the length with:
+//
+//	len(mockedChatUsecase.UnblockCalls())
+func (mock *ChatUsecaseMock) UnblockCalls() []struct {
+	Ctx context.Context
+	Req dto.BlockChatRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.BlockChatRequest
+	}
+	mock.lockUnblock.RLock()
+	calls = mock.calls.Unblock
+	mock.lockUnblock.RUnlock()
 	return calls
 }
 

@@ -28,4 +28,6 @@ const (
 	SellerFollow         = "seller_follows"
 	Notification         = "notifications"
 	Chat                 = "chats"
+	ChatBlock            = "chat_blocks"
+	ChatReport           = "chat_reports"
 )

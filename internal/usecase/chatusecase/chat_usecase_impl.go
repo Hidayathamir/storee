@@ -12,8 +12,10 @@ import (
 	"github.com/Hidayathamir/storee/internal/converter"
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/entity"
+	"github.com/Hidayathamir/storee/internal/outbound/repository"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/Hidayathamir/storee/pkg/validatorkit"
+	"gorm.io/gorm"
 )
 
 const (
@@ -50,7 +52,7 @@ func (u *ChatUsecaseImpl) Send(ctx context.Context, req dto.SendChatRequest) (dt
 		return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).Send")
 	}
 
-	cards, err := u.productCards(ctx, chat)
+	cards, err := productCards(ctx, u.DB, u.ProductRepository, chat)
 	if err != nil {
 		return dto.ChatResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).Send")
 	}
@@ -127,6 +129,18 @@ func (u *ChatUsecaseImpl) checkNew(ctx context.Context, chat entity.Chat) error 
 	if err := u.UserRepository.FindByID(ctx, u.DB, &recipient, chat.RecipientID); err != nil {
 		return errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).checkNew")
 	}
+	blocks := entity.ChatBlockList{}
+	if err := u.ChatBlockRepository.FindBetween(ctx, u.DB, &blocks, chat.SenderID, chat.RecipientID); err != nil {
+		return errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).checkNew")
+	}
+	if len(blocks) > 0 {
+		message := "this user does not get messages from you"
+		if blockedBy(blocks, chat.SenderID) {
+			message = "you blocked this user"
+		}
+		err := errkit.SetMessage(errkit.SetCode(errors.New("chat is blocked"), http.StatusForbidden), message)
+		return errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).checkNew")
+	}
 	ok, err := u.ChatRepository.CanWrite(ctx, u.DB, chat.SenderID, chat.RecipientID)
 	if err != nil {
 		return errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).checkNew")
@@ -135,7 +149,7 @@ func (u *ChatUsecaseImpl) checkNew(ctx context.Context, chat entity.Chat) error 
 		err := errkit.SetMessage(errkit.SetCode(errors.New("recipient is not a shop or a customer"), http.StatusForbidden), "you can write only to a shop or to your customers")
 		return errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).checkNew")
 	}
-	cards, err := u.productCards(ctx, chat)
+	cards, err := productCards(ctx, u.DB, u.ProductRepository, chat)
 	if err != nil {
 		return errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).checkNew")
 	}
@@ -206,7 +220,12 @@ func (u *ChatUsecaseImpl) GetThread(ctx context.Context, req dto.GetThreadReques
 	if res.HasMore {
 		chats = chats[:limit]
 	}
-	cards, err := u.productCards(ctx, chats...)
+	blocks := entity.ChatBlockList{}
+	if err := u.ChatBlockRepository.FindBetween(ctx, u.DB, &blocks, req.UserID, req.PeerID); err != nil {
+		return dto.ThreadResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).GetThread")
+	}
+	res.Blocked = blockedBy(blocks, req.UserID)
+	cards, err := productCards(ctx, u.DB, u.ProductRepository, chats...)
 	if err != nil {
 		return dto.ThreadResponse{}, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).GetThread")
 	}
@@ -229,6 +248,44 @@ func (u *ChatUsecaseImpl) MarkRead(ctx context.Context, req dto.MarkChatReadRequ
 	return nil
 }
 
+// Block stops the messages between the user and the peer, in both directions.
+func (u *ChatUsecaseImpl) Block(ctx context.Context, req dto.BlockChatRequest) error {
+	err := validatorkit.Validate.Struct(&req)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		return errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).Block")
+	}
+	if req.PeerID == req.UserID {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("cannot block yourself"), http.StatusBadRequest), "you cannot block yourself")
+		return errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).Block")
+	}
+	peer := entity.User{}
+	if err := u.UserRepository.FindByID(ctx, u.DB, &peer, req.PeerID); err != nil {
+		return errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).Block")
+	}
+	if err := u.ChatBlockRepository.Create(ctx, u.DB, &entity.ChatBlock{BlockerID: req.UserID, BlockedID: req.PeerID}); err != nil {
+		return errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).Block")
+	}
+	return nil
+}
+
+// Unblock removes only the block of the user, not a block of the peer.
+func (u *ChatUsecaseImpl) Unblock(ctx context.Context, req dto.BlockChatRequest) error {
+	err := validatorkit.Validate.Struct(&req)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		return errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).Unblock")
+	}
+	if err := u.ChatBlockRepository.Delete(ctx, u.DB, req.UserID, req.PeerID); err != nil {
+		return errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).Unblock")
+	}
+	return nil
+}
+
+func blockedBy(blocks entity.ChatBlockList, userID int64) bool {
+	return slices.ContainsFunc(blocks, func(block entity.ChatBlock) bool { return block.BlockerID == userID })
+}
+
 func (u *ChatUsecaseImpl) UnreadCount(ctx context.Context, req dto.GetUnreadCountRequest) (dto.UnreadCountResponse, error) {
 	err := validatorkit.Validate.Struct(&req)
 	if err != nil {
@@ -244,7 +301,7 @@ func (u *ChatUsecaseImpl) UnreadCount(ctx context.Context, req dto.GetUnreadCoun
 
 // productCards returns the products of the messages by id. It leaves out a product
 // that is not active, or that belongs to neither the sender nor the recipient.
-func (u *ChatUsecaseImpl) productCards(ctx context.Context, chats ...entity.Chat) (map[int64]*dto.ChatProduct, error) {
+func productCards(ctx context.Context, db *gorm.DB, repo repository.ProductRepository, chats ...entity.Chat) (map[int64]*dto.ChatProduct, error) {
 	chatByProductID := map[int64]entity.Chat{}
 	ids := []int64{}
 	for _, chat := range chats {
@@ -261,8 +318,8 @@ func (u *ChatUsecaseImpl) productCards(ctx context.Context, chats ...entity.Chat
 		return cards, nil
 	}
 	products := entity.ProductList{}
-	if err := u.ProductRepository.FindByIDs(ctx, u.DB, &products, ids); err != nil {
-		return nil, errkit.AddFuncName(err, "chatusecase.(*ChatUsecaseImpl).productCards")
+	if err := repo.FindByIDs(ctx, db, &products, ids); err != nil {
+		return nil, errkit.AddFuncName(err, "chatusecase.productCards")
 	}
 	for _, product := range products {
 		chat := chatByProductID[product.ID]
