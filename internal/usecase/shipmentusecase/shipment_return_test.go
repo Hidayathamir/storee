@@ -8,6 +8,7 @@ import (
 
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/entity"
+	"github.com/Hidayathamir/storee/internal/mock"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
@@ -102,28 +103,41 @@ func TestShipmentUsecaseImpl_ReturnDecision(t *testing.T) {
 }
 
 func TestShipmentUsecaseImpl_DisputeOfBannedSellers(t *testing.T) {
-	for status, want := range map[string]string{
-		entity.OrderStatusReturnRequested: entity.OrderStatusReturnDisputed,
-		entity.OrderStatusRefunded:        entity.OrderStatusRefunded,
+	for _, tc := range []struct {
+		name, status, want string
+		banned             bool
+	}{
+		{"open request", entity.OrderStatusReturnRequested, entity.OrderStatusReturnDisputed, true},
+		{"answered before", entity.OrderStatusRefunded, entity.OrderStatusRefunded, true},
+		{"the ban ended after the scan", entity.OrderStatusReturnRequested, entity.OrderStatusReturnRequested, false},
 	} {
-		f, order, _, refunds := stubReturn(t, status)
-		f.Order.FindIDsOfBannedSellersFunc = func(_ context.Context, _ *gorm.DB, ids *[]int64, got string, _ int, _ []int64) error {
-			require.Equal(t, entity.OrderStatusReturnRequested, got)
-			*ids = []int64{9}
-			return nil
-		}
-		stubBeginCommit(f)
-		_, done, failed, err := f.Usecase.DisputeOfBannedSellers(context.Background(), time.Now(), 10, nil)
-		require.NoError(t, err)
-		require.Empty(t, failed)
-		require.Equal(t, want, order.Status)
-		require.Empty(t, *refunds)
-		if status == want {
-			require.Zero(t, done)
-			require.Empty(t, *f.Events)
-			continue
-		}
-		require.Equal(t, 1, done)
-		require.Equal(t, []dto.OrderStatusEvent{{UserID: 1, OrderID: 9, Status: dto.OrderEventReturnEscalated}}, *f.Events)
+		t.Run(tc.name, func(t *testing.T) {
+			f, order, _, refunds := stubReturn(t, tc.status)
+			f.Order.FindIDsOfBannedSellersFunc = func(_ context.Context, _ *gorm.DB, ids *[]int64, got string, _ int, _ []int64) error {
+				require.Equal(t, entity.OrderStatusReturnRequested, got)
+				*ids = []int64{9}
+				return nil
+			}
+			f.Usecase.ProductRepository = &mock.ProductRepositoryMock{
+				LockSellerFunc: func(_ context.Context, _ *gorm.DB, banned *bool, sellerID int64) error {
+					require.Equal(t, int64(7), sellerID)
+					*banned = tc.banned
+					return nil
+				},
+			}
+			stubBeginCommit(f)
+			_, done, failed, err := f.Usecase.DisputeOfBannedSellers(context.Background(), time.Now(), 10, nil)
+			require.NoError(t, err)
+			require.Empty(t, failed)
+			require.Equal(t, tc.want, order.Status)
+			require.Empty(t, *refunds)
+			if tc.status == tc.want {
+				require.Zero(t, done)
+				require.Empty(t, *f.Events)
+				return
+			}
+			require.Equal(t, 1, done)
+			require.Equal(t, []dto.OrderStatusEvent{{UserID: 1, OrderID: 9, Status: dto.OrderEventReturnEscalated}}, *f.Events)
+		})
 	}
 }

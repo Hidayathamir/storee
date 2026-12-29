@@ -57,13 +57,13 @@ func main() {
 	productChangedProducer = messaging.NewProductChangedProducer(cfg, outboxRepo)
 	productChangedProducer = messaging.NewProductChangedProducerMwLogger(productChangedProducer)
 
+	var productRepo repository.ProductRepository
+	productRepo = repository.NewProductRepository(cfg)
+	productRepo = repository.NewProductRepositoryMwLogger(productRepo)
+
 	var orderUsecase orderusecase.OrderUsecase
-	// The reason the Cart/Address/Product repos are nil is because
-	// ExpirePending/cancelOrderTx never reach them (Create/GetByID/List do,
-	// and the sweep never calls those); wiring them here would be dead
-	// weight. Keeping the invariant explicit guards against a future sweep
-	// path silently needing a repo that was never wired.
-	orderUsecase = orderusecase.NewOrderUsecase(cfg, db, orderRepo, nil, nil, variantRepo, nil, voucherRepo, flashRepo, paymentRepo, orderStatusProducer, productChangedProducer)
+	// The reason the Cart and Address repos are nil is because only Create, GetByID and List use them, and the sweep calls none of these.
+	orderUsecase = orderusecase.NewOrderUsecase(cfg, db, orderRepo, nil, nil, variantRepo, productRepo, voucherRepo, flashRepo, paymentRepo, orderStatusProducer, productChangedProducer)
 	orderUsecase = orderusecase.NewOrderUsecaseMwLogger(orderUsecase)
 
 	var shipmentRepo repository.ShipmentRepository
@@ -71,7 +71,7 @@ func main() {
 	shipmentRepo = repository.NewShipmentRepositoryMwLogger(shipmentRepo)
 
 	var shipmentUsecase shipmentusecase.ShipmentUsecase
-	shipmentUsecase = shipmentusecase.NewShipmentUsecase(cfg, db, shipmentRepo, orderRepo, orderStatusProducer)
+	shipmentUsecase = shipmentusecase.NewShipmentUsecase(cfg, db, shipmentRepo, orderRepo, productRepo, orderStatusProducer)
 	shipmentUsecase = shipmentusecase.NewShipmentUsecaseMwLogger(shipmentUsecase)
 
 	stopTraceProvider := telemetry.InitTraceProvider(cfg)

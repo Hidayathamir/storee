@@ -755,7 +755,7 @@ func (u *OrderUsecaseImpl) CancelUnshipped(ctx context.Context, now time.Time, l
 	if err := u.OrderRepository.FindDueIDs(ctx, u.DB, &ids, entity.OrderStatusPaid, now, limit, excludeIDs); err != nil {
 		return 0, 0, nil, errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).CancelUnshipped")
 	}
-	isDue := func(order entity.Order) bool { return !now.Before(order.ExpiresAt) }
+	isDue := func(_ *gorm.DB, order entity.Order) (bool, error) { return !now.Before(order.ExpiresAt), nil }
 	cancelled, failedIDs := u.cancelPaid(ctx, "cancel unshipped", ids, entity.RefundReasonNotShipped, isDue)
 	return len(ids), cancelled, failedIDs, nil
 }
@@ -767,12 +767,17 @@ func (u *OrderUsecaseImpl) CancelOfBannedSellers(ctx context.Context, _ time.Tim
 	if err := u.OrderRepository.FindIDsOfBannedSellers(ctx, u.DB, &ids, entity.OrderStatusPaid, limit, excludeIDs); err != nil {
 		return 0, 0, nil, errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).CancelOfBannedSellers")
 	}
-	always := func(entity.Order) bool { return true }
-	cancelled, failedIDs := u.cancelPaid(ctx, "cancel of banned sellers", ids, entity.RefundReasonShopClosed, always)
+	// The reason the ban is checked again is because an admin can remove it while this batch runs, and a cancelled order does not come back.
+	isBanned := func(tx *gorm.DB, order entity.Order) (bool, error) {
+		banned := false
+		err := u.ProductRepository.LockSeller(ctx, tx, &banned, *order.SellerID)
+		return banned, err
+	}
+	cancelled, failedIDs := u.cancelPaid(ctx, "cancel of banned sellers", ids, entity.RefundReasonShopClosed, isBanned)
 	return len(ids), cancelled, failedIDs, nil
 }
 
-func (u *OrderUsecaseImpl) cancelPaid(ctx context.Context, name string, ids []int64, reason string, isDue func(order entity.Order) bool) (int, []int64) {
+func (u *OrderUsecaseImpl) cancelPaid(ctx context.Context, name string, ids []int64, reason string, isDue func(tx *gorm.DB, order entity.Order) (bool, error)) (int, []int64) {
 	return sweepkit.Each(ctx, name, ids, func(id int64) (bool, error) {
 		changed := false
 		err := u.DB.Transaction(func(tx *gorm.DB) error {
@@ -784,7 +789,7 @@ func (u *OrderUsecaseImpl) cancelPaid(ctx context.Context, name string, ids []in
 	})
 }
 
-func (u *OrderUsecaseImpl) cancelPaidTx(ctx context.Context, tx *gorm.DB, id int64, reason string, isDue func(order entity.Order) bool) (bool, error) {
+func (u *OrderUsecaseImpl) cancelPaidTx(ctx context.Context, tx *gorm.DB, id int64, reason string, isDue func(tx *gorm.DB, order entity.Order) (bool, error)) (bool, error) {
 	caller := "orderusecase.(*OrderUsecaseImpl).cancelPaidTx"
 	peek := entity.Order{}
 	if err := u.OrderRepository.FindByID(ctx, tx, &peek, id); err != nil {
@@ -796,7 +801,14 @@ func (u *OrderUsecaseImpl) cancelPaidTx(ctx context.Context, tx *gorm.DB, id int
 		return false, errkit.AddFuncName(err, caller)
 	}
 	pos := slices.IndexFunc(orders, func(o entity.Order) bool { return o.ID == id })
-	if pos < 0 || orders[pos].Status != entity.OrderStatusPaid || !isDue(orders[pos]) {
+	if pos < 0 || orders[pos].Status != entity.OrderStatusPaid {
+		return false, nil
+	}
+	due, err := isDue(tx, orders[pos])
+	if err != nil {
+		return false, errkit.AddFuncName(err, caller)
+	}
+	if !due {
 		return false, nil
 	}
 	order := &orders[pos]

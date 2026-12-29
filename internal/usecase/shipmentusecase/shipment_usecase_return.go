@@ -191,6 +191,14 @@ func (u *ShipmentUsecaseImpl) DisputeOfBannedSellers(ctx context.Context, _ time
 			if order.Status != entity.OrderStatusReturnRequested {
 				return nil
 			}
+			// The reason the ban is checked again is because an admin can remove it while this batch runs.
+			banned := false
+			if err := u.ProductRepository.LockSeller(ctx, tx, &banned, *order.SellerID); err != nil {
+				return errkit.AddFuncName(err, caller)
+			}
+			if !banned {
+				return nil
+			}
 			if err := u.OrderRepository.UpdateStatus(ctx, tx, &order, entity.OrderStatusReturnDisputed); err != nil {
 				return errkit.AddFuncName(err, caller)
 			}

@@ -34,6 +34,7 @@ type ShipmentUsecaseImpl struct {
 
 	ShipmentRepository  repository.ShipmentRepository
 	OrderRepository     repository.OrderRepository
+	ProductRepository   repository.ProductRepository
 	OrderStatusProducer messaging.OrderStatusProducer
 }
 
@@ -42,6 +43,7 @@ func NewShipmentUsecase(
 	DB *gorm.DB,
 	ShipmentRepository repository.ShipmentRepository,
 	OrderRepository repository.OrderRepository,
+	ProductRepository repository.ProductRepository,
 	OrderStatusProducer messaging.OrderStatusProducer,
 ) *ShipmentUsecaseImpl {
 	return &ShipmentUsecaseImpl{
@@ -50,6 +52,7 @@ func NewShipmentUsecase(
 
 		ShipmentRepository:  ShipmentRepository,
 		OrderRepository:     OrderRepository,
+		ProductRepository:   ProductRepository,
 		OrderStatusProducer: OrderStatusProducer,
 	}
 }

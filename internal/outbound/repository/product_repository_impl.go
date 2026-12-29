@@ -355,7 +355,7 @@ func (r *ProductRepositoryImpl) ChangeStatusOfSeller(ctx context.Context, db *go
 // of the transaction, because a ban or its end waits for the lock.
 func (r *ProductRepositoryImpl) LockSeller(ctx context.Context, db *gorm.DB, banned *bool, sellerID int64) error {
 	seller := entity.User{}
-	err := db.WithContext(ctx).Clauses(clause.Locking{Strength: "SHARE"}).
+	err := db.WithContext(ctx).Unscoped().Clauses(clause.Locking{Strength: "SHARE"}).
 		Select(column.ID.Str(), column.BannedAt.Str()).
 		Where(column.ID.Eq(sellerID)).
 		Take(&seller).Error
