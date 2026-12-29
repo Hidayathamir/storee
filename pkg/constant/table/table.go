@@ -27,4 +27,5 @@ const (
 	WishlistItem         = "wishlist_items"
 	SellerFollow         = "seller_follows"
 	Notification         = "notifications"
+	Chat                 = "chats"
 )

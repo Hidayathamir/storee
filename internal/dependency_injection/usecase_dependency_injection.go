@@ -5,6 +5,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/usecase/addressusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/cartusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/categoryusecase"
+	"github.com/Hidayathamir/storee/internal/usecase/chatusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/flashsaleusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/idempotencyusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/notificationusecase"
@@ -39,6 +40,7 @@ type Usecases struct {
 	WishlistUsecase       wishlistusecase.WishlistUsecase
 	SellerFollowUsecase   sellerfollowusecase.SellerFollowUsecase
 	NotificationUsecase   notificationusecase.NotificationUsecase
+	ChatUsecase           chatusecase.ChatUsecase
 	IdempotencyUsecase    idempotencyusecase.IdempotencyUsecase
 }
 
@@ -120,6 +122,10 @@ func SetupUsecases(
 	notificationUsecase = notificationusecase.NewNotificationUsecase(cfg, db, repositories.NotificationRepository)
 	notificationUsecase = notificationusecase.NewNotificationUsecaseMwLogger(notificationUsecase)
 
+	var chatUsecase chatusecase.ChatUsecase
+	chatUsecase = chatusecase.NewChatUsecase(cfg, db, repositories.ChatRepository, repositories.UserRepository)
+	chatUsecase = chatusecase.NewChatUsecaseMwLogger(chatUsecase)
+
 	return &Usecases{
 		UserUsecase:           userUsecase,
 		AddressUsecase:        addressUsecase,
@@ -137,6 +143,7 @@ func SetupUsecases(
 		WishlistUsecase:       wishlistUsecase,
 		SellerFollowUsecase:   sellerFollowUsecase,
 		NotificationUsecase:   notificationUsecase,
+		ChatUsecase:           chatUsecase,
 		IdempotencyUsecase:    idempotencyUsecase,
 	}
 }
