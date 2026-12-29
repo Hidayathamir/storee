@@ -26,6 +26,7 @@ type Controllers struct {
 	WishlistController       *http.WishlistController
 	SellerFollowController   *http.SellerFollowController
 	NotificationController   *http.NotificationController
+	ChatController           *http.ChatController
 }
 
 func SetupControllers(cfg *config.Config, usecases *Usecases) *Controllers {
@@ -45,6 +46,7 @@ func SetupControllers(cfg *config.Config, usecases *Usecases) *Controllers {
 	wishlistController := http.NewWishlistController(cfg, usecases.WishlistUsecase)
 	sellerFollowController := http.NewSellerFollowController(cfg, usecases.SellerFollowUsecase)
 	notificationController := http.NewNotificationController(cfg, usecases.NotificationUsecase)
+	chatController := http.NewChatController(cfg, usecases.ChatUsecase)
 
 	return &Controllers{
 		UserController:           userController,
@@ -63,6 +65,7 @@ func SetupControllers(cfg *config.Config, usecases *Usecases) *Controllers {
 		WishlistController:       wishlistController,
 		SellerFollowController:   sellerFollowController,
 		NotificationController:   notificationController,
+		ChatController:           chatController,
 	}
 }
 

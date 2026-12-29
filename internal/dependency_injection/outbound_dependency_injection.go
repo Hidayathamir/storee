@@ -69,6 +69,7 @@ type Repositories struct {
 	WishlistRepository       repository.WishlistRepository
 	SellerFollowRepository   repository.SellerFollowRepository
 	NotificationRepository   repository.NotificationRepository
+	ChatRepository           repository.ChatRepository
 	OutboxRepository         repository.OutboxRepository
 	IdempotencyRepository    repository.IdempotencyRepository
 }
@@ -125,6 +126,10 @@ func SetupRepositories(cfg *config.Config) *Repositories {
 	notificationRepository = repository.NewNotificationRepository(cfg)
 	notificationRepository = repository.NewNotificationRepositoryMwLogger(notificationRepository)
 
+	var chatRepository repository.ChatRepository
+	chatRepository = repository.NewChatRepository(cfg)
+	chatRepository = repository.NewChatRepositoryMwLogger(chatRepository)
+
 	var outboxRepository repository.OutboxRepository
 	outboxRepository = repository.NewOutboxRepository(cfg)
 	outboxRepository = repository.NewOutboxRepositoryMwLogger(outboxRepository)
@@ -149,6 +154,7 @@ func SetupRepositories(cfg *config.Config) *Repositories {
 		WishlistRepository:       wishlistRepository,
 		SellerFollowRepository:   sellerFollowRepository,
 		NotificationRepository:   notificationRepository,
+		ChatRepository:           chatRepository,
 		OutboxRepository:         outboxRepository,
 		IdempotencyRepository:    idempotencyRepository,
 	}

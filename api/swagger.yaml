@@ -147,6 +147,32 @@ definitions:
       updated_at:
         type: string
     type: object
+  github_com_Hidayathamir_storee_internal_dto.ChatPeer:
+    properties:
+      avatar_url:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      username:
+        type: string
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.ChatResponse:
+    properties:
+      content:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: integer
+      read_at:
+        type: string
+      recipient_id:
+        type: integer
+      sender_id:
+        type: integer
+    type: object
   github_com_Hidayathamir_storee_internal_dto.CheckoutResponse:
     properties:
       discount_amount:
@@ -167,6 +193,15 @@ definitions:
         type: integer
       voucher_code:
         type: string
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.ConversationResponse:
+    properties:
+      last_chat:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ChatResponse'
+      peer:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ChatPeer'
+      unread_count:
+        type: integer
     type: object
   github_com_Hidayathamir_storee_internal_dto.CreateAddressRequest:
     properties:
@@ -467,6 +502,15 @@ definitions:
       variant_id:
         type: integer
     type: object
+  github_com_Hidayathamir_storee_internal_dto.ListConversationsResponse:
+    properties:
+      has_more:
+        type: boolean
+      items:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ConversationResponse'
+        type: array
+    type: object
   github_com_Hidayathamir_storee_internal_dto.ListFlashSalesResponse:
     properties:
       has_more:
@@ -586,6 +630,14 @@ definitions:
     required:
     - password
     - username
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.MarkChatReadRequest:
+    properties:
+      up_to_id:
+        minimum: 1
+        type: integer
+    required:
+    - up_to_id
     type: object
   github_com_Hidayathamir_storee_internal_dto.NotificationResponse:
     properties:
@@ -992,6 +1044,22 @@ definitions:
       username:
         type: string
     type: object
+  github_com_Hidayathamir_storee_internal_dto.SendChatRequest:
+    properties:
+      client_message_id:
+        maxLength: 64
+        type: string
+      content:
+        maxLength: 2000
+        type: string
+      recipient_id:
+        minimum: 1
+        type: integer
+    required:
+    - client_message_id
+    - content
+    - recipient_id
+    type: object
   github_com_Hidayathamir_storee_internal_dto.ShipmentResponse:
     properties:
       courier:
@@ -1052,6 +1120,17 @@ definitions:
         type: string
       weight_grams:
         type: integer
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.ThreadResponse:
+    properties:
+      has_more:
+        type: boolean
+      items:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ChatResponse'
+        type: array
+      peer:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ChatPeer'
     type: object
   github_com_Hidayathamir_storee_internal_dto.UnreadCountResponse:
     properties:
@@ -1399,6 +1478,17 @@ definitions:
       paging:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
+  github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-bool:
+    properties:
+      data:
+        type: boolean
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
   ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_AddressResponse
   : properties:
       data:
@@ -1454,6 +1544,17 @@ definitions:
       paging:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
     type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ChatResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ChatResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
   ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_CheckoutResponse
   : properties:
       data:
@@ -1469,6 +1570,17 @@ definitions:
   : properties:
       data:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.FlashSaleResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListConversationsResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ListConversationsResponse'
       error_detail:
         type: string
       error_message:
@@ -1744,6 +1856,17 @@ definitions:
   : properties:
       data:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ShipmentResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ThreadResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ThreadResponse'
       error_detail:
         type: string
       error_message:
@@ -2099,6 +2222,114 @@ paths:
       summary: Update category
       tags:
       - categories
+  /api/chats:
+    get:
+      description: List the last message with every chat partner, newest first
+      parameters:
+      - description: Id of the last message of the previous page
+        in: query
+        name: before_id
+        type: integer
+      - description: Limit
+        in: query
+        name: limit
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListConversationsResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: List conversations
+      tags:
+      - chat
+    post:
+      description: Write to a shop, to a customer of your shop, or to a user who wrote
+        to you. The same client_message_id stores the message only once.
+      parameters:
+      - description: Send Chat Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.SendChatRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ChatResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Send a chat message
+      tags:
+      - chat
+  /api/chats/{userId}:
+    get:
+      description: List the messages with one user, newest first
+      parameters:
+      - description: User ID of the chat partner
+        in: path
+        name: userId
+        required: true
+        type: integer
+      - description: Id of the oldest message of the previous page
+        in: query
+        name: before_id
+        type: integer
+      - description: Limit
+        in: query
+        name: limit
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ThreadResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Get a conversation
+      tags:
+      - chat
+  /api/chats/{userId}/read:
+    put:
+      description: Mark the messages of one user as read, up to the last message that
+        the current user saw
+      parameters:
+      - description: User ID of the chat partner
+        in: path
+        name: userId
+        required: true
+        type: integer
+      - description: Mark Chat Read Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.MarkChatReadRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-bool'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Mark a conversation read
+      tags:
+      - chat
+  /api/chats/unread-count:
+    get:
+      description: Report how many messages to the current user are unread
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_UnreadCountResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Get unread chat count
+      tags:
+      - chat
   /api/flash-sales:
     get:
       description: List flash sales with cursor pagination

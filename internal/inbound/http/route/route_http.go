@@ -109,6 +109,15 @@ func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Contr
 		notifications.Put("/:id/read", middlewares.AuthMiddleware, controllers.NotificationController.MarkRead)
 	}
 
+	chats := router.Group("/chats")
+	{
+		chats.Get("/unread-count", middlewares.AuthMiddleware, controllers.ChatController.UnreadCount)
+		chats.Get("", middlewares.AuthMiddleware, controllers.ChatController.ListConversations)
+		chats.Post("", middlewares.AuthMiddleware, controllers.ChatController.Send)
+		chats.Get("/:userId", middlewares.AuthMiddleware, controllers.ChatController.GetThread)
+		chats.Put("/:userId/read", middlewares.AuthMiddleware, controllers.ChatController.MarkRead)
+	}
+
 	addresses := router.Group("/addresses")
 	{
 		addresses.Post("", middlewares.AuthMiddleware, controllers.AddressController.Create)

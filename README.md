@@ -45,6 +45,7 @@ Use `APP_ENV=development DEV_INFRA=1 make run-all` to publish development servic
 - A checkout makes one order per shop. One payment covers all of them, so they are paid, cancelled or expired together. Each seller then ships only their own order.
 - A seller cannot buy their own products.
 - The buyer pays shipping for each shop: price per kilogram (rounded up) by courier and by the zone of the buyer's province. The prices in `internal/entity/shipping_entity.go` are examples, not real courier prices. An unknown province gets the highest price.
+- Chat (`/api/chats`): a user can write to a shop that has an active product. A shop can write only to a user who wrote to it or ordered from it. Two users with a chat or an order can always write to each other. Only the two users see the messages. The web page asks for new messages every few seconds.
 - A product weighs `weight_grams` (default 1000). A voucher does not lower the shipping cost, the seller does not get it, and a refund gives it back.
 - The buyer chooses the courier at checkout. The seller ships with that courier and gives only the tracking number.
 - An order keeps a copy of the delivery address. A seller sees it only after payment.
