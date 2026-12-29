@@ -280,6 +280,34 @@ func (c *UserController) GetPublic(ctx *fiber.Ctx) error {
 	return response.Data(ctx, http.StatusOK, res)
 }
 
+// GetShop godoc
+//
+//	@Summary		Get public shop page
+//	@Description	Name, description, rating, and number of products and followers of a shop; a banned shop has only its name
+//	@Tags			users
+//	@Param			id	path		int	true	"User ID"
+//	@Success		200	{object}	response.WebResponse[dto.ShopResponse]
+//	@Router			/api/users/{id}/shop [get]
+func (c *UserController) GetShop(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	id, err := strconv.ParseInt(ctx.Params("id"), 10, 64)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*UserController).GetShop")
+	}
+
+	res, err := c.Usecase.GetShop(ctx.UserContext(), dto.GetUserRequest{ID: id})
+	if err != nil {
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*UserController).GetShop")
+	}
+
+	return response.Data(ctx, http.StatusOK, res)
+}
+
 // Update godoc
 //
 //	@Summary		Update user

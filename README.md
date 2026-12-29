@@ -19,7 +19,7 @@ Usernames are case-insensitive at registration and login. The migration stops if
 
 To request a verification link, send `POST /api/users/_resend_verification` with `{"email":"user@example.org"}`. A valid request returns `202` for unknown, verified and unverified addresses. Unverified accounts can receive one email per minute. A resend preserves a valid link and its expiry. Expired links are replaced with a link valid for 24 hours. Keep the producer and email consumer running.
 
-Use `APP_ENV=development DEV_INFRA=1 make run-all` to publish development services on loopback. Use the same flag with `make stop-all`. Live tests require `E2E_DISPOSABLE=1 make e2e-full` and use separate stores.
+Use `APP_ENV=development DEV_INFRA=1 make run-all` to publish development services on loopback. Use the same flag with `make stop-all`. Live tests require `E2E_DISPOSABLE=1 make e2e-full` and use separate stores. Add `E2E_RUN=<pattern>` to run only the matching tests.
 
 ## Release checklist
 
@@ -143,6 +143,7 @@ Release the old `storee-web` too. `storee-new-data.dump` keeps the lost data, so
 - A shop voucher discounts only the items of that shop. A platform voucher discounts the whole cart.
 - A checkout makes one order per shop. One payment covers all of them, so they are paid, cancelled or expired together. Each seller then ships only their own order.
 - A seller cannot buy their own products.
+- Each shop has a public page. `GET /api/users/{id}/shop` gives its description, its number of active products and followers, and its rating: the average of all reviews of its products. A banned shop shows only its name.
 - The buyer pays shipping for each shop: price per kilogram (rounded up) by courier and by the zone of the buyer's province. The prices in `internal/entity/shipping_entity.go` are examples, not real courier prices. An unknown province gets the highest price.
 - Chat (`/api/chats`): a user can write to a shop that has an active product. A shop can write only to a user who wrote to it or ordered from it. Two users with a chat or an order can always write to each other. Only the two users see the messages, except after a report. A message can show one active product of the two users. A photo (JPEG, PNG, WebP or GIF, up to 10 MB) is its own message; the private bucket `chat-photo` keeps it, and the API shows it only to the two users, and to an admin after a report. The web page asks for new messages every few seconds.
 - Block: a user can block a chat partner. Then neither of them can send messages to the other. Old messages stay, and orders still work.

@@ -214,3 +214,19 @@ func (r *UserRepositoryMwLogger) FindBanned(ctx context.Context, db *gorm.DB, us
 	logkit.LogMw(ctx, fields, err)
 	return err
 }
+
+func (r *UserRepositoryMwLogger) FindShopStats(ctx context.Context, db *gorm.DB, stats *entity.ShopStats, sellerID int64) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.FindShopStats(ctx, db, stats, sellerID)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"stats":    stats,
+		"sellerID": sellerID,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}

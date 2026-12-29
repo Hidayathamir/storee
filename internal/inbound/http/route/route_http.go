@@ -96,6 +96,7 @@ func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Contr
 		users.Delete("/:id/follow", middlewares.AuthMiddleware, controllers.SellerFollowController.Unfollow)
 		users.Get("/:id/follow/status", middlewares.AuthMiddleware, controllers.SellerFollowController.GetStatus)
 		// The reason public /:id registers after the literal _current routes is because Fiber matches in registration order and runs group middleware for later routes on the same mount.
+		users.Get("/:id/shop", middlewares.OptionalAuthMiddleware, controllers.UserController.GetShop)
 		users.Get("/:id", middlewares.OptionalAuthMiddleware, controllers.UserController.GetPublic)
 	}
 

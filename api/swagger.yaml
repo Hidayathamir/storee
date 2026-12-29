@@ -1227,6 +1227,31 @@ definitions:
       weight_grams:
         type: integer
     type: object
+  github_com_Hidayathamir_storee_internal_dto.ShopResponse:
+    properties:
+      avatar_url:
+        type: string
+      average_rating:
+        type: number
+      banned:
+        type: boolean
+      bio:
+        type: string
+      follower_count:
+        type: integer
+      id:
+        type: integer
+      joined_at:
+        type: string
+      name:
+        type: string
+      product_count:
+        type: integer
+      review_count:
+        type: integer
+      username:
+        type: string
+    type: object
   github_com_Hidayathamir_storee_internal_dto.ThreadResponse:
     properties:
       blocked:
@@ -2008,6 +2033,17 @@ definitions:
   : properties:
       data:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ShipmentResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ShopResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ShopResponse'
       error_detail:
         type: string
       error_message:
@@ -3952,6 +3988,24 @@ paths:
       summary: List followed sellers
       tags:
       - seller-follows
+  /api/users/{id}/shop:
+    get:
+      description: Name, description, rating, and number of products and followers
+        of a shop; a banned shop has only its name
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ShopResponse'
+      summary: Get public shop page
+      tags:
+      - users
   /api/variants/{id}:
     delete:
       description: Soft-delete a variant
