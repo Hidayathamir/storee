@@ -3009,6 +3009,23 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.ChatProduct": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer"
+                },
+                "image_url": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "price": {
+                    "type": "integer"
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.ChatResponse": {
             "type": "object",
             "properties": {
@@ -3019,6 +3036,12 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "id": {
+                    "type": "integer"
+                },
+                "product": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ChatProduct"
+                },
+                "product_id": {
                     "type": "integer"
                 },
                 "read_at": {
@@ -4338,6 +4361,10 @@ const docTemplate = `{
                 "content": {
                     "type": "string",
                     "maxLength": 2000
+                },
+                "product_id": {
+                    "type": "integer",
+                    "minimum": 1
                 },
                 "recipient_id": {
                     "type": "integer",

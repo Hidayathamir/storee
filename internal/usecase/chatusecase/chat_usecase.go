@@ -25,8 +25,9 @@ type ChatUsecaseImpl struct {
 	Config *config.Config
 	DB     *gorm.DB
 
-	ChatRepository repository.ChatRepository
-	UserRepository repository.UserRepository
+	ChatRepository    repository.ChatRepository
+	UserRepository    repository.UserRepository
+	ProductRepository repository.ProductRepository
 }
 
 func NewChatUsecase(
@@ -34,11 +35,13 @@ func NewChatUsecase(
 	DB *gorm.DB,
 	ChatRepository repository.ChatRepository,
 	UserRepository repository.UserRepository,
+	ProductRepository repository.ProductRepository,
 ) *ChatUsecaseImpl {
 	return &ChatUsecaseImpl{
-		Config:         Cfg,
-		DB:             DB,
-		ChatRepository: ChatRepository,
-		UserRepository: UserRepository,
+		Config:            Cfg,
+		DB:                DB,
+		ChatRepository:    ChatRepository,
+		UserRepository:    UserRepository,
+		ProductRepository: ProductRepository,
 	}
 }
