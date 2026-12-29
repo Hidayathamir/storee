@@ -44,8 +44,8 @@ with c as (
       and not exists (select 1 from payments p where p.token = 'seed-pay-budi-keyboard')
     returning id, user_id
 )
-insert into orders (checkout_id, user_id, address_id, status, total, subtotal, voucher_id, voucher_code, discount_amount, expires_at, created_at, updated_at)
-select c.id, u.id, a.id, 'completed', 674100, 749000, v.id, 'HEMAT10', 74900,
+insert into orders (checkout_id, user_id, address_id, status, total, seller_amount, subtotal, voucher_id, voucher_code, discount_amount, expires_at, created_at, updated_at)
+select c.id, u.id, a.id, 'completed', 674100, 749000, 749000, v.id, 'HEMAT10', 74900,
        now() - interval '3 days' + interval '30 minutes', now() - interval '3 days', now() - interval '3 days'
 from users u
 join c on c.user_id = u.id
@@ -62,8 +62,8 @@ with c as (
       and not exists (select 1 from payments p where p.token = 'seed-pay-dewi-mug')
     returning id, user_id
 )
-insert into orders (checkout_id, user_id, address_id, status, total, subtotal, voucher_code, discount_amount, expires_at, created_at, updated_at)
-select c.id, u.id, a.id, 'completed', 158000, 158000, '', 0,
+insert into orders (checkout_id, user_id, address_id, status, total, seller_amount, subtotal, voucher_code, discount_amount, expires_at, created_at, updated_at)
+select c.id, u.id, a.id, 'completed', 158000, 158000, 158000, '', 0,
        now() - interval '10 days' + interval '30 minutes', now() - interval '10 days', now() - interval '10 days'
 from users u
 join c on c.user_id = u.id
@@ -79,8 +79,8 @@ with c as (
       and not exists (select 1 from payments p where p.token = 'seed-pay-rina-notebook')
     returning id, user_id
 )
-insert into orders (checkout_id, user_id, address_id, status, total, subtotal, voucher_id, voucher_code, discount_amount, expires_at, created_at, updated_at)
-select c.id, u.id, a.id, 'completed', 150000, 155000, v.id, 'POTONG5RB', 5000,
+insert into orders (checkout_id, user_id, address_id, status, total, seller_amount, subtotal, voucher_id, voucher_code, discount_amount, expires_at, created_at, updated_at)
+select c.id, u.id, a.id, 'completed', 150000, 155000, 155000, v.id, 'POTONG5RB', 5000,
        now() - interval '7 days' + interval '30 minutes', now() - interval '7 days', now() - interval '7 days'
 from users u
 join c on c.user_id = u.id
@@ -153,12 +153,6 @@ update orders o
 set seller_id = (select min(i.seller_id) from order_items i where i.order_id = o.id
                  having count(distinct coalesce(i.seller_id, 0)) = 1)
 where o.seller_id is null;
-
-update orders o
-set seller_amount = o.total + case
-    when exists (select 1 from vouchers v where v.id = o.voucher_id and v.seller_id is not null) then 0
-    else o.discount_amount end
-where o.seller_amount = 0;
 
 update orders o
 set delivery_address = jsonb_build_object('recipient_name', a.recipient_name, 'phone', a.phone, 'province', a.province, 'city', a.city, 'district', a.district, 'postal_code', a.postal_code, 'detail', a.detail)

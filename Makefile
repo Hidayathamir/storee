@@ -34,10 +34,15 @@ run-workeridempotencycleaner:
 run-workerorderexpiry:
 	$(COMPOSE) up -d --build workerorderexpiry
 
+# The reason the app services stop before the start is because an old version must not write rows while the migration changes the tables.
+APP_SERVICES = webserver workerconsumer workerproducer workeridempotencycleaner workerorderexpiry
+
 # Start the full stack in the background, one command.
 run-all:
 	@echo "🚀 Starting all app servers in the background..."
-	@$(COMPOSE) up -d --build
+	@$(COMPOSE) build
+	@$(COMPOSE) stop $(APP_SERVICES)
+	@$(COMPOSE) up -d
 	@echo ""
 	@echo "✅ App servers started. Inspect with: docker compose -p $(COMPOSE_PROJECT_NAME) ps"
 	@echo "   Live logs: $(COMPOSE) logs -f"

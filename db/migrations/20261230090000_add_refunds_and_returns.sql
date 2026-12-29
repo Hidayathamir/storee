@@ -15,6 +15,8 @@ update orders o
 set seller_amount = o.total + case
     when exists (select 1 from vouchers v where v.id = o.voucher_id and v.seller_id is not null) then 0
     else o.discount_amount end;
+-- Without a default, an old server that still runs cannot save an order that pays the seller nothing.
+alter table orders alter column seller_amount drop default;
 
 -- expires_at is the deadline of the current state, so old open orders start with a full period.
 update orders set expires_at = now() + interval '3 days' where status = 'paid';

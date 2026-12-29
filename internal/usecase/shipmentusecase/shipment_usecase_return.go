@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/Hidayathamir/storee/internal/converter"
@@ -63,6 +64,7 @@ func (u *ShipmentUsecaseImpl) RequestReturn(ctx context.Context, req dto.Request
 // DisputeReturn is the seller's no to a return request. An admin then decides.
 func (u *ShipmentUsecaseImpl) DisputeReturn(ctx context.Context, req dto.DisputeReturnRequest) (dto.ReturnResponse, error) {
 	caller := "shipmentusecase.(*ShipmentUsecaseImpl).DisputeReturn"
+	req.Note = strings.TrimSpace(req.Note)
 	err := validatorkit.Validate.Struct(&req)
 	if err != nil {
 		err = errkit.SetCode(err, http.StatusBadRequest)

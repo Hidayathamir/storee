@@ -94,6 +94,8 @@ func (r *OrderRepositoryImpl) FindPage(ctx context.Context, db *gorm.DB, orderLi
 			return db.Order(column.ID.Str())
 		}).
 		Preload("Seller", publicProfile).
+		Preload("Refund").
+		Preload("Return").
 		Order(column.CreatedAt.Desc()).
 		Order(column.ID.Desc()).
 		Limit(limit)

@@ -143,6 +143,7 @@ func TestReturnIsAgreedOrDecided(t *testing.T) {
 	requireStatus(t, http.StatusConflict, s.owner, http.MethodPost, path(lamp.ID, "/approve"), nil)
 	requireStatus(t, http.StatusOK, s.buyer, http.MethodPost, path(lamp.ID, ""), request)
 	requireStatus(t, http.StatusConflict, s.buyer, http.MethodPost, path(lamp.ID, ""), request)
+	require.WithinDuration(t, time.Now().Add(3*24*time.Hour), getOrder(t, s.owner, lamp.ID).ExpiresAt, time.Minute)
 	for _, token := range []string{s.buyer, s.rival} {
 		for _, step := range []string{"/approve", "/reject"} {
 			requireStatus(t, http.StatusForbidden, token, http.MethodPost, path(lamp.ID, step), nil)
@@ -166,7 +167,7 @@ func TestReturnIsAgreedOrDecided(t *testing.T) {
 
 	// The seller disputes, and the admin decides for the seller.
 	id := open()
-	requireStatus(t, http.StatusBadRequest, s.owner, http.MethodPost, path(id, "/dispute"), dto.DisputeReturnRequest{})
+	requireStatus(t, http.StatusBadRequest, s.owner, http.MethodPost, path(id, "/dispute"), dto.DisputeReturnRequest{Note: "  "})
 	requireStatus(t, http.StatusOK, s.owner, http.MethodPost, path(id, "/dispute"), dispute)
 	requireStatus(t, http.StatusForbidden, s.owner, http.MethodPost, path(id, "/reject"), nil)
 	requireStatus(t, http.StatusForbidden, s.buyer, http.MethodGet, "/api/orders?scope=all&status=return_disputed", nil)
@@ -177,6 +178,7 @@ func TestReturnIsAgreedOrDecided(t *testing.T) {
 	require.Len(t, list.Data.Items, 1)
 	require.Equal(t, id, list.Data.Items[0].ID)
 	require.Nil(t, list.Data.Items[0].Checkout)
+	require.Equal(t, "it was fine", list.Data.Items[0].Return.SellerNote)
 	passDeadline(t, id)
 	time.Sleep(12 * time.Second)
 	require.Equal(t, "return_disputed", getOrder(t, s.buyer, id).Status, "a dispute has no deadline")
