@@ -63,4 +63,9 @@ func TestProductReport(t *testing.T) {
 	requireStatus(t, http.StatusConflict, admin, http.MethodDelete, path+"/removal", nil)
 	back := getData[dto.ProductResponse](t, s.buyer, path)
 	require.Equal(t, []string{"Cup", "active", ""}, []string{back.Name, back.Status, back.RemovedReason})
+
+	requireStatus(t, http.StatusOK, s.rival, http.MethodPut, path, dto.UpdateProductRequest{Name: "Cup", Slug: "cup", CategoryID: mine.CategoryID, Status: "draft"})
+	requireStatus(t, http.StatusOK, admin, http.MethodPut, path+"/removal", dto.RemoveProductRequest{Reason: "Again"})
+	requireStatus(t, http.StatusOK, admin, http.MethodDelete, path+"/removal", nil)
+	require.Equal(t, "draft", getData[dto.ProductResponse](t, s.rival, path).Status, "a draft does not go for sale by itself")
 }

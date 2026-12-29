@@ -13,7 +13,7 @@ import (
 
 // stubUnshipped prepares a paid checkout: order 1 of seller 77 is due, and order 2
 // of seller 88 has siblingStatus. Both share voucher 9.
-func stubUnshipped(t *testing.T, deadline time.Time, siblingStatus string) (f orderFakes, refunds *[]entity.Refund, released *int, events *[]string) {
+func stubUnshipped(t *testing.T, deadline time.Time, siblingStatus string, change ...func(entity.OrderList)) (f orderFakes, refunds *[]entity.Refund, released *int, events *[]string) {
 	t.Helper()
 	f = newOrderUsecase(t)
 	refunds, released, events = &[]entity.Refund{}, new(int), &[]string{}
@@ -21,6 +21,9 @@ func stubUnshipped(t *testing.T, deadline time.Time, siblingStatus string) (f or
 	orders := entity.OrderList{
 		{ID: 1, CheckoutID: 5, UserID: 3, SellerID: new(int64(77)), Status: entity.OrderStatusPaid, Total: 900, SellerAmount: 1000, VoucherID: &voucher, ExpiresAt: deadline},
 		{ID: 2, CheckoutID: 5, UserID: 3, SellerID: new(int64(88)), Status: siblingStatus, Total: 400, VoucherID: &voucher, ExpiresAt: deadline},
+	}
+	for _, fn := range change {
+		fn(orders)
 	}
 	f.Order.FindDueIDsFunc = func(_ context.Context, _ *gorm.DB, ids *[]int64, status string, _ time.Time, _ int, _ []int64) error {
 		require.Equal(t, entity.OrderStatusPaid, status)
@@ -125,5 +128,40 @@ func TestOrderUsecaseImpl_CancelOfBannedSellers(t *testing.T) {
 		require.Equal(t, 1, done, "before the deadline to ship")
 		require.Equal(t, []entity.Refund{{OrderID: 1, UserID: 3, Amount: 900, Reason: entity.RefundReasonShopClosed}}, *refunds)
 		require.Equal(t, []string{dto.OrderEventShopClosed}, *events)
+	}
+}
+
+func TestOrderUsecaseImpl_CancelUnshipped_GivesEachVoucherBack(t *testing.T) {
+	now := time.Now()
+	shop, free := int64(9), int64(4)
+	for _, tc := range []struct {
+		name    string
+		sibling string
+		first   [2]*int64
+		second  [2]*int64
+		want    []int64
+	}{
+		{"only free shipping", entity.OrderStatusCancelled, [2]*int64{nil, &free}, [2]*int64{nil, &free}, []int64{4}},
+		{"the other shop keeps the free shipping", entity.OrderStatusShipped, [2]*int64{&shop, &free}, [2]*int64{nil, &free}, []int64{9}},
+		{"the first cancellation gave the shop voucher back", entity.OrderStatusCancelled, [2]*int64{nil, &free}, [2]*int64{&shop, &free}, []int64{4}},
+		{"both, in the order of the checkout", entity.OrderStatusCancelled, [2]*int64{&shop, &free}, [2]*int64{&shop, &free}, []int64{9, 4}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f, _, _, _ := stubUnshipped(t, now.Add(-time.Minute), tc.sibling, func(orders entity.OrderList) {
+				orders[0].VoucherID, orders[0].ShippingVoucherID = tc.first[0], tc.first[1]
+				orders[1].VoucherID, orders[1].ShippingVoucherID = tc.second[0], tc.second[1]
+			})
+			released := []int64{}
+			f.Voucher.ReleaseFunc = func(_ context.Context, _ *gorm.DB, id int64) error {
+				released = append(released, id)
+				return nil
+			}
+			stubBeginCommit(f)
+			_, done, failed, err := f.Usecase.CancelUnshipped(context.Background(), now, 10, nil)
+			require.NoError(t, err)
+			require.Empty(t, failed)
+			require.Equal(t, 1, done)
+			require.Equal(t, tc.want, released)
+		})
 	}
 }

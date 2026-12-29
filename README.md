@@ -98,6 +98,7 @@ docker compose -p storee ps -a
 
 - `migrate` must show `Exited (0)`, and all other services must be `Up`. `workerorderexpiry` must run, or no refund and no payout happens.
 - If `migrate` failed, read `docker compose -p storee logs migrate`, correct the data, and run `make run-all` again.
+- As an admin, call `POST /api/products/_reindex` one time, or old products have no sold count in the search.
 - Release `storee-web`.
 
 ### 5. Check the new version
@@ -161,7 +162,7 @@ Release the old `storee-web` too. `storee-new-data.dump` keeps the lost data, so
 - `GET /api/products/_viewed` lists the last 50 products that a signed-in user opened. The website sends `POST /api/products/{id}/views` when a product page opens.
 - Block: a user can block a chat partner. Then neither of them can send messages to the other. Old messages stay, and orders still work.
 - Report: a user can report a partner who wrote to them (spam, fraud, abuse or other). An admin then sees the last 50 messages before the report, with their photos, but no later ones. Each user can have one open report about the same partner. To resolve a report only closes it; it does not ban the user.
-- Product report: a user can report a product (prohibited, counterfeit, misleading, offensive or other), with one open report per product. An admin closes the report, or removes the product with a reason. The seller gets a notification with the reason. Nobody can buy a removed product, and only an admin can put it back. Paid orders go on.
+- Product report: a user can report a product (prohibited, counterfeit, misleading, offensive or other), with one open report per product. An admin closes the report, or removes the product with a reason. The seller gets a notification with the reason. Nobody can buy a removed product, and only an admin can put it back. Orders from before the removal go on.
 - Ban: an admin gives a reason. The user is signed out at once, and the login shows the reason. The products of the shop are hidden, and nobody can buy them. `workerorderexpiry` cancels and refunds the paid orders of the shop that are not shipped, also an order that is paid after the ban. Shipped orders continue, and an admin decides the returns. The purchases of the banned user at other shops continue. An admin can remove the ban: the products come back, but cancelled orders stay cancelled.
 - A product weighs `weight_grams` (default 1000). Only a free shipping voucher lowers the shipping cost, the seller does not get it, and a refund gives it back.
 - The buyer chooses the courier at checkout. The seller ships with that courier and gives only the tracking number.

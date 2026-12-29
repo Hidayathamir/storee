@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"regexp"
+	"strings"
 	"testing"
 	"time"
 
@@ -56,7 +57,7 @@ func TestPasswordReset(t *testing.T) {
 
 	before := len(resetMails(t, email))
 	forgot("nobody@example.com")
-	forgot(email)
+	forgot(strings.ToUpper(email))
 	forgot(email)
 	waitForCondition(t, "the reset email", func() bool { return len(resetMails(t, email)) > before })
 	time.Sleep(2 * time.Second)

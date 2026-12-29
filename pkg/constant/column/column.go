@@ -82,6 +82,7 @@ const (
 	Slug                       Column = "slug"
 	SoldCount                  Column = "sold_count"
 	RemovedReason              Column = "removed_reason"
+	RemovedDraft               Column = "removed_draft"
 	ParentID                   Column = "parent_id"
 	CategoryID                 Column = "category_id"
 	SellerID                   Column = "seller_id"

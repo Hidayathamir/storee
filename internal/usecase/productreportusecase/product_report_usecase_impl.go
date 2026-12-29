@@ -115,8 +115,8 @@ func (u *ProductReportUsecaseImpl) RemoveProduct(ctx context.Context, req dto.Re
 	return nil
 }
 
-// RestoreProduct puts a removed product back for sale. It stays hidden while its seller is
-// banned.
+// RestoreProduct puts a removed product back for sale. A draft stays a draft, and the
+// product stays hidden while its seller is banned.
 func (u *ProductReportUsecaseImpl) RestoreProduct(ctx context.Context, req dto.RestoreProductRequest) error {
 	const site = "productreportusecase.(*ProductReportUsecaseImpl).RestoreProduct"
 	if err := validatorkit.Validate.Struct(&req); err != nil {
@@ -142,7 +142,10 @@ func (u *ProductReportUsecaseImpl) RestoreProduct(ctx context.Context, req dto.R
 			return errkit.AddFuncName(failure(http.StatusConflict, "this product is not removed"), site)
 		}
 		status := entity.ProductStatusActive
-		if banned {
+		switch {
+		case product.RemovedDraft:
+			status = entity.ProductStatusDraft
+		case banned:
 			status = entity.ProductStatusBanned
 		}
 		if err := u.ProductRepository.SetStatus(ctx, tx, product.ID, status, ""); err != nil {

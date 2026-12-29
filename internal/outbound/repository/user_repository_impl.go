@@ -85,8 +85,13 @@ func (r *UserRepositoryImpl) FindByUsername(ctx context.Context, db *gorm.DB, us
 	return nil
 }
 
+// FindByEmailForUpdate ignores upper and lower case. An exact match wins, because old
+// accounts can have emails that differ only in case.
 func (r *UserRepositoryImpl) FindByEmailForUpdate(ctx context.Context, db *gorm.DB, user *entity.User, email string) error {
-	err := db.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).Where(column.Email.Eq(email)).Take(user).Error
+	err := db.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).
+		Where("lower("+column.Email.Str()+") = lower(?)", email).
+		Order(clause.OrderBy{Expression: clause.Expr{SQL: column.Email.Str() + " = ? desc", Vars: []any{email}}}).
+		Take(user).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			err = errkit.SetCode(err, http.StatusNotFound)
