@@ -15,7 +15,7 @@ type PaymentRepository interface {
 	FindByIDForUpdate(ctx context.Context, db *gorm.DB, payment *entity.Payment, id int64) error
 	FindPendingByCheckoutID(ctx context.Context, db *gorm.DB, payment *entity.Payment, checkoutID int64) error
 	MarkPaid(ctx context.Context, db *gorm.DB, payment *entity.Payment) error
-	MarkFailed(ctx context.Context, db *gorm.DB, payment *entity.Payment) error
+	MarkRefunded(ctx context.Context, db *gorm.DB, payment *entity.Payment) error
 }
 
 var _ PaymentRepository = &PaymentRepositoryImpl{}

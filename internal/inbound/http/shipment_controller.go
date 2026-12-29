@@ -129,3 +129,143 @@ func (c *ShipmentController) GetByOrderID(ctx *fiber.Ctx) error {
 
 	return response.Data(ctx, http.StatusOK, res)
 }
+
+// RequestReturn godoc
+//
+//	@Summary		Request a return
+//	@Description	The buyer of a shipped order asks for the money back. Without an answer of the seller in time, the buyer gets the refund.
+//	@Tags			shipments
+//	@Security		SimpleApiKeyAuth
+//	@Param			id		path		int							true	"Order ID"
+//	@Param			request	body		dto.RequestReturnRequest	true	"Request"
+//	@Success		200		{object}	response.WebResponse[dto.ReturnResponse]
+//	@Router			/api/orders/{id}/return [post]
+func (c *ShipmentController) RequestReturn(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	orderID, err := strconv.ParseInt(ctx.Params("id"), 10, 64)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ShipmentController).RequestReturn")
+	}
+
+	req := dto.RequestReturnRequest{}
+	if err := ctx.BodyParser(&req); err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ShipmentController).RequestReturn")
+	}
+	req.OrderID = orderID
+	req.UserID = ctxuserauth.Get(ctx.UserContext()).ID
+
+	res, err := c.Usecase.RequestReturn(ctx.UserContext(), req)
+	if err != nil {
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ShipmentController).RequestReturn")
+	}
+
+	return response.Data(ctx, http.StatusOK, res)
+}
+
+// DisputeReturn godoc
+//
+//	@Summary		Dispute a return
+//	@Description	The seller does not agree, and an admin decides
+//	@Tags			shipments
+//	@Security		SimpleApiKeyAuth
+//	@Param			id		path		int							true	"Order ID"
+//	@Param			request	body		dto.DisputeReturnRequest	true	"Request"
+//	@Success		200		{object}	response.WebResponse[dto.ReturnResponse]
+//	@Router			/api/orders/{id}/return/dispute [post]
+func (c *ShipmentController) DisputeReturn(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	orderID, err := strconv.ParseInt(ctx.Params("id"), 10, 64)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ShipmentController).DisputeReturn")
+	}
+
+	req := dto.DisputeReturnRequest{}
+	if err := ctx.BodyParser(&req); err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ShipmentController).DisputeReturn")
+	}
+	req.Actor = ctxuserauth.Actor(ctx.UserContext())
+	req.OrderID = orderID
+
+	res, err := c.Usecase.DisputeReturn(ctx.UserContext(), req)
+	if err != nil {
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ShipmentController).DisputeReturn")
+	}
+
+	return response.Data(ctx, http.StatusOK, res)
+}
+
+// ApproveReturn godoc
+//
+//	@Summary		Approve a return
+//	@Description	The seller or an admin refunds the buyer
+//	@Tags			shipments
+//	@Security		SimpleApiKeyAuth
+//	@Param			id	path		int	true	"Order ID"
+//	@Success		200	{object}	response.WebResponse[dto.ReturnResponse]
+//	@Router			/api/orders/{id}/return/approve [post]
+func (c *ShipmentController) ApproveReturn(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	orderID, err := strconv.ParseInt(ctx.Params("id"), 10, 64)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ShipmentController).ApproveReturn")
+	}
+
+	req := dto.DecideReturnRequest{Actor: ctxuserauth.Actor(ctx.UserContext()), OrderID: orderID}
+
+	res, err := c.Usecase.ApproveReturn(ctx.UserContext(), req)
+	if err != nil {
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ShipmentController).ApproveReturn")
+	}
+
+	return response.Data(ctx, http.StatusOK, res)
+}
+
+// RejectReturn godoc
+//
+//	@Summary		Reject a return
+//	@Description	An admin completes a disputed order, so the seller gets the money
+//	@Tags			shipments
+//	@Security		SimpleApiKeyAuth
+//	@Param			id	path		int	true	"Order ID"
+//	@Success		200	{object}	response.WebResponse[dto.ReturnResponse]
+//	@Router			/api/orders/{id}/return/reject [post]
+func (c *ShipmentController) RejectReturn(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	orderID, err := strconv.ParseInt(ctx.Params("id"), 10, 64)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ShipmentController).RejectReturn")
+	}
+
+	req := dto.DecideReturnRequest{Actor: ctxuserauth.Actor(ctx.UserContext()), OrderID: orderID}
+
+	res, err := c.Usecase.RejectReturn(ctx.UserContext(), req)
+	if err != nil {
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*ShipmentController).RejectReturn")
+	}
+
+	return response.Data(ctx, http.StatusOK, res)
+}

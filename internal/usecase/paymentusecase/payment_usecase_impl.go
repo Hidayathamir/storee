@@ -135,27 +135,9 @@ func (u *PaymentUsecaseImpl) Confirm(ctx context.Context, req dto.ConfirmPayment
 		// The reason the first order decides is because all orders of a checkout stay pending_payment until one step pays or cancels all of them.
 		order := orders[0]
 
-		if order.Status == entity.OrderStatusCancelled {
-			if err := u.PaymentRepository.MarkFailed(ctx, tx, &payment); err != nil {
-				if isPaymentConflict(err) {
-					return nil
-				}
-				return errkit.AddFuncName(err, "paymentusecase.(*PaymentUsecaseImpl).Confirm")
-			}
-			return nil
-		}
-		if order.Status == entity.OrderStatusPendingPayment && !order.ExpiresAt.IsZero() && !time.Now().Before(order.ExpiresAt) {
-			// The reason the payment is failed here is because the deadline
-			// passed before confirm and a payment must never be marked paid;
-			// this mirrors the cancelled branch, and stock returns when the
-			// expiry sweep cancels the order (at most one poll interval).
-			if err := u.PaymentRepository.MarkFailed(ctx, tx, &payment); err != nil {
-				if isPaymentConflict(err) {
-					return nil
-				}
-				return errkit.AddFuncName(err, "paymentusecase.(*PaymentUsecaseImpl).Confirm")
-			}
-			return nil
+		expired := order.Status == entity.OrderStatusPendingPayment && !order.ExpiresAt.IsZero() && !time.Now().Before(order.ExpiresAt)
+		if order.Status == entity.OrderStatusCancelled || expired {
+			return u.refundLate(ctx, tx, &payment, orders)
 		}
 		if order.Status != entity.OrderStatusPendingPayment {
 			if order.Status == entity.OrderStatusPaid {
@@ -171,7 +153,9 @@ func (u *PaymentUsecaseImpl) Confirm(ctx context.Context, req dto.ConfirmPayment
 			return errkit.AddFuncName(err, "paymentusecase.(*PaymentUsecaseImpl).Confirm")
 		}
 
+		shipBy := time.Now().Add(u.Config.GetOrderShipTTL())
 		for i := range orders {
+			orders[i].ExpiresAt = shipBy
 			if err := u.OrderRepository.UpdateStatus(ctx, tx, &orders[i], entity.OrderStatusPaid); err != nil {
 				return errkit.AddFuncName(err, "paymentusecase.(*PaymentUsecaseImpl).Confirm")
 			}
@@ -194,10 +178,41 @@ func (u *PaymentUsecaseImpl) Confirm(ctx context.Context, req dto.ConfirmPayment
 	return res, nil
 }
 
-// sendPaid tells the buyer that each order of the checkout is paid.
+// refundLate gives the money of a payment back when it comes after the deadline.
+// The expiry sweep returns the stock of orders that are still pending.
+func (u *PaymentUsecaseImpl) refundLate(ctx context.Context, tx *gorm.DB, payment *entity.Payment, orders entity.OrderList) error {
+	caller := "paymentusecase.(*PaymentUsecaseImpl).refundLate"
+	if err := u.PaymentRepository.MarkRefunded(ctx, tx, payment); err != nil {
+		if isPaymentConflict(err) {
+			return nil
+		}
+		return errkit.AddFuncName(err, caller)
+	}
+	for _, order := range orders {
+		refund := entity.Refund{OrderID: order.ID, UserID: order.UserID, Amount: order.Total, Reason: entity.RefundReasonLatePayment}
+		if err := u.OrderRepository.CreateRefund(ctx, tx, &refund); err != nil {
+			return errkit.AddFuncName(err, caller)
+		}
+		event := dto.OrderStatusEvent{UserID: order.UserID, OrderID: order.ID, Status: dto.OrderEventLatePayment}
+		if err := u.OrderStatusProducer.SendOrderStatus(ctx, tx, &event); err != nil {
+			return errkit.AddFuncName(err, caller)
+		}
+	}
+	return nil
+}
+
+// sendPaid tells the buyer that each order of the checkout is paid, and each
+// seller to ship.
 func (u *PaymentUsecaseImpl) sendPaid(ctx context.Context, tx *gorm.DB, orders entity.OrderList) error {
 	for _, order := range orders {
 		event := dto.OrderStatusEvent{UserID: order.UserID, OrderID: order.ID, Status: entity.OrderStatusPaid}
+		if err := u.OrderStatusProducer.SendOrderStatus(ctx, tx, &event); err != nil {
+			return errkit.AddFuncName(err, "paymentusecase.(*PaymentUsecaseImpl).sendPaid")
+		}
+		if order.SellerID == nil {
+			continue
+		}
+		event = dto.OrderStatusEvent{UserID: *order.SellerID, OrderID: order.ID, Status: dto.OrderEventSellerToShip}
 		if err := u.OrderStatusProducer.SendOrderStatus(ctx, tx, &event); err != nil {
 			return errkit.AddFuncName(err, "paymentusecase.(*PaymentUsecaseImpl).sendPaid")
 		}

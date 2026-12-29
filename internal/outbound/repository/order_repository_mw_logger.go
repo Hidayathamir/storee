@@ -109,20 +109,20 @@ func (r *OrderRepositoryMwLogger) FindPageByUserID(ctx context.Context, db *gorm
 	return err
 }
 
-func (r *OrderRepositoryMwLogger) FindPage(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, userID int64, sellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
+func (r *OrderRepositoryMwLogger) FindPage(ctx context.Context, db *gorm.DB, orderList *entity.OrderList, scope string, userID int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()
 
 	err := retrykit.DBRetry(ctx, func() error {
-		return r.Next.FindPage(ctx, db, orderList, userID, sellerID, status, cursor, hasCursor, limit)
+		return r.Next.FindPage(ctx, db, orderList, scope, userID, status, cursor, hasCursor, limit)
 	})
 	telemetry.RecordError(span, err)
 
 	fields := logrus.Fields{
-		"user_id":   userID,
-		"seller_id": sellerID,
-		"status":    status,
-		"count":     len(*orderList),
+		"user_id": userID,
+		"scope":   scope,
+		"status":  status,
+		"count":   len(*orderList),
 	}
 	logkit.LogMw(ctx, fields, err)
 
@@ -210,15 +210,16 @@ func (r *OrderRepositoryMwLogger) FindItemsByOrderID(ctx context.Context, db *go
 	return err
 }
 
-func (r *OrderRepositoryMwLogger) FindExpiredPendingIDs(ctx context.Context, db *gorm.DB, ids *[]int64, due time.Time, limit int, excludeIDs []int64) error {
+func (r *OrderRepositoryMwLogger) FindDueIDs(ctx context.Context, db *gorm.DB, ids *[]int64, status string, due time.Time, limit int, excludeIDs []int64) error {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()
 
 	err := retrykit.DBRetry(ctx, func() error {
-		return r.Next.FindExpiredPendingIDs(ctx, db, ids, due, limit, excludeIDs)
+		return r.Next.FindDueIDs(ctx, db, ids, status, due, limit, excludeIDs)
 	})
 	telemetry.RecordError(span, err)
 	fields := logrus.Fields{
+		"status":     status,
 		"due":        due,
 		"limit":      limit,
 		"excludeIDs": excludeIDs,
@@ -226,4 +227,80 @@ func (r *OrderRepositoryMwLogger) FindExpiredPendingIDs(ctx context.Context, db 
 	}
 	logkit.LogMw(ctx, fields, err)
 	return err
+}
+
+func (r *OrderRepositoryMwLogger) CreateRefund(ctx context.Context, db *gorm.DB, refund *entity.Refund) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.CreateRefund(ctx, db, refund)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"refund": refund,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}
+
+func (r *OrderRepositoryMwLogger) CreateReturn(ctx context.Context, db *gorm.DB, ret *entity.OrderReturn) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.CreateReturn(ctx, db, ret)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"order_id": ret.OrderID,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}
+
+func (r *OrderRepositoryMwLogger) FindReturnByOrderID(ctx context.Context, db *gorm.DB, ret *entity.OrderReturn, orderID int64) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.FindReturnByOrderID(ctx, db, ret, orderID)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"order_id": orderID,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}
+
+func (r *OrderRepositoryMwLogger) UpdateReturn(ctx context.Context, db *gorm.DB, ret *entity.OrderReturn) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.UpdateReturn(ctx, db, ret)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"order_id": ret.OrderID,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}
+
+func (r *OrderRepositoryMwLogger) SumSellerAmount(ctx context.Context, db *gorm.DB, sellerID int64, statuses []string) (int64, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	sum, err := retrykit.DBRetryWithData(ctx, func() (int64, error) {
+		return r.Next.SumSellerAmount(ctx, db, sellerID, statuses)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"seller_id": sellerID,
+		"statuses":  statuses,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return sum, err
 }

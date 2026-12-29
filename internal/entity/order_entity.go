@@ -34,6 +34,9 @@ type DeliveryAddress struct {
 
 // Order holds the items of one shop. SellerID is nil when the items have no
 // seller, or when an order from before the split has items of several shops.
+// ExpiresAt is the deadline of the current status: to pay, to ship, to complete by
+// itself, or to answer a return request. SellerAmount is what the seller gets when
+// the order completes.
 type Order struct {
 	ID              int64            `gorm:"column:id;primaryKey"`
 	CheckoutID      int64            `gorm:"column:checkout_id"`
@@ -43,6 +46,7 @@ type Order struct {
 	Status          string           `gorm:"column:status"`
 	Total           int64            `gorm:"column:total"`
 	Subtotal        int64            `gorm:"column:subtotal"`
+	SellerAmount    int64            `gorm:"column:seller_amount"`
 	VoucherID       *int64           `gorm:"column:voucher_id"`
 	ExpiresAt       time.Time        `gorm:"column:expires_at"`
 	VoucherCode     string           `gorm:"column:voucher_code"`
@@ -52,6 +56,8 @@ type Order struct {
 	Address         *Address         `gorm:"foreignKey:AddressID;references:ID"`
 	DeliveryAddress *DeliveryAddress `gorm:"column:delivery_address;serializer:json"`
 	Seller          *User            `gorm:"foreignKey:SellerID;references:ID"`
+	Refund          *Refund          `gorm:"foreignKey:OrderID;references:ID"`
+	Return          *OrderReturn     `gorm:"foreignKey:OrderID;references:ID"`
 	Checkout        *Checkout        `gorm:"foreignKey:CheckoutID;references:ID"`
 	Items           []OrderItem      `gorm:"foreignKey:OrderID;references:ID"`
 }
@@ -77,6 +83,54 @@ const (
 	OrderStatusCancelled      = "cancelled"
 	OrderStatusShipped        = "shipped"
 	OrderStatusCompleted      = "completed"
+
+	OrderStatusReturnRequested = "return_requested"
+	OrderStatusReturnDisputed  = "return_disputed"
+	OrderStatusRefunded        = "refunded"
+)
+
+// Refund gives the total of one order back to the buyer.
+type Refund struct {
+	ID        int64     `gorm:"column:id;primaryKey"`
+	OrderID   int64     `gorm:"column:order_id"`
+	UserID    int64     `gorm:"column:user_id"`
+	Amount    int64     `gorm:"column:amount"`
+	Reason    string    `gorm:"column:reason"`
+	CreatedAt time.Time `gorm:"column:created_at;autoCreateTime"`
+	UpdatedAt time.Time `gorm:"column:updated_at;autoUpdateTime"`
+}
+
+func (r *Refund) TableName() string {
+	return table.Refund
+}
+
+const (
+	RefundReasonLatePayment = "late_payment"
+	RefundReasonNotShipped  = "not_shipped"
+	RefundReasonReturned    = "returned"
+)
+
+// OrderReturn is the buyer's request to get the money of a shipped order back.
+// Decision is empty while the request is open.
+type OrderReturn struct {
+	ID         int64     `gorm:"column:id;primaryKey"`
+	OrderID    int64     `gorm:"column:order_id"`
+	Reason     string    `gorm:"column:reason"`
+	Detail     string    `gorm:"column:detail"`
+	SellerNote string    `gorm:"column:seller_note"`
+	Decision   string    `gorm:"column:decision"`
+	CreatedAt  time.Time `gorm:"column:created_at;autoCreateTime"`
+	UpdatedAt  time.Time `gorm:"column:updated_at;autoUpdateTime"`
+}
+
+func (r *OrderReturn) TableName() string {
+	return table.OrderReturn
+}
+
+const (
+	ReturnDecisionApproved  = "approved"
+	ReturnDecisionRejected  = "rejected"
+	ReturnDecisionWithdrawn = "withdrawn"
 )
 
 type OrderItem struct {

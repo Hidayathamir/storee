@@ -731,7 +731,7 @@ const docTemplate = `{
                         "SimpleApiKeyAuth": []
                     }
                 ],
-                "description": "List orders of the current user with cursor pagination; seller_id scopes to orders containing the caller's items",
+                "description": "List orders of the current user with cursor pagination; seller_id scopes to orders containing the caller's items, and scope=all gives an admin every order",
                 "tags": [
                     "orders"
                 ],
@@ -745,7 +745,13 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Status filter (pending_payment, paid, cancelled, shipped, completed)",
+                        "description": "all, for admins only",
+                        "name": "scope",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Status filter (pending_payment, paid, cancelled, shipped, completed, return_requested, return_disputed, refunded)",
                         "name": "status",
                         "in": "query"
                     },
@@ -798,6 +804,28 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_CheckoutResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/orders/_balance": {
+            "get": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Money of the current user's own shop: held until an order completes, and released after it",
+                "tags": [
+                    "orders"
+                ],
+                "summary": "Get seller balance",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_SellerBalanceResponse"
                         }
                     }
                 }
@@ -930,6 +958,148 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_PaymentResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/orders/{id}/return": {
+            "post": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "The buyer of a shipped order asks for the money back. Without an answer of the seller in time, the buyer gets the refund.",
+                "tags": [
+                    "shipments"
+                ],
+                "summary": "Request a return",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Order ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.RequestReturnRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ReturnResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/orders/{id}/return/approve": {
+            "post": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "The seller or an admin refunds the buyer",
+                "tags": [
+                    "shipments"
+                ],
+                "summary": "Approve a return",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Order ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ReturnResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/orders/{id}/return/dispute": {
+            "post": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "The seller does not agree, and an admin decides",
+                "tags": [
+                    "shipments"
+                ],
+                "summary": "Dispute a return",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Order ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.DisputeReturnRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ReturnResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/orders/{id}/return/reject": {
+            "post": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "An admin completes a disputed order, so the seller gets the money",
+                "tags": [
+                    "shipments"
+                ],
+                "summary": "Reject a return",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Order ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ReturnResponse"
                         }
                     }
                 }
@@ -2986,6 +3156,18 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.DisputeReturnRequest": {
+            "type": "object",
+            "required": [
+                "note"
+            ],
+            "properties": {
+                "note": {
+                    "type": "string",
+                    "maxLength": 1000
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.FlashSaleResponse": {
             "type": "object",
             "properties": {
@@ -3390,8 +3572,17 @@ const docTemplate = `{
                         "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.OrderItemResponse"
                     }
                 },
+                "refund": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.RefundResponse"
+                },
+                "return_request": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ReturnResponse"
+                },
                 "seller": {
                     "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.SellerProfile"
+                },
+                "seller_amount": {
+                    "type": "integer"
                 },
                 "seller_id": {
                     "type": "integer"
@@ -3605,6 +3796,20 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.RefundResponse": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "integer"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.RegisterUserRequest": {
             "type": "object",
             "required": [
@@ -3641,6 +3846,28 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.RequestReturnRequest": {
+            "type": "object",
+            "required": [
+                "reason"
+            ],
+            "properties": {
+                "detail": {
+                    "type": "string",
+                    "maxLength": 1000
+                },
+                "reason": {
+                    "type": "string",
+                    "enum": [
+                        "not_received",
+                        "damaged",
+                        "wrong_item",
+                        "not_as_described",
+                        "other"
+                    ]
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.ResendVerificationRequest": {
             "type": "object",
             "required": [
@@ -3650,6 +3877,29 @@ const docTemplate = `{
                 "email": {
                     "type": "string",
                     "maxLength": 255
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_dto.ReturnResponse": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "decision": {
+                    "type": "string"
+                },
+                "detail": {
+                    "type": "string"
+                },
+                "order_id": {
+                    "type": "integer"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "seller_note": {
+                    "type": "string"
                 }
             }
         },
@@ -3692,6 +3942,17 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_dto.SellerBalanceResponse": {
+            "type": "object",
+            "properties": {
+                "held": {
+                    "type": "integer"
+                },
+                "released": {
                     "type": "integer"
                 }
             }
@@ -4725,11 +4986,45 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ReturnResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.ReturnResponse"
+                },
+                "error_detail": {
+                    "type": "string"
+                },
+                "error_message": {
+                    "type": "string"
+                },
+                "paging": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_SearchProductsResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.SearchProductsResponse"
+                },
+                "error_detail": {
+                    "type": "string"
+                },
+                "error_message": {
+                    "type": "string"
+                },
+                "paging": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_SellerBalanceResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.SellerBalanceResponse"
                 },
                 "error_detail": {
                     "type": "string"

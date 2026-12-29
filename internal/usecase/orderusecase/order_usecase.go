@@ -19,6 +19,8 @@ type OrderUsecase interface {
 	List(ctx context.Context, req dto.ListOrdersRequest) (dto.ListOrdersResponse, error)
 	Cancel(ctx context.Context, req dto.CancelOrderRequest) (dto.OrderResponse, error)
 	ExpirePending(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error)
+	CancelUnshipped(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error)
+	SellerBalance(ctx context.Context, sellerID int64) (dto.SellerBalanceResponse, error)
 }
 
 var _ OrderUsecase = &OrderUsecaseImpl{}

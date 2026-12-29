@@ -52,6 +52,26 @@ func notificationText(req dto.OrderStatusEvent) (string, string, string) {
 		return entity.NotificationTypeOrderCancelled, "Order cancelled", fmt.Sprintf("Your order #%d was cancelled and any reserved stock has been released.", req.OrderID)
 	case entity.OrderStatusCompleted:
 		return entity.NotificationTypeOrderCompleted, "Order completed", fmt.Sprintf("Your order #%d has been delivered. Thank you for shopping with us.", req.OrderID)
+	case dto.OrderEventNotShipped:
+		return entity.NotificationTypeOrderNotShipped, "Order cancelled and refunded", fmt.Sprintf("The seller did not ship order #%d in time. We cancelled it and refunded your money.", req.OrderID)
+	case dto.OrderEventLatePayment:
+		return entity.NotificationTypeOrderLatePayment, "Late payment refunded", fmt.Sprintf("Your payment for order #%d came after the deadline. We refunded your money.", req.OrderID)
+	case dto.OrderEventReturnDisputed:
+		return entity.NotificationTypeOrderReturnDisputed, "Seller disputes your return", fmt.Sprintf("The seller does not agree with the return of order #%d. We review it and decide.", req.OrderID)
+	case dto.OrderEventReturnRejected:
+		return entity.NotificationTypeOrderReturnRejected, "Return rejected", fmt.Sprintf("We reviewed the return of order #%d and rejected it. The order is completed.", req.OrderID)
+	case dto.OrderEventRefunded:
+		return entity.NotificationTypeOrderRefunded, "Return approved", fmt.Sprintf("The return of order #%d is approved. We refunded your money.", req.OrderID)
+	case dto.OrderEventSellerToShip:
+		return entity.NotificationTypeSellerToShip, "New order to ship", fmt.Sprintf("Order #%d is paid. Ship it before the deadline, or it is cancelled and refunded.", req.OrderID)
+	case dto.OrderEventSellerNotShipped:
+		return entity.NotificationTypeSellerNotShipped, "Order cancelled", fmt.Sprintf("You did not ship order #%d in time. It is cancelled and the buyer got a refund.", req.OrderID)
+	case dto.OrderEventSellerReturnRequested:
+		return entity.NotificationTypeSellerReturnRequested, "Return requested", fmt.Sprintf("The buyer wants to return order #%d. Answer before the deadline, or the buyer gets a refund.", req.OrderID)
+	case dto.OrderEventSellerRefunded:
+		return entity.NotificationTypeSellerRefunded, "Order refunded", fmt.Sprintf("The return of order #%d is approved. The buyer got a refund.", req.OrderID)
+	case dto.OrderEventSellerPaidOut:
+		return entity.NotificationTypeSellerPaidOut, "Money released", fmt.Sprintf("Order #%d is completed. Its money is now in your balance.", req.OrderID)
 	default:
 		return entity.NotificationTypeOrderPaid, "Payment received", fmt.Sprintf("Your payment for order #%d was received. We are preparing your order.", req.OrderID)
 	}

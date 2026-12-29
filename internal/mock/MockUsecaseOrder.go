@@ -24,6 +24,9 @@ var _ orderusecase.OrderUsecase = &OrderUsecaseMock{}
 //			CancelFunc: func(ctx context.Context, req dto.CancelOrderRequest) (dto.OrderResponse, error) {
 //				panic("mock out the Cancel method")
 //			},
+//			CancelUnshippedFunc: func(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error) {
+//				panic("mock out the CancelUnshipped method")
+//			},
 //			CreateFunc: func(ctx context.Context, req dto.CreateOrderRequest) (dto.CheckoutResponse, error) {
 //				panic("mock out the Create method")
 //			},
@@ -36,6 +39,9 @@ var _ orderusecase.OrderUsecase = &OrderUsecaseMock{}
 //			ListFunc: func(ctx context.Context, req dto.ListOrdersRequest) (dto.ListOrdersResponse, error) {
 //				panic("mock out the List method")
 //			},
+//			SellerBalanceFunc: func(ctx context.Context, sellerID int64) (dto.SellerBalanceResponse, error) {
+//				panic("mock out the SellerBalance method")
+//			},
 //		}
 //
 //		// use mockedOrderUsecase in code that requires orderusecase.OrderUsecase
@@ -45,6 +51,9 @@ var _ orderusecase.OrderUsecase = &OrderUsecaseMock{}
 type OrderUsecaseMock struct {
 	// CancelFunc mocks the Cancel method.
 	CancelFunc func(ctx context.Context, req dto.CancelOrderRequest) (dto.OrderResponse, error)
+
+	// CancelUnshippedFunc mocks the CancelUnshipped method.
+	CancelUnshippedFunc func(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error)
 
 	// CreateFunc mocks the Create method.
 	CreateFunc func(ctx context.Context, req dto.CreateOrderRequest) (dto.CheckoutResponse, error)
@@ -58,6 +67,9 @@ type OrderUsecaseMock struct {
 	// ListFunc mocks the List method.
 	ListFunc func(ctx context.Context, req dto.ListOrdersRequest) (dto.ListOrdersResponse, error)
 
+	// SellerBalanceFunc mocks the SellerBalance method.
+	SellerBalanceFunc func(ctx context.Context, sellerID int64) (dto.SellerBalanceResponse, error)
+
 	// calls tracks calls to the methods.
 	calls struct {
 		// Cancel holds details about calls to the Cancel method.
@@ -66,6 +78,17 @@ type OrderUsecaseMock struct {
 			Ctx context.Context
 			// Req is the req argument value.
 			Req dto.CancelOrderRequest
+		}
+		// CancelUnshipped holds details about calls to the CancelUnshipped method.
+		CancelUnshipped []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Now is the now argument value.
+			Now time.Time
+			// Limit is the limit argument value.
+			Limit int
+			// ExcludeIDs is the excludeIDs argument value.
+			ExcludeIDs []int64
 		}
 		// Create holds details about calls to the Create method.
 		Create []struct {
@@ -99,12 +122,21 @@ type OrderUsecaseMock struct {
 			// Req is the req argument value.
 			Req dto.ListOrdersRequest
 		}
+		// SellerBalance holds details about calls to the SellerBalance method.
+		SellerBalance []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// SellerID is the sellerID argument value.
+			SellerID int64
+		}
 	}
-	lockCancel        sync.RWMutex
-	lockCreate        sync.RWMutex
-	lockExpirePending sync.RWMutex
-	lockGetByID       sync.RWMutex
-	lockList          sync.RWMutex
+	lockCancel          sync.RWMutex
+	lockCancelUnshipped sync.RWMutex
+	lockCreate          sync.RWMutex
+	lockExpirePending   sync.RWMutex
+	lockGetByID         sync.RWMutex
+	lockList            sync.RWMutex
+	lockSellerBalance   sync.RWMutex
 }
 
 // Cancel calls CancelFunc.
@@ -140,6 +172,50 @@ func (mock *OrderUsecaseMock) CancelCalls() []struct {
 	mock.lockCancel.RLock()
 	calls = mock.calls.Cancel
 	mock.lockCancel.RUnlock()
+	return calls
+}
+
+// CancelUnshipped calls CancelUnshippedFunc.
+func (mock *OrderUsecaseMock) CancelUnshipped(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error) {
+	if mock.CancelUnshippedFunc == nil {
+		panic("OrderUsecaseMock.CancelUnshippedFunc: method is nil but OrderUsecase.CancelUnshipped was just called")
+	}
+	callInfo := struct {
+		Ctx        context.Context
+		Now        time.Time
+		Limit      int
+		ExcludeIDs []int64
+	}{
+		Ctx:        ctx,
+		Now:        now,
+		Limit:      limit,
+		ExcludeIDs: excludeIDs,
+	}
+	mock.lockCancelUnshipped.Lock()
+	mock.calls.CancelUnshipped = append(mock.calls.CancelUnshipped, callInfo)
+	mock.lockCancelUnshipped.Unlock()
+	return mock.CancelUnshippedFunc(ctx, now, limit, excludeIDs)
+}
+
+// CancelUnshippedCalls gets all the calls that were made to CancelUnshipped.
+// Check the length with:
+//
+//	len(mockedOrderUsecase.CancelUnshippedCalls())
+func (mock *OrderUsecaseMock) CancelUnshippedCalls() []struct {
+	Ctx        context.Context
+	Now        time.Time
+	Limit      int
+	ExcludeIDs []int64
+} {
+	var calls []struct {
+		Ctx        context.Context
+		Now        time.Time
+		Limit      int
+		ExcludeIDs []int64
+	}
+	mock.lockCancelUnshipped.RLock()
+	calls = mock.calls.CancelUnshipped
+	mock.lockCancelUnshipped.RUnlock()
 	return calls
 }
 
@@ -292,5 +368,41 @@ func (mock *OrderUsecaseMock) ListCalls() []struct {
 	mock.lockList.RLock()
 	calls = mock.calls.List
 	mock.lockList.RUnlock()
+	return calls
+}
+
+// SellerBalance calls SellerBalanceFunc.
+func (mock *OrderUsecaseMock) SellerBalance(ctx context.Context, sellerID int64) (dto.SellerBalanceResponse, error) {
+	if mock.SellerBalanceFunc == nil {
+		panic("OrderUsecaseMock.SellerBalanceFunc: method is nil but OrderUsecase.SellerBalance was just called")
+	}
+	callInfo := struct {
+		Ctx      context.Context
+		SellerID int64
+	}{
+		Ctx:      ctx,
+		SellerID: sellerID,
+	}
+	mock.lockSellerBalance.Lock()
+	mock.calls.SellerBalance = append(mock.calls.SellerBalance, callInfo)
+	mock.lockSellerBalance.Unlock()
+	return mock.SellerBalanceFunc(ctx, sellerID)
+}
+
+// SellerBalanceCalls gets all the calls that were made to SellerBalance.
+// Check the length with:
+//
+//	len(mockedOrderUsecase.SellerBalanceCalls())
+func (mock *OrderUsecaseMock) SellerBalanceCalls() []struct {
+	Ctx      context.Context
+	SellerID int64
+} {
+	var calls []struct {
+		Ctx      context.Context
+		SellerID int64
+	}
+	mock.lockSellerBalance.RLock()
+	calls = mock.calls.SellerBalance
+	mock.lockSellerBalance.RUnlock()
 	return calls
 }

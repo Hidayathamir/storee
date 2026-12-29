@@ -83,3 +83,40 @@ func TestSplitOrdersPerShopPostgres(t *testing.T) {
 	require.Equal(t, []string{"2"}, rows("select order_id from payments"))
 	require.NoError(t, apply(up))
 }
+
+// TestRefundsAndReturnsPostgres gives old orders a new deadline and the amount for
+// the seller, and does not go back when there are refunds.
+func TestRefundsAndReturnsPostgres(t *testing.T) {
+	_, db := testkit.DisposableSchema(t)
+	content, err := os.ReadFile("../../db/migrations/20261230090000_add_refunds_and_returns.sql")
+	require.NoError(t, err)
+	up, down, ok := strings.Cut(string(content), "-- +migrate Down")
+	require.True(t, ok)
+	apply := func(statements string) error {
+		return db.Transaction(func(tx *gorm.DB) error { return tx.Exec(statements).Error })
+	}
+	rows := func(query string) (got []string) {
+		t.Helper()
+		require.NoError(t, db.Raw(query).Scan(&got).Error)
+		return got
+	}
+	require.NoError(t, apply(`create table users (id bigserial primary key);
+		create table vouchers (id bigserial primary key, seller_id bigint null);
+		create table orders (id bigserial primary key, seller_id bigint null, voucher_id bigint null, total bigint not null, discount_amount bigint not null,
+			expires_at timestamptz not null default now() - interval '365 days', status varchar not null constraint orders_status_check check (status in ('pending_payment', 'paid', 'cancelled', 'shipped', 'completed')));
+		create index idx_orders_pending_expires on orders (expires_at, id) where status = 'pending_payment';
+		create table payments (id bigserial primary key, status varchar not null constraint payments_status_check check (status in ('pending', 'paid', 'failed')));
+		insert into users select 1;
+		insert into vouchers (seller_id) values (null), (1);
+		insert into orders (voucher_id, total, discount_amount, status) values (1, 90, 10, 'paid'), (2, 90, 10, 'shipped'), (null, 100, 0, 'completed')`))
+
+	require.NoError(t, apply(up))
+	require.Equal(t, []string{"1 100 3", "2 90 7", "3 100 -365"}, rows("select concat_ws(' ', id, seller_amount, round(extract(epoch from expires_at - now()) / 86400)) from orders order by id"))
+	require.NoError(t, apply("insert into refunds (order_id, user_id, amount, reason) values (1, 1, 90, 'not_shipped'); insert into payments (status) values ('refunded')"))
+	require.Error(t, apply("insert into refunds (order_id, user_id, amount, reason) values (1, 1, 90, 'returned')"), "one refund per order")
+	require.ErrorContains(t, apply(down), "refunds or returns")
+	require.NoError(t, apply("delete from refunds"))
+	require.NoError(t, apply(down))
+	require.Equal(t, []string{"failed"}, rows("select status from payments"))
+	require.NoError(t, apply(up))
+}

@@ -227,7 +227,7 @@ func TestOrderUsecaseImpl_ExpirePending_CancelsDueAndContinuesPastFailure(t *tes
 		501: {ID: 501, UserID: 1, Status: entity.OrderStatusPendingPayment, ExpiresAt: now.Add(-time.Hour)},
 		502: {ID: 502, UserID: 1, Status: entity.OrderStatusPendingPayment, ExpiresAt: now.Add(-time.Hour)},
 	}
-	f.Order.FindExpiredPendingIDsFunc = func(ctx context.Context, db *gorm.DB, ids *[]int64, due time.Time, limit int, excludeIDs []int64) error {
+	f.Order.FindDueIDsFunc = func(ctx context.Context, db *gorm.DB, ids *[]int64, _ string, due time.Time, limit int, excludeIDs []int64) error {
 		*ids = []int64{501, 502}
 		return nil
 	}
@@ -265,7 +265,7 @@ func TestOrderUsecaseImpl_ExpirePending_CancelsDueAndContinuesPastFailure(t *tes
 func TestOrderUsecaseImpl_ExpirePending_NoneDue(t *testing.T) {
 	f := newOrderUsecase(t)
 	wireCancel(t, f)
-	f.Order.FindExpiredPendingIDsFunc = func(ctx context.Context, db *gorm.DB, ids *[]int64, due time.Time, limit int, excludeIDs []int64) error {
+	f.Order.FindDueIDsFunc = func(ctx context.Context, db *gorm.DB, ids *[]int64, _ string, due time.Time, limit int, excludeIDs []int64) error {
 		*ids = nil
 		return nil
 	}
@@ -375,7 +375,7 @@ func TestOrderUsecaseImpl_ExpirePending_ExclusionSkipsPoisonHead(t *testing.T) {
 	}
 	var seenExclude []int64
 	calls := 0
-	f.Order.FindExpiredPendingIDsFunc = func(ctx context.Context, db *gorm.DB, ids *[]int64, due time.Time, limit int, excludeIDs []int64) error {
+	f.Order.FindDueIDsFunc = func(ctx context.Context, db *gorm.DB, ids *[]int64, _ string, due time.Time, limit int, excludeIDs []int64) error {
 		calls++
 		seenExclude = append([]int64{}, excludeIDs...)
 		switch calls {
@@ -445,7 +445,7 @@ func TestOrderUsecaseImpl_ExpirePending_ExclusionSkipsPoisonHead(t *testing.T) {
 func TestOrderUsecaseImpl_ExpirePending_StopsBetweenOrders(t *testing.T) {
 	f := newOrderUsecase(t)
 	ctx, stop := context.WithCancel(context.Background())
-	f.Order.FindExpiredPendingIDsFunc = func(_ context.Context, _ *gorm.DB, ids *[]int64, _ time.Time, _ int, _ []int64) error {
+	f.Order.FindDueIDsFunc = func(_ context.Context, _ *gorm.DB, ids *[]int64, _ string, _ time.Time, _ int, _ []int64) error {
 		*ids = []int64{1, 2, 3}
 		stop()
 		return nil

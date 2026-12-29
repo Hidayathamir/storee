@@ -99,3 +99,35 @@ func (u *OrderUsecaseMwLogger) ExpirePending(ctx context.Context, now time.Time,
 	logkit.LogMw(ctx, fields, err)
 	return scanned, res, failedIDs, err
 }
+
+func (u *OrderUsecaseMwLogger) CancelUnshipped(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	scanned, done, failedIDs, err := u.Next.CancelUnshipped(ctx, now, limit, excludeIDs)
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"now":        now,
+		"limit":      limit,
+		"excludeIDs": excludeIDs,
+		"scanned":    scanned,
+		"done":       done,
+		"failedIDs":  failedIDs,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return scanned, done, failedIDs, err
+}
+
+func (u *OrderUsecaseMwLogger) SellerBalance(ctx context.Context, sellerID int64) (dto.SellerBalanceResponse, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	res, err := u.Next.SellerBalance(ctx, sellerID)
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"seller_id": sellerID,
+		"res":       res,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return res, err
+}

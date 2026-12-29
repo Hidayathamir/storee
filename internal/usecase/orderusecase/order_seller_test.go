@@ -112,6 +112,11 @@ func TestOrderUsecaseImpl_Create_SharesTheDiscount(t *testing.T) {
 			require.Len(t, f.Voucher.RedeemCalls(), 1)
 			assert.Equal(t, tc.discounts, [2]int64{res.Orders[0].DiscountAmount, res.Orders[1].DiscountAmount})
 			assert.Equal(t, res.Orders[0].Total+res.Orders[1].Total, res.Total)
+			sellerGets := [2]int64{300000, 50000}
+			if tc.voucher.SellerID != nil {
+				sellerGets[1] = 45000
+			}
+			assert.Equal(t, sellerGets, [2]int64{res.Orders[0].SellerAmount, res.Orders[1].SellerAmount}, "the shop pays only its own voucher")
 			assert.Equal(t, int64(350000)-tc.discounts[0]-tc.discounts[1], res.Total)
 			assert.Equal(t, "CODE", res.VoucherCode)
 			assert.Equal(t, tc.voucher.SellerID == nil, res.Orders[0].VoucherID != nil)

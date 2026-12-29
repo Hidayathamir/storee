@@ -2,6 +2,7 @@ package shipmentusecase
 
 import (
 	"context"
+	"time"
 
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/pkg/logkit"
@@ -61,4 +62,96 @@ func (u *ShipmentUsecaseMwLogger) GetByOrderID(ctx context.Context, req dto.GetS
 	}
 	logkit.LogMw(ctx, fields, err)
 	return res, err
+}
+
+func (u *ShipmentUsecaseMwLogger) RequestReturn(ctx context.Context, req dto.RequestReturnRequest) (dto.ReturnResponse, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	res, err := u.Next.RequestReturn(ctx, req)
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"req": req,
+		"res": res,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return res, err
+}
+
+func (u *ShipmentUsecaseMwLogger) DisputeReturn(ctx context.Context, req dto.DisputeReturnRequest) (dto.ReturnResponse, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	res, err := u.Next.DisputeReturn(ctx, req)
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"req": req,
+		"res": res,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return res, err
+}
+
+func (u *ShipmentUsecaseMwLogger) ApproveReturn(ctx context.Context, req dto.DecideReturnRequest) (dto.ReturnResponse, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	res, err := u.Next.ApproveReturn(ctx, req)
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"req": req,
+		"res": res,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return res, err
+}
+
+func (u *ShipmentUsecaseMwLogger) RejectReturn(ctx context.Context, req dto.DecideReturnRequest) (dto.ReturnResponse, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	res, err := u.Next.RejectReturn(ctx, req)
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"req": req,
+		"res": res,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return res, err
+}
+
+func (u *ShipmentUsecaseMwLogger) CompleteDue(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	scanned, done, failedIDs, err := u.Next.CompleteDue(ctx, now, limit, excludeIDs)
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"now":        now,
+		"limit":      limit,
+		"excludeIDs": excludeIDs,
+		"scanned":    scanned,
+		"done":       done,
+		"failedIDs":  failedIDs,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return scanned, done, failedIDs, err
+}
+
+func (u *ShipmentUsecaseMwLogger) RefundDue(ctx context.Context, now time.Time, limit int, excludeIDs []int64) (int, int, []int64, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	scanned, done, failedIDs, err := u.Next.RefundDue(ctx, now, limit, excludeIDs)
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"now":        now,
+		"limit":      limit,
+		"excludeIDs": excludeIDs,
+		"scanned":    scanned,
+		"done":       done,
+		"failedIDs":  failedIDs,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return scanned, done, failedIDs, err
 }

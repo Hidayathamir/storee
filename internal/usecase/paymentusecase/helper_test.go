@@ -38,6 +38,7 @@ type paymentFakes struct {
 	Idempotency *mock.IdempotencyRepositoryMock
 	DB          sqlmock.Sqlmock
 	Events      *[]dto.OrderStatusEvent
+	Refunds     *[]entity.Refund
 }
 
 func newPaymentUsecase(t *testing.T) paymentFakes {
@@ -61,7 +62,11 @@ func newPaymentUsecase(t *testing.T) paymentFakes {
 	}
 	idempotencyRepo := &mock.IdempotencyRepositoryMock{}
 
-	f := paymentFakes{Payment: paymentRepo, Order: orderRepo, Idempotency: idempotencyRepo, DB: sqlMockDB, Events: &[]dto.OrderStatusEvent{}}
+	f := paymentFakes{Payment: paymentRepo, Order: orderRepo, Idempotency: idempotencyRepo, DB: sqlMockDB, Events: &[]dto.OrderStatusEvent{}, Refunds: &[]entity.Refund{}}
+	orderRepo.CreateRefundFunc = func(_ context.Context, _ *gorm.DB, refund *entity.Refund) error {
+		*f.Refunds = append(*f.Refunds, *refund)
+		return nil
+	}
 	producer := &mock.OrderStatusProducerMock{}
 	producer.SendOrderStatusFunc = func(ctx context.Context, db *gorm.DB, event *dto.OrderStatusEvent) error {
 		*f.Events = append(*f.Events, *event)

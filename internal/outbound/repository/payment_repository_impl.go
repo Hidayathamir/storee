@@ -72,19 +72,20 @@ func (r *PaymentRepositoryImpl) MarkPaid(ctx context.Context, db *gorm.DB, payme
 	return nil
 }
 
-func (r *PaymentRepositoryImpl) MarkFailed(ctx context.Context, db *gorm.DB, payment *entity.Payment) error {
-	updates := map[string]any{column.Status.Str(): entity.PaymentStatusFailed}
+// MarkRefunded records money that came too late and went back to the buyer.
+func (r *PaymentRepositoryImpl) MarkRefunded(ctx context.Context, db *gorm.DB, payment *entity.Payment) error {
+	updates := map[string]any{column.Status.Str(): entity.PaymentStatusRefunded}
 	res := db.WithContext(ctx).Model(&entity.Payment{}).
 		Where(column.ID.Eq(payment.ID)).
 		Where(column.Status.Eq(entity.PaymentStatusPending)).
 		Updates(updates)
 	if res.Error != nil {
-		return errkit.AddFuncName(res.Error, "repository.(*PaymentRepositoryImpl).MarkFailed")
+		return errkit.AddFuncName(res.Error, "repository.(*PaymentRepositoryImpl).MarkRefunded")
 	}
 	if res.RowsAffected != 1 {
 		err := errkit.SetMessage(errkit.SetCode(errors.New("payment changed"), http.StatusConflict), "payment changed")
-		return errkit.AddFuncName(err, "repository.(*PaymentRepositoryImpl).MarkFailed")
+		return errkit.AddFuncName(err, "repository.(*PaymentRepositoryImpl).MarkRefunded")
 	}
-	payment.Status = entity.PaymentStatusFailed
+	payment.Status = entity.PaymentStatusRefunded
 	return nil
 }

@@ -179,11 +179,16 @@ func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Contr
 	{
 		orders.Post("", middlewares.AuthMiddleware, controllers.OrderController.Create)
 		orders.Get("", middlewares.AuthMiddleware, controllers.OrderController.List)
+		orders.Get("/_balance", middlewares.AuthMiddleware, controllers.OrderController.Balance)
 		orders.Get("/:id", middlewares.AuthMiddleware, controllers.OrderController.GetByID)
 		orders.Post("/:id/pay", middlewares.AuthMiddleware, controllers.PaymentController.Pay)
 		orders.Post("/:id/cancel", middlewares.AuthMiddleware, controllers.OrderController.Cancel)
 		orders.Post("/:id/shipments", middlewares.AuthMiddleware, controllers.ShipmentController.Create)
 		orders.Post("/:id/complete", middlewares.AuthMiddleware, controllers.ShipmentController.Complete)
+		orders.Post("/:id/return", middlewares.AuthMiddleware, controllers.ShipmentController.RequestReturn)
+		orders.Post("/:id/return/dispute", middlewares.AuthMiddleware, controllers.ShipmentController.DisputeReturn)
+		orders.Post("/:id/return/approve", middlewares.AuthMiddleware, controllers.ShipmentController.ApproveReturn)
+		orders.Post("/:id/return/reject", middlewares.AuthMiddleware, controllers.ShipmentController.RejectReturn)
 		orders.Get("/:id/shipment", middlewares.AuthMiddleware, controllers.ShipmentController.GetByOrderID)
 		orders.Get("/:id/shipments", middlewares.AuthMiddleware, controllers.ShipmentController.GetByOrderID)
 	}

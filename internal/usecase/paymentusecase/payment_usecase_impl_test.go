@@ -252,7 +252,7 @@ func TestPaymentUsecaseImpl_Confirm_Success_ReplayIsNoop(t *testing.T) {
 	require.NoError(t, f.DB.ExpectationsWereMet())
 }
 
-func TestPaymentUsecaseImpl_Confirm_Success_CancelledFailsPayment(t *testing.T) {
+func TestPaymentUsecaseImpl_Confirm_Success_CancelledIsRefunded(t *testing.T) {
 	f := newPaymentUsecase(t)
 	stubBeginCommit(f)
 	stubPaymentLocked(t, f, entity.PaymentStatusPending)
@@ -260,8 +260,8 @@ func TestPaymentUsecaseImpl_Confirm_Success_CancelledFailsPayment(t *testing.T) 
 	f.Idempotency.InsertIfNotExistsFunc = func(ctx context.Context, db *gorm.DB, key, consumerGroup, topic string, partition int32, offset int64) (bool, error) {
 		return true, nil
 	}
-	f.Payment.MarkFailedFunc = func(ctx context.Context, db *gorm.DB, payment *entity.Payment) error {
-		payment.Status = entity.PaymentStatusFailed
+	f.Payment.MarkRefundedFunc = func(ctx context.Context, db *gorm.DB, payment *entity.Payment) error {
+		payment.Status = entity.PaymentStatusRefunded
 		return nil
 	}
 	f.Order.UpdateStatusFunc = func(ctx context.Context, db *gorm.DB, order *entity.Order, status string) error {
@@ -271,7 +271,7 @@ func TestPaymentUsecaseImpl_Confirm_Success_CancelledFailsPayment(t *testing.T) 
 
 	res, err := f.Usecase.Confirm(context.Background(), dto.ConfirmPaymentRequest{ID: 77, Token: "tok-1"})
 	require.NoError(t, err)
-	require.Equal(t, entity.PaymentStatusFailed, res.Status)
+	require.Equal(t, entity.PaymentStatusRefunded, res.Status)
 	require.NoError(t, f.DB.ExpectationsWereMet())
 }
 

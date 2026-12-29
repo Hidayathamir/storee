@@ -64,6 +64,7 @@ func (u *ShipmentUsecaseImpl) Create(ctx context.Context, req dto.CreateShipment
 		if err := u.ShipmentRepository.Create(ctx, tx, &shipment); err != nil {
 			return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).Create")
 		}
+		order.ExpiresAt = now.Add(u.Config.GetOrderAutoComplete())
 		if err := u.OrderRepository.UpdateStatus(ctx, tx, &order, entity.OrderStatusShipped); err != nil {
 			return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).Create")
 		}
@@ -107,29 +108,12 @@ func (u *ShipmentUsecaseImpl) Complete(ctx context.Context, req dto.CompleteShip
 		if shipment.Status == entity.ShipmentStatusDelivered && order.Status == entity.OrderStatusCompleted {
 			return nil
 		}
-		if shipment.Status == entity.ShipmentStatusDelivered && order.Status == entity.OrderStatusShipped {
-			if err := u.OrderRepository.UpdateStatus(ctx, tx, &order, entity.OrderStatusCompleted); err != nil {
-				return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).Complete")
-			}
-			event := dto.OrderStatusEvent{UserID: order.UserID, OrderID: order.ID, Status: entity.OrderStatusCompleted}
-			if err := u.OrderStatusProducer.SendOrderStatus(ctx, tx, &event); err != nil {
-				return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).Complete")
-			}
-			return nil
-		}
-		if order.Status != entity.OrderStatusShipped || shipment.Status != entity.ShipmentStatusShipped {
+		// The reason an open return request does not block the receipt is because the buyer ends the request with it.
+		if shipment.Status == entity.ShipmentStatusPreparing || (order.Status != entity.OrderStatusShipped && !isReturnOpen(order)) {
 			err := errkit.SetMessage(errkit.SetCode(errors.New("order cannot be completed"), http.StatusConflict), "order cannot be completed")
 			return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).Complete")
 		}
-
-		if err := u.ShipmentRepository.MarkDelivered(ctx, tx, &shipment); err != nil {
-			return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).Complete")
-		}
-		if err := u.OrderRepository.UpdateStatus(ctx, tx, &order, entity.OrderStatusCompleted); err != nil {
-			return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).Complete")
-		}
-		event := dto.OrderStatusEvent{UserID: order.UserID, OrderID: order.ID, Status: entity.OrderStatusCompleted}
-		if err := u.OrderStatusProducer.SendOrderStatus(ctx, tx, &event); err != nil {
+		if err := u.completeTx(ctx, tx, &order, &shipment, entity.OrderStatusCompleted); err != nil {
 			return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).Complete")
 		}
 		return nil
@@ -186,6 +170,51 @@ func (u *ShipmentUsecaseImpl) authorizeShipment(ctx context.Context, tx *gorm.DB
 	}
 	if err := actor.Authorize(nil); err != nil {
 		return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).authorizeShipment")
+	}
+	return nil
+}
+
+// completeTx ends a locked order for good and releases the money to the seller.
+// Event is what the buyer hears.
+func (u *ShipmentUsecaseImpl) completeTx(ctx context.Context, tx *gorm.DB, order *entity.Order, shipment *entity.Shipment, event string) error {
+	caller := "shipmentusecase.(*ShipmentUsecaseImpl).completeTx"
+	if shipment.Status != entity.ShipmentStatusDelivered {
+		if err := u.ShipmentRepository.MarkDelivered(ctx, tx, shipment); err != nil {
+			return errkit.AddFuncName(err, caller)
+		}
+	}
+	if isReturnOpen(*order) {
+		decision := entity.ReturnDecisionWithdrawn
+		if event == dto.OrderEventReturnRejected {
+			decision = entity.ReturnDecisionRejected
+		}
+		if _, err := u.saveReturn(ctx, tx, order.ID, func(ret *entity.OrderReturn) { ret.Decision = decision }); err != nil {
+			return errkit.AddFuncName(err, caller)
+		}
+	}
+	if err := u.OrderRepository.UpdateStatus(ctx, tx, order, entity.OrderStatusCompleted); err != nil {
+		return errkit.AddFuncName(err, caller)
+	}
+	if err := u.send(ctx, tx, *order, event, dto.OrderEventSellerPaidOut); err != nil {
+		return errkit.AddFuncName(err, caller)
+	}
+	return nil
+}
+
+// send tells the buyer and the seller of an order what happened. An empty event
+// is not sent.
+func (u *ShipmentUsecaseImpl) send(ctx context.Context, tx *gorm.DB, order entity.Order, buyer string, seller string) error {
+	events := []dto.OrderStatusEvent{}
+	if buyer != "" {
+		events = append(events, dto.OrderStatusEvent{UserID: order.UserID, OrderID: order.ID, Status: buyer})
+	}
+	if seller != "" && order.SellerID != nil {
+		events = append(events, dto.OrderStatusEvent{UserID: *order.SellerID, OrderID: order.ID, Status: seller})
+	}
+	for _, event := range events {
+		if err := u.OrderStatusProducer.SendOrderStatus(ctx, tx, &event); err != nil {
+			return errkit.AddFuncName(err, "shipmentusecase.(*ShipmentUsecaseImpl).send")
+		}
 	}
 	return nil
 }

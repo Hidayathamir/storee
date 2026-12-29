@@ -155,6 +155,12 @@ set seller_id = (select min(i.seller_id) from order_items i where i.order_id = o
 where o.seller_id is null;
 
 update orders o
+set seller_amount = o.total + case
+    when exists (select 1 from vouchers v where v.id = o.voucher_id and v.seller_id is not null) then 0
+    else o.discount_amount end
+where o.seller_amount = 0;
+
+update orders o
 set delivery_address = jsonb_build_object('recipient_name', a.recipient_name, 'phone', a.phone, 'province', a.province, 'city', a.city, 'district', a.district, 'postal_code', a.postal_code, 'detail', a.detail)
 from addresses a
 where a.id = o.address_id and o.delivery_address is null;

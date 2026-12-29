@@ -40,8 +40,32 @@ type DeliveryAddress struct {
 	Detail        string `json:"detail"`
 }
 
+// RefundResponse is the money that the buyer got back.
+type RefundResponse struct {
+	Amount    int64     `json:"amount"`
+	Reason    string    `json:"reason"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+// ReturnResponse is the buyer's request to return an order. Decision is empty
+// while the request is open.
+type ReturnResponse struct {
+	OrderID    int64     `json:"order_id"`
+	Reason     string    `json:"reason"`
+	Detail     string    `json:"detail"`
+	SellerNote string    `json:"seller_note"`
+	Decision   string    `json:"decision"`
+	CreatedAt  time.Time `json:"created_at"`
+}
+
+type SellerBalanceResponse struct {
+	Held     int64 `json:"held"`
+	Released int64 `json:"released"`
+}
+
 // OrderResponse is the order of one shop. Checkout is null for sellers, and a
-// seller gets DeliveryAddress only after payment.
+// seller gets DeliveryAddress only after payment. ExpiresAt is the deadline of the
+// current status.
 type OrderResponse struct {
 	ID              int64               `json:"id"`
 	SellerID        *int64              `json:"seller_id"`
@@ -53,6 +77,9 @@ type OrderResponse struct {
 	Status          string              `json:"status"`
 	Total           int64               `json:"total"`
 	Subtotal        int64               `json:"subtotal"`
+	SellerAmount    int64               `json:"seller_amount"`
+	Refund          *RefundResponse     `json:"refund"`
+	Return          *ReturnResponse     `json:"return_request"`
 	VoucherID       *int64              `json:"voucher_id"`
 	VoucherCode     string              `json:"voucher_code"`
 	DiscountAmount  int64               `json:"discount_amount"`
@@ -93,16 +120,18 @@ type CancelOrderRequest struct {
 const (
 	ListOrdersScopeBuyer  = "buyer"
 	ListOrdersScopeSeller = "seller"
+	ListOrdersScopeAll    = "all"
 )
 
 // ListOrdersRequest selects buyer or seller scope. SellerID is set only in
 // seller scope and always equals the authenticated caller (enforced in the
-// controller). Status is an exact order status filter when non-empty.
+// controller). Scope all is for admins. Status is an exact order status filter when non-empty.
 type ListOrdersRequest struct {
+	Actor    Actor  `json:"-"`
 	UserID   int64  `json:"-"         validate:"required"`
 	SellerID *int64 `json:"seller_id"`
-	Scope    string `json:"-"         validate:"required,oneof=buyer seller"`
-	Status   string `json:"status"    validate:"omitempty,oneof=pending_payment paid cancelled shipped completed"`
+	Scope    string `json:"-"         validate:"required,oneof=buyer seller all"`
+	Status   string `json:"status"    validate:"omitempty,oneof=pending_payment paid cancelled shipped completed return_requested return_disputed refunded"`
 	Cursor   string `json:"cursor"`
 	Limit    int    `json:"limit"     validate:"min=0"`
 }
