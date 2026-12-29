@@ -39,6 +39,7 @@ type ProductResponse struct {
 	Price         *int64                   `json:"price"`
 	AverageRating float64                  `json:"average_rating"`
 	ReviewCount   int64                    `json:"review_count"`
+	RemovedReason string                   `json:"removed_reason,omitempty"`
 	SoldCount     int64                    `json:"sold_count"`
 	Variants      []ProductVariantResponse `json:"variants"`
 	Images        []string                 `json:"images"`

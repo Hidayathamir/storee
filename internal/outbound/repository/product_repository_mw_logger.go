@@ -314,3 +314,16 @@ func (r *ProductRepositoryMwLogger) AddSold(ctx context.Context, db *gorm.DB, pr
 	logkit.LogMw(ctx, logrus.Fields{"product_id": productID, "quantity": quantity}, err)
 	return err
 }
+
+func (r *ProductRepositoryMwLogger) SetStatus(ctx context.Context, db *gorm.DB, productID int64, status string, removedReason string) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.SetStatus(ctx, db, productID, status, removedReason)
+	})
+	telemetry.RecordError(span, err)
+
+	logkit.LogMw(ctx, logrus.Fields{"product_id": productID, "status": status, "removed_reason": removedReason}, err)
+	return err
+}

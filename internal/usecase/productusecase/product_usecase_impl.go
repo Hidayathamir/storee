@@ -139,6 +139,11 @@ func (u *ProductUsecaseImpl) Update(ctx context.Context, req dto.UpdateProductRe
 			return errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).Update")
 		}
 
+		// The reason a removed product keeps its status is because only an admin may put it back for sale.
+		if product.Status == entity.ProductStatusRemoved {
+			req.Status = entity.ProductStatusRemoved
+		}
+
 		converter.DtoUpdateProductRequestToEntityProduct(req, &product)
 
 		if err := u.ProductRepository.Update(ctx, tx, &product); err != nil {

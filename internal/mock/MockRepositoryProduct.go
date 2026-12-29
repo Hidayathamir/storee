@@ -70,6 +70,9 @@ var _ repository.ProductRepository = &ProductRepositoryMock{}
 //			ReplaceImagesFunc: func(ctx context.Context, db *gorm.DB, productID int64, images []entity.ProductImage) error {
 //				panic("mock out the ReplaceImages method")
 //			},
+//			SetStatusFunc: func(ctx context.Context, db *gorm.DB, productID int64, status string, removedReason string) error {
+//				panic("mock out the SetStatus method")
+//			},
 //			UpdateFunc: func(ctx context.Context, db *gorm.DB, product *entity.Product) error {
 //				panic("mock out the Update method")
 //			},
@@ -127,6 +130,9 @@ type ProductRepositoryMock struct {
 
 	// ReplaceImagesFunc mocks the ReplaceImages method.
 	ReplaceImagesFunc func(ctx context.Context, db *gorm.DB, productID int64, images []entity.ProductImage) error
+
+	// SetStatusFunc mocks the SetStatus method.
+	SetStatusFunc func(ctx context.Context, db *gorm.DB, productID int64, status string, removedReason string) error
 
 	// UpdateFunc mocks the Update method.
 	UpdateFunc func(ctx context.Context, db *gorm.DB, product *entity.Product) error
@@ -313,6 +319,19 @@ type ProductRepositoryMock struct {
 			// Images is the images argument value.
 			Images []entity.ProductImage
 		}
+		// SetStatus holds details about calls to the SetStatus method.
+		SetStatus []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// ProductID is the productID argument value.
+			ProductID int64
+			// Status is the status argument value.
+			Status string
+			// RemovedReason is the removedReason argument value.
+			RemovedReason string
+		}
 		// Update holds details about calls to the Update method.
 		Update []struct {
 			// Ctx is the ctx argument value.
@@ -339,6 +358,7 @@ type ProductRepositoryMock struct {
 	lockIsImageKeyUsed       sync.RWMutex
 	lockLockSeller           sync.RWMutex
 	lockReplaceImages        sync.RWMutex
+	lockSetStatus            sync.RWMutex
 	lockUpdate               sync.RWMutex
 }
 
@@ -1051,6 +1071,54 @@ func (mock *ProductRepositoryMock) ReplaceImagesCalls() []struct {
 	mock.lockReplaceImages.RLock()
 	calls = mock.calls.ReplaceImages
 	mock.lockReplaceImages.RUnlock()
+	return calls
+}
+
+// SetStatus calls SetStatusFunc.
+func (mock *ProductRepositoryMock) SetStatus(ctx context.Context, db *gorm.DB, productID int64, status string, removedReason string) error {
+	if mock.SetStatusFunc == nil {
+		panic("ProductRepositoryMock.SetStatusFunc: method is nil but ProductRepository.SetStatus was just called")
+	}
+	callInfo := struct {
+		Ctx           context.Context
+		Db            *gorm.DB
+		ProductID     int64
+		Status        string
+		RemovedReason string
+	}{
+		Ctx:           ctx,
+		Db:            db,
+		ProductID:     productID,
+		Status:        status,
+		RemovedReason: removedReason,
+	}
+	mock.lockSetStatus.Lock()
+	mock.calls.SetStatus = append(mock.calls.SetStatus, callInfo)
+	mock.lockSetStatus.Unlock()
+	return mock.SetStatusFunc(ctx, db, productID, status, removedReason)
+}
+
+// SetStatusCalls gets all the calls that were made to SetStatus.
+// Check the length with:
+//
+//	len(mockedProductRepository.SetStatusCalls())
+func (mock *ProductRepositoryMock) SetStatusCalls() []struct {
+	Ctx           context.Context
+	Db            *gorm.DB
+	ProductID     int64
+	Status        string
+	RemovedReason string
+} {
+	var calls []struct {
+		Ctx           context.Context
+		Db            *gorm.DB
+		ProductID     int64
+		Status        string
+		RemovedReason string
+	}
+	mock.lockSetStatus.RLock()
+	calls = mock.calls.SetStatus
+	mock.lockSetStatus.RUnlock()
 	return calls
 }
 

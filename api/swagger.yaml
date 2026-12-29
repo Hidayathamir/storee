@@ -418,6 +418,22 @@ definitions:
     - bank_name
     - request_id
     type: object
+  github_com_Hidayathamir_storee_internal_dto.CreateProductReportRequest:
+    properties:
+      note:
+        maxLength: 1000
+        type: string
+      reason:
+        enum:
+        - prohibited
+        - counterfeit
+        - misleading
+        - offensive
+        - other
+        type: string
+    required:
+    - reason
+    type: object
   github_com_Hidayathamir_storee_internal_dto.CreateProductRequest:
     properties:
       category_id:
@@ -701,6 +717,15 @@ definitions:
         type: array
       next_cursor:
         type: string
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.ListProductReportsResponse:
+    properties:
+      has_more:
+        type: boolean
+      items:
+        items:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ProductReportResponse'
+        type: array
     type: object
   github_com_Hidayathamir_storee_internal_dto.ListProductReviewsResponse:
     properties:
@@ -986,6 +1011,31 @@ definitions:
           $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ProductResponse'
         type: array
     type: object
+  github_com_Hidayathamir_storee_internal_dto.ProductReportResponse:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: integer
+      note:
+        type: string
+      product_id:
+        type: integer
+      product_image_url:
+        type: string
+      product_name:
+        type: string
+      product_status:
+        type: string
+      reason:
+        type: string
+      reporter:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.SellerProfile'
+      resolved_at:
+        type: string
+      seller:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.SellerProfile'
+    type: object
   github_com_Hidayathamir_storee_internal_dto.ProductResponse:
     properties:
       average_rating:
@@ -1006,6 +1056,8 @@ definitions:
         type: string
       price:
         type: integer
+      removed_reason:
+        type: string
       review_count:
         type: integer
       seller:
@@ -1131,6 +1183,14 @@ definitions:
     properties:
       indexed:
         type: integer
+    type: object
+  github_com_Hidayathamir_storee_internal_dto.RemoveProductRequest:
+    properties:
+      reason:
+        maxLength: 500
+        type: string
+    required:
+    - reason
     type: object
   github_com_Hidayathamir_storee_internal_dto.ReplyToReviewRequest:
     properties:
@@ -2016,6 +2076,17 @@ definitions:
   : properties:
       data:
         $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ListPayoutsResponse'
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListProductReportsResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ListProductReportsResponse'
       error_detail:
         type: string
       error_message:
@@ -3648,6 +3719,50 @@ paths:
       summary: Reindex products
       tags:
       - products
+  /api/products/_reports:
+    get:
+      description: List open or resolved reports, newest first. Admins only.
+      parameters:
+      - description: List the resolved reports
+        in: query
+        name: resolved
+        type: boolean
+      - description: Id of the last report of the previous page
+        in: query
+        name: before_id
+        type: integer
+      - description: 1 to 50, default 20
+        in: query
+        name: limit
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListProductReportsResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: List product reports
+      tags:
+      - products
+  /api/products/_reports/{id}/resolve:
+    put:
+      parameters:
+      - description: Report ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Close a report and keep the product. Admins only.
+      tags:
+      - products
   /api/products/_reviews:
     get:
       description: Reviews of all products of the current user, newest first, cursor
@@ -3852,6 +3967,71 @@ paths:
       security:
       - SimpleApiKeyAuth: []
       summary: Upload product image
+      tags:
+      - products
+  /api/products/{id}/removal:
+    delete:
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Put a removed product back for sale. Admins only.
+      tags:
+      - products
+    put:
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.RemoveProductRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Take a product down and tell the seller why. Admins only.
+      tags:
+      - products
+  /api/products/{id}/reports:
+    post:
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.CreateProductReportRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-string'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Report a product to the admins
       tags:
       - products
   /api/products/{id}/reviews:

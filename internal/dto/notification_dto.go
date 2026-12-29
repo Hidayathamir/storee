@@ -75,3 +75,11 @@ type ReviewRepliedEvent struct {
 	ProductID   int64  `json:"product_id"   validate:"required"`
 	ProductName string `json:"product_name" validate:"required"`
 }
+
+// ProductRemovedEvent tells a seller that an admin took a product down.
+type ProductRemovedEvent struct {
+	UserID      int64  `json:"user_id"      validate:"required"`
+	ProductID   int64  `json:"product_id"   validate:"required"`
+	ProductName string `json:"product_name" validate:"required"`
+	Reason      string `json:"reason"       validate:"required"`
+}

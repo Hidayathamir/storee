@@ -12,6 +12,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/usecase/orderusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/paymentusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/payoutusecase"
+	"github.com/Hidayathamir/storee/internal/usecase/productreportusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/productreviewusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/productsearchusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/productusecase"
@@ -40,6 +41,7 @@ type Usecases struct {
 	VoucherUsecase        voucherusecase.VoucherUsecase
 	FlashSaleUsecase      flashsaleusecase.FlashSaleUsecase
 	WishlistUsecase       wishlistusecase.WishlistUsecase
+	ProductReportUsecase  productreportusecase.ProductReportUsecase
 	SellerFollowUsecase   sellerfollowusecase.SellerFollowUsecase
 	NotificationUsecase   notificationusecase.NotificationUsecase
 	ChatUsecase           chatusecase.ChatUsecase
@@ -121,6 +123,10 @@ func SetupUsecases(
 	productSearchUsecase = productsearchusecase.NewProductSearchUsecase(cfg, db, repositories.ProductRepository, repositories.ProductReviewRepository, repositories.ProductViewRepository, searches.ProductSearcher)
 	productSearchUsecase = productsearchusecase.NewProductSearchUsecaseMwLogger(productSearchUsecase)
 
+	var productReportUsecase productreportusecase.ProductReportUsecase
+	productReportUsecase = productreportusecase.NewProductReportUsecase(cfg, db, repositories.ProductReportRepository, repositories.ProductRepository, messagings.ProductChangedProducer, notificationUsecase)
+	productReportUsecase = productreportusecase.NewProductReportUsecaseMwLogger(productReportUsecase)
+
 	var wishlistUsecase wishlistusecase.WishlistUsecase
 	wishlistUsecase = wishlistusecase.NewWishlistUsecase(cfg, db, repositories.WishlistRepository, repositories.ProductRepository)
 	wishlistUsecase = wishlistusecase.NewWishlistUsecaseMwLogger(wishlistUsecase)
@@ -153,6 +159,7 @@ func SetupUsecases(
 		VoucherUsecase:        voucherUsecase,
 		FlashSaleUsecase:      flashSaleUsecase,
 		WishlistUsecase:       wishlistUsecase,
+		ProductReportUsecase:  productReportUsecase,
 		SellerFollowUsecase:   sellerFollowUsecase,
 		NotificationUsecase:   notificationUsecase,
 		ChatUsecase:           chatUsecase,

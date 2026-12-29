@@ -379,3 +379,16 @@ func (r *ProductRepositoryImpl) AddSold(ctx context.Context, db *gorm.DB, produc
 	}
 	return nil
 }
+
+func (r *ProductRepositoryImpl) SetStatus(ctx context.Context, db *gorm.DB, productID int64, status string, removedReason string) error {
+	q, arg := column.ID.Eq(productID)
+	err := db.WithContext(ctx).Table(table.Product).Where(q, arg).Updates(map[string]any{
+		column.Status.Str():        status,
+		column.RemovedReason.Str(): removedReason,
+		column.UpdatedAt.Str():     gorm.Expr("now()"),
+	}).Error
+	if err != nil {
+		return errkit.AddFuncName(err, "repository.(*ProductRepositoryImpl).SetStatus")
+	}
+	return nil
+}

@@ -101,3 +101,16 @@ func (u *NotificationUsecaseMwLogger) MarkAllRead(ctx context.Context, req dto.M
 	logkit.LogMw(ctx, fields, err)
 	return err
 }
+
+func (u *NotificationUsecaseMwLogger) RecordProductRemoved(ctx context.Context, req dto.ProductRemovedEvent) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := u.Next.RecordProductRemoved(ctx, req)
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"req": req,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}
