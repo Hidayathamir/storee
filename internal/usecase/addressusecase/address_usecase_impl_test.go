@@ -49,6 +49,16 @@ func TestAddressUsecaseImpl_Create_Success(t *testing.T) {
 	require.NoError(t, sqlMockDB.ExpectationsWereMet())
 }
 
+func TestAddressUsecaseImpl_Create_Fail_BadPhone(t *testing.T) {
+	for _, phone := range []string{"", "abc", "0812", "0812-3456-7890", "08123456789012345"} {
+		u, _, _ := newAddressUsecase(t)
+		req := validCreateAddressRequest()
+		req.Phone = phone
+		_, err := u.Create(context.Background(), req)
+		require.ErrorContains(t, err, "Phone", phone)
+	}
+}
+
 func TestAddressUsecaseImpl_Create_DefaultLabel(t *testing.T) {
 	u, repo, sqlMockDB := newAddressUsecase(t)
 
