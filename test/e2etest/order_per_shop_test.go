@@ -240,3 +240,31 @@ func TestShippingCostPerShop(t *testing.T) {
 	requireStatus(t, http.StatusOK, s.owner, http.MethodPost, fmt.Sprintf("/api/orders/%d/return/approve", lamp.ID), nil)
 	require.Equal(t, int64(20000), getOrder(t, s.buyer, lamp.ID).Refund.Amount, "a refund contains the shipping cost")
 }
+
+// TestCheckoutBuysOnlyTheChosenItems buys the mug and leaves the lamp in the cart.
+func TestCheckoutBuysOnlyTheChosenItems(t *testing.T) {
+	s := seedTwoShops(t)
+	createdID(t, s.buyer, "/api/cart/items", dto.AddCartItemRequest{VariantID: s.lamp, Quantity: 2})
+	mugItem := createdID(t, s.buyer, "/api/cart/items", dto.AddCartItemRequest{VariantID: s.mug, Quantity: 1})
+
+	status, data := doOrderRequest(t, s.buyer, http.MethodPost, "/api/orders", dto.CreateOrderRequest{AddressID: s.address, ItemIDs: []int64{mugItem, 987654}})
+	require.Equal(t, http.StatusConflict, status, string(data))
+
+	placed := placeOrder(t, s.buyer, dto.CreateOrderRequest{AddressID: s.address, ItemIDs: []int64{mugItem}})
+	require.Len(t, placed.Orders, 1)
+	require.Equal(t, s.mug, placed.Orders[0].Items[0].VariantID)
+	require.Equal(t, int64(50), stockOf(t, s.lamp))
+
+	status, data = doOrderRequest(t, s.buyer, http.MethodGet, "/api/cart", nil)
+	require.Equal(t, http.StatusOK, status, string(data))
+	cart := response.WebResponse[dto.CartResponse]{}
+	require.NoError(t, json.Unmarshal(data, &cart))
+	require.Len(t, cart.Data.Items, 1)
+	require.Equal(t, s.lamp, cart.Data.Items[0].VariantID)
+	require.NotEmpty(t, cart.Data.Items[0].SellerName)
+
+	status, data = doOrderRequest(t, s.buyer, http.MethodGet, fmt.Sprintf("/api/cart/vouchers?item_ids=%d", cart.Data.Items[0].ID), nil)
+	require.Equal(t, http.StatusOK, status, string(data))
+	status, _ = doOrderRequest(t, s.buyer, http.MethodGet, "/api/cart/vouchers?item_ids=x", nil)
+	require.Equal(t, http.StatusBadRequest, status)
+}

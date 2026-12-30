@@ -257,7 +257,7 @@ func (u *CartUsecaseImpl) Preview(ctx context.Context, req dto.CartPreviewReques
 		return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
 	}
 
-	priced, err := u.priceCart(ctx, req.UserID)
+	priced, err := u.priceCart(ctx, req.UserID, req.ItemIDs)
 	if err != nil {
 		return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
 	}
@@ -308,7 +308,7 @@ type pricedCart struct {
 	BySeller       map[int64]int64
 }
 
-func (u *CartUsecaseImpl) priceCart(ctx context.Context, userID int64) (pricedCart, error) {
+func (u *CartUsecaseImpl) priceCart(ctx context.Context, userID int64, itemIDs []int64) (pricedCart, error) {
 	var items entity.CartItemList
 	cart := entity.Cart{}
 	err := u.CartRepository.FindByUserID(ctx, u.DB, &cart, userID)
@@ -320,6 +320,12 @@ func (u *CartUsecaseImpl) priceCart(ctx context.Context, userID int64) (pricedCa
 		if err := u.CartRepository.FindItemsByCartID(ctx, u.DB, &items, cart.ID); err != nil {
 			return pricedCart{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).priceCart")
 		}
+		chosen, ok := items.Only(itemIDs)
+		if !ok {
+			err := errkit.SetMessage(errkit.SetCode(errors.New("cart changed during checkout"), http.StatusConflict), "cart changed during checkout")
+			return pricedCart{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).priceCart")
+		}
+		items = chosen
 		if err := u.CartRepository.AttachLiveData(ctx, u.DB, &items); err != nil {
 			return pricedCart{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).priceCart")
 		}
@@ -374,7 +380,7 @@ func (u *CartUsecaseImpl) ListVouchers(ctx context.Context, req dto.ListCartVouc
 	if err := validatorkit.Validate.Struct(&req); err != nil {
 		return dto.ListCartVouchersResponse{}, errkit.AddFuncName(errkit.SetCode(err, http.StatusBadRequest), caller)
 	}
-	priced, err := u.priceCart(ctx, req.UserID)
+	priced, err := u.priceCart(ctx, req.UserID, req.ItemIDs)
 	if err != nil {
 		return dto.ListCartVouchersResponse{}, errkit.AddFuncName(err, caller)
 	}

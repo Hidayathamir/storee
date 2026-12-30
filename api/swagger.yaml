@@ -111,6 +111,10 @@ definitions:
         type: string
       quantity:
         type: integer
+      seller_id:
+        type: integer
+      seller_name:
+        type: string
       stock:
         type: integer
       subtotal:
@@ -128,6 +132,12 @@ definitions:
     properties:
       address_id:
         type: integer
+      item_ids:
+        items:
+          type: integer
+        maxItems: 200
+        type: array
+        uniqueItems: true
       shipping:
         items:
           $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ShippingChoice'
@@ -361,7 +371,8 @@ definitions:
         - other
         type: string
       phone:
-        maxLength: 30
+        maxLength: 16
+        minLength: 9
         type: string
       postal_code:
         maxLength: 20
@@ -464,6 +475,12 @@ definitions:
     properties:
       address_id:
         type: integer
+      item_ids:
+        items:
+          type: integer
+        maxItems: 200
+        type: array
+        uniqueItems: true
       shipping:
         items:
           $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.ShippingChoice'
@@ -1686,7 +1703,8 @@ definitions:
         - other
         type: string
       phone:
-        maxLength: 30
+        maxLength: 16
+        minLength: 9
         type: string
       postal_code:
         maxLength: 20
@@ -2885,6 +2903,11 @@ paths:
       description: Vouchers of the platform and of the shops in the cart, with the
         money they save now. A voucher with a reason cannot be used yet. The best
         ones come first.
+      parameters:
+      - description: IDs of the chosen cart items, with commas; empty means all items
+        in: query
+        name: item_ids
+        type: string
       responses:
         "200":
           description: OK

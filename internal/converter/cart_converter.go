@@ -29,6 +29,10 @@ func EntityCartItemToDtoCartItemResponse(item entity.CartItem, res *dto.CartItem
 		if item.Variant.Product != nil {
 			res.ProductID = item.Variant.Product.ID
 			res.ProductName = item.Variant.Product.Name
+			if seller := item.Variant.Product.Seller; seller != nil {
+				res.SellerID = seller.ID
+				res.SellerName = seller.Name
+			}
 			if len(item.Variant.Product.Images) > 0 {
 				res.ImageURL = item.Variant.Product.Images[0].ImageURL
 			}

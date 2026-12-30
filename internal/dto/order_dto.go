@@ -156,12 +156,14 @@ type CheckoutResponse struct {
 
 // CreateOrderRequest checks out the cart. A shop without a choice in Shipping gets the
 // default courier.
+// CreateOrderRequest buys cart items. Without ItemIDs it buys all items; the others stay in the cart.
 type CreateOrderRequest struct {
 	UserID              int64            `json:"-"            validate:"required"`
 	AddressID           int64            `json:"address_id"   validate:"required"`
 	VoucherCode         string           `json:"voucher_code" validate:"omitempty,max=100"`
 	ShippingVoucherCode string           `json:"shipping_voucher_code" validate:"omitempty,max=100"`
 	Shipping            []ShippingChoice `json:"shipping" validate:"omitempty,dive"`
+	ItemIDs             []int64          `json:"item_ids" validate:"omitempty,max=200,unique"`
 }
 
 type GetOrderRequest struct {
