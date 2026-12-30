@@ -208,3 +208,7 @@ func TestConfig_OrderPaymentClamps(t *testing.T) {
 	cfg.Set(config.OrderExpiryMaxBatches, 9999)
 	assert.Equal(t, 200, cfg.GetOrderExpiryMaxBatches())
 }
+
+func TestLoginLastsThirtyDays(t *testing.T) {
+	require.Equal(t, 30*24*60*60, config.NewConfig().GetAuthJWTExpireSeconds())
+}
