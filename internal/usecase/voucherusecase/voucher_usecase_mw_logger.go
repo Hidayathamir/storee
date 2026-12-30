@@ -99,3 +99,19 @@ func (u *VoucherUsecaseMwLogger) List(ctx context.Context, req dto.ListVouchersR
 
 	return res, err
 }
+
+func (u *VoucherUsecaseMwLogger) ListOfShop(ctx context.Context, req dto.ListShopVouchersRequest) (dto.ListVouchersResponse, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	res, err := u.Next.ListOfShop(ctx, req)
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"req": req,
+		"res": res,
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return res, err
+}

@@ -278,7 +278,7 @@ func (u *ProductUsecaseImpl) List(ctx context.Context, req dto.ListProductsReque
 	}
 
 	productList := entity.ProductList{}
-	err = u.ProductRepository.FindPage(ctx, u.DB, &productList, req.CategoryID, req.SellerID, status, cursor, hasCursor, limit+1)
+	err = u.ProductRepository.FindPage(ctx, u.DB, &productList, req.CategoryID, req.SellerID, status, req.OnSale, cursor, hasCursor, limit+1)
 	if err != nil {
 		return dto.ListProductsResponse{}, errkit.AddFuncName(err, "productusecase.(*ProductUsecaseImpl).List")
 	}

@@ -200,3 +200,31 @@ func (c *VoucherController) List(ctx *fiber.Ctx) error {
 
 	return response.Data(ctx, http.StatusOK, res)
 }
+
+// ListOfShop godoc
+//
+//	@Summary		List the vouchers of a shop
+//	@Description	The vouchers of a shop that work now, for its visitors
+//	@Tags			vouchers
+//	@Param			id	path		int	true	"Seller ID"
+//	@Success		200	{object}	response.WebResponse[dto.ListVouchersResponse]
+//	@Router			/api/users/{id}/vouchers [get]
+func (c *VoucherController) ListOfShop(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	id, err := strconv.ParseInt(ctx.Params("id"), 10, 64)
+	if err != nil {
+		err = errkit.SetCode(err, http.StatusBadRequest)
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*VoucherController).ListOfShop")
+	}
+
+	res, err := c.Usecase.ListOfShop(ctx.UserContext(), dto.ListShopVouchersRequest{SellerID: id})
+	if err != nil {
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*VoucherController).ListOfShop")
+	}
+
+	return response.Data(ctx, http.StatusOK, res)
+}

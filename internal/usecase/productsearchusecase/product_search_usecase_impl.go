@@ -131,7 +131,7 @@ func (u *ProductSearchUsecaseImpl) Reindex(ctx context.Context) (dto.ReindexProd
 	for {
 		version := time.Now().UnixMicro()
 		productList := entity.ProductList{}
-		if err := u.ProductRepository.FindPage(ctx, u.DB, &productList, nil, nil, "", cursor, hasCursor, 100); err != nil {
+		if err := u.ProductRepository.FindPage(ctx, u.DB, &productList, nil, nil, "", false, cursor, hasCursor, 100); err != nil {
 			return dto.ReindexProductsResponse{}, errkit.AddFuncName(err, "productsearchusecase.(*ProductSearchUsecaseImpl).Reindex")
 		}
 		if len(productList) == 0 {

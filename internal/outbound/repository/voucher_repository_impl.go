@@ -18,7 +18,7 @@ func (r *VoucherRepositoryImpl) Create(ctx context.Context, db *gorm.DB, voucher
 	err := db.WithContext(ctx).Create(voucher).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrDuplicatedKey) {
-			err = errkit.SetCode(err, http.StatusConflict)
+			err = errkit.SetMessage(errkit.SetCode(err, http.StatusConflict), "voucher code is taken")
 		}
 		return errkit.AddFuncName(err, "repository.(*VoucherRepositoryImpl).Create")
 	}
@@ -29,7 +29,7 @@ func (r *VoucherRepositoryImpl) Update(ctx context.Context, db *gorm.DB, voucher
 	err := db.WithContext(ctx).Save(voucher).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrDuplicatedKey) {
-			err = errkit.SetCode(err, http.StatusConflict)
+			err = errkit.SetMessage(errkit.SetCode(err, http.StatusConflict), "voucher code is taken")
 		}
 		return errkit.AddFuncName(err, "repository.(*VoucherRepositoryImpl).Update")
 	}
@@ -120,9 +120,11 @@ func (r *VoucherRepositoryImpl) FindUsable(ctx context.Context, db *gorm.DB, vou
 		Where(userQuery, userArg).
 		Where(statusQuery, statusArg)
 
+	startQuery, startArg := column.StartsAt.Lte(now)
 	expQuery, expArg := column.ExpiresAt.Gt(now)
 	sellerQuery, sellerArg := column.SellerID.In(sellerIDs)
 	err := db.WithContext(ctx).
+		Where(startQuery, startArg).
 		Where(expQuery, expArg).
 		Where("("+column.UsageLimit.Str()+" = ? OR "+column.UsedCount.Str()+" < "+column.UsageLimit.Str()+")", 0).
 		Where(db.Where(column.SellerID.IsNull()).Or(sellerQuery, sellerArg)).
@@ -133,6 +135,23 @@ func (r *VoucherRepositoryImpl) FindUsable(ctx context.Context, db *gorm.DB, vou
 		Find(voucherList).Error
 	if err != nil {
 		return errkit.AddFuncName(err, "repository.(*VoucherRepositoryImpl).FindUsable")
+	}
+	return nil
+}
+
+// FindRunning returns the vouchers of a shop that work now, the first to end first.
+func (r *VoucherRepositoryImpl) FindRunning(ctx context.Context, db *gorm.DB, voucherList *entity.VoucherList, sellerID int64, now time.Time, limit int) error {
+	err := db.WithContext(ctx).
+		Where(column.SellerID.Eq(sellerID)).
+		Where(column.StartsAt.Lte(now)).
+		Where(column.ExpiresAt.Gt(now)).
+		Where("("+column.UsageLimit.Str()+" = ? OR "+column.UsedCount.Str()+" < "+column.UsageLimit.Str()+")", 0).
+		Order(column.ExpiresAt.Str()).
+		Order(column.ID.Str()).
+		Limit(limit).
+		Find(voucherList).Error
+	if err != nil {
+		return errkit.AddFuncName(err, "repository.(*VoucherRepositoryImpl).FindRunning")
 	}
 	return nil
 }

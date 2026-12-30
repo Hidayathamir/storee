@@ -32,6 +32,9 @@ var _ voucherusecase.VoucherUsecase = &VoucherUsecaseMock{}
 //			ListFunc: func(ctx context.Context, req dto.ListVouchersRequest) (dto.ListVouchersResponse, error) {
 //				panic("mock out the List method")
 //			},
+//			ListOfShopFunc: func(ctx context.Context, req dto.ListShopVouchersRequest) (dto.ListVouchersResponse, error) {
+//				panic("mock out the ListOfShop method")
+//			},
 //			UpdateFunc: func(ctx context.Context, req dto.UpdateVoucherRequest) (dto.VoucherResponse, error) {
 //				panic("mock out the Update method")
 //			},
@@ -53,6 +56,9 @@ type VoucherUsecaseMock struct {
 
 	// ListFunc mocks the List method.
 	ListFunc func(ctx context.Context, req dto.ListVouchersRequest) (dto.ListVouchersResponse, error)
+
+	// ListOfShopFunc mocks the ListOfShop method.
+	ListOfShopFunc func(ctx context.Context, req dto.ListShopVouchersRequest) (dto.ListVouchersResponse, error)
 
 	// UpdateFunc mocks the Update method.
 	UpdateFunc func(ctx context.Context, req dto.UpdateVoucherRequest) (dto.VoucherResponse, error)
@@ -87,6 +93,13 @@ type VoucherUsecaseMock struct {
 			// Req is the req argument value.
 			Req dto.ListVouchersRequest
 		}
+		// ListOfShop holds details about calls to the ListOfShop method.
+		ListOfShop []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.ListShopVouchersRequest
+		}
 		// Update holds details about calls to the Update method.
 		Update []struct {
 			// Ctx is the ctx argument value.
@@ -95,11 +108,12 @@ type VoucherUsecaseMock struct {
 			Req dto.UpdateVoucherRequest
 		}
 	}
-	lockCreate  sync.RWMutex
-	lockDelete  sync.RWMutex
-	lockGetByID sync.RWMutex
-	lockList    sync.RWMutex
-	lockUpdate  sync.RWMutex
+	lockCreate     sync.RWMutex
+	lockDelete     sync.RWMutex
+	lockGetByID    sync.RWMutex
+	lockList       sync.RWMutex
+	lockListOfShop sync.RWMutex
+	lockUpdate     sync.RWMutex
 }
 
 // Create calls CreateFunc.
@@ -243,6 +257,42 @@ func (mock *VoucherUsecaseMock) ListCalls() []struct {
 	mock.lockList.RLock()
 	calls = mock.calls.List
 	mock.lockList.RUnlock()
+	return calls
+}
+
+// ListOfShop calls ListOfShopFunc.
+func (mock *VoucherUsecaseMock) ListOfShop(ctx context.Context, req dto.ListShopVouchersRequest) (dto.ListVouchersResponse, error) {
+	if mock.ListOfShopFunc == nil {
+		panic("VoucherUsecaseMock.ListOfShopFunc: method is nil but VoucherUsecase.ListOfShop was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.ListShopVouchersRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockListOfShop.Lock()
+	mock.calls.ListOfShop = append(mock.calls.ListOfShop, callInfo)
+	mock.lockListOfShop.Unlock()
+	return mock.ListOfShopFunc(ctx, req)
+}
+
+// ListOfShopCalls gets all the calls that were made to ListOfShop.
+// Check the length with:
+//
+//	len(mockedVoucherUsecase.ListOfShopCalls())
+func (mock *VoucherUsecaseMock) ListOfShopCalls() []struct {
+	Ctx context.Context
+	Req dto.ListShopVouchersRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.ListShopVouchersRequest
+	}
+	mock.lockListOfShop.RLock()
+	calls = mock.calls.ListOfShop
+	mock.lockListOfShop.RUnlock()
 	return calls
 }
 

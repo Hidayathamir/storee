@@ -51,7 +51,7 @@ func TestProductUsecaseImpl_List_FiltersBySellerWhenRequested(t *testing.T) {
 
 	sellerID := int64(77)
 	var gotSellerID *int64
-	f.Product.FindPageFunc = func(_ context.Context, _ *gorm.DB, productList *entity.ProductList, categoryID *int64, sellerID *int64, _ string, _ pagination.Cursor, _ bool, _ int) error {
+	f.Product.FindPageFunc = func(_ context.Context, _ *gorm.DB, productList *entity.ProductList, categoryID *int64, sellerID *int64, _ string, _ bool, _ pagination.Cursor, _ bool, _ int) error {
 		_ = categoryID
 		gotSellerID = sellerID
 		*sellerID = 77

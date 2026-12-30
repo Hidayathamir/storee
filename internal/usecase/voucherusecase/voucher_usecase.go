@@ -17,6 +17,7 @@ type VoucherUsecase interface {
 	Delete(ctx context.Context, req dto.DeleteVoucherRequest) error
 	GetByID(ctx context.Context, req dto.GetVoucherRequest) (dto.VoucherResponse, error)
 	List(ctx context.Context, req dto.ListVouchersRequest) (dto.ListVouchersResponse, error)
+	ListOfShop(ctx context.Context, req dto.ListShopVouchersRequest) (dto.ListVouchersResponse, error)
 }
 
 var _ VoucherUsecase = &VoucherUsecaseImpl{}

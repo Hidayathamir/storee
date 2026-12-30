@@ -47,6 +47,9 @@ var _ repository.VoucherRepository = &VoucherRepositoryMock{}
 //			FindPageFunc: func(ctx context.Context, db *gorm.DB, voucherList *entity.VoucherList, sellerID *int64, cursor pagination.Cursor, hasCursor bool, limit int) error {
 //				panic("mock out the FindPage method")
 //			},
+//			FindRunningFunc: func(ctx context.Context, db *gorm.DB, voucherList *entity.VoucherList, sellerID int64, now time.Time, limit int) error {
+//				panic("mock out the FindRunning method")
+//			},
 //			FindUsableFunc: func(ctx context.Context, db *gorm.DB, voucherList *entity.VoucherList, sellerIDs []int64, userID int64, now time.Time, limit int) error {
 //				panic("mock out the FindUsable method")
 //			},
@@ -89,6 +92,9 @@ type VoucherRepositoryMock struct {
 
 	// FindPageFunc mocks the FindPage method.
 	FindPageFunc func(ctx context.Context, db *gorm.DB, voucherList *entity.VoucherList, sellerID *int64, cursor pagination.Cursor, hasCursor bool, limit int) error
+
+	// FindRunningFunc mocks the FindRunning method.
+	FindRunningFunc func(ctx context.Context, db *gorm.DB, voucherList *entity.VoucherList, sellerID int64, now time.Time, limit int) error
 
 	// FindUsableFunc mocks the FindUsable method.
 	FindUsableFunc func(ctx context.Context, db *gorm.DB, voucherList *entity.VoucherList, sellerIDs []int64, userID int64, now time.Time, limit int) error
@@ -196,6 +202,21 @@ type VoucherRepositoryMock struct {
 			// Limit is the limit argument value.
 			Limit int
 		}
+		// FindRunning holds details about calls to the FindRunning method.
+		FindRunning []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// VoucherList is the voucherList argument value.
+			VoucherList *entity.VoucherList
+			// SellerID is the sellerID argument value.
+			SellerID int64
+			// Now is the now argument value.
+			Now time.Time
+			// Limit is the limit argument value.
+			Limit int
+		}
 		// FindUsable holds details about calls to the FindUsable method.
 		FindUsable []struct {
 			// Ctx is the ctx argument value.
@@ -251,6 +272,7 @@ type VoucherRepositoryMock struct {
 	lockFindByID             sync.RWMutex
 	lockFindByIDForUpdate    sync.RWMutex
 	lockFindPage             sync.RWMutex
+	lockFindRunning          sync.RWMutex
 	lockFindUsable           sync.RWMutex
 	lockRedeem               sync.RWMutex
 	lockRelease              sync.RWMutex
@@ -614,6 +636,58 @@ func (mock *VoucherRepositoryMock) FindPageCalls() []struct {
 	mock.lockFindPage.RLock()
 	calls = mock.calls.FindPage
 	mock.lockFindPage.RUnlock()
+	return calls
+}
+
+// FindRunning calls FindRunningFunc.
+func (mock *VoucherRepositoryMock) FindRunning(ctx context.Context, db *gorm.DB, voucherList *entity.VoucherList, sellerID int64, now time.Time, limit int) error {
+	if mock.FindRunningFunc == nil {
+		panic("VoucherRepositoryMock.FindRunningFunc: method is nil but VoucherRepository.FindRunning was just called")
+	}
+	callInfo := struct {
+		Ctx         context.Context
+		Db          *gorm.DB
+		VoucherList *entity.VoucherList
+		SellerID    int64
+		Now         time.Time
+		Limit       int
+	}{
+		Ctx:         ctx,
+		Db:          db,
+		VoucherList: voucherList,
+		SellerID:    sellerID,
+		Now:         now,
+		Limit:       limit,
+	}
+	mock.lockFindRunning.Lock()
+	mock.calls.FindRunning = append(mock.calls.FindRunning, callInfo)
+	mock.lockFindRunning.Unlock()
+	return mock.FindRunningFunc(ctx, db, voucherList, sellerID, now, limit)
+}
+
+// FindRunningCalls gets all the calls that were made to FindRunning.
+// Check the length with:
+//
+//	len(mockedVoucherRepository.FindRunningCalls())
+func (mock *VoucherRepositoryMock) FindRunningCalls() []struct {
+	Ctx         context.Context
+	Db          *gorm.DB
+	VoucherList *entity.VoucherList
+	SellerID    int64
+	Now         time.Time
+	Limit       int
+} {
+	var calls []struct {
+		Ctx         context.Context
+		Db          *gorm.DB
+		VoucherList *entity.VoucherList
+		SellerID    int64
+		Now         time.Time
+		Limit       int
+	}
+	mock.lockFindRunning.RLock()
+	calls = mock.calls.FindRunning
+	mock.lockFindRunning.RUnlock()
 	return calls
 }
 

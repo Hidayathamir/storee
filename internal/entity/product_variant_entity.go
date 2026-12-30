@@ -21,6 +21,7 @@ type ProductVariant struct {
 	FlashSaleLinkID    *int64                 `gorm:"column:flash_sale_link_id;->"`
 	FlashSalePriceVal  *int64                 `gorm:"column:flash_sale_price_val;->"`
 	FlashSaleAvailable *int64                 `gorm:"column:flash_sale_available;->"`
+	FlashSaleEndsAt    *time.Time             `gorm:"column:flash_sale_ends_at;->"`
 }
 
 func (pv *ProductVariant) TableName() string {

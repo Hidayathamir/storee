@@ -208,3 +208,61 @@ func TestVoucherUsecaseImpl_SellerOwnsTheVoucher(t *testing.T) {
 	require.NoError(t, f.Usecase.Delete(ctx, dto.DeleteVoucherRequest{Actor: owner, ID: 3}))
 	require.NoError(t, f.DB.ExpectationsWereMet())
 }
+
+func TestVoucherUsecaseImpl_Create_ChecksTheVoucher(t *testing.T) {
+	f := newVoucherUsecase(t)
+	now := time.Now()
+	for want, change := range map[string]func(*dto.CreateVoucherRequest){
+		"a voucher code has only letters and digits": func(r *dto.CreateVoucherRequest) { r.Code = "SAVE 10" },
+		"the voucher must end in the future":         func(r *dto.CreateVoucherRequest) { r.ExpiresAt = now.Add(-time.Minute) },
+		"the voucher must end after it starts":       func(r *dto.CreateVoucherRequest) { r.StartsAt = new(r.ExpiresAt.Add(time.Hour)) },
+	} {
+		req := validCreateVoucherRequest()
+		change(&req)
+		_, err := f.Usecase.Create(context.Background(), req)
+		require.ErrorContains(t, err, want)
+	}
+
+	f.Voucher.CreateFunc = func(_ context.Context, _ *gorm.DB, voucher *entity.Voucher) error {
+		require.Equal(t, "SAVE10", voucher.Code)
+		require.Zero(t, voucher.MaxDiscount, "only a percent voucher has a maximum")
+		require.False(t, voucher.StartsAt.IsZero(), "a voucher without a start works now")
+		return nil
+	}
+	req := validCreateVoucherRequest()
+	req.Code, req.MaxDiscount = " save10 ", 500
+	_, err := f.Usecase.Create(context.Background(), req)
+	require.NoError(t, err)
+}
+
+func TestVoucherUsecaseImpl_Update_UsedVoucherGetsOnlyALimitAndAnEnd(t *testing.T) {
+	saved := entity.Voucher{ID: 5, Code: "SAVE10", DiscountType: "amount", DiscountValue: 500, PerUserLimit: 1, UsageLimit: 10, UsedCount: 3, StartsAt: time.Now().Add(-time.Hour), ExpiresAt: time.Now().Add(time.Hour)}
+	same := dto.UpdateVoucherRequest{Actor: dto.Actor{UserID: 1, IsAdmin: true}, ID: 5, Code: "SAVE10", DiscountType: "amount", DiscountValue: 500, UsageLimit: 20, ExpiresAt: time.Now().Add(48 * time.Hour)}
+	for _, test := range []struct {
+		change func(*dto.UpdateVoucherRequest)
+		want   string
+	}{
+		{func(*dto.UpdateVoucherRequest) {}, ""},
+		{func(r *dto.UpdateVoucherRequest) { r.UsageLimit = 0 }, ""},
+		{func(r *dto.UpdateVoucherRequest) { r.UsageLimit = 2 }, "the voucher was already used more often"},
+		{func(r *dto.UpdateVoucherRequest) { r.DiscountValue = 100 }, "voucher already redeemed"},
+		{func(r *dto.UpdateVoucherRequest) { r.StartsAt = new(time.Now()) }, "voucher already redeemed"},
+	} {
+		f := newVoucherUsecase(t)
+		f.DB.ExpectBegin()
+		f.DB.ExpectCommit()
+		f.Voucher.FindByIDForUpdateFunc = func(_ context.Context, _ *gorm.DB, voucher *entity.Voucher, _ int64) error {
+			*voucher = saved
+			return nil
+		}
+		f.Voucher.UpdateFunc = func(context.Context, *gorm.DB, *entity.Voucher) error { return nil }
+		req := same
+		test.change(&req)
+		_, err := f.Usecase.Update(context.Background(), req)
+		if test.want == "" {
+			require.NoError(t, err)
+			continue
+		}
+		require.ErrorContains(t, err, test.want)
+	}
+}

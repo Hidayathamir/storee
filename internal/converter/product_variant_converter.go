@@ -28,6 +28,7 @@ func EntityProductVariantToDtoProductVariantResponse(variant entity.ProductVaria
 	res.SKU = variant.SKU
 	res.Price = variant.Price
 	res.FlashSalePrice = variant.FlashSalePriceVal
+	res.FlashEndsAt = variant.FlashSaleEndsAt
 	if variant.FlashSaleAvailable != nil {
 		res.FlashAvailable = *variant.FlashSaleAvailable
 	}

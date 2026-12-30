@@ -235,3 +235,16 @@ func (r *FlashSaleRepositoryMwLogger) ReleaseFlash(ctx context.Context, db *gorm
 	logkit.LogMw(ctx, fields, err)
 	return err
 }
+
+func (r *FlashSaleRepositoryMwLogger) FindOverlapping(ctx context.Context, db *gorm.DB, variantIDs *[]int64, sale entity.FlashSale) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.FindOverlapping(ctx, db, variantIDs, sale)
+	})
+	telemetry.RecordError(span, err)
+
+	logkit.LogMw(ctx, logrus.Fields{"variant_ids": variantIDs, "sale": sale}, err)
+	return err
+}

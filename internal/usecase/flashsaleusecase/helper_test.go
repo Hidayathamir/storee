@@ -45,6 +45,9 @@ func newFlashUsecase(t *testing.T) flashFakes {
 	flashRepo := &mock.FlashSaleRepositoryMock{}
 	variantRepo := &mock.ProductVariantRepositoryMock{}
 
+	flashRepo.FindOverlappingFunc = func(context.Context, *gorm.DB, *[]int64, entity.FlashSale) error { return nil }
+	variantRepo.FindByIDForUpdateFunc = func(context.Context, *gorm.DB, *entity.ProductVariant, int64) error { return nil }
+
 	productRepo := &mock.ProductRepositoryMock{}
 	productRepo.FindByIDFunc = func(_ context.Context, _ *gorm.DB, product *entity.Product, id int64) error {
 		*product = entity.Product{ID: id, SellerID: new(int64(7))}

@@ -127,14 +127,14 @@ func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderReques
 			return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
 		}
 		shopVoucher := false
-		if code := strings.TrimSpace(req.VoucherCode); code != "" {
+		if code := strings.ToUpper(strings.TrimSpace(req.VoucherCode)); code != "" {
 			voucher, err := u.redeemVoucher(ctx, tx, orders, code, req.UserID, subtotal)
 			if err != nil {
 				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
 			}
 			shopVoucher = voucher.SellerID != nil
 		}
-		if code := strings.TrimSpace(req.ShippingVoucherCode); code != "" {
+		if code := strings.ToUpper(strings.TrimSpace(req.ShippingVoucherCode)); code != "" {
 			if err := u.redeemShippingVoucher(ctx, tx, orders, code, req.UserID, subtotal); err != nil {
 				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
 			}
@@ -361,7 +361,7 @@ func (u *OrderUsecaseImpl) redeemVoucher(ctx context.Context, tx *gorm.DB, order
 		return entity.Voucher{}, errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).redeemVoucher")
 	}
 
-	discount := voucherDiscount(voucher.DiscountType, voucher.DiscountValue, eligible)
+	discount := voucher.Discount(eligible)
 	var before, given int64
 	for i := range orders {
 		order := &orders[i]
@@ -617,23 +617,6 @@ func splitOrderItem(item entity.CartItem, variant entity.ProductVariant, product
 type flashRedeem struct {
 	linkID   int64
 	quantity int64
-}
-
-func voucherDiscount(discountType string, discountValue int64, subtotal int64) int64 {
-	var discount int64
-	if discountType == entity.VoucherDiscountPercent {
-		// The reason the division comes first is because subtotal * discountValue can exceed int64.
-		discount = subtotal/100*discountValue + subtotal%100*discountValue/100
-	} else {
-		discount = discountValue
-	}
-	if discount > subtotal {
-		discount = subtotal
-	}
-	if discount < 0 {
-		discount = 0
-	}
-	return discount
 }
 
 func multipliedOverflows(a int64, b int64) bool {

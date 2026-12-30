@@ -58,7 +58,7 @@ var _ repository.ProductRepository = &ProductRepositoryMock{}
 //			FindByIDsFunc: func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, ids []int64) error {
 //				panic("mock out the FindByIDs method")
 //			},
-//			FindPageFunc: func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, sellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
+//			FindPageFunc: func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, sellerID *int64, status string, onSale bool, cursor pagination.Cursor, hasCursor bool, limit int) error {
 //				panic("mock out the FindPage method")
 //			},
 //			IsImageKeyUsedFunc: func(ctx context.Context, db *gorm.DB, used *bool, key string) error {
@@ -120,7 +120,7 @@ type ProductRepositoryMock struct {
 	FindByIDsFunc func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, ids []int64) error
 
 	// FindPageFunc mocks the FindPage method.
-	FindPageFunc func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, sellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error
+	FindPageFunc func(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, sellerID *int64, status string, onSale bool, cursor pagination.Cursor, hasCursor bool, limit int) error
 
 	// IsImageKeyUsedFunc mocks the IsImageKeyUsed method.
 	IsImageKeyUsedFunc func(ctx context.Context, db *gorm.DB, used *bool, key string) error
@@ -279,6 +279,8 @@ type ProductRepositoryMock struct {
 			SellerID *int64
 			// Status is the status argument value.
 			Status string
+			// OnSale is the onSale argument value.
+			OnSale bool
 			// Cursor is the cursor argument value.
 			Cursor pagination.Cursor
 			// HasCursor is the hasCursor argument value.
@@ -879,7 +881,7 @@ func (mock *ProductRepositoryMock) FindByIDsCalls() []struct {
 }
 
 // FindPage calls FindPageFunc.
-func (mock *ProductRepositoryMock) FindPage(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, sellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
+func (mock *ProductRepositoryMock) FindPage(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, sellerID *int64, status string, onSale bool, cursor pagination.Cursor, hasCursor bool, limit int) error {
 	if mock.FindPageFunc == nil {
 		panic("ProductRepositoryMock.FindPageFunc: method is nil but ProductRepository.FindPage was just called")
 	}
@@ -890,6 +892,7 @@ func (mock *ProductRepositoryMock) FindPage(ctx context.Context, db *gorm.DB, pr
 		CategoryID  *int64
 		SellerID    *int64
 		Status      string
+		OnSale      bool
 		Cursor      pagination.Cursor
 		HasCursor   bool
 		Limit       int
@@ -900,6 +903,7 @@ func (mock *ProductRepositoryMock) FindPage(ctx context.Context, db *gorm.DB, pr
 		CategoryID:  categoryID,
 		SellerID:    sellerID,
 		Status:      status,
+		OnSale:      onSale,
 		Cursor:      cursor,
 		HasCursor:   hasCursor,
 		Limit:       limit,
@@ -907,7 +911,7 @@ func (mock *ProductRepositoryMock) FindPage(ctx context.Context, db *gorm.DB, pr
 	mock.lockFindPage.Lock()
 	mock.calls.FindPage = append(mock.calls.FindPage, callInfo)
 	mock.lockFindPage.Unlock()
-	return mock.FindPageFunc(ctx, db, productList, categoryID, sellerID, status, cursor, hasCursor, limit)
+	return mock.FindPageFunc(ctx, db, productList, categoryID, sellerID, status, onSale, cursor, hasCursor, limit)
 }
 
 // FindPageCalls gets all the calls that were made to FindPage.
@@ -921,6 +925,7 @@ func (mock *ProductRepositoryMock) FindPageCalls() []struct {
 	CategoryID  *int64
 	SellerID    *int64
 	Status      string
+	OnSale      bool
 	Cursor      pagination.Cursor
 	HasCursor   bool
 	Limit       int
@@ -932,6 +937,7 @@ func (mock *ProductRepositoryMock) FindPageCalls() []struct {
 		CategoryID  *int64
 		SellerID    *int64
 		Status      string
+		OnSale      bool
 		Cursor      pagination.Cursor
 		HasCursor   bool
 		Limit       int
