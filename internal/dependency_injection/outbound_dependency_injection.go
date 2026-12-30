@@ -69,6 +69,7 @@ type Repositories struct {
 	UserRepository           repository.UserRepository
 	AddressRepository        repository.AddressRepository
 	PayoutRepository         repository.PayoutRepository
+	ReturnPhotoRepository    repository.ReturnPhotoRepository
 	CategoryRepository       repository.CategoryRepository
 	ProductRepository        repository.ProductRepository
 	ProductVariantRepository repository.ProductVariantRepository
@@ -103,6 +104,10 @@ func SetupRepositories(cfg *config.Config) *Repositories {
 	var payoutRepository repository.PayoutRepository
 	payoutRepository = repository.NewPayoutRepository(cfg)
 	payoutRepository = repository.NewPayoutRepositoryMwLogger(payoutRepository)
+
+	var returnPhotoRepository repository.ReturnPhotoRepository
+	returnPhotoRepository = repository.NewReturnPhotoRepository(cfg)
+	returnPhotoRepository = repository.NewReturnPhotoRepositoryMwLogger(returnPhotoRepository)
 
 	var categoryRepository repository.CategoryRepository
 	categoryRepository = repository.NewCategoryRepository(cfg)
@@ -180,6 +185,7 @@ func SetupRepositories(cfg *config.Config) *Repositories {
 		UserRepository:           userRepository,
 		AddressRepository:        addressRepository,
 		PayoutRepository:         payoutRepository,
+		ReturnPhotoRepository:    returnPhotoRepository,
 		CategoryRepository:       categoryRepository,
 		ProductRepository:        productRepository,
 		ProductVariantRepository: productVariantRepository,
@@ -208,6 +214,7 @@ type Storages struct {
 	ProductStorage storage.ProductStorage
 	AvatarStorage  storage.AvatarStorage
 	ChatStorage    storage.ChatStorage
+	ReturnStorage  storage.ReturnStorage
 	ReviewStorage  storage.ReviewStorage
 }
 
@@ -224,6 +231,10 @@ func SetupStorages(cfg *config.Config, awsS3Client *s3.Client) *Storages {
 	chatStorage = storage.NewChatStorage(cfg, awsS3Client)
 	chatStorage = storage.NewChatStorageMwLogger(chatStorage)
 
+	var returnStorage storage.ReturnStorage
+	returnStorage = storage.NewReturnStorage(cfg, awsS3Client)
+	returnStorage = storage.NewReturnStorageMwLogger(returnStorage)
+
 	var reviewStorage storage.ReviewStorage
 	reviewStorage = storage.NewReviewStorage(cfg, awsS3Client)
 	reviewStorage = storage.NewReviewStorageMwLogger(reviewStorage)
@@ -232,6 +243,7 @@ func SetupStorages(cfg *config.Config, awsS3Client *s3.Client) *Storages {
 		ProductStorage: productStorage,
 		AvatarStorage:  avatarStorage,
 		ChatStorage:    chatStorage,
+		ReturnStorage:  returnStorage,
 		ReviewStorage:  reviewStorage,
 	}
 }

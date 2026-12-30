@@ -55,6 +55,7 @@ type ReturnResponse struct {
 	Detail     string    `json:"detail"`
 	SellerNote string    `json:"seller_note"`
 	Decision   string    `json:"decision"`
+	PhotoIDs   []int64   `json:"photo_ids"`
 	CreatedAt  time.Time `json:"created_at"`
 }
 

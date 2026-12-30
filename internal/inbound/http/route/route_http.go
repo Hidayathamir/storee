@@ -240,6 +240,8 @@ func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Contr
 		orders.Post("/:id/shipments", middlewares.AuthMiddleware, controllers.ShipmentController.Create)
 		orders.Post("/:id/complete", middlewares.AuthMiddleware, controllers.ShipmentController.Complete)
 		orders.Post("/:id/return", middlewares.AuthMiddleware, controllers.ShipmentController.RequestReturn)
+		orders.Post("/:id/return/photos", middlewares.AuthMiddleware, controllers.ReturnPhotoController.Add)
+		orders.Get("/:id/return/photos/:photoId", middlewares.AuthMiddleware, controllers.ReturnPhotoController.Get)
 		orders.Post("/:id/return/dispute", middlewares.AuthMiddleware, controllers.ShipmentController.DisputeReturn)
 		orders.Post("/:id/return/approve", middlewares.AuthMiddleware, controllers.ShipmentController.ApproveReturn)
 		orders.Post("/:id/return/reject", middlewares.AuthMiddleware, controllers.ShipmentController.RejectReturn)

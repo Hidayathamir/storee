@@ -95,7 +95,9 @@ func (r *OrderRepositoryImpl) FindPage(ctx context.Context, db *gorm.DB, orderLi
 		}).
 		Preload("Seller", publicProfile).
 		Preload("Refund").
-		Preload("Return").
+		Preload("Return.Photos", func(db *gorm.DB) *gorm.DB {
+			return db.Order(column.ID.Str())
+		}).
 		Order(column.CreatedAt.Desc()).
 		Order(column.ID.Desc()).
 		Limit(limit)
@@ -142,7 +144,9 @@ func (r *OrderRepositoryImpl) FindByID(ctx context.Context, db *gorm.DB, order *
 		}).
 		Preload("Seller", publicProfile).
 		Preload("Refund").
-		Preload("Return").
+		Preload("Return.Photos", func(db *gorm.DB) *gorm.DB {
+			return db.Order(column.ID.Str())
+		}).
 		Preload("Checkout").
 		Preload("Checkout.Orders", checkoutOrders).
 		Where(column.ID.Eq(id)).

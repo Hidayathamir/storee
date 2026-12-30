@@ -57,6 +57,22 @@ func (r *PayoutRepositoryMwLogger) FindByRequestID(ctx context.Context, db *gorm
 	return err
 }
 
+func (r *PayoutRepositoryMwLogger) FindByIDAndSellerID(ctx context.Context, db *gorm.DB, payout *entity.Payout, id int64, sellerID int64) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.FindByIDAndSellerID(ctx, db, payout, id, sellerID)
+	})
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"id":        id,
+		"seller_id": sellerID,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}
+
 func (r *PayoutRepositoryMwLogger) FindPageBySellerID(ctx context.Context, db *gorm.DB, payoutList *entity.PayoutList, sellerID int64, cursor pagination.Cursor, hasCursor bool, limit int) error {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()

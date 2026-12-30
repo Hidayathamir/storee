@@ -14,13 +14,16 @@ type SellerBalanceResponse struct {
 
 // CreatePayoutRequest asks for at least 10,000 rupiah. RequestID comes from the client,
 // and the same ID never makes a second payout.
+// FromPayoutID takes the bank account of an earlier payout, because the seller never sees
+// the full account number again.
 type CreatePayoutRequest struct {
 	SellerID      int64  `json:"-"              validate:"required"`
 	RequestID     string `json:"request_id"     validate:"required,uuid"`
 	Amount        int64  `json:"amount"         validate:"min=10000"`
-	BankName      string `json:"bank_name"      validate:"required,max=100"`
-	AccountNumber string `json:"account_number" validate:"required,number,min=5,max=20"`
-	AccountName   string `json:"account_name"   validate:"required,max=100"`
+	FromPayoutID  int64  `json:"from_payout_id" validate:"min=0"`
+	BankName      string `json:"bank_name"      validate:"required_without=FromPayoutID,max=100"`
+	AccountNumber string `json:"account_number" validate:"required_without=FromPayoutID,omitempty,number,min=5,max=20"`
+	AccountName   string `json:"account_name"   validate:"required_without=FromPayoutID,max=100"`
 }
 
 type ListPayoutsRequest struct {

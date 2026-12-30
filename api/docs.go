@@ -1728,6 +1728,88 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/orders/{id}/return/photos": {
+            "post": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "The buyer adds a JPEG, PNG, WebP or GIF photo of up to 10 MB, at most 5 for one return",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "tags": [
+                    "shipments"
+                ],
+                "summary": "Add a photo to a return",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Order ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "Photo",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_AddReturnPhotoResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/orders/{id}/return/photos/{photoId}": {
+            "get": {
+                "security": [
+                    {
+                        "SimpleApiKeyAuth": []
+                    }
+                ],
+                "description": "Only for the buyer, the seller of the order, and an admin",
+                "produces": [
+                    "application/octet-stream"
+                ],
+                "tags": [
+                    "shipments"
+                ],
+                "summary": "Get a photo of a return",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Order ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Photo ID",
+                        "name": "photoId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    }
+                }
+            }
+        },
         "/api/orders/{id}/return/reject": {
             "post": {
                 "security": [
@@ -4039,6 +4121,14 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.AddReturnPhotoResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer"
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.AddressResponse": {
             "type": "object",
             "properties": {
@@ -4739,9 +4829,6 @@ const docTemplate = `{
         "github_com_Hidayathamir_storee_internal_dto.CreatePayoutRequest": {
             "type": "object",
             "required": [
-                "account_name",
-                "account_number",
-                "bank_name",
                 "request_id"
             ],
             "properties": {
@@ -4761,6 +4848,10 @@ const docTemplate = `{
                 "bank_name": {
                     "type": "string",
                     "maxLength": 100
+                },
+                "from_payout_id": {
+                    "type": "integer",
+                    "minimum": 0
                 },
                 "request_id": {
                     "type": "string"
@@ -6025,6 +6116,12 @@ const docTemplate = `{
                 "order_id": {
                     "type": "integer"
                 },
+                "photo_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
                 "reason": {
                     "type": "string"
                 },
@@ -6992,6 +7089,23 @@ const docTemplate = `{
             "properties": {
                 "data": {
                     "type": "boolean"
+                },
+                "error_detail": {
+                    "type": "string"
+                },
+                "error_message": {
+                    "type": "string"
+                },
+                "paging": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata"
+                }
+            }
+        },
+        "github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_AddReturnPhotoResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.AddReturnPhotoResponse"
                 },
                 "error_detail": {
                     "type": "string"

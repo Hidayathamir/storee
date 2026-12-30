@@ -74,6 +74,13 @@ func (u *PayoutUsecaseImpl) Create(ctx context.Context, req dto.CreatePayoutRequ
 			payout = existing[0]
 			return nil
 		}
+		if req.FromPayoutID != 0 {
+			earlier := entity.Payout{}
+			if err := u.PayoutRepository.FindByIDAndSellerID(ctx, tx, &earlier, req.FromPayoutID, req.SellerID); err != nil {
+				return errkit.AddFuncName(err, "payoutusecase.(*PayoutUsecaseImpl).Create")
+			}
+			payout.BankName, payout.AccountNumber, payout.AccountName = earlier.BankName, earlier.AccountNumber, earlier.AccountName
+		}
 		released, paidOut, err := u.released(ctx, tx, req.SellerID)
 		if err != nil {
 			return errkit.AddFuncName(err, "payoutusecase.(*PayoutUsecaseImpl).Create")

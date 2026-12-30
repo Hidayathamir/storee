@@ -9,6 +9,11 @@ definitions:
     required:
     - variant_id
     type: object
+  github_com_Hidayathamir_storee_internal_dto.AddReturnPhotoResponse:
+    properties:
+      id:
+        type: integer
+    type: object
   github_com_Hidayathamir_storee_internal_dto.AddressResponse:
     properties:
       city:
@@ -495,12 +500,12 @@ definitions:
       bank_name:
         maxLength: 100
         type: string
+      from_payout_id:
+        minimum: 0
+        type: integer
       request_id:
         type: string
     required:
-    - account_name
-    - account_number
-    - bank_name
     - request_id
     type: object
   github_com_Hidayathamir_storee_internal_dto.CreateProductReportRequest:
@@ -1348,6 +1353,10 @@ definitions:
         type: string
       order_id:
         type: integer
+      photo_ids:
+        items:
+          type: integer
+        type: array
       reason:
         type: string
       seller_note:
@@ -2003,6 +2012,17 @@ definitions:
     properties:
       data:
         type: boolean
+      error_detail:
+        type: string
+      error_message:
+        type: string
+      paging:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.PageMetadata'
+    type: object
+  ? github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_AddReturnPhotoResponse
+  : properties:
+      data:
+        $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.AddReturnPhotoResponse'
       error_detail:
         type: string
       error_message:
@@ -3704,6 +3724,59 @@ paths:
       security:
       - SimpleApiKeyAuth: []
       summary: Dispute a return
+      tags:
+      - shipments
+  /api/orders/{id}/return/photos:
+    post:
+      consumes:
+      - multipart/form-data
+      description: The buyer adds a JPEG, PNG, WebP or GIF photo of up to 10 MB, at
+        most 5 for one return
+      parameters:
+      - description: Order ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Photo
+        in: formData
+        name: file
+        required: true
+        type: file
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_AddReturnPhotoResponse'
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Add a photo to a return
+      tags:
+      - shipments
+  /api/orders/{id}/return/photos/{photoId}:
+    get:
+      description: Only for the buyer, the seller of the order, and an admin
+      parameters:
+      - description: Order ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Photo ID
+        in: path
+        name: photoId
+        required: true
+        type: integer
+      produces:
+      - application/octet-stream
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+      security:
+      - SimpleApiKeyAuth: []
+      summary: Get a photo of a return
       tags:
       - shipments
   /api/orders/{id}/return/reject:

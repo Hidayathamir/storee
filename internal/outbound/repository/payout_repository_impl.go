@@ -2,6 +2,8 @@ package repository
 
 import (
 	"context"
+	"errors"
+	"net/http"
 
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/constant/column"
@@ -25,6 +27,17 @@ func (r *PayoutRepositoryImpl) FindByRequestID(ctx context.Context, db *gorm.DB,
 		Find(payoutList).Error
 	if err != nil {
 		return errkit.AddFuncName(err, "repository.(*PayoutRepositoryImpl).FindByRequestID")
+	}
+	return nil
+}
+
+func (r *PayoutRepositoryImpl) FindByIDAndSellerID(ctx context.Context, db *gorm.DB, payout *entity.Payout, id int64, sellerID int64) error {
+	err := db.WithContext(ctx).Where(column.ID.Eq(id)).Where(column.SellerID.Eq(sellerID)).Take(payout).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			err = errkit.SetMessage(errkit.SetCode(err, http.StatusNotFound), "payout not found")
+		}
+		return errkit.AddFuncName(err, "repository.(*PayoutRepositoryImpl).FindByIDAndSellerID")
 	}
 	return nil
 }

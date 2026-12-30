@@ -30,7 +30,18 @@ func TestSellerPayout(t *testing.T) {
 	require.Equal(t, first, createdID(t, s.owner, "/api/payouts", payoutRequest(1, 10000)), "a request that is sent twice makes one payout")
 	require.Equal(t, dto.SellerBalanceResponse{Released: 40000, PaidOut: 10000, Available: 30000}, balanceOf(t, s.owner))
 
-	// Ten requests at the same time share the last 30,000.
+	// A later payout can use the same bank account, but only the own one.
+	again := payoutRequest(2, 15000)
+	again.BankName, again.AccountNumber, again.AccountName = "", "", ""
+	requireStatus(t, http.StatusBadRequest, s.owner, http.MethodPost, "/api/payouts", again)
+	again.FromPayoutID = first
+	requireStatus(t, http.StatusNotFound, s.rival, http.MethodPost, "/api/payouts", again)
+	second := createdID(t, s.owner, "/api/payouts", again)
+	list := getData[dto.ListPayoutsResponse](t, s.owner, "/api/payouts").Items
+	require.Equal(t, second, list[0].ID)
+	require.Equal(t, []string{"BCA", "5678", "Shop Owner"}, []string{list[0].BankName, list[0].AccountEnding, list[0].AccountName})
+
+	// Ten requests at the same time share the last 15,000.
 	statuses := make([]int, 10)
 	wait := sync.WaitGroup{}
 	for i := range statuses {
@@ -43,7 +54,7 @@ func TestSellerPayout(t *testing.T) {
 	for _, status := range statuses {
 		count[status]++
 	}
-	require.Equal(t, map[int]int{http.StatusOK: 2, http.StatusConflict: 8}, count)
+	require.Equal(t, map[int]int{http.StatusOK: 1, http.StatusConflict: 9}, count)
 	require.Equal(t, dto.SellerBalanceResponse{Released: 40000, PaidOut: 40000}, balanceOf(t, s.owner))
 
 	page := getData[dto.ListPayoutsResponse](t, s.owner, "/api/payouts?limit=2")

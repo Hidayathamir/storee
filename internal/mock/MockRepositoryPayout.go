@@ -25,6 +25,9 @@ var _ repository.PayoutRepository = &PayoutRepositoryMock{}
 //			CreateFunc: func(ctx context.Context, db *gorm.DB, payout *entity.Payout) error {
 //				panic("mock out the Create method")
 //			},
+//			FindByIDAndSellerIDFunc: func(ctx context.Context, db *gorm.DB, payout *entity.Payout, id int64, sellerID int64) error {
+//				panic("mock out the FindByIDAndSellerID method")
+//			},
 //			FindByRequestIDFunc: func(ctx context.Context, db *gorm.DB, payoutList *entity.PayoutList, sellerID int64, requestID string) error {
 //				panic("mock out the FindByRequestID method")
 //			},
@@ -43,6 +46,9 @@ var _ repository.PayoutRepository = &PayoutRepositoryMock{}
 type PayoutRepositoryMock struct {
 	// CreateFunc mocks the Create method.
 	CreateFunc func(ctx context.Context, db *gorm.DB, payout *entity.Payout) error
+
+	// FindByIDAndSellerIDFunc mocks the FindByIDAndSellerID method.
+	FindByIDAndSellerIDFunc func(ctx context.Context, db *gorm.DB, payout *entity.Payout, id int64, sellerID int64) error
 
 	// FindByRequestIDFunc mocks the FindByRequestID method.
 	FindByRequestIDFunc func(ctx context.Context, db *gorm.DB, payoutList *entity.PayoutList, sellerID int64, requestID string) error
@@ -63,6 +69,19 @@ type PayoutRepositoryMock struct {
 			Db *gorm.DB
 			// Payout is the payout argument value.
 			Payout *entity.Payout
+		}
+		// FindByIDAndSellerID holds details about calls to the FindByIDAndSellerID method.
+		FindByIDAndSellerID []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// Payout is the payout argument value.
+			Payout *entity.Payout
+			// ID is the id argument value.
+			ID int64
+			// SellerID is the sellerID argument value.
+			SellerID int64
 		}
 		// FindByRequestID holds details about calls to the FindByRequestID method.
 		FindByRequestID []struct {
@@ -104,10 +123,11 @@ type PayoutRepositoryMock struct {
 			SellerID int64
 		}
 	}
-	lockCreate             sync.RWMutex
-	lockFindByRequestID    sync.RWMutex
-	lockFindPageBySellerID sync.RWMutex
-	lockSumBySellerID      sync.RWMutex
+	lockCreate              sync.RWMutex
+	lockFindByIDAndSellerID sync.RWMutex
+	lockFindByRequestID     sync.RWMutex
+	lockFindPageBySellerID  sync.RWMutex
+	lockSumBySellerID       sync.RWMutex
 }
 
 // Create calls CreateFunc.
@@ -147,6 +167,54 @@ func (mock *PayoutRepositoryMock) CreateCalls() []struct {
 	mock.lockCreate.RLock()
 	calls = mock.calls.Create
 	mock.lockCreate.RUnlock()
+	return calls
+}
+
+// FindByIDAndSellerID calls FindByIDAndSellerIDFunc.
+func (mock *PayoutRepositoryMock) FindByIDAndSellerID(ctx context.Context, db *gorm.DB, payout *entity.Payout, id int64, sellerID int64) error {
+	if mock.FindByIDAndSellerIDFunc == nil {
+		panic("PayoutRepositoryMock.FindByIDAndSellerIDFunc: method is nil but PayoutRepository.FindByIDAndSellerID was just called")
+	}
+	callInfo := struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		Payout   *entity.Payout
+		ID       int64
+		SellerID int64
+	}{
+		Ctx:      ctx,
+		Db:       db,
+		Payout:   payout,
+		ID:       id,
+		SellerID: sellerID,
+	}
+	mock.lockFindByIDAndSellerID.Lock()
+	mock.calls.FindByIDAndSellerID = append(mock.calls.FindByIDAndSellerID, callInfo)
+	mock.lockFindByIDAndSellerID.Unlock()
+	return mock.FindByIDAndSellerIDFunc(ctx, db, payout, id, sellerID)
+}
+
+// FindByIDAndSellerIDCalls gets all the calls that were made to FindByIDAndSellerID.
+// Check the length with:
+//
+//	len(mockedPayoutRepository.FindByIDAndSellerIDCalls())
+func (mock *PayoutRepositoryMock) FindByIDAndSellerIDCalls() []struct {
+	Ctx      context.Context
+	Db       *gorm.DB
+	Payout   *entity.Payout
+	ID       int64
+	SellerID int64
+} {
+	var calls []struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		Payout   *entity.Payout
+		ID       int64
+		SellerID int64
+	}
+	mock.lockFindByIDAndSellerID.RLock()
+	calls = mock.calls.FindByIDAndSellerID
+	mock.lockFindByIDAndSellerID.RUnlock()
 	return calls
 }
 
