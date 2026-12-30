@@ -58,6 +58,12 @@ func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderReques
 			return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
 		}
 
+		itemList, ok := itemList.Only(req.ItemIDs)
+		if !ok {
+			err := errkit.SetMessage(errkit.SetCode(errors.New("cart changed during checkout"), http.StatusConflict), "cart changed during checkout")
+			return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
+		}
+
 		// The reason variants are locked in ascending id order is because
 		// Create and Cancel then take the same lock sequence; opposite orders
 		// deadlock on multi-item orders.

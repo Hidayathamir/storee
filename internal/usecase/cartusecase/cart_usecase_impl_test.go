@@ -393,6 +393,18 @@ func TestCartUsecaseImpl_Preview_NoVoucher(t *testing.T) {
 	require.Equal(t, int64(350000), res.Total)
 }
 
+func TestCartUsecaseImpl_Preview_OnlyChosenItems(t *testing.T) {
+	f := newCartUsecase(t)
+	stubPreviewCart(t, f)
+
+	res, err := f.Usecase.Preview(context.Background(), dto.CartPreviewRequest{UserID: 1, ItemIDs: []int64{21}})
+	require.NoError(t, err)
+	require.Equal(t, int64(50000), res.Total)
+
+	_, err = f.Usecase.Preview(context.Background(), dto.CartPreviewRequest{UserID: 1, ItemIDs: []int64{21, 99}})
+	require.ErrorContains(t, err, "cart changed during checkout")
+}
+
 func TestCartUsecaseImpl_Preview_WithAmountVoucher(t *testing.T) {
 	f := newCartUsecase(t)
 	stubPreviewCart(t, f)

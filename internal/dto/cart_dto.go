@@ -11,6 +11,8 @@ type CartItemResponse struct {
 	Quantity       int64           `json:"quantity"`
 	ProductID      int64           `json:"product_id"`
 	ProductName    string          `json:"product_name"`
+	SellerID       int64           `json:"seller_id"`
+	SellerName     string          `json:"seller_name"`
 	VariantSKU     string          `json:"variant_sku"`
 	Price          int64           `json:"price"`
 	FlashSalePrice *int64          `json:"flash_sale_price"`
@@ -24,12 +26,14 @@ type CartItemResponse struct {
 	UpdatedAt      time.Time       `json:"updated_at"`
 }
 
+// CartPreviewRequest prices the cart. Without ItemIDs it prices all items.
 type CartPreviewRequest struct {
 	UserID              int64            `json:"-"            validate:"required"`
 	VoucherCode         string           `json:"voucher_code" validate:"omitempty,max=100"`
 	ShippingVoucherCode string           `json:"shipping_voucher_code" validate:"omitempty,max=100"`
 	AddressID           int64            `json:"address_id"`
 	Shipping            []ShippingChoice `json:"shipping" validate:"omitempty,dive"`
+	ItemIDs             []int64          `json:"item_ids" validate:"omitempty,max=200,unique"`
 }
 
 // ShippingChoice is the courier service for the parcel of one shop. SellerID 0 is
@@ -100,7 +104,8 @@ type GetCartRequest struct {
 }
 
 type ListCartVouchersRequest struct {
-	UserID int64 `json:"-" validate:"required"`
+	UserID  int64   `json:"-" validate:"required"`
+	ItemIDs []int64 `json:"-" validate:"omitempty,max=200,unique"`
 }
 
 // CartVoucher is a voucher for a cart. Saving is the money it takes off now; with a

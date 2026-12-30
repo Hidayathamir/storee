@@ -1,6 +1,7 @@
 package entity
 
 import (
+	"slices"
 	"time"
 
 	"github.com/Hidayathamir/storee/pkg/constant/table"
@@ -34,3 +35,18 @@ func (ci *CartItem) TableName() string {
 }
 
 type CartItemList []CartItem
+
+// Only returns the items with the given IDs, or all items without IDs. It reports false
+// when an ID is not in the list.
+func (l CartItemList) Only(ids []int64) (CartItemList, bool) {
+	if len(ids) == 0 {
+		return l, true
+	}
+	chosen := make(CartItemList, 0, len(ids))
+	for _, item := range l {
+		if slices.Contains(ids, item.ID) {
+			chosen = append(chosen, item)
+		}
+	}
+	return chosen, len(chosen) == len(ids)
+}

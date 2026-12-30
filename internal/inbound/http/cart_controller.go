@@ -3,6 +3,7 @@ package http
 import (
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/Hidayathamir/storee/internal/config"
 	"github.com/Hidayathamir/storee/internal/dto"
@@ -199,7 +200,8 @@ func (c *CartController) Preview(ctx *fiber.Ctx) error {
 //	@Description	Vouchers of the platform and of the shops in the cart, with the money they save now. A voucher with a reason cannot be used yet. The best ones come first.
 //	@Tags			cart
 //	@Security		SimpleApiKeyAuth
-//	@Success		200	{object}	response.WebResponse[dto.ListCartVouchersResponse]
+//	@Success		200			{object}	response.WebResponse[dto.ListCartVouchersResponse]
+//	@Param			item_ids	query		string	false	"IDs of the chosen cart items, with commas; empty means all items"
 //	@Router			/api/cart/vouchers [get]
 func (c *CartController) ListVouchers(ctx *fiber.Ctx) error {
 	span := telemetry.StartController(ctx)
@@ -207,7 +209,19 @@ func (c *CartController) ListVouchers(ctx *fiber.Ctx) error {
 
 	userAuth := ctxuserauth.Get(ctx.UserContext())
 
-	res, err := c.Usecase.ListVouchers(ctx.UserContext(), dto.ListCartVouchersRequest{UserID: userAuth.ID})
+	req := dto.ListCartVouchersRequest{UserID: userAuth.ID}
+	if ids := ctx.Query("item_ids"); ids != "" {
+		for id := range strings.SplitSeq(ids, ",") {
+			itemID, err := strconv.ParseInt(id, 10, 64)
+			if err != nil {
+				err = errkit.SetCode(err, http.StatusBadRequest)
+				return errkit.AddFuncName(err, "http.(*CartController).ListVouchers")
+			}
+			req.ItemIDs = append(req.ItemIDs, itemID)
+		}
+	}
+
+	res, err := c.Usecase.ListVouchers(ctx.UserContext(), req)
 	if err != nil {
 		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
 		return errkit.AddFuncName(err, "http.(*CartController).ListVouchers")

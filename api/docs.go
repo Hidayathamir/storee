@@ -418,6 +418,14 @@ const docTemplate = `{
                     "cart"
                 ],
                 "summary": "List vouchers for the cart",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "IDs of the chosen cart items, with commas; empty means all items",
+                        "name": "item_ids",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -4276,6 +4284,12 @@ const docTemplate = `{
                 "quantity": {
                     "type": "integer"
                 },
+                "seller_id": {
+                    "type": "integer"
+                },
+                "seller_name": {
+                    "type": "string"
+                },
                 "stock": {
                     "type": "integer"
                 },
@@ -4301,6 +4315,14 @@ const docTemplate = `{
             "properties": {
                 "address_id": {
                     "type": "integer"
+                },
+                "item_ids": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "uniqueItems": true,
+                    "items": {
+                        "type": "integer"
+                    }
                 },
                 "shipping": {
                     "type": "array",
@@ -4664,7 +4686,8 @@ const docTemplate = `{
                 },
                 "phone": {
                     "type": "string",
-                    "maxLength": 30
+                    "maxLength": 16,
+                    "minLength": 9
                 },
                 "postal_code": {
                     "type": "string",
@@ -4797,6 +4820,14 @@ const docTemplate = `{
             "properties": {
                 "address_id": {
                     "type": "integer"
+                },
+                "item_ids": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "uniqueItems": true,
+                    "items": {
+                        "type": "integer"
+                    }
                 },
                 "shipping": {
                     "type": "array",
@@ -6631,7 +6662,8 @@ const docTemplate = `{
                 },
                 "phone": {
                     "type": "string",
-                    "maxLength": 30
+                    "maxLength": 16,
+                    "minLength": 9
                 },
                 "postal_code": {
                     "type": "string",

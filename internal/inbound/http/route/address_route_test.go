@@ -105,7 +105,7 @@ func TestAddressRoutes_CreateListUpdateSetDefaultDelete(t *testing.T) {
 		return res.StatusCode, data
 	}
 
-	status, body := do(fiber.MethodPost, "/api/addresses", `{"recipient_name":"Alice","phone":"0812","label":"home","province":"DKI Jakarta","city":"Jakarta Selatan","district":"Kebayoran Baru","postal_code":"12180","detail":"Jl. Sudirman No. 1"}`)
+	status, body := do(fiber.MethodPost, "/api/addresses", `{"recipient_name":"Alice","phone":"081234567890","label":"home","province":"DKI Jakarta","city":"Jakarta Selatan","district":"Kebayoran Baru","postal_code":"12180","detail":"Jl. Sudirman No. 1"}`)
 	require.Equal(t, fiber.StatusOK, status)
 	created := &response.WebResponse[dto.AddressResponse]{}
 	require.NoError(t, json.Unmarshal(body, created))
@@ -119,7 +119,7 @@ func TestAddressRoutes_CreateListUpdateSetDefaultDelete(t *testing.T) {
 	require.Len(t, listed.Data, 2)
 	assert.True(t, listed.Data[1].IsDefault)
 
-	status, body = do(fiber.MethodPut, "/api/addresses/11", `{"recipient_name":"Alice Kantor","phone":"0813","label":"office","province":"Jawa Barat","city":"Bandung","district":"Coblong","postal_code":"40132","detail":"Jl. Dago No. 2"}`)
+	status, body = do(fiber.MethodPut, "/api/addresses/11", `{"recipient_name":"Alice Kantor","phone":"081334567890","label":"office","province":"Jawa Barat","city":"Bandung","district":"Coblong","postal_code":"40132","detail":"Jl. Dago No. 2"}`)
 	require.Equal(t, fiber.StatusOK, status)
 	updated := &response.WebResponse[dto.AddressResponse]{}
 	require.NoError(t, json.Unmarshal(body, updated))
@@ -134,7 +134,7 @@ func TestAddressRoutes_CreateListUpdateSetDefaultDelete(t *testing.T) {
 	status, _ = do(fiber.MethodDelete, "/api/addresses/11", "")
 	require.Equal(t, fiber.StatusOK, status)
 
-	status, _ = do(fiber.MethodPut, "/api/addresses/abc", `{"recipient_name":"Alice","phone":"0812","province":"P","city":"C","district":"D","postal_code":"1","detail":"X"}`)
+	status, _ = do(fiber.MethodPut, "/api/addresses/abc", `{"recipient_name":"Alice","phone":"081234567890","province":"P","city":"C","district":"D","postal_code":"1","detail":"X"}`)
 	require.Equal(t, fiber.StatusBadRequest, status)
 
 	status, _ = do(fiber.MethodDelete, "/api/addresses/xyz", "")

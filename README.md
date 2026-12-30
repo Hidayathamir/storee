@@ -179,6 +179,8 @@ Release the old `storee-web` too. `storee-new-data.dump` keeps the lost data, so
 - Request limits are on (`ratelimit.*`): one address can send 30 requests per minute to register, log in, verify an email, reset a password or confirm a payment, and can try one username 10 times in 5 minutes. Set `RATELIMIT_ENABLED=false` to turn them off for tests.
 - `workerorderexpiry` does all steps that depend on a deadline, so it must run.
 - A free shipping voucher (`discount_type` `shipping`) lowers the shipping cost by at most `discount_value`. Only an admin can make one, and the platform pays for it. A buyer can use one free shipping voucher (`shipping_voucher_code`) and one discount voucher (`voucher_code`) in the same checkout.
+- A buyer can buy a part of the cart: `item_ids` in `POST /api/orders`, `POST /api/cart/preview` and `GET /api/cart/vouchers`. Without it, all items count. The other items stay in the cart.
+- A phone number in an address has 9 to 16 digits, and `+` can be the first character.
 - `GET /api/cart/vouchers` lists the vouchers of the platform and of the shops in the cart, with the money that each one saves now. Vouchers that the buyer used up are left out. A voucher that the cart cannot use yet has a reason.
 - `per_user_limit` (1 to 5, default 1) limits how often one buyer can use a voucher. A cancelled order gives the use back.
 - Bundle deal: a seller chooses products, a minimum quantity (2 to 100) and a percent, for example "buy 3, get 10% off". Different products of the deal count together. A product is in one deal at a time. The shop pays the discount. Units at a flash price do not count, and vouchers use the price after the deal.
