@@ -137,10 +137,24 @@ type OrderReturn struct {
 	Decision   string    `gorm:"column:decision"`
 	CreatedAt  time.Time `gorm:"column:created_at;autoCreateTime"`
 	UpdatedAt  time.Time `gorm:"column:updated_at;autoUpdateTime"`
+
+	Photos []OrderReturnPhoto `gorm:"foreignKey:OrderID;references:OrderID"`
 }
 
 func (r *OrderReturn) TableName() string {
 	return table.OrderReturn
+}
+
+// OrderReturnPhoto is a private photo that the buyer adds to a return request.
+type OrderReturnPhoto struct {
+	ID        int64     `gorm:"column:id;primaryKey"`
+	OrderID   int64     `gorm:"column:order_id"`
+	PhotoKey  string    `gorm:"column:photo_key"`
+	CreatedAt time.Time `gorm:"column:created_at;autoCreateTime"`
+}
+
+func (p *OrderReturnPhoto) TableName() string {
+	return table.OrderReturnPhoto
 }
 
 const (

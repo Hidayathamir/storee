@@ -21,6 +21,7 @@ type Controllers struct {
 	OrderController          *http.OrderController
 	PaymentController        *http.PaymentController
 	ShipmentController       *http.ShipmentController
+	ReturnPhotoController    *http.ReturnPhotoController
 	ProductReviewController  *http.ProductReviewController
 	ProductSearchController  *http.ProductSearchController
 	VoucherController        *http.VoucherController
@@ -46,6 +47,7 @@ func SetupControllers(cfg *config.Config, redisClient *redis.Client, usecases *U
 	orderController := http.NewOrderController(cfg, usecases.OrderUsecase)
 	paymentController := http.NewPaymentController(cfg, usecases.PaymentUsecase)
 	shipmentController := http.NewShipmentController(cfg, usecases.ShipmentUsecase)
+	returnPhotoController := http.NewReturnPhotoController(cfg, usecases.ReturnPhotoUsecase)
 	productReviewController := http.NewProductReviewController(cfg, usecases.ProductReviewUsecase)
 	productSearchController := http.NewProductSearchController(cfg, usecases.ProductSearchUsecase)
 	voucherController := http.NewVoucherController(cfg, usecases.VoucherUsecase)
@@ -70,6 +72,7 @@ func SetupControllers(cfg *config.Config, redisClient *redis.Client, usecases *U
 		OrderController:          orderController,
 		PaymentController:        paymentController,
 		ShipmentController:       shipmentController,
+		ReturnPhotoController:    returnPhotoController,
 		ProductReviewController:  productReviewController,
 		ProductSearchController:  productSearchController,
 		VoucherController:        voucherController,

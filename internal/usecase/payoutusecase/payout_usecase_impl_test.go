@@ -101,6 +101,21 @@ func TestPayoutUsecaseImpl_Create(t *testing.T) {
 	require.NoError(t, db.ExpectationsWereMet())
 }
 
+func TestPayoutUsecaseImpl_Create_SameAccount(t *testing.T) {
+	u, repo, db := newUsecase(t)
+	repo.FindByIDAndSellerIDFunc = func(_ context.Context, _ *gorm.DB, payout *entity.Payout, id int64, sellerID int64) error {
+		require.Equal(t, []int64{3, 7}, []int64{id, sellerID})
+		*payout = entity.Payout{ID: 3, BankName: "BNI", AccountNumber: "987654321", AccountName: "Owner"}
+		return nil
+	}
+	db.ExpectBegin()
+	db.ExpectCommit()
+	res, err := u.Create(context.Background(), dto.CreatePayoutRequest{SellerID: 7, RequestID: requestID, Amount: 60_000, FromPayoutID: 3})
+	require.NoError(t, err)
+	require.Equal(t, "987654321", repo.CreateCalls()[0].Payout.AccountNumber)
+	require.Equal(t, []string{"BNI", "4321", "Owner"}, []string{res.BankName, res.AccountEnding, res.AccountName})
+}
+
 func TestPayoutUsecaseImpl_Create_Invalid(t *testing.T) {
 	for name, change := range map[string]func(*dto.CreatePayoutRequest){
 		"too small":        func(req *dto.CreatePayoutRequest) { req.Amount = 9_999 },

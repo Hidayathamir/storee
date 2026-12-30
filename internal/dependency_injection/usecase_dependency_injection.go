@@ -18,6 +18,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/usecase/productsearchusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/productusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/productvariantusecase"
+	"github.com/Hidayathamir/storee/internal/usecase/returnphotousecase"
 	"github.com/Hidayathamir/storee/internal/usecase/sellerfollowusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/shipmentusecase"
 	"github.com/Hidayathamir/storee/internal/usecase/userusecase"
@@ -37,6 +38,7 @@ type Usecases struct {
 	OrderUsecase          orderusecase.OrderUsecase
 	PaymentUsecase        paymentusecase.PaymentUsecase
 	ShipmentUsecase       shipmentusecase.ShipmentUsecase
+	ReturnPhotoUsecase    returnphotousecase.ReturnPhotoUsecase
 	ProductReviewUsecase  productreviewusecase.ProductReviewUsecase
 	ProductSearchUsecase  productsearchusecase.ProductSearchUsecase
 	VoucherUsecase        voucherusecase.VoucherUsecase
@@ -113,6 +115,10 @@ func SetupUsecases(
 	shipmentUsecase = shipmentusecase.NewShipmentUsecase(cfg, db, repositories.ShipmentRepository, repositories.OrderRepository, repositories.ProductRepository, messagings.OrderStatusProducer, messagings.ProductChangedProducer)
 	shipmentUsecase = shipmentusecase.NewShipmentUsecaseMwLogger(shipmentUsecase)
 
+	var returnPhotoUsecase returnphotousecase.ReturnPhotoUsecase
+	returnPhotoUsecase = returnphotousecase.NewReturnPhotoUsecase(cfg, db, repositories.ReturnPhotoRepository, repositories.OrderRepository, storages.ReturnStorage)
+	returnPhotoUsecase = returnphotousecase.NewReturnPhotoUsecaseMwLogger(returnPhotoUsecase)
+
 	var notificationUsecase notificationusecase.NotificationUsecase
 	notificationUsecase = notificationusecase.NewNotificationUsecase(cfg, db, repositories.NotificationRepository, caches.NotificationPublisher)
 	notificationUsecase = notificationusecase.NewNotificationUsecaseMwLogger(notificationUsecase)
@@ -160,6 +166,7 @@ func SetupUsecases(
 		OrderUsecase:          orderUsecase,
 		PaymentUsecase:        paymentUsecase,
 		ShipmentUsecase:       shipmentUsecase,
+		ReturnPhotoUsecase:    returnPhotoUsecase,
 		ProductReviewUsecase:  productReviewUsecase,
 		ProductSearchUsecase:  productSearchUsecase,
 		VoucherUsecase:        voucherUsecase,

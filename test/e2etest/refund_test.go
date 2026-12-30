@@ -199,6 +199,27 @@ func TestReturnIsAgreedOrDecided(t *testing.T) {
 
 	// The seller disputes, and the admin decides for the seller.
 	id := open()
+	photo := []byte("\x89PNG\r\n\x1a\n broken lamp")
+	status, _ := uploadPhoto(t, s.owner, path(id, "/photos"), photo)
+	require.Equal(t, http.StatusNotFound, status, "only the buyer adds a photo")
+	status, _ = uploadPhoto(t, s.buyer, path(id, "/photos"), []byte("<script>"))
+	require.Equal(t, http.StatusBadRequest, status)
+	for range 5 {
+		status, _ = uploadPhoto(t, s.buyer, path(id, "/photos"), photo)
+		require.Equal(t, http.StatusOK, status)
+	}
+	status, _ = uploadPhoto(t, s.buyer, path(id, "/photos"), photo)
+	require.Equal(t, http.StatusConflict, status, "at most 5 photos")
+	photoIDs := getOrder(t, s.owner, id).Return.PhotoIDs
+	require.Len(t, photoIDs, 5)
+	photoPath := path(id, fmt.Sprintf("/photos/%d", photoIDs[0]))
+	for _, token := range []string{s.buyer, s.owner, admin} {
+		status, body := doProductRequest(t, token, http.MethodGet, photoPath, nil)
+		require.Equal(t, http.StatusOK, status)
+		require.Equal(t, photo, body)
+	}
+	requireStatus(t, http.StatusNotFound, s.rival, http.MethodGet, photoPath, nil)
+	requireStatus(t, http.StatusUnauthorized, "", http.MethodGet, photoPath, nil)
 	requireStatus(t, http.StatusBadRequest, s.owner, http.MethodPost, path(id, "/dispute"), dto.DisputeReturnRequest{Note: "  "})
 	requireStatus(t, http.StatusOK, s.owner, http.MethodPost, path(id, "/dispute"), dispute)
 	requireStatus(t, http.StatusForbidden, s.owner, http.MethodPost, path(id, "/reject"), nil)

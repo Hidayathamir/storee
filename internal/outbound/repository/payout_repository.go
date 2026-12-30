@@ -14,6 +14,7 @@ import (
 type PayoutRepository interface {
 	Create(ctx context.Context, db *gorm.DB, payout *entity.Payout) error
 	FindByRequestID(ctx context.Context, db *gorm.DB, payoutList *entity.PayoutList, sellerID int64, requestID string) error
+	FindByIDAndSellerID(ctx context.Context, db *gorm.DB, payout *entity.Payout, id int64, sellerID int64) error
 	FindPageBySellerID(ctx context.Context, db *gorm.DB, payoutList *entity.PayoutList, sellerID int64, cursor pagination.Cursor, hasCursor bool, limit int) error
 	SumBySellerID(ctx context.Context, db *gorm.DB, sellerID int64) (int64, error)
 }

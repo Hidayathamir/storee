@@ -17,6 +17,7 @@ const (
 	OrderItem            = "order_items"
 	OrderItemOption      = "order_item_options"
 	OrderReturn          = "order_returns"
+	OrderReturnPhoto     = "order_return_photos"
 	Refund               = "refunds"
 	Payment              = "payments"
 	Shipment             = "shipments"

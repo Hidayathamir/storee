@@ -38,6 +38,7 @@ func NewAWSS3Client(cfg *config.Config) *s3.Client {
 
 	ensureBucketExists(awsS3Client, bucketname.File, ensureBucketPublicRead)
 	ensureBucketExists(awsS3Client, bucketname.ChatPhoto, ensureBucketPrivate)
+	ensureBucketExists(awsS3Client, bucketname.ReturnPhoto, ensureBucketPrivate)
 
 	return awsS3Client
 }
