@@ -7,7 +7,7 @@
     "jwt": {
       "secret": "",
       "issuer": "github.com/Hidayathamir/storee",
-      "expire_seconds": 3600
+      "expire_seconds": 2592000
     }
   },
   "aws": {
