@@ -21,6 +21,7 @@ type VoucherRepository interface {
 	FindByCodeForUpdate(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, code string) error
 	FindByCode(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, code string) error
 	FindPage(ctx context.Context, db *gorm.DB, voucherList *entity.VoucherList, sellerID *int64, cursor pagination.Cursor, hasCursor bool, limit int) error
+	FindUsable(ctx context.Context, db *gorm.DB, voucherList *entity.VoucherList, sellerIDs []int64, userID int64, now time.Time, limit int) error
 	Redeem(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, now time.Time) error
 	Release(ctx context.Context, db *gorm.DB, voucherID int64) error
 	CountUserRedemptions(ctx context.Context, db *gorm.DB, count *int64, voucherID int64, userID int64) error

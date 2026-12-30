@@ -634,3 +634,43 @@ func TestCartUsecaseImpl_AddItem_Fail_DraftProduct(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, errkit.GetHTTPError(err).HTTPCode)
 	require.NoError(t, f.DB.ExpectationsWereMet())
 }
+
+func TestCartUsecaseImpl_ListVouchers(t *testing.T) {
+	f := newCartUsecase(t)
+	stubPreviewCart(t, f)
+	later := time.Now().Add(time.Hour)
+	f.Voucher.FindUsableFunc = func(_ context.Context, _ *gorm.DB, voucherList *entity.VoucherList, _ []int64, userID int64, _ time.Time, _ int) error {
+		require.Equal(t, int64(1), userID)
+		*voucherList = entity.VoucherList{
+			{ID: 1, Code: "TOOBIG", DiscountType: entity.VoucherDiscountAmount, DiscountValue: 90000, MinSpend: 900000, ExpiresAt: later},
+			{ID: 2, Code: "SMALL", DiscountType: entity.VoucherDiscountAmount, DiscountValue: 5000, ExpiresAt: later},
+			{ID: 3, Code: "TEN", DiscountType: entity.VoucherDiscountPercent, DiscountValue: 10, ExpiresAt: later},
+			{ID: 4, Code: "SHIP", DiscountType: entity.VoucherDiscountShipping, DiscountValue: 9000, ExpiresAt: later},
+		}
+		return nil
+	}
+
+	res, err := f.Usecase.ListVouchers(context.Background(), dto.ListCartVouchersRequest{UserID: 1})
+
+	require.NoError(t, err)
+	codes, savings := []string{}, []int64{}
+	for _, item := range res.Items {
+		codes, savings = append(codes, item.Code), append(savings, item.Saving)
+	}
+	require.Equal(t, []string{"TEN", "SHIP", "SMALL", "TOOBIG"}, codes)
+	require.Equal(t, []int64{35000, 9000, 5000, 0}, savings)
+	require.Equal(t, "voucher minimum spend not met", res.Items[3].Reason)
+}
+
+func TestCartUsecaseImpl_ListVouchers_Fail(t *testing.T) {
+	f := newCartUsecase(t)
+	_, err := f.Usecase.ListVouchers(context.Background(), dto.ListCartVouchersRequest{})
+	require.Error(t, err)
+
+	stubPreviewCart(t, f)
+	f.Voucher.FindUsableFunc = func(context.Context, *gorm.DB, *entity.VoucherList, []int64, int64, time.Time, int) error {
+		return errors.New("db down")
+	}
+	_, err = f.Usecase.ListVouchers(context.Background(), dto.ListCartVouchersRequest{UserID: 1})
+	require.Error(t, err)
+}

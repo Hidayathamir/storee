@@ -142,6 +142,8 @@ func TestNotificationUsecaseImpl_Record_KnowsEveryEvent(t *testing.T) {
 		entity.OrderStatusShipped:           entity.NotificationTypeOrderShipped,
 		entity.OrderStatusCompleted:         entity.NotificationTypeOrderCompleted,
 		entity.OrderStatusCancelled:         entity.NotificationTypeOrderCancelled,
+		dto.OrderEventCancelledRefunded:     entity.NotificationTypeOrderCancelled,
+		dto.OrderEventSellerCancelled:       entity.NotificationTypeSellerCancelled,
 		dto.OrderEventNotShipped:            entity.NotificationTypeOrderNotShipped,
 		dto.OrderEventLatePayment:           entity.NotificationTypeOrderLatePayment,
 		dto.OrderEventReturnDisputed:        entity.NotificationTypeOrderReturnDisputed,

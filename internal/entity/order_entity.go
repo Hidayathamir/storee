@@ -119,10 +119,11 @@ func (r *Refund) TableName() string {
 }
 
 const (
-	RefundReasonLatePayment = "late_payment"
-	RefundReasonNotShipped  = "not_shipped"
-	RefundReasonReturned    = "returned"
-	RefundReasonShopClosed  = "shop_closed"
+	RefundReasonLatePayment    = "late_payment"
+	RefundReasonNotShipped     = "not_shipped"
+	RefundReasonReturned       = "returned"
+	RefundReasonShopClosed     = "shop_closed"
+	RefundReasonBuyerCancelled = "buyer_cancelled"
 )
 
 // OrderReturn is the buyer's request to get the money of a shipped order back.

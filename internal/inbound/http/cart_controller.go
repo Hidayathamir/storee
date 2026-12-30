@@ -192,3 +192,26 @@ func (c *CartController) Preview(ctx *fiber.Ctx) error {
 
 	return response.Data(ctx, http.StatusOK, res)
 }
+
+// ListVouchers godoc
+//
+//	@Summary		List vouchers for the cart
+//	@Description	Vouchers of the platform and of the shops in the cart, with the money they save now. A voucher with a reason cannot be used yet. The best ones come first.
+//	@Tags			cart
+//	@Security		SimpleApiKeyAuth
+//	@Success		200	{object}	response.WebResponse[dto.ListCartVouchersResponse]
+//	@Router			/api/cart/vouchers [get]
+func (c *CartController) ListVouchers(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	userAuth := ctxuserauth.Get(ctx.UserContext())
+
+	res, err := c.Usecase.ListVouchers(ctx.UserContext(), dto.ListCartVouchersRequest{UserID: userAuth.ID})
+	if err != nil {
+		logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+		return errkit.AddFuncName(err, "http.(*CartController).ListVouchers")
+	}
+
+	return response.Data(ctx, http.StatusOK, res)
+}

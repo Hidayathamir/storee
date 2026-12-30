@@ -152,6 +152,7 @@ Release the old `storee-web` too. `storee-new-data.dump` keeps the lost data, so
 
 - A shop voucher discounts only the items of that shop. A platform voucher discounts the whole cart.
 - A checkout makes one order per shop. One payment covers all of them, so they are paid, cancelled or expired together. Each seller then ships only their own order.
+- A buyer can cancel a paid order until the seller ships it. Only this order is cancelled, the stock and the voucher use come back, and the buyer gets a refund.
 - A seller cannot buy their own products.
 - Only a buyer with a completed order can review the product, once (`GET /api/products/{id}/reviews/_mine` tells it). The review can have 5 photos (JPEG, PNG, WebP or GIF, up to 10 MB each); they are public. The seller of the product can write one reply and change it later. The buyer gets a notification about the first reply. An admin can delete any review. Everyone can filter the reviews of a product by stars and by photos (`?rating=5&with_photos=true`). `GET /api/products/_reviews?unanswered=true` lists the reviews that a seller must still answer.
 - Each shop has a public page. `GET /api/users/{id}/shop` gives its description, its number of active products and followers, and its rating: the average of all reviews of its products. A banned shop shows only its name.
@@ -178,6 +179,7 @@ Release the old `storee-web` too. `storee-new-data.dump` keeps the lost data, so
 - Request limits are on (`ratelimit.*`): one address can send 30 requests per minute to register, log in, verify an email, reset a password or confirm a payment, and can try one username 10 times in 5 minutes. Set `RATELIMIT_ENABLED=false` to turn them off for tests.
 - `workerorderexpiry` does all steps that depend on a deadline, so it must run.
 - A free shipping voucher (`discount_type` `shipping`) lowers the shipping cost by at most `discount_value`. Only an admin can make one, and the platform pays for it. A buyer can use one free shipping voucher (`shipping_voucher_code`) and one discount voucher (`voucher_code`) in the same checkout.
+- `GET /api/cart/vouchers` lists the vouchers of the platform and of the shops in the cart, with the money that each one saves now. Vouchers that the buyer used up are left out. A voucher that the cart cannot use yet has a reason.
 - `per_user_limit` (1 to 5, default 1) limits how often one buyer can use a voucher. A cancelled order gives the use back.
 - Bundle deal: a seller chooses products, a minimum quantity (2 to 100) and a percent, for example "buy 3, get 10% off". Different products of the deal count together. A product is in one deal at a time. The shop pays the discount. Units at a flash price do not count, and vouchers use the price after the deal.
 - Vouchers and flash sales from before this rule belong to the platform. Those vouchers have no limit per buyer.

@@ -90,6 +90,26 @@ func TestOrderUsecaseImpl_CancelUnshipped(t *testing.T) {
 	}
 }
 
+func TestOrderUsecaseImpl_Cancel_PaidOrderIsRefunded(t *testing.T) {
+	f, refunds, released, events := stubUnshipped(t, time.Now().Add(time.Hour), entity.OrderStatusPaid)
+	stubBeginCommit(f)
+	res, err := f.Usecase.Cancel(context.Background(), dto.CancelOrderRequest{ID: 1, UserID: 3})
+	require.NoError(t, err)
+	require.Equal(t, entity.OrderStatusCancelled, res.Status)
+	require.Equal(t, []entity.Refund{{OrderID: 1, UserID: 3, Amount: 900, Reason: entity.RefundReasonBuyerCancelled}}, *refunds)
+	require.Zero(t, *released, "the other order still uses the voucher")
+	require.Equal(t, []string{dto.OrderEventCancelledRefunded, dto.OrderEventSellerCancelled}, *events)
+}
+
+func TestOrderUsecaseImpl_Cancel_PaidOrderOfAnotherBuyer(t *testing.T) {
+	f, refunds, _, _ := stubUnshipped(t, time.Now().Add(time.Hour), entity.OrderStatusPaid)
+	f.DB.ExpectBegin()
+	f.DB.ExpectRollback()
+	_, err := f.Usecase.Cancel(context.Background(), dto.CancelOrderRequest{ID: 1, UserID: 4})
+	require.Error(t, err)
+	require.Empty(t, *refunds)
+}
+
 func TestOrderUsecaseImpl_CancelUnshipped_SkipsAMovedDeadline(t *testing.T) {
 	now := time.Now()
 	f, refunds, _, _ := stubUnshipped(t, now.Add(time.Hour), entity.OrderStatusPaid)

@@ -108,6 +108,35 @@ func (r *VoucherRepositoryImpl) FindPage(ctx context.Context, db *gorm.DB, vouch
 	return nil
 }
 
+// FindUsable returns the vouchers of the platform and of the sellers that are not expired,
+// not used up, and not used up by this buyer.
+func (r *VoucherRepositoryImpl) FindUsable(ctx context.Context, db *gorm.DB, voucherList *entity.VoucherList, sellerIDs []int64, userID int64, now time.Time, limit int) error {
+	voucherID := table.Voucher + "." + column.ID.Str()
+	userQuery, userArg := column.UserID.Eq(userID)
+	statusQuery, statusArg := column.Status.NotIn([]string{entity.OrderStatusCancelled})
+	used := db.WithContext(ctx).Table(table.Order).
+		Select("COUNT(DISTINCT "+column.CheckoutID.Str()+")").
+		Where("("+column.VoucherID.Str()+" = "+voucherID+" OR "+column.ShippingVoucherID.Str()+" = "+voucherID+")").
+		Where(userQuery, userArg).
+		Where(statusQuery, statusArg)
+
+	expQuery, expArg := column.ExpiresAt.Gt(now)
+	sellerQuery, sellerArg := column.SellerID.In(sellerIDs)
+	err := db.WithContext(ctx).
+		Where(expQuery, expArg).
+		Where("("+column.UsageLimit.Str()+" = ? OR "+column.UsedCount.Str()+" < "+column.UsageLimit.Str()+")", 0).
+		Where(db.Where(column.SellerID.IsNull()).Or(sellerQuery, sellerArg)).
+		Where("("+column.PerUserLimit.Str()+" = ? OR (?) < "+column.PerUserLimit.Str()+")", 0, used).
+		Order(column.CreatedAt.Desc()).
+		Order(column.ID.Desc()).
+		Limit(limit).
+		Find(voucherList).Error
+	if err != nil {
+		return errkit.AddFuncName(err, "repository.(*VoucherRepositoryImpl).FindUsable")
+	}
+	return nil
+}
+
 func (r *VoucherRepositoryImpl) Redeem(ctx context.Context, db *gorm.DB, voucher *entity.Voucher, now time.Time) error {
 	idQuery, idArg := column.ID.Eq(voucher.ID)
 	expQuery, expArg := column.ExpiresAt.Gt(now)

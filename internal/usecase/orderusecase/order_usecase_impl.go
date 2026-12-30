@@ -642,8 +642,8 @@ func multipliedOverflows(a int64, b int64) bool {
 // their stock, flash pool and voucher redemption exactly once. Repeating the
 // call on an already-cancelled order refuses with 409 (no second release,
 // no second event): the caller must not mistake a double-cancel for a
-// fresh cancellation. Paid/shipped/completed orders refuse with 409 too:
-// restocking a paid order needs a refund flow, out of scope.
+// fresh cancellation. A paid order that is not shipped is cancelled alone and
+// refunded. Shipped and completed orders refuse with 409.
 func (u *OrderUsecaseImpl) Cancel(ctx context.Context, req dto.CancelOrderRequest) (dto.OrderResponse, error) {
 	err := validatorkit.Validate.Struct(&req)
 	if err != nil {
@@ -653,6 +653,12 @@ func (u *OrderUsecaseImpl) Cancel(ctx context.Context, req dto.CancelOrderReques
 
 	order := entity.Order{}
 	err = u.DB.Transaction(func(tx *gorm.DB) error {
+		if err := u.OrderRepository.FindByID(ctx, tx, &order, req.ID); err != nil {
+			return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Cancel")
+		}
+		if order.UserID == req.UserID && order.Status == entity.OrderStatusPaid {
+			return u.cancelPaidByBuyerTx(ctx, tx, &order)
+		}
 		return u.cancelOrderTx(ctx, tx, &order, req.ID, &req.UserID, time.Time{})
 	})
 	if err != nil {
@@ -834,6 +840,23 @@ func (u *OrderUsecaseImpl) CancelOfBannedSellers(ctx context.Context, _ time.Tim
 	return len(ids), cancelled, failedIDs, nil
 }
 
+// cancelPaidByBuyerTx cancels and refunds one paid order. The other orders of the
+// checkout stay as they are, because other shops can already pack them.
+func (u *OrderUsecaseImpl) cancelPaidByBuyerTx(ctx context.Context, tx *gorm.DB, order *entity.Order) error {
+	caller := "orderusecase.(*OrderUsecaseImpl).cancelPaidByBuyerTx"
+	always := func(*gorm.DB, entity.Order) (bool, error) { return true, nil }
+	changed, err := u.cancelPaidTx(ctx, tx, order.ID, entity.RefundReasonBuyerCancelled, always)
+	if err != nil {
+		return errkit.AddFuncName(err, caller)
+	}
+	if !changed {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("order cannot be cancelled"), http.StatusConflict), "order cannot be cancelled")
+		return errkit.AddFuncName(err, caller)
+	}
+	order.Status = entity.OrderStatusCancelled
+	return nil
+}
+
 func (u *OrderUsecaseImpl) cancelPaid(ctx context.Context, name string, ids []int64, reason string, isDue func(tx *gorm.DB, order entity.Order) (bool, error)) (int, []int64) {
 	return sweepkit.Each(ctx, name, ids, func(id int64) (bool, error) {
 		changed := false
@@ -890,11 +913,16 @@ func (u *OrderUsecaseImpl) cancelPaidTx(ctx context.Context, tx *gorm.DB, id int
 	if err := u.sendProductsChanged(ctx, tx, itemList); err != nil {
 		return false, errkit.AddFuncName(err, caller)
 	}
-	events := []dto.OrderStatusEvent{{UserID: order.UserID, OrderID: order.ID, Status: dto.OrderEventNotShipped}}
-	if reason == entity.RefundReasonShopClosed {
-		events[0].Status = dto.OrderEventShopClosed
-	} else if order.SellerID != nil {
-		events = append(events, dto.OrderStatusEvent{UserID: *order.SellerID, OrderID: order.ID, Status: dto.OrderEventSellerNotShipped})
+	buyerEvent, sellerEvent := dto.OrderEventNotShipped, dto.OrderEventSellerNotShipped
+	switch reason {
+	case entity.RefundReasonShopClosed:
+		buyerEvent, sellerEvent = dto.OrderEventShopClosed, ""
+	case entity.RefundReasonBuyerCancelled:
+		buyerEvent, sellerEvent = dto.OrderEventCancelledRefunded, dto.OrderEventSellerCancelled
+	}
+	events := []dto.OrderStatusEvent{{UserID: order.UserID, OrderID: order.ID, Status: buyerEvent}}
+	if sellerEvent != "" && order.SellerID != nil {
+		events = append(events, dto.OrderStatusEvent{UserID: *order.SellerID, OrderID: order.ID, Status: sellerEvent})
 	}
 	for _, event := range events {
 		if err := u.OrderStatusProducer.SendOrderStatus(ctx, tx, &event); err != nil {

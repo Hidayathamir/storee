@@ -197,6 +197,7 @@ func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Contr
 	{
 		cart.Post("/items", middlewares.AuthMiddleware, controllers.CartController.Add)
 		cart.Get("", middlewares.AuthMiddleware, controllers.CartController.Get)
+		cart.Get("/vouchers", middlewares.AuthMiddleware, controllers.CartController.ListVouchers)
 		cart.Post("/preview", middlewares.AuthMiddleware, controllers.CartController.Preview)
 		cart.Put("/items/:id", middlewares.AuthMiddleware, controllers.CartController.Update)
 		cart.Delete("/items/:id", middlewares.AuthMiddleware, controllers.CartController.Delete)

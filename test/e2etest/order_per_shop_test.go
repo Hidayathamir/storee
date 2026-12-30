@@ -102,7 +102,6 @@ func TestOnePaymentCoversOneOrderPerShop(t *testing.T) {
 		require.Equal(t, int64(42300), got.Checkout.Total)
 		require.NotNil(t, got.Seller)
 	}
-	requireStatus(t, http.StatusConflict, s.buyer, http.MethodPost, fmt.Sprintf("/api/orders/%d/cancel", lamp.ID), nil)
 
 	requireStatus(t, http.StatusOK, s.buyer, http.MethodPut, fmt.Sprintf("/api/addresses/%d", s.address), addressRequest("Moved", "home", true))
 	address := getOrder(t, s.owner, lamp.ID).DeliveryAddress
@@ -181,16 +180,19 @@ func TestPayAndCancelRaceAcrossOneCheckout(t *testing.T) {
 		require.Equal(t, http.StatusOK, statuses[0])
 
 		got := getOrder(t, s.buyer, lamp.ID).Status
-		require.Equal(t, got, getOrder(t, s.buyer, mug.ID).Status)
+		// The reason the two orders can differ is because after the payment a cancel ends only its own order.
+		ended := []string{got, getOrder(t, s.buyer, mug.ID).Status}
 		after := []int64{stockOf(t, s.lamp), stockOf(t, s.mug)}
-		if got == "cancelled" {
-			require.Equal(t, before, after)
-			require.ElementsMatch(t, []int{http.StatusOK, http.StatusConflict}, statuses[1:], "only one cancel wins")
-			continue
+		for i, quantity := range []int64{2, 1} {
+			if ended[i] == "cancelled" {
+				require.Equal(t, before[i], after[i], "the stock comes back one time")
+				require.Contains(t, statuses[1:], http.StatusOK)
+				continue
+			}
+			require.Equal(t, "paid", ended[i])
+			require.Equal(t, before[i]-quantity, after[i])
+			require.Equal(t, http.StatusConflict, statuses[i+1])
 		}
-		require.Equal(t, "paid", got)
-		require.Equal(t, []int64{before[0] - 2, before[1] - 1}, after)
-		require.Equal(t, []int{http.StatusConflict, http.StatusConflict}, statuses[1:])
 	}
 }
 

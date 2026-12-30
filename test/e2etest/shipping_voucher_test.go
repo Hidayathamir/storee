@@ -65,3 +65,32 @@ func TestShippingVoucher(t *testing.T) {
 	again := placeOrder(t, s.buyer, dto.CreateOrderRequest{AddressID: s.address, ShippingVoucherCode: "FREESHIP"})
 	require.Equal(t, min(int64(20000), again.ShippingCost), again.ShippingDiscount)
 }
+
+// TestCartVouchers lists only the vouchers that belong to the cart and that the buyer has not used up.
+func TestCartVouchers(t *testing.T) {
+	s := seedTwoShops(t)
+	admin := adminToken(t)
+	soon := time.Now().Add(time.Hour)
+	createdID(t, admin, "/api/vouchers", dto.CreateVoucherRequest{Code: "ALL100", DiscountType: "amount", DiscountValue: 100, ExpiresAt: soon})
+	createdID(t, admin, "/api/vouchers", dto.CreateVoucherRequest{Code: "RICH", DiscountType: "amount", DiscountValue: 900, MinSpend: 1000000, ExpiresAt: soon})
+	createdID(t, s.owner, "/api/vouchers", dto.CreateVoucherRequest{Code: "LAMP50", DiscountType: "percent", DiscountValue: 50, ExpiresAt: soon})
+	createdID(t, s.rival, "/api/vouchers", dto.CreateVoucherRequest{Code: "MUGS", DiscountType: "amount", DiscountValue: 10, ExpiresAt: soon})
+	list := func() (codes []string) {
+		status, data := doProductRequest(t, s.buyer, http.MethodGet, "/api/cart/vouchers", nil)
+		require.Equal(t, http.StatusOK, status, string(data))
+		res := response.WebResponse[dto.ListCartVouchersResponse]{}
+		require.NoError(t, json.Unmarshal(data, &res))
+		for _, item := range res.Data.Items {
+			codes = append(codes, fmt.Sprintf("%s %d %s", item.Code, item.Saving, item.Reason))
+		}
+		return codes
+	}
+	require.Empty(t, list(), "an empty cart has no vouchers")
+
+	createdID(t, s.buyer, "/api/cart/items", dto.AddCartItemRequest{VariantID: s.lamp, Quantity: 2})
+	require.Equal(t, []string{"LAMP50 1000 ", "ALL100 100 ", "RICH 0 voucher minimum spend not met"}, list())
+
+	placeOrder(t, s.buyer, dto.CreateOrderRequest{AddressID: s.address, VoucherCode: "LAMP50"})
+	createdID(t, s.buyer, "/api/cart/items", dto.AddCartItemRequest{VariantID: s.lamp, Quantity: 1})
+	require.Equal(t, []string{"ALL100 100 ", "RICH 0 voucher minimum spend not met"}, list(), "a used voucher is gone")
+}
