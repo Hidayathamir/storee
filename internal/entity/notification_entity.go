@@ -46,6 +46,7 @@ const (
 
 	NotificationTypeSellerToShip          = "seller_to_ship"
 	NotificationTypeSellerNotShipped      = "seller_not_shipped"
+	NotificationTypeSellerCancelled       = "seller_cancelled"
 	NotificationTypeSellerReturnRequested = "seller_return_requested"
 	NotificationTypeSellerRefunded        = "seller_refunded"
 	NotificationTypeSellerPaidOut         = "seller_paid_out"

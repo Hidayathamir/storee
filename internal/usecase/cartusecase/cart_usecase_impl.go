@@ -1,9 +1,12 @@
 package cartusecase
 
 import (
+	"cmp"
 	"context"
 	"errors"
+	"maps"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -14,6 +17,8 @@ import (
 	"github.com/Hidayathamir/storee/pkg/validatorkit"
 	"gorm.io/gorm"
 )
+
+const maxCartVouchers = 50
 
 func (u *CartUsecaseImpl) AddItem(ctx context.Context, req dto.AddCartItemRequest) (dto.CartItemResponse, error) {
 	err := validatorkit.Validate.Struct(&req)
@@ -252,22 +257,74 @@ func (u *CartUsecaseImpl) Preview(ctx context.Context, req dto.CartPreviewReques
 		return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
 	}
 
+	priced, err := u.priceCart(ctx, req.UserID)
+	if err != nil {
+		return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
+	}
+
+	discount := int64(0)
+	if code := strings.TrimSpace(req.VoucherCode); code != "" {
+		voucher, eligible, err := u.checkVoucher(ctx, code, false, req.UserID, priced.Goods, priced.BySeller)
+		if err != nil {
+			return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
+		}
+		discount = voucherDiscount(voucher.DiscountType, voucher.DiscountValue, eligible)
+	}
+
+	quotes, shippingCost, err := u.quoteShipping(ctx, req, priced.Items)
+	if err != nil {
+		return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
+	}
+	shippingDiscount := int64(0)
+	if code := strings.TrimSpace(req.ShippingVoucherCode); code != "" {
+		voucher, _, err := u.checkVoucher(ctx, code, true, req.UserID, priced.Goods, priced.BySeller)
+		if err != nil {
+			return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
+		}
+		shippingDiscount = min(voucher.DiscountValue, shippingCost)
+	}
+	total := priced.Goods - discount + shippingCost - shippingDiscount
+	if total < 0 {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("order total overflow"), http.StatusBadRequest), "order total overflow")
+		return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
+	}
+
+	return dto.CartPreviewResponse{
+		Subtotal:         priced.Goods + priced.BundleDiscount,
+		BundleDiscount:   priced.BundleDiscount,
+		DiscountAmount:   discount,
+		ShippingCost:     shippingCost,
+		ShippingDiscount: shippingDiscount,
+		Shipping:         quotes,
+		Total:            total,
+	}, nil
+}
+
+// pricedCart is a cart with its live prices. Goods and BySeller are after the bundle deals.
+type pricedCart struct {
+	Items          entity.CartItemList
+	Goods          int64
+	BundleDiscount int64
+	BySeller       map[int64]int64
+}
+
+func (u *CartUsecaseImpl) priceCart(ctx context.Context, userID int64) (pricedCart, error) {
 	var items entity.CartItemList
 	cart := entity.Cart{}
-	err = u.CartRepository.FindByUserID(ctx, u.DB, &cart, req.UserID)
+	err := u.CartRepository.FindByUserID(ctx, u.DB, &cart, userID)
 	if err != nil {
 		if !errors.Is(err, gorm.ErrRecordNotFound) {
-			return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
+			return pricedCart{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).priceCart")
 		}
 	} else {
 		if err := u.CartRepository.FindItemsByCartID(ctx, u.DB, &items, cart.ID); err != nil {
-			return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
+			return pricedCart{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).priceCart")
 		}
 		if err := u.CartRepository.AttachLiveData(ctx, u.DB, &items); err != nil {
-			return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
+			return pricedCart{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).priceCart")
 		}
 		if err := u.attachFlash(ctx, &items); err != nil {
-			return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
+			return pricedCart{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).priceCart")
 		}
 	}
 
@@ -276,19 +333,19 @@ func (u *CartUsecaseImpl) Preview(ctx context.Context, req dto.CartPreviewReques
 	for _, item := range items {
 		if item.Variant == nil {
 			err := errkit.SetMessage(errkit.SetCode(errors.New("cart item unavailable"), http.StatusConflict), "cart item unavailable")
-			return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
+			return pricedCart{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).priceCart")
 		}
 		if item.Quantity > item.Variant.Stock {
 			err := errkit.SetMessage(errkit.SetCode(errors.New("insufficient stock"), http.StatusConflict), "insufficient stock")
-			return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
+			return pricedCart{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).priceCart")
 		}
-		rowSubtotal, rerr := flashSubtotal(item.Variant.Price, item.Variant.FlashSalePriceVal, item.Variant.FlashSaleAvailable, item.Quantity, "cartusecase.(*CartUsecaseImpl).Preview")
+		rowSubtotal, rerr := flashSubtotal(item.Variant.Price, item.Variant.FlashSalePriceVal, item.Variant.FlashSaleAvailable, item.Quantity, "cartusecase.(*CartUsecaseImpl).priceCart")
 		if rerr != nil {
-			return dto.CartPreviewResponse{}, rerr
+			return pricedCart{}, rerr
 		}
 		if rowSubtotal > 0 && subtotal > 0 && (subtotal+rowSubtotal) < subtotal {
 			err := errkit.SetMessage(errkit.SetCode(errors.New("order total overflow"), http.StatusBadRequest), "order total overflow")
-			return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
+			return pricedCart{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).priceCart")
 		}
 		subtotal += rowSubtotal
 		if product := item.Variant.Product; product != nil && product.SellerID != nil {
@@ -298,7 +355,7 @@ func (u *CartUsecaseImpl) Preview(ctx context.Context, req dto.CartPreviewReques
 
 	bundleDiscounts, err := u.bundleDiscounts(ctx, items)
 	if err != nil {
-		return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
+		return pricedCart{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).priceCart")
 	}
 	goods := subtotal
 	var bundleDiscount int64
@@ -307,43 +364,48 @@ func (u *CartUsecaseImpl) Preview(ctx context.Context, req dto.CartPreviewReques
 		bundleDiscount += amount
 		goods -= amount
 	}
+	return pricedCart{Items: items, Goods: goods, BundleDiscount: bundleDiscount, BySeller: sellerSubtotals}, nil
+}
 
-	discount := int64(0)
-	if code := strings.TrimSpace(req.VoucherCode); code != "" {
-		voucher, eligible, err := u.checkVoucher(ctx, code, false, req.UserID, goods, sellerSubtotals)
-		if err != nil {
-			return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
-		}
-		discount = voucherDiscount(voucher.DiscountType, voucher.DiscountValue, eligible)
+// ListVouchers returns the vouchers of the platform and of the shops in the cart that the
+// buyer did not use up. A voucher that this cart cannot use has a reason. The best ones come first.
+func (u *CartUsecaseImpl) ListVouchers(ctx context.Context, req dto.ListCartVouchersRequest) (dto.ListCartVouchersResponse, error) {
+	caller := "cartusecase.(*CartUsecaseImpl).ListVouchers"
+	if err := validatorkit.Validate.Struct(&req); err != nil {
+		return dto.ListCartVouchersResponse{}, errkit.AddFuncName(errkit.SetCode(err, http.StatusBadRequest), caller)
 	}
-
-	quotes, shippingCost, err := u.quoteShipping(ctx, req, items)
+	priced, err := u.priceCart(ctx, req.UserID)
 	if err != nil {
-		return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
+		return dto.ListCartVouchersResponse{}, errkit.AddFuncName(err, caller)
 	}
-	shippingDiscount := int64(0)
-	if code := strings.TrimSpace(req.ShippingVoucherCode); code != "" {
-		voucher, _, err := u.checkVoucher(ctx, code, true, req.UserID, goods, sellerSubtotals)
-		if err != nil {
-			return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
-		}
-		shippingDiscount = min(voucher.DiscountValue, shippingCost)
-	}
-	total := goods - discount + shippingCost - shippingDiscount
-	if total < 0 {
-		err := errkit.SetMessage(errkit.SetCode(errors.New("order total overflow"), http.StatusBadRequest), "order total overflow")
-		return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
+	res := dto.ListCartVouchersResponse{Items: []dto.CartVoucher{}}
+	if len(priced.Items) == 0 {
+		return res, nil
 	}
 
-	return dto.CartPreviewResponse{
-		Subtotal:         subtotal,
-		BundleDiscount:   bundleDiscount,
-		DiscountAmount:   discount,
-		ShippingCost:     shippingCost,
-		ShippingDiscount: shippingDiscount,
-		Shipping:         quotes,
-		Total:            total,
-	}, nil
+	now := time.Now()
+	vouchers := entity.VoucherList{}
+	sellerIDs := slices.Sorted(maps.Keys(priced.BySeller))
+	if err := u.VoucherRepository.FindUsable(ctx, u.DB, &vouchers, sellerIDs, req.UserID, now, maxCartVouchers); err != nil {
+		return dto.ListCartVouchersResponse{}, errkit.AddFuncName(err, caller)
+	}
+	for _, voucher := range vouchers {
+		item := dto.CartVoucher{}
+		converter.EntityVoucherToDtoVoucherResponse(voucher, &item.VoucherResponse)
+		shipping := voucher.DiscountType == entity.VoucherDiscountShipping
+		eligible, err := voucher.CheckUse(now, 0, shipping, priced.Goods, priced.BySeller)
+		switch {
+		case err != nil:
+			item.Reason = errkit.GetHTTPError(err).Message
+		case shipping:
+			item.Saving = voucher.DiscountValue
+		default:
+			item.Saving = voucherDiscount(voucher.DiscountType, voucher.DiscountValue, eligible)
+		}
+		res.Items = append(res.Items, item)
+	}
+	slices.SortStableFunc(res.Items, func(a, b dto.CartVoucher) int { return cmp.Compare(b.Saving, a.Saving) })
+	return res, nil
 }
 
 // bundleDiscounts returns the discount of the bundle deals for each seller. Units at a flash

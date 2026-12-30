@@ -17,6 +17,7 @@ type CartUsecase interface {
 	DeleteItem(ctx context.Context, req dto.DeleteCartItemRequest) error
 	GetCart(ctx context.Context, req dto.GetCartRequest) (dto.CartResponse, error)
 	Preview(ctx context.Context, req dto.CartPreviewRequest) (dto.CartPreviewResponse, error)
+	ListVouchers(ctx context.Context, req dto.ListCartVouchersRequest) (dto.ListCartVouchersResponse, error)
 }
 
 var _ CartUsecase = &CartUsecaseImpl{}

@@ -80,6 +80,33 @@ func requireNotified(t *testing.T, token string, types ...string) {
 	}, 60*time.Second, 2*time.Second, "want notifications %v", types)
 }
 
+// TestBuyerCancelsPaidOrder cancels one of two paid orders before it ships. The other one goes on.
+func TestBuyerCancelsPaidOrder(t *testing.T) {
+	s := seedTwoShops(t)
+	_, lamp, mug := s.checkout(t, "")
+	s.pay(t, lamp.ID)
+	cancel := func(token string, id int64, want int) {
+		t.Helper()
+		requireStatus(t, want, token, http.MethodPost, fmt.Sprintf("/api/orders/%d/cancel", id), nil)
+	}
+	cancel(s.owner, lamp.ID, http.StatusNotFound)
+	cancel(s.buyer, lamp.ID, http.StatusOK)
+	cancel(s.buyer, lamp.ID, http.StatusConflict)
+
+	got := getOrder(t, s.buyer, lamp.ID)
+	require.Equal(t, "cancelled", got.Status)
+	require.Equal(t, "buyer_cancelled", got.Refund.Reason)
+	require.Equal(t, lamp.Total, got.Refund.Amount)
+	require.Equal(t, []int64{50, 49}, []int64{stockOf(t, s.lamp), stockOf(t, s.mug)})
+	require.Zero(t, balanceOf(t, s.owner).Held)
+
+	require.Equal(t, "paid", getOrder(t, s.buyer, mug.ID).Status)
+	requireStatus(t, http.StatusOK, s.rival, http.MethodPost, fmt.Sprintf("/api/orders/%d/shipments", mug.ID), dto.CreateShipmentRequest{Courier: "JNE", TrackingNumber: "T2"})
+	cancel(s.buyer, mug.ID, http.StatusConflict)
+	requireNotified(t, s.buyer, "order_cancelled")
+	requireNotified(t, s.owner, "seller_cancelled")
+}
+
 // TestUnshippedOrderIsRefunded lets the deadline of one shop pass. The order of the
 // other shop goes on, and the voucher use comes back only with the last order.
 func TestUnshippedOrderIsRefunded(t *testing.T) {

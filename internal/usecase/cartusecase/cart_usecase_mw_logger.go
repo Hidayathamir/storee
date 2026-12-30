@@ -99,3 +99,19 @@ func (u *CartUsecaseMwLogger) Preview(ctx context.Context, req dto.CartPreviewRe
 
 	return res, err
 }
+
+func (u *CartUsecaseMwLogger) ListVouchers(ctx context.Context, req dto.ListCartVouchersRequest) (dto.ListCartVouchersResponse, error) {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	res, err := u.Next.ListVouchers(ctx, req)
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"req": req,
+		"res": res,
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return res, err
+}

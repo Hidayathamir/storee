@@ -198,6 +198,25 @@ func (r *VoucherRepositoryMwLogger) Release(ctx context.Context, db *gorm.DB, vo
 	return err
 }
 
+func (r *VoucherRepositoryMwLogger) FindUsable(ctx context.Context, db *gorm.DB, voucherList *entity.VoucherList, sellerIDs []int64, userID int64, now time.Time, limit int) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.FindUsable(ctx, db, voucherList, sellerIDs, userID, now, limit)
+	})
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"count":      len(*voucherList),
+		"seller_ids": sellerIDs,
+		"user_id":    userID,
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return err
+}
+
 func (r *VoucherRepositoryMwLogger) CountUserRedemptions(ctx context.Context, db *gorm.DB, count *int64, voucherID int64, userID int64) error {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()

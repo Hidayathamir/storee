@@ -98,3 +98,19 @@ type DeleteCartItemRequest struct {
 type GetCartRequest struct {
 	UserID int64 `json:"-" validate:"required"`
 }
+
+type ListCartVouchersRequest struct {
+	UserID int64 `json:"-" validate:"required"`
+}
+
+// CartVoucher is a voucher for a cart. Saving is the money it takes off now; with a
+// Reason the cart cannot use it yet.
+type CartVoucher struct {
+	VoucherResponse
+	Saving int64  `json:"saving"`
+	Reason string `json:"reason"`
+}
+
+type ListCartVouchersResponse struct {
+	Items []CartVoucher `json:"items"`
+}

@@ -128,7 +128,7 @@ func TestOrderUsecaseImpl_Cancel_AlreadyCancelled_ConflictNoRelease(t *testing.T
 }
 
 func TestOrderUsecaseImpl_Cancel_NonPendingStatuses_Conflict(t *testing.T) {
-	for _, status := range []string{entity.OrderStatusPaid, entity.OrderStatusShipped, entity.OrderStatusCompleted} {
+	for _, status := range []string{entity.OrderStatusShipped, entity.OrderStatusCompleted} {
 		t.Run(status, func(t *testing.T) {
 			f := newOrderUsecase(t)
 			f.DB.ExpectBegin()
@@ -139,7 +139,7 @@ func TestOrderUsecaseImpl_Cancel_NonPendingStatuses_Conflict(t *testing.T) {
 				ExpiresAt: time.Now().Add(time.Hour),
 			}, entity.OrderItemList{{ID: 100, VariantID: 42, Quantity: 2}})
 			f.Variant.IncrementStockFunc = func(ctx context.Context, db *gorm.DB, variantID int64, quantity int64) error {
-				t.Fatal("paid order must never restock via cancel")
+				t.Fatal("a shipped order must never restock via cancel")
 				return nil
 			}
 			_, err := f.Usecase.Cancel(context.Background(), dto.CancelOrderRequest{ID: 99, UserID: 1})

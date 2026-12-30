@@ -112,6 +112,8 @@ func notificationText(req dto.OrderStatusEvent) (string, string, string) {
 		return entity.NotificationTypeOrderCompleted, "Order completed", fmt.Sprintf("Your order #%d has been delivered. Thank you for shopping with us.", req.OrderID)
 	case dto.OrderEventNotShipped:
 		return entity.NotificationTypeOrderNotShipped, "Order cancelled and refunded", fmt.Sprintf("The seller did not ship order #%d in time. We cancelled it and refunded your money.", req.OrderID)
+	case dto.OrderEventCancelledRefunded:
+		return entity.NotificationTypeOrderCancelled, "Order cancelled and refunded", fmt.Sprintf("You cancelled order #%d. We refunded your money.", req.OrderID)
 	case dto.OrderEventLatePayment:
 		return entity.NotificationTypeOrderLatePayment, "Late payment refunded", fmt.Sprintf("Your payment for order #%d came after the deadline. We refunded your money.", req.OrderID)
 	case dto.OrderEventReturnDisputed:
@@ -130,6 +132,8 @@ func notificationText(req dto.OrderStatusEvent) (string, string, string) {
 		return entity.NotificationTypeSellerToShip, "New order to ship", fmt.Sprintf("Order #%d is paid. Ship it before the deadline, or it is cancelled and refunded.", req.OrderID)
 	case dto.OrderEventSellerNotShipped:
 		return entity.NotificationTypeSellerNotShipped, "Order cancelled", fmt.Sprintf("You did not ship order #%d in time. It is cancelled and the buyer got a refund.", req.OrderID)
+	case dto.OrderEventSellerCancelled:
+		return entity.NotificationTypeSellerCancelled, "Order cancelled", fmt.Sprintf("The buyer cancelled order #%d before you shipped it. Do not send it.", req.OrderID)
 	case dto.OrderEventSellerReturnRequested:
 		return entity.NotificationTypeSellerReturnRequested, "Return requested", fmt.Sprintf("The buyer wants to return order #%d. Answer before the deadline, or the buyer gets a refund.", req.OrderID)
 	case dto.OrderEventSellerRefunded:

@@ -29,6 +29,9 @@ var _ cartusecase.CartUsecase = &CartUsecaseMock{}
 //			GetCartFunc: func(ctx context.Context, req dto.GetCartRequest) (dto.CartResponse, error) {
 //				panic("mock out the GetCart method")
 //			},
+//			ListVouchersFunc: func(ctx context.Context, req dto.ListCartVouchersRequest) (dto.ListCartVouchersResponse, error) {
+//				panic("mock out the ListVouchers method")
+//			},
 //			PreviewFunc: func(ctx context.Context, req dto.CartPreviewRequest) (dto.CartPreviewResponse, error) {
 //				panic("mock out the Preview method")
 //			},
@@ -50,6 +53,9 @@ type CartUsecaseMock struct {
 
 	// GetCartFunc mocks the GetCart method.
 	GetCartFunc func(ctx context.Context, req dto.GetCartRequest) (dto.CartResponse, error)
+
+	// ListVouchersFunc mocks the ListVouchers method.
+	ListVouchersFunc func(ctx context.Context, req dto.ListCartVouchersRequest) (dto.ListCartVouchersResponse, error)
 
 	// PreviewFunc mocks the Preview method.
 	PreviewFunc func(ctx context.Context, req dto.CartPreviewRequest) (dto.CartPreviewResponse, error)
@@ -80,6 +86,13 @@ type CartUsecaseMock struct {
 			// Req is the req argument value.
 			Req dto.GetCartRequest
 		}
+		// ListVouchers holds details about calls to the ListVouchers method.
+		ListVouchers []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.ListCartVouchersRequest
+		}
 		// Preview holds details about calls to the Preview method.
 		Preview []struct {
 			// Ctx is the ctx argument value.
@@ -95,11 +108,12 @@ type CartUsecaseMock struct {
 			Req dto.UpdateCartItemRequest
 		}
 	}
-	lockAddItem    sync.RWMutex
-	lockDeleteItem sync.RWMutex
-	lockGetCart    sync.RWMutex
-	lockPreview    sync.RWMutex
-	lockUpdateItem sync.RWMutex
+	lockAddItem      sync.RWMutex
+	lockDeleteItem   sync.RWMutex
+	lockGetCart      sync.RWMutex
+	lockListVouchers sync.RWMutex
+	lockPreview      sync.RWMutex
+	lockUpdateItem   sync.RWMutex
 }
 
 // AddItem calls AddItemFunc.
@@ -207,6 +221,42 @@ func (mock *CartUsecaseMock) GetCartCalls() []struct {
 	mock.lockGetCart.RLock()
 	calls = mock.calls.GetCart
 	mock.lockGetCart.RUnlock()
+	return calls
+}
+
+// ListVouchers calls ListVouchersFunc.
+func (mock *CartUsecaseMock) ListVouchers(ctx context.Context, req dto.ListCartVouchersRequest) (dto.ListCartVouchersResponse, error) {
+	if mock.ListVouchersFunc == nil {
+		panic("CartUsecaseMock.ListVouchersFunc: method is nil but CartUsecase.ListVouchers was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.ListCartVouchersRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockListVouchers.Lock()
+	mock.calls.ListVouchers = append(mock.calls.ListVouchers, callInfo)
+	mock.lockListVouchers.Unlock()
+	return mock.ListVouchersFunc(ctx, req)
+}
+
+// ListVouchersCalls gets all the calls that were made to ListVouchers.
+// Check the length with:
+//
+//	len(mockedCartUsecase.ListVouchersCalls())
+func (mock *CartUsecaseMock) ListVouchersCalls() []struct {
+	Ctx context.Context
+	Req dto.ListCartVouchersRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.ListCartVouchersRequest
+	}
+	mock.lockListVouchers.RLock()
+	calls = mock.calls.ListVouchers
+	mock.lockListVouchers.RUnlock()
 	return calls
 }
 
