@@ -214,8 +214,9 @@ func (c *ShipmentController) DisputeReturn(ctx *fiber.Ctx) error {
 //	@Description	The seller or an admin refunds the buyer
 //	@Tags			shipments
 //	@Security		SimpleApiKeyAuth
-//	@Param			id	path		int	true	"Order ID"
-//	@Success		200	{object}	response.WebResponse[dto.ReturnResponse]
+//	@Param			id		path		int						true	"Order ID"
+//	@Param			request	body		dto.DecideReturnRequest	false	"Reason of an admin, for the buyer and the seller"
+//	@Success		200		{object}	response.WebResponse[dto.ReturnResponse]
 //	@Router			/api/orders/{id}/return/approve [post]
 func (c *ShipmentController) ApproveReturn(ctx *fiber.Ctx) error {
 	span := telemetry.StartController(ctx)
@@ -228,7 +229,17 @@ func (c *ShipmentController) ApproveReturn(ctx *fiber.Ctx) error {
 		return errkit.AddFuncName(err, "http.(*ShipmentController).ApproveReturn")
 	}
 
-	req := dto.DecideReturnRequest{Actor: ctxuserauth.Actor(ctx.UserContext()), OrderID: orderID}
+	req := dto.DecideReturnRequest{}
+	// The reason an empty body is allowed is because a seller approves without a note.
+	if len(ctx.Body()) > 0 {
+		if err := ctx.BodyParser(&req); err != nil {
+			err = errkit.SetCode(err, http.StatusBadRequest)
+			logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+			return errkit.AddFuncName(err, "http.(*ShipmentController).ApproveReturn")
+		}
+	}
+	req.Actor = ctxuserauth.Actor(ctx.UserContext())
+	req.OrderID = orderID
 
 	res, err := c.Usecase.ApproveReturn(ctx.UserContext(), req)
 	if err != nil {
@@ -245,8 +256,9 @@ func (c *ShipmentController) ApproveReturn(ctx *fiber.Ctx) error {
 //	@Description	An admin completes a disputed order, so the seller gets the money
 //	@Tags			shipments
 //	@Security		SimpleApiKeyAuth
-//	@Param			id	path		int	true	"Order ID"
-//	@Success		200	{object}	response.WebResponse[dto.ReturnResponse]
+//	@Param			id		path		int						true	"Order ID"
+//	@Param			request	body		dto.DecideReturnRequest	true	"Reason of an admin, for the buyer and the seller"
+//	@Success		200		{object}	response.WebResponse[dto.ReturnResponse]
 //	@Router			/api/orders/{id}/return/reject [post]
 func (c *ShipmentController) RejectReturn(ctx *fiber.Ctx) error {
 	span := telemetry.StartController(ctx)
@@ -259,7 +271,17 @@ func (c *ShipmentController) RejectReturn(ctx *fiber.Ctx) error {
 		return errkit.AddFuncName(err, "http.(*ShipmentController).RejectReturn")
 	}
 
-	req := dto.DecideReturnRequest{Actor: ctxuserauth.Actor(ctx.UserContext()), OrderID: orderID}
+	req := dto.DecideReturnRequest{}
+	// The reason an empty body is allowed is because a seller approves without a note.
+	if len(ctx.Body()) > 0 {
+		if err := ctx.BodyParser(&req); err != nil {
+			err = errkit.SetCode(err, http.StatusBadRequest)
+			logkit.Logger.WithContext(ctx.UserContext()).WithError(err).Error()
+			return errkit.AddFuncName(err, "http.(*ShipmentController).RejectReturn")
+		}
+	}
+	req.Actor = ctxuserauth.Actor(ctx.UserContext())
+	req.OrderID = orderID
 
 	res, err := c.Usecase.RejectReturn(ctx.UserContext(), req)
 	if err != nil {

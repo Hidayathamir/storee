@@ -235,7 +235,7 @@ func TestReturnIsAgreedOrDecided(t *testing.T) {
 	passDeadline(t, id)
 	time.Sleep(12 * time.Second)
 	require.Equal(t, "return_disputed", getOrder(t, s.buyer, id).Status, "a dispute has no deadline")
-	requireStatus(t, http.StatusOK, admin, http.MethodPost, path(id, "/reject"), nil)
+	requireStatus(t, http.StatusOK, admin, http.MethodPost, path(id, "/reject"), dto.DecideReturnRequest{Note: "the photo shows no damage"})
 	got = getOrder(t, s.buyer, id)
 	require.Equal(t, []string{"completed", "rejected", "it was fine"}, []string{got.Status, got.Return.Decision, got.Return.SellerNote})
 	require.Nil(t, got.Refund)

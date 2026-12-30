@@ -274,11 +274,11 @@ func (r *OrderRepositoryImpl) FindReturnByOrderID(ctx context.Context, db *gorm.
 	return nil
 }
 
-// UpdateReturn saves the answer of the seller and the decision.
+// UpdateReturn saves the answers of the seller and the admin, and the decision.
 func (r *OrderRepositoryImpl) UpdateReturn(ctx context.Context, db *gorm.DB, ret *entity.OrderReturn) error {
 	err := db.WithContext(ctx).Model(&entity.OrderReturn{}).
 		Where(column.ID.Eq(ret.ID)).
-		Updates(map[string]any{column.SellerNote.Str(): ret.SellerNote, column.Decision.Str(): ret.Decision}).Error
+		Updates(map[string]any{column.SellerNote.Str(): ret.SellerNote, column.AdminNote.Str(): ret.AdminNote, column.Decision.Str(): ret.Decision}).Error
 	if err != nil {
 		return errkit.AddFuncName(err, "repository.(*OrderRepositoryImpl).UpdateReturn")
 	}

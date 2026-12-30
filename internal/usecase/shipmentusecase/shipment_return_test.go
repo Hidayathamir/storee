@@ -81,10 +81,11 @@ func TestShipmentUsecaseImpl_ReturnDecision(t *testing.T) {
 			if tc.approve {
 				decide = f.Usecase.ApproveReturn
 			}
-			res, err := decide(context.Background(), dto.DecideReturnRequest{Actor: tc.actor, OrderID: 9})
+			res, err := decide(context.Background(), dto.DecideReturnRequest{Actor: tc.actor, OrderID: 9, Note: " The photo shows it "})
 			if tc.code == 0 {
 				require.NoError(t, err)
 				require.Equal(t, tc.decision, res.Decision)
+				require.Equal(t, tc.actor.IsAdmin, res.AdminNote == "The photo shows it")
 			} else {
 				require.Error(t, err)
 				require.Equal(t, tc.code, errkit.GetHTTPError(err).HTTPCode)
@@ -99,6 +100,24 @@ func TestShipmentUsecaseImpl_ReturnDecision(t *testing.T) {
 			require.Equal(t, tc.events, events)
 			require.NoError(t, f.DB.ExpectationsWereMet())
 		})
+	}
+}
+
+func TestShipmentUsecaseImpl_AdminMustGiveAReason(t *testing.T) {
+	for _, approve := range []bool{true, false} {
+		f, order, _, refunds := stubReturn(t, entity.OrderStatusReturnDisputed)
+		f.DB.ExpectBegin()
+		f.DB.ExpectRollback()
+		decide := f.Usecase.RejectReturn
+		if approve {
+			decide = f.Usecase.ApproveReturn
+		}
+		_, err := decide(context.Background(), dto.DecideReturnRequest{Actor: dto.Actor{UserID: 50, IsAdmin: true}, OrderID: 9, Note: "  "})
+		require.Error(t, err)
+		require.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
+		require.Equal(t, entity.OrderStatusReturnDisputed, order.Status)
+		require.Empty(t, *refunds)
+		require.Empty(t, *f.Events)
 	}
 }
 

@@ -89,6 +89,7 @@ const (
 	RequestID                  Column = "request_id"
 	SellerAmount               Column = "seller_amount"
 	SellerNote                 Column = "seller_note"
+	AdminNote                  Column = "admin_note"
 	Decision                   Column = "decision"
 	IsAdmin                    Column = "is_admin"
 	PerUserLimit               Column = "per_user_limit"

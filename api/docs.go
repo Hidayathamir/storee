@@ -1684,6 +1684,14 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "description": "Reason of an admin, for the buyer and the seller",
+                        "name": "request",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.DecideReturnRequest"
+                        }
                     }
                 ],
                 "responses": {
@@ -1837,6 +1845,15 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "description": "Reason of an admin, for the buyer and the seller",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_dto.DecideReturnRequest"
+                        }
                     }
                 ],
                 "responses": {
@@ -5067,6 +5084,15 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Hidayathamir_storee_internal_dto.DecideReturnRequest": {
+            "type": "object",
+            "properties": {
+                "note": {
+                    "type": "string",
+                    "maxLength": 1000
+                }
+            }
+        },
         "github_com_Hidayathamir_storee_internal_dto.DeleteProductImageRequest": {
             "type": "object",
             "properties": {
@@ -6135,6 +6161,9 @@ const docTemplate = `{
         "github_com_Hidayathamir_storee_internal_dto.ReturnResponse": {
             "type": "object",
             "properties": {
+                "admin_note": {
+                    "type": "string"
+                },
                 "created_at": {
                     "type": "string"
                 },

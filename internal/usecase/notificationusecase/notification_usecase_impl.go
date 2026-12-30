@@ -125,7 +125,7 @@ func notificationText(req dto.OrderStatusEvent) (string, string, string) {
 	case dto.OrderEventDelivered:
 		return entity.NotificationTypeOrderDelivered, "Parcel delivered", fmt.Sprintf("The parcel of order #%d is delivered. Check it, then confirm the receipt.", req.OrderID)
 	case dto.OrderEventReturnRejected:
-		return entity.NotificationTypeOrderReturnRejected, "Return rejected", fmt.Sprintf("We reviewed the return of order #%d and rejected it. The order is completed.", req.OrderID)
+		return entity.NotificationTypeOrderReturnRejected, "Return rejected", fmt.Sprintf("We reviewed the return of order #%d and rejected it. Open the order to read why.", req.OrderID)
 	case dto.OrderEventRefunded:
 		return entity.NotificationTypeOrderRefunded, "Return approved", fmt.Sprintf("The return of order #%d is approved. We refunded your money.", req.OrderID)
 	case dto.OrderEventSellerToShip:
