@@ -21,6 +21,8 @@ To request a verification link, send `POST /api/users/_resend_verification` with
 
 A user who forgot the password sends `POST /api/users/_forgot_password` with the email. The answer is always `202`, so it does not tell who has an account. The email has the username and a link to the page `EMAIL_PASSWORD_RESET_URL` of the website. The link works one time, for one hour, and at most one email goes out per minute. A new password signs the user out on every device.
 
+A login lasts 30 days (`auth.jwt.expire_seconds`). A new password or a ban ends it at once. Without `AUTH_JWT_SECRET`, each new development container has its own key, so everybody must log in again. To keep the logins, put `AUTH_JWT_SECRET=<a long random text>` in `.env` (git ignores this file).
+
 Use `APP_ENV=development DEV_INFRA=1 make run-all` to publish development services on loopback. Use the same flag with `make stop-all`. Live tests require `E2E_DISPOSABLE=1 make e2e-full` and use separate stores. Add `E2E_RUN=<pattern>` to run only the matching tests.
 
 ## Release checklist
