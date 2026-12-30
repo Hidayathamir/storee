@@ -16,6 +16,10 @@ func DtoCreateVoucherRequestToEntityVoucher(req dto.CreateVoucherRequest, vouche
 	if req.PerUserLimit != nil {
 		voucher.PerUserLimit = *req.PerUserLimit
 	}
+	voucher.MaxDiscount = req.MaxDiscount
+	if req.StartsAt != nil {
+		voucher.StartsAt = *req.StartsAt
+	}
 	voucher.ExpiresAt = req.ExpiresAt
 }
 
@@ -27,6 +31,10 @@ func DtoUpdateVoucherRequestToEntityVoucher(req dto.UpdateVoucherRequest, vouche
 	voucher.UsageLimit = req.UsageLimit
 	if req.PerUserLimit != nil {
 		voucher.PerUserLimit = *req.PerUserLimit
+	}
+	voucher.MaxDiscount = req.MaxDiscount
+	if req.StartsAt != nil {
+		voucher.StartsAt = *req.StartsAt
 	}
 	voucher.ExpiresAt = req.ExpiresAt
 }
@@ -41,6 +49,8 @@ func EntityVoucherToDtoVoucherResponse(voucher entity.Voucher, res *dto.VoucherR
 	res.UsageLimit = voucher.UsageLimit
 	res.PerUserLimit = voucher.PerUserLimit
 	res.UsedCount = voucher.UsedCount
+	res.MaxDiscount = voucher.MaxDiscount
+	res.StartsAt = voucher.StartsAt
 	res.ExpiresAt = voucher.ExpiresAt
 	res.CreatedAt = voucher.CreatedAt
 	res.UpdatedAt = voucher.UpdatedAt

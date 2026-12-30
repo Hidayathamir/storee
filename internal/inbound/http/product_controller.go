@@ -72,6 +72,7 @@ func (c *ProductController) Create(ctx *fiber.Ctx) error {
 //	@Param			category_id	query		int		false	"Category ID filter"
 //	@Param			seller_id	query		int		false	"Seller ID filter"
 //	@Param			status		query		string	false	"Status filter (draft or active)"
+//	@Param			on_sale		query		bool	false	"Only products in a flash sale that runs now"
 //	@Param			cursor		query		string	false	"Cursor from previous page"
 //	@Param			limit		query		int		false	"Page size (default 20, max 100)"
 //	@Success		200			{object}	response.WebResponse[dto.ListProductsResponse]
@@ -82,6 +83,7 @@ func (c *ProductController) List(ctx *fiber.Ctx) error {
 
 	req := dto.ListProductsRequest{
 		Status: ctx.Query("status"),
+		OnSale: ctx.QueryBool("on_sale"),
 		Cursor: ctx.Query("cursor"),
 	}
 

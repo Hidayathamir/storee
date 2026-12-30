@@ -81,6 +81,7 @@ func setupProductPublicRoute(router fiber.Router, controllers *dependency_inject
 	{
 		users.Get("/:id/followers", middlewares.OptionalAuthMiddleware, controllers.SellerFollowController.ListFollowers)
 		users.Get("/:id/following", middlewares.OptionalAuthMiddleware, controllers.SellerFollowController.ListFollowing)
+		users.Get("/:id/vouchers", middlewares.OptionalAuthMiddleware, controllers.VoucherController.ListOfShop)
 	}
 	// The reason the category tree is public but writes stay authenticated is because guests must browse the filter while mutations still need a session.
 	categories := router.Group("/categories")

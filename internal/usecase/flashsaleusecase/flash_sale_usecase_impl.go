@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
+	"time"
 
 	"github.com/Hidayathamir/storee/internal/converter"
 	"github.com/Hidayathamir/storee/internal/dto"
@@ -36,6 +38,9 @@ func (u *FlashSaleUsecaseImpl) Create(ctx context.Context, req dto.CreateFlashSa
 		err := errkit.SetMessage(errkit.SetCode(errors.New("flash sale must end after it starts"), http.StatusBadRequest), "flash sale must end after it starts")
 		return dto.FlashSaleResponse{}, errkit.AddFuncName(err, "flashsaleusecase.(*FlashSaleUsecaseImpl).Create")
 	}
+	if !req.EndsAt.After(time.Now()) {
+		return dto.FlashSaleResponse{}, errkit.AddFuncName(failure(http.StatusBadRequest, "the flash sale must end in the future"), "flashsaleusecase.(*FlashSaleUsecaseImpl).Create")
+	}
 	if err := validateFlashVariants(req.Variants, "flashsaleusecase.(*FlashSaleUsecaseImpl).Create"); err != nil {
 		return dto.FlashSaleResponse{}, err
 	}
@@ -64,6 +69,9 @@ func (u *FlashSaleUsecaseImpl) Create(ctx context.Context, req dto.CreateFlashSa
 				err := errkit.SetMessage(errkit.SetCode(errors.New("flash stock exceeds variant stock"), http.StatusBadRequest), "flash stock exceeds variant stock")
 				return errkit.AddFuncName(err, "flashsaleusecase.(*FlashSaleUsecaseImpl).Create")
 			}
+		}
+		if err := u.checkOtherSales(ctx, tx, sale); err != nil {
+			return errkit.AddFuncName(err, "flashsaleusecase.(*FlashSaleUsecaseImpl).Create")
 		}
 		if err := u.FlashSaleRepository.Create(ctx, tx, &sale); err != nil {
 			return errkit.AddFuncName(err, "flashsaleusecase.(*FlashSaleUsecaseImpl).Create")
@@ -100,6 +108,9 @@ func (u *FlashSaleUsecaseImpl) Update(ctx context.Context, req dto.UpdateFlashSa
 		err := errkit.SetMessage(errkit.SetCode(errors.New("flash sale must end after it starts"), http.StatusBadRequest), "flash sale must end after it starts")
 		return dto.FlashSaleResponse{}, errkit.AddFuncName(err, "flashsaleusecase.(*FlashSaleUsecaseImpl).Update")
 	}
+	if !req.EndsAt.After(time.Now()) {
+		return dto.FlashSaleResponse{}, errkit.AddFuncName(failure(http.StatusBadRequest, "the flash sale must end in the future"), "flashsaleusecase.(*FlashSaleUsecaseImpl).Update")
+	}
 
 	sale := entity.FlashSale{}
 	txErr := u.DB.Transaction(func(tx *gorm.DB) error {
@@ -110,6 +121,9 @@ func (u *FlashSaleUsecaseImpl) Update(ctx context.Context, req dto.UpdateFlashSa
 			return errkit.AddFuncName(err, "flashsaleusecase.(*FlashSaleUsecaseImpl).Update")
 		}
 		converter.DtoUpdateFlashSaleRequestToEntityFlashSale(req, &sale)
+		if err := u.checkOtherSales(ctx, tx, sale); err != nil {
+			return errkit.AddFuncName(err, "flashsaleusecase.(*FlashSaleUsecaseImpl).Update")
+		}
 		if err := u.FlashSaleRepository.Update(ctx, tx, &sale); err != nil {
 			return errkit.AddFuncName(err, "flashsaleusecase.(*FlashSaleUsecaseImpl).Update")
 		}
@@ -212,6 +226,34 @@ func (u *FlashSaleUsecaseImpl) List(ctx context.Context, req dto.ListFlashSalesR
 	}
 
 	return dto.ListFlashSalesResponse{Items: items, NextCursor: nextCursor, HasMore: hasMore}, nil
+}
+
+func failure(code int, message string) error {
+	return errkit.SetMessage(errkit.SetCode(errors.New(message), code), message)
+}
+
+// checkOtherSales refuses a sale with a variant that has another sale at the same time.
+func (u *FlashSaleUsecaseImpl) checkOtherSales(ctx context.Context, tx *gorm.DB, sale entity.FlashSale) error {
+	const site = "flashsaleusecase.(*FlashSaleUsecaseImpl).checkOtherSales"
+	ids := make([]int64, 0, len(sale.Variants))
+	for _, variant := range sale.Variants {
+		ids = append(ids, variant.VariantID)
+	}
+	slices.Sort(ids)
+	// The reason the variants are locked in id order is because two new sales with the same variant must wait for each other without a deadlock.
+	for _, id := range ids {
+		if err := u.ProductVariantRepository.FindByIDForUpdate(ctx, tx, &entity.ProductVariant{}, id); err != nil {
+			return errkit.AddFuncName(err, site)
+		}
+	}
+	taken := []int64{}
+	if err := u.FlashSaleRepository.FindOverlapping(ctx, tx, &taken, sale); err != nil {
+		return errkit.AddFuncName(err, site)
+	}
+	if len(taken) > 0 {
+		return errkit.AddFuncName(failure(http.StatusConflict, "a product is in another flash sale at this time"), site)
+	}
+	return nil
 }
 
 func validateFlashVariants(variants []dto.FlashSaleVariantRequest, caller string) error {

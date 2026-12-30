@@ -4,8 +4,8 @@ import "time"
 
 type FlashSaleVariantRequest struct {
 	VariantID  int64 `json:"variant_id"  validate:"required"`
-	FlashPrice int64 `json:"flash_price" validate:"min=0,max=9223372036854775807"`
-	FlashStock int64 `json:"flash_stock" validate:"min=0,max=1000000000"`
+	FlashPrice int64 `json:"flash_price" validate:"min=1,max=9223372036854775807"`
+	FlashStock int64 `json:"flash_stock" validate:"min=1,max=1000000000"`
 }
 
 type FlashSaleVariantResponse struct {

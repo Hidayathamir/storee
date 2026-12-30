@@ -206,3 +206,25 @@ func TestFlashSaleUsecaseImpl_SellerOwnsTheSale(t *testing.T) {
 		require.NoError(t, f.DB.ExpectationsWereMet())
 	}
 }
+
+func TestFlashSaleUsecaseImpl_RefusesASaleThatCannotRun(t *testing.T) {
+	f := newFlashUsecase(t)
+	f.DB.ExpectBegin()
+	f.DB.ExpectRollback()
+	f.Variant.FindByIDFunc = func(_ context.Context, _ *gorm.DB, variant *entity.ProductVariant, id int64) error {
+		*variant = entity.ProductVariant{ID: id, Price: 150000, Stock: 20}
+		return nil
+	}
+	f.Flash.FindOverlappingFunc = func(_ context.Context, _ *gorm.DB, taken *[]int64, sale entity.FlashSale) error {
+		*taken = []int64{sale.Variants[0].VariantID}
+		return nil
+	}
+
+	_, err := f.Usecase.Create(context.Background(), validCreateFlashSaleRequest())
+	require.ErrorContains(t, err, "a product is in another flash sale at this time")
+
+	ended := validCreateFlashSaleRequest()
+	ended.EndsAt = time.Now().Add(-time.Minute)
+	_, err = f.Usecase.Create(context.Background(), ended)
+	require.ErrorContains(t, err, "the flash sale must end in the future")
+}

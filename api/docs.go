@@ -2063,6 +2063,12 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "type": "boolean",
+                        "description": "Only products in a flash sale that runs now",
+                        "name": "on_sale",
+                        "in": "query"
+                    },
+                    {
                         "type": "string",
                         "description": "Cursor from previous page",
                         "name": "cursor",
@@ -3853,6 +3859,32 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/users/{id}/vouchers": {
+            "get": {
+                "description": "The vouchers of a shop that work now, for its visitors",
+                "tags": [
+                    "vouchers"
+                ],
+                "summary": "List the vouchers of a shop",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Seller ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListVouchersResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/variants/{id}": {
             "put": {
                 "security": [
@@ -4436,6 +4468,9 @@ const docTemplate = `{
                 "id": {
                     "type": "integer"
                 },
+                "max_discount": {
+                    "type": "integer"
+                },
                 "min_spend": {
                     "type": "integer"
                 },
@@ -4450,6 +4485,9 @@ const docTemplate = `{
                 },
                 "seller_id": {
                     "type": "integer"
+                },
+                "starts_at": {
+                    "type": "string"
                 },
                 "updated_at": {
                     "type": "string"
@@ -5067,6 +5105,11 @@ const docTemplate = `{
                 "expires_at": {
                     "type": "string"
                 },
+                "max_discount": {
+                    "type": "integer",
+                    "maximum": 9223372036854776000,
+                    "minimum": 0
+                },
                 "min_spend": {
                     "type": "integer",
                     "maximum": 9223372036854776000,
@@ -5076,6 +5119,9 @@ const docTemplate = `{
                     "type": "integer",
                     "maximum": 5,
                     "minimum": 1
+                },
+                "starts_at": {
+                    "type": "string"
                 },
                 "usage_limit": {
                     "type": "integer",
@@ -5185,12 +5231,12 @@ const docTemplate = `{
                 "flash_price": {
                     "type": "integer",
                     "maximum": 9223372036854776000,
-                    "minimum": 0
+                    "minimum": 1
                 },
                 "flash_stock": {
                     "type": "integer",
                     "maximum": 1000000000,
-                    "minimum": 0
+                    "minimum": 1
                 },
                 "variant_id": {
                     "type": "integer"
@@ -6002,6 +6048,9 @@ const docTemplate = `{
                 },
                 "flash_available": {
                     "type": "integer"
+                },
+                "flash_ends_at": {
+                    "type": "string"
                 },
                 "flash_sale_price": {
                     "type": "integer"
@@ -6909,6 +6958,11 @@ const docTemplate = `{
                 "expires_at": {
                     "type": "string"
                 },
+                "max_discount": {
+                    "type": "integer",
+                    "maximum": 9223372036854776000,
+                    "minimum": 0
+                },
                 "min_spend": {
                     "type": "integer",
                     "maximum": 9223372036854776000,
@@ -6918,6 +6972,9 @@ const docTemplate = `{
                     "type": "integer",
                     "maximum": 5,
                     "minimum": 1
+                },
+                "starts_at": {
+                    "type": "string"
                 },
                 "usage_limit": {
                     "type": "integer",
@@ -7034,6 +7091,9 @@ const docTemplate = `{
                 "id": {
                     "type": "integer"
                 },
+                "max_discount": {
+                    "type": "integer"
+                },
                 "min_spend": {
                     "type": "integer"
                 },
@@ -7042,6 +7102,9 @@ const docTemplate = `{
                 },
                 "seller_id": {
                     "type": "integer"
+                },
+                "starts_at": {
+                    "type": "string"
                 },
                 "updated_at": {
                     "type": "string"

@@ -201,6 +201,8 @@ definitions:
         type: string
       id:
         type: integer
+      max_discount:
+        type: integer
       min_spend:
         type: integer
       per_user_limit:
@@ -211,6 +213,8 @@ definitions:
         type: integer
       seller_id:
         type: integer
+      starts_at:
+        type: string
       updated_at:
         type: string
       usage_limit:
@@ -637,6 +641,10 @@ definitions:
         type: integer
       expires_at:
         type: string
+      max_discount:
+        maximum: 9223372036854776000
+        minimum: 0
+        type: integer
       min_spend:
         maximum: 9223372036854776000
         minimum: 0
@@ -645,6 +653,8 @@ definitions:
         maximum: 5
         minimum: 1
         type: integer
+      starts_at:
+        type: string
       usage_limit:
         maximum: 9223372036854776000
         minimum: 0
@@ -720,11 +730,11 @@ definitions:
     properties:
       flash_price:
         maximum: 9223372036854776000
-        minimum: 0
+        minimum: 1
         type: integer
       flash_stock:
         maximum: 1000000000
-        minimum: 0
+        minimum: 1
         type: integer
       variant_id:
         type: integer
@@ -1259,6 +1269,8 @@ definitions:
         type: string
       flash_available:
         type: integer
+      flash_ends_at:
+        type: string
       flash_sale_price:
         type: integer
       id:
@@ -1872,6 +1884,10 @@ definitions:
         type: integer
       expires_at:
         type: string
+      max_discount:
+        maximum: 9223372036854776000
+        minimum: 0
+        type: integer
       min_spend:
         maximum: 9223372036854776000
         minimum: 0
@@ -1880,6 +1896,8 @@ definitions:
         maximum: 5
         minimum: 1
         type: integer
+      starts_at:
+        type: string
       usage_limit:
         maximum: 9223372036854776000
         minimum: 0
@@ -1962,12 +1980,16 @@ definitions:
         type: string
       id:
         type: integer
+      max_discount:
+        type: integer
       min_spend:
         type: integer
       per_user_limit:
         type: integer
       seller_id:
         type: integer
+      starts_at:
+        type: string
       updated_at:
         type: string
       usage_limit:
@@ -3965,6 +3987,10 @@ paths:
         in: query
         name: status
         type: string
+      - description: Only products in a flash sale that runs now
+        in: query
+        name: on_sale
+        type: boolean
       - description: Cursor from previous page
         in: query
         name: cursor
@@ -5108,6 +5134,23 @@ paths:
       summary: Get public shop page
       tags:
       - users
+  /api/users/{id}/vouchers:
+    get:
+      description: The vouchers of a shop that work now, for its visitors
+      parameters:
+      - description: Seller ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_Hidayathamir_storee_internal_inbound_http_response.WebResponse-github_com_Hidayathamir_storee_internal_dto_ListVouchersResponse'
+      summary: List the vouchers of a shop
+      tags:
+      - vouchers
   /api/variants/{id}:
     delete:
       description: Soft-delete a variant

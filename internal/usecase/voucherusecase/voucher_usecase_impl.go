@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"regexp"
 	"strings"
+	"time"
 
 	"github.com/Hidayathamir/storee/internal/converter"
 	"github.com/Hidayathamir/storee/internal/dto"
@@ -27,21 +29,22 @@ func (u *VoucherUsecaseImpl) Create(ctx context.Context, req dto.CreateVoucherRe
 		return dto.VoucherResponse{}, errkit.AddFuncName(err, "voucherusecase.(*VoucherUsecaseImpl).Create")
 	}
 
-	req.Code = strings.TrimSpace(req.Code)
-	if req.Code == "" {
-		err := errkit.SetMessage(errkit.SetCode(errors.New("voucher code is required"), http.StatusBadRequest), "voucher code is required")
-		return dto.VoucherResponse{}, errkit.AddFuncName(err, "voucherusecase.(*VoucherUsecaseImpl).Create")
+	req.Code = strings.ToUpper(strings.TrimSpace(req.Code))
+	if req.DiscountType != entity.VoucherDiscountPercent {
+		req.MaxDiscount = 0
 	}
-	if err := validateVoucherRules(req.DiscountType, req.DiscountValue, "voucherusecase.(*VoucherUsecaseImpl).Create"); err != nil {
-		return dto.VoucherResponse{}, err
-	}
-
 	if err := checkShippingVoucher(req.DiscountType, req.Actor.OwnerID()); err != nil {
 		return dto.VoucherResponse{}, errkit.AddFuncName(err, "voucherusecase.(*VoucherUsecaseImpl).Create")
 	}
-
+	if req.StartsAt == nil {
+		now := time.Now()
+		req.StartsAt = &now
+	}
 	voucher := entity.Voucher{}
 	converter.DtoCreateVoucherRequestToEntityVoucher(req, &voucher)
+	if err := checkVoucher(voucher); err != nil {
+		return dto.VoucherResponse{}, errkit.AddFuncName(err, "voucherusecase.(*VoucherUsecaseImpl).Create")
+	}
 
 	if err := u.VoucherRepository.Create(ctx, u.DB, &voucher); err != nil {
 		return dto.VoucherResponse{}, errkit.AddFuncName(err, "voucherusecase.(*VoucherUsecaseImpl).Create")
@@ -59,15 +62,10 @@ func (u *VoucherUsecaseImpl) Update(ctx context.Context, req dto.UpdateVoucherRe
 		return dto.VoucherResponse{}, errkit.AddFuncName(err, "voucherusecase.(*VoucherUsecaseImpl).Update")
 	}
 
-	req.Code = strings.TrimSpace(req.Code)
-	if req.Code == "" {
-		err := errkit.SetMessage(errkit.SetCode(errors.New("voucher code is required"), http.StatusBadRequest), "voucher code is required")
-		return dto.VoucherResponse{}, errkit.AddFuncName(err, "voucherusecase.(*VoucherUsecaseImpl).Update")
+	req.Code = strings.ToUpper(strings.TrimSpace(req.Code))
+	if req.DiscountType != entity.VoucherDiscountPercent {
+		req.MaxDiscount = 0
 	}
-	if err := validateVoucherRules(req.DiscountType, req.DiscountValue, "voucherusecase.(*VoucherUsecaseImpl).Update"); err != nil {
-		return dto.VoucherResponse{}, err
-	}
-
 	voucher := entity.Voucher{}
 	err = u.DB.Transaction(func(tx *gorm.DB) error {
 		if err := u.VoucherRepository.FindByIDForUpdate(ctx, tx, &voucher, req.ID); err != nil {
@@ -76,14 +74,17 @@ func (u *VoucherUsecaseImpl) Update(ctx context.Context, req dto.UpdateVoucherRe
 		if err := req.Actor.Authorize(voucher.SellerID); err != nil {
 			return errkit.AddFuncName(err, "voucherusecase.(*VoucherUsecaseImpl).Update")
 		}
-		if voucher.UsedCount > 0 {
-			err := errkit.SetMessage(errkit.SetCode(errors.New("voucher already redeemed"), http.StatusConflict), "voucher already redeemed")
-			return errkit.AddFuncName(err, "voucherusecase.(*VoucherUsecaseImpl).Update")
-		}
 		if err := checkShippingVoucher(req.DiscountType, voucher.SellerID); err != nil {
 			return errkit.AddFuncName(err, "voucherusecase.(*VoucherUsecaseImpl).Update")
 		}
+		before := voucher
 		converter.DtoUpdateVoucherRequestToEntityVoucher(req, &voucher)
+		if err := checkVoucher(voucher); err != nil {
+			return errkit.AddFuncName(err, "voucherusecase.(*VoucherUsecaseImpl).Update")
+		}
+		if err := checkUsedVoucher(before, voucher); err != nil {
+			return errkit.AddFuncName(err, "voucherusecase.(*VoucherUsecaseImpl).Update")
+		}
 		if err := u.VoucherRepository.Update(ctx, tx, &voucher); err != nil {
 			return errkit.AddFuncName(err, "voucherusecase.(*VoucherUsecaseImpl).Update")
 		}
@@ -183,14 +184,63 @@ func (u *VoucherUsecaseImpl) List(ctx context.Context, req dto.ListVouchersReque
 	return dto.ListVouchersResponse{Items: items, NextCursor: nextCursor, HasMore: hasMore}, nil
 }
 
-func validateVoucherRules(discountType string, discountValue int64, caller string) error {
-	if discountValue < 1 {
-		err := errkit.SetMessage(errkit.SetCode(errors.New("discount value must be positive"), http.StatusBadRequest), "discount value must be positive")
-		return errkit.AddFuncName(err, caller)
+// ListOfShop returns the vouchers of a shop that work now, for its visitors.
+func (u *VoucherUsecaseImpl) ListOfShop(ctx context.Context, req dto.ListShopVouchersRequest) (dto.ListVouchersResponse, error) {
+	const site = "voucherusecase.(*VoucherUsecaseImpl).ListOfShop"
+	if err := validatorkit.Validate.Struct(&req); err != nil {
+		return dto.ListVouchersResponse{}, errkit.AddFuncName(errkit.SetCode(err, http.StatusBadRequest), site)
 	}
-	if discountType == entity.VoucherDiscountPercent && discountValue > 100 {
-		err := errkit.SetMessage(errkit.SetCode(errors.New("percent discount must not exceed 100"), http.StatusBadRequest), "percent discount must not exceed 100")
-		return errkit.AddFuncName(err, caller)
+	vouchers := entity.VoucherList{}
+	if err := u.VoucherRepository.FindRunning(ctx, u.DB, &vouchers, req.SellerID, time.Now(), defaultListLimit); err != nil {
+		return dto.ListVouchersResponse{}, errkit.AddFuncName(err, site)
+	}
+	items := make([]dto.VoucherResponse, len(vouchers))
+	for i, voucher := range vouchers {
+		converter.EntityVoucherToDtoVoucherResponse(voucher, &items[i])
+	}
+	return dto.ListVouchersResponse{Items: items}, nil
+}
+
+func failure(code int, message string) error {
+	return errkit.SetMessage(errkit.SetCode(errors.New(message), code), message)
+}
+
+// voucherCode has no spaces, because buyers type the code at the checkout.
+var voucherCode = regexp.MustCompile(`^[A-Z0-9]+$`)
+
+// checkVoucher checks the rules of a voucher that the seller or an admin wants to save.
+func checkVoucher(voucher entity.Voucher) error {
+	message := ""
+	switch {
+	case !voucherCode.MatchString(voucher.Code):
+		message = "a voucher code has only letters and digits"
+	case voucher.DiscountValue < 1:
+		message = "discount value must be positive"
+	case voucher.DiscountType == entity.VoucherDiscountPercent && voucher.DiscountValue > 100:
+		message = "percent discount must not exceed 100"
+	case !voucher.ExpiresAt.After(time.Now()):
+		message = "the voucher must end in the future"
+	case !voucher.ExpiresAt.After(voucher.StartsAt):
+		message = "the voucher must end after it starts"
+	default:
+		return nil
+	}
+	return errkit.AddFuncName(failure(http.StatusBadRequest, message), "voucherusecase.checkVoucher")
+}
+
+// checkUsedVoucher lets a voucher that buyers used change only its limit and its end,
+// because the buyers already saw the other rules.
+func checkUsedVoucher(before entity.Voucher, after entity.Voucher) error {
+	if before.UsedCount == 0 {
+		return nil
+	}
+	if after.UsageLimit > 0 && after.UsageLimit < before.UsedCount {
+		return errkit.AddFuncName(failure(http.StatusBadRequest, "the voucher was already used more often"), "voucherusecase.checkUsedVoucher")
+	}
+	sameStart := before.StartsAt.Equal(after.StartsAt)
+	before.UsageLimit, before.ExpiresAt, before.StartsAt = after.UsageLimit, after.ExpiresAt, after.StartsAt
+	if !sameStart || before != after {
+		return errkit.AddFuncName(failure(http.StatusConflict, "voucher already redeemed"), "voucherusecase.checkUsedVoucher")
 	}
 	return nil
 }

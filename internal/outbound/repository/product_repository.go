@@ -17,7 +17,7 @@ type ProductRepository interface {
 	Delete(ctx context.Context, db *gorm.DB, product *entity.Product) error
 	FindByID(ctx context.Context, db *gorm.DB, product *entity.Product, id int64) error
 	FindByIDForUpdate(ctx context.Context, db *gorm.DB, product *entity.Product, id int64) error
-	FindPage(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, sellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error
+	FindPage(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, sellerID *int64, status string, onSale bool, cursor pagination.Cursor, hasCursor bool, limit int) error
 	ReplaceImages(ctx context.Context, db *gorm.DB, productID int64, images []entity.ProductImage) error
 	DeleteImageByID(ctx context.Context, db *gorm.DB, imageID int64, productID int64) error
 	DeleteImageByURL(ctx context.Context, db *gorm.DB, imageURL string, productID int64) error

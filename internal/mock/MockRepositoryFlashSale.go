@@ -47,6 +47,9 @@ var _ repository.FlashSaleRepository = &FlashSaleRepositoryMock{}
 //			FindByIDForUpdateFunc: func(ctx context.Context, db *gorm.DB, sale *entity.FlashSale, id int64) error {
 //				panic("mock out the FindByIDForUpdate method")
 //			},
+//			FindOverlappingFunc: func(ctx context.Context, db *gorm.DB, variantIDs *[]int64, sale entity.FlashSale) error {
+//				panic("mock out the FindOverlapping method")
+//			},
 //			FindPageFunc: func(ctx context.Context, db *gorm.DB, saleList *entity.FlashSaleList, sellerID *int64, cursor pagination.Cursor, hasCursor bool, limit int) error {
 //				panic("mock out the FindPage method")
 //			},
@@ -89,6 +92,9 @@ type FlashSaleRepositoryMock struct {
 
 	// FindByIDForUpdateFunc mocks the FindByIDForUpdate method.
 	FindByIDForUpdateFunc func(ctx context.Context, db *gorm.DB, sale *entity.FlashSale, id int64) error
+
+	// FindOverlappingFunc mocks the FindOverlapping method.
+	FindOverlappingFunc func(ctx context.Context, db *gorm.DB, variantIDs *[]int64, sale entity.FlashSale) error
 
 	// FindPageFunc mocks the FindPage method.
 	FindPageFunc func(ctx context.Context, db *gorm.DB, saleList *entity.FlashSaleList, sellerID *int64, cursor pagination.Cursor, hasCursor bool, limit int) error
@@ -190,6 +196,17 @@ type FlashSaleRepositoryMock struct {
 			// ID is the id argument value.
 			ID int64
 		}
+		// FindOverlapping holds details about calls to the FindOverlapping method.
+		FindOverlapping []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// VariantIDs is the variantIDs argument value.
+			VariantIDs *[]int64
+			// Sale is the sale argument value.
+			Sale entity.FlashSale
+		}
 		// FindPage holds details about calls to the FindPage method.
 		FindPage []struct {
 			// Ctx is the ctx argument value.
@@ -247,6 +264,7 @@ type FlashSaleRepositoryMock struct {
 	lockFindActiveByVariantIDForUpdate   sync.RWMutex
 	lockFindByID                         sync.RWMutex
 	lockFindByIDForUpdate                sync.RWMutex
+	lockFindOverlapping                  sync.RWMutex
 	lockFindPage                         sync.RWMutex
 	lockRedeemFlash                      sync.RWMutex
 	lockReleaseFlash                     sync.RWMutex
@@ -598,6 +616,50 @@ func (mock *FlashSaleRepositoryMock) FindByIDForUpdateCalls() []struct {
 	mock.lockFindByIDForUpdate.RLock()
 	calls = mock.calls.FindByIDForUpdate
 	mock.lockFindByIDForUpdate.RUnlock()
+	return calls
+}
+
+// FindOverlapping calls FindOverlappingFunc.
+func (mock *FlashSaleRepositoryMock) FindOverlapping(ctx context.Context, db *gorm.DB, variantIDs *[]int64, sale entity.FlashSale) error {
+	if mock.FindOverlappingFunc == nil {
+		panic("FlashSaleRepositoryMock.FindOverlappingFunc: method is nil but FlashSaleRepository.FindOverlapping was just called")
+	}
+	callInfo := struct {
+		Ctx        context.Context
+		Db         *gorm.DB
+		VariantIDs *[]int64
+		Sale       entity.FlashSale
+	}{
+		Ctx:        ctx,
+		Db:         db,
+		VariantIDs: variantIDs,
+		Sale:       sale,
+	}
+	mock.lockFindOverlapping.Lock()
+	mock.calls.FindOverlapping = append(mock.calls.FindOverlapping, callInfo)
+	mock.lockFindOverlapping.Unlock()
+	return mock.FindOverlappingFunc(ctx, db, variantIDs, sale)
+}
+
+// FindOverlappingCalls gets all the calls that were made to FindOverlapping.
+// Check the length with:
+//
+//	len(mockedFlashSaleRepository.FindOverlappingCalls())
+func (mock *FlashSaleRepositoryMock) FindOverlappingCalls() []struct {
+	Ctx        context.Context
+	Db         *gorm.DB
+	VariantIDs *[]int64
+	Sale       entity.FlashSale
+} {
+	var calls []struct {
+		Ctx        context.Context
+		Db         *gorm.DB
+		VariantIDs *[]int64
+		Sale       entity.FlashSale
+	}
+	mock.lockFindOverlapping.RLock()
+	calls = mock.calls.FindOverlapping
+	mock.lockFindOverlapping.RUnlock()
 	return calls
 }
 

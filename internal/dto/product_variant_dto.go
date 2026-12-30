@@ -14,6 +14,7 @@ type ProductVariantResponse struct {
 	Price          int64           `json:"price"`
 	FlashSalePrice *int64          `json:"flash_sale_price"`
 	FlashAvailable int64           `json:"flash_available"`
+	FlashEndsAt    *time.Time      `json:"flash_ends_at"`
 	Stock          int64           `json:"stock"`
 	Options        []VariantOption `json:"options"`
 	CreatedAt      time.Time       `json:"created_at"`

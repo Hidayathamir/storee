@@ -217,6 +217,24 @@ func (r *VoucherRepositoryMwLogger) FindUsable(ctx context.Context, db *gorm.DB,
 	return err
 }
 
+func (r *VoucherRepositoryMwLogger) FindRunning(ctx context.Context, db *gorm.DB, voucherList *entity.VoucherList, sellerID int64, now time.Time, limit int) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := retrykit.DBRetry(ctx, func() error {
+		return r.Next.FindRunning(ctx, db, voucherList, sellerID, now, limit)
+	})
+	telemetry.RecordError(span, err)
+
+	fields := logrus.Fields{
+		"count":     len(*voucherList),
+		"seller_id": sellerID,
+	}
+	logkit.LogMw(ctx, fields, err)
+
+	return err
+}
+
 func (r *VoucherRepositoryMwLogger) CountUserRedemptions(ctx context.Context, db *gorm.DB, count *int64, voucherID int64, userID int64) error {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()

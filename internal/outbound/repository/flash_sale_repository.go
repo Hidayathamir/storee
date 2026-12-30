@@ -19,6 +19,7 @@ type FlashSaleRepository interface {
 	FindByID(ctx context.Context, db *gorm.DB, sale *entity.FlashSale, id int64) error
 	FindByIDForUpdate(ctx context.Context, db *gorm.DB, sale *entity.FlashSale, id int64) error
 	FindPage(ctx context.Context, db *gorm.DB, saleList *entity.FlashSaleList, sellerID *int64, cursor pagination.Cursor, hasCursor bool, limit int) error
+	FindOverlapping(ctx context.Context, db *gorm.DB, variantIDs *[]int64, sale entity.FlashSale) error
 	RedeemFlash(ctx context.Context, db *gorm.DB, linkID int64, quantity int64) error
 	ReleaseFlash(ctx context.Context, db *gorm.DB, linkID int64, quantity int64) error
 	AttachActiveForVariants(ctx context.Context, db *gorm.DB, variantList *entity.ProductVariantList, now time.Time) error

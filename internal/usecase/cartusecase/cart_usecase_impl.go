@@ -263,12 +263,12 @@ func (u *CartUsecaseImpl) Preview(ctx context.Context, req dto.CartPreviewReques
 	}
 
 	discount := int64(0)
-	if code := strings.TrimSpace(req.VoucherCode); code != "" {
+	if code := strings.ToUpper(strings.TrimSpace(req.VoucherCode)); code != "" {
 		voucher, eligible, err := u.checkVoucher(ctx, code, false, req.UserID, priced.Goods, priced.BySeller)
 		if err != nil {
 			return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
 		}
-		discount = voucherDiscount(voucher.DiscountType, voucher.DiscountValue, eligible)
+		discount = voucher.Discount(eligible)
 	}
 
 	quotes, shippingCost, err := u.quoteShipping(ctx, req, priced.Items)
@@ -276,7 +276,7 @@ func (u *CartUsecaseImpl) Preview(ctx context.Context, req dto.CartPreviewReques
 		return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
 	}
 	shippingDiscount := int64(0)
-	if code := strings.TrimSpace(req.ShippingVoucherCode); code != "" {
+	if code := strings.ToUpper(strings.TrimSpace(req.ShippingVoucherCode)); code != "" {
 		voucher, _, err := u.checkVoucher(ctx, code, true, req.UserID, priced.Goods, priced.BySeller)
 		if err != nil {
 			return dto.CartPreviewResponse{}, errkit.AddFuncName(err, "cartusecase.(*CartUsecaseImpl).Preview")
@@ -406,7 +406,7 @@ func (u *CartUsecaseImpl) ListVouchers(ctx context.Context, req dto.ListCartVouc
 		case shipping:
 			item.Saving = voucher.DiscountValue
 		default:
-			item.Saving = voucherDiscount(voucher.DiscountType, voucher.DiscountValue, eligible)
+			item.Saving = voucher.Discount(eligible)
 		}
 		res.Items = append(res.Items, item)
 	}
@@ -538,23 +538,6 @@ func flashSubtotal(regularPrice int64, flashPrice *int64, flashAvailable *int64,
 		return 0, errkit.AddFuncName(err, caller)
 	}
 	return row, nil
-}
-
-func voucherDiscount(discountType string, discountValue int64, subtotal int64) int64 {
-	var discount int64
-	if discountType == entity.VoucherDiscountPercent {
-		// The reason the division comes first is because subtotal * discountValue can exceed int64.
-		discount = subtotal/100*discountValue + subtotal%100*discountValue/100
-	} else {
-		discount = discountValue
-	}
-	if discount > subtotal {
-		discount = subtotal
-	}
-	if discount < 0 {
-		discount = 0
-	}
-	return discount
 }
 
 func multipliedOverflows(a int64, b int64) bool {

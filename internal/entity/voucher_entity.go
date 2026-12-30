@@ -19,7 +19,9 @@ type Voucher struct {
 	MinSpend      int64          `gorm:"column:min_spend"`
 	UsageLimit    int64          `gorm:"column:usage_limit"`
 	PerUserLimit  int64          `gorm:"column:per_user_limit"`
+	MaxDiscount   int64          `gorm:"column:max_discount"`
 	UsedCount     int64          `gorm:"column:used_count"`
+	StartsAt      time.Time      `gorm:"column:starts_at"`
 	ExpiresAt     time.Time      `gorm:"column:expires_at"`
 	CreatedAt     time.Time      `gorm:"column:created_at;autoCreateTime"`
 	UpdatedAt     time.Time      `gorm:"column:updated_at;autoUpdateTime"`
@@ -51,6 +53,8 @@ func (v *Voucher) CheckUse(now time.Time, used int64, shipping bool, subtotal in
 		message = "this is not a free shipping voucher"
 	case !shipping && v.DiscountType == VoucherDiscountShipping:
 		message = "this is a free shipping voucher"
+	case v.StartsAt.After(now):
+		message = "voucher not started"
 	case !v.ExpiresAt.After(now):
 		message = "voucher expired"
 	case v.UsageLimit > 0 && v.UsedCount >= v.UsageLimit:
@@ -66,6 +70,20 @@ func (v *Voucher) CheckUse(now time.Time, used int64, shipping bool, subtotal in
 	}
 	err := errkit.SetMessage(errkit.SetCode(errors.New(message), code), message)
 	return 0, errkit.AddFuncName(err, "entity.(*Voucher).CheckUse")
+}
+
+// Discount returns the money that the voucher takes off this part of a cart. A percent
+// voucher can have a maximum. The discount is never more than the goods cost.
+func (v *Voucher) Discount(eligible int64) int64 {
+	discount := v.DiscountValue
+	if v.DiscountType == VoucherDiscountPercent {
+		// The reason the division comes first is because eligible * DiscountValue can exceed int64.
+		discount = eligible/100*v.DiscountValue + eligible%100*v.DiscountValue/100
+		if v.MaxDiscount > 0 {
+			discount = min(discount, v.MaxDiscount)
+		}
+	}
+	return max(0, min(discount, eligible))
 }
 
 type VoucherList []Voucher

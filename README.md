@@ -185,6 +185,12 @@ Release the old `storee-web` too. `storee-new-data.dump` keeps the lost data, so
 - A phone number in an address has 9 to 16 digits, and `+` can be the first character.
 - `GET /api/cart/vouchers` lists the vouchers of the platform and of the shops in the cart, with the money that each one saves now. Vouchers that the buyer used up are left out. A voucher that the cart cannot use yet has a reason.
 - `per_user_limit` (1 to 5, default 1) limits how often one buyer can use a voucher. A cancelled order gives the use back.
+- A voucher code has only letters and digits. It is saved in capitals, and the buyer can type it in any case. One code exists one time on Storee.
+- A voucher can start later (`starts_at`), and a percent voucher can have a maximum discount (`max_discount`, 0 means no maximum).
+- After the first use of a voucher, only its limit (not below the uses) and its end can change.
+- `GET /api/users/:id/vouchers` shows the vouchers of a shop that work now. A guest can read it.
+- Flash sale: the price and the stock are at least 1, and the sale ends in the future. A variant is in one flash sale at a time. A sold out sale gives the normal price again. A variant shows `flash_ends_at` and `flash_available`.
+- `GET /api/products?on_sale=true` lists only products in a flash sale that runs now.
 - Bundle deal: a seller chooses products, a minimum quantity (2 to 100) and a percent, for example "buy 3, get 10% off". Different products of the deal count together. A product is in one deal at a time. The shop pays the discount. Units at a flash price do not count, and vouchers use the price after the deal.
 - Vouchers and flash sales from before this rule belong to the platform. Those vouchers have no limit per buyer.
 - There is no API to make an admin. Run this on the database: `update users set is_admin = true where username = '<name>';`

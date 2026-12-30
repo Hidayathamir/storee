@@ -152,6 +152,7 @@ func (r *FlashSaleRepositoryImpl) AttachActiveForVariants(ctx context.Context, d
 		Joins("JOIN "+table.FlashSale+" ON "+table.FlashSale+"."+column.ID.Str()+" = "+table.FlashSaleVariant+"."+column.FlashSaleID.Str()+" AND "+table.FlashSale+"."+column.DeletedAt.Str()+" IS NULL").
 		Where(vq, varg).
 		Where(belowRegularPrice()).
+		Where(column.FlashUsed.Str()+" < "+column.FlashStock.Str()).
 		Where(sq1, sarg1).
 		Where(sq2, sarg2).
 		Order(table.FlashSale + "." + column.EndsAt.Str() + " ASC").
@@ -174,6 +175,7 @@ func (r *FlashSaleRepositoryImpl) AttachActiveForVariants(ctx context.Context, d
 			price := row.FlashPrice
 			(*variantList)[i].FlashSalePriceVal = &price
 			(*variantList)[i].FlashSaleAvailable = &avail
+			(*variantList)[i].FlashSaleEndsAt = &row.EndsAt
 		}
 	}
 	return nil
@@ -222,6 +224,7 @@ func (r *FlashSaleRepositoryImpl) FindActiveByVariantIDForUpdate(ctx context.Con
 		Joins("JOIN "+table.FlashSale+" ON "+table.FlashSale+"."+column.ID.Str()+" = "+table.FlashSaleVariant+"."+column.FlashSaleID.Str()+" AND "+table.FlashSale+"."+column.DeletedAt.Str()+" IS NULL").
 		Where(vq, varg).
 		Where(belowRegularPrice()).
+		Where(column.FlashUsed.Str()+" < "+column.FlashStock.Str()).
 		Where(sq1, sarg1).
 		Where(sq2, sarg2).
 		Order(table.FlashSale + "." + column.EndsAt.Str() + " ASC").
@@ -240,6 +243,7 @@ func (r *FlashSaleRepositoryImpl) FindActiveByVariantIDForUpdate(ctx context.Con
 	price := row.FlashPrice
 	variant.FlashSalePriceVal = &price
 	variant.FlashSaleAvailable = &avail
+	variant.FlashSaleEndsAt = &row.EndsAt
 	return nil
 }
 
@@ -277,9 +281,42 @@ func (r *FlashSaleRepositoryImpl) ReleaseFlash(ctx context.Context, db *gorm.DB,
 	return nil
 }
 
+// FindOverlapping returns the variants of the sale that are in another sale at the same time.
+func (r *FlashSaleRepositoryImpl) FindOverlapping(ctx context.Context, db *gorm.DB, variantIDs *[]int64, sale entity.FlashSale) error {
+	ids := make([]int64, 0, len(sale.Variants))
+	for _, variant := range sale.Variants {
+		ids = append(ids, variant.VariantID)
+	}
+	sameTime := db.Model(&entity.FlashSale{}).Select(column.ID.Str()).
+		Where(column.ID.Str()+" <> ?", sale.ID).
+		Where(column.StartsAt.Lt(sale.EndsAt)).
+		Where(column.EndsAt.Gt(sale.StartsAt))
+	err := db.WithContext(ctx).Model(&entity.FlashSaleVariant{}).
+		Where(column.VariantID.In(ids)).
+		Where(column.FlashSaleID.InSubquery(sameTime)).
+		Distinct().Pluck(column.VariantID.Str(), variantIDs).Error
+	if err != nil {
+		return errkit.AddFuncName(err, "repository.(*FlashSaleRepositoryImpl).FindOverlapping")
+	}
+	return nil
+}
+
 // belowRegularPrice keeps only promotions that are cheaper than the variant.
 // The reason this is checked on every read is because a seller can lower the regular price after the sale was created.
 func belowRegularPrice() string {
 	return table.FlashSaleVariant + "." + column.FlashPrice.Str() + " < (SELECT " + table.ProductVariant + "." + column.Price.Str() +
 		" FROM " + table.ProductVariant + " WHERE " + table.ProductVariant + "." + column.ID.Str() + " = " + table.FlashSaleVariant + "." + column.VariantID.Str() + ")"
+}
+
+// productsOnSale selects the products with a variant that has a flash price now.
+func productsOnSale(db *gorm.DB, now time.Time) *gorm.DB {
+	running := db.Model(&entity.FlashSale{}).Select(column.ID.Str()).
+		Where(column.StartsAt.Lt(now)).
+		Where(column.EndsAt.Gt(now))
+	variants := db.Model(&entity.FlashSaleVariant{}).Select(column.VariantID.Str()).
+		Where(column.FlashSaleID.InSubquery(running)).
+		Where(column.FlashUsed.Str() + " < " + column.FlashStock.Str()).
+		Where(belowRegularPrice())
+	return db.Model(&entity.ProductVariant{}).Select(column.ProductID.Str()).
+		Where(column.ID.InSubquery(variants))
 }

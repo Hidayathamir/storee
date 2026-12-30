@@ -83,6 +83,7 @@ type ListProductsRequest struct {
 	SellerID   *int64 `json:"seller_id"`
 	CategoryID *int64 `json:"category_id"`
 	Status     string `json:"status"      validate:"omitempty,oneof=draft active"`
+	OnSale     bool   `json:"on_sale"`
 	Cursor     string `json:"cursor"`
 	Limit      int    `json:"limit"       validate:"min=0"`
 	IsOwner    bool   `json:"-"`

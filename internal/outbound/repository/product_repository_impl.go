@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/Hidayathamir/storee/internal/entity"
 	"github.com/Hidayathamir/storee/pkg/constant/column"
@@ -96,7 +97,7 @@ func (r *ProductRepositoryImpl) FindByIDForUpdate(ctx context.Context, db *gorm.
 	return nil
 }
 
-func (r *ProductRepositoryImpl) FindPage(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, sellerID *int64, status string, cursor pagination.Cursor, hasCursor bool, limit int) error {
+func (r *ProductRepositoryImpl) FindPage(ctx context.Context, db *gorm.DB, productList *entity.ProductList, categoryID *int64, sellerID *int64, status string, onSale bool, cursor pagination.Cursor, hasCursor bool, limit int) error {
 	query := db.WithContext(ctx).Table(table.Product).
 		Order(column.CreatedAt.Desc()).
 		Order(column.ID.Desc()).
@@ -113,6 +114,9 @@ func (r *ProductRepositoryImpl) FindPage(ctx context.Context, db *gorm.DB, produ
 	if status != "" {
 		q, arg := column.Status.Eq(status)
 		query = query.Where(q, arg)
+	}
+	if onSale {
+		query = query.Where(column.ID.InSubquery(productsOnSale(db, time.Now())))
 	}
 	if hasCursor {
 		q, cAt, cID := column.KeysetBefore(cursor.CreatedAt, cursor.ID)

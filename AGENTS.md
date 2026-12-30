@@ -227,6 +227,14 @@ make migrate   # cmd/migrate -> pkg/migrate -> sql-migrate (library), Up only
 - Migration files live in `db/migrations/`, named `<timestamp>_<name>.sql`, with `-- +migrate Up` / `-- +migrate Down` sections.
 - `make migrate` only applies **Up** (all pending). It cannot roll back or show status; use `psql` against the `gorp_migrations` table for that.
 
+## Every fault gets a test
+
+When you find a fault, by hand or in any other way, a test was missing. Add it with the fix.
+
+- The test must fail without the fix.
+- Test the general scenario, not only the one page or value where you saw the fault.
+- This also counts for faults that you made yourself and fixed before the commit.
+
 ## Finding logs for one request
 
 Each container writes structured logs to stdout, and every line carries the request's `trace_id`. The trace id is returned to the caller as the **`X-Trace-ID`** response header.
