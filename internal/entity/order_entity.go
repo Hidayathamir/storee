@@ -134,6 +134,7 @@ type OrderReturn struct {
 	Reason     string    `gorm:"column:reason"`
 	Detail     string    `gorm:"column:detail"`
 	SellerNote string    `gorm:"column:seller_note"`
+	AdminNote  string    `gorm:"column:admin_note"`
 	Decision   string    `gorm:"column:decision"`
 	CreatedAt  time.Time `gorm:"column:created_at;autoCreateTime"`
 	UpdatedAt  time.Time `gorm:"column:updated_at;autoUpdateTime"`

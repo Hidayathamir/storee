@@ -44,9 +44,12 @@ type DisputeReturnRequest struct {
 	Note    string `json:"note" validate:"required,max=1000"`
 }
 
+// DecideReturnRequest approves or rejects a return. An admin must give a note, and
+// the buyer and the seller see it.
 type DecideReturnRequest struct {
-	Actor   Actor `json:"-"`
-	OrderID int64 `json:"-" validate:"required"`
+	Actor   Actor  `json:"-"`
+	OrderID int64  `json:"-"    validate:"required"`
+	Note    string `json:"note" validate:"omitempty,max=1000"`
 }
 
 type GetShipmentRequest struct {

@@ -103,11 +103,17 @@ func (u *ShipmentUsecaseImpl) ApproveReturn(ctx context.Context, req dto.DecideR
 	}
 
 	return u.answerReturn(ctx, req.OrderID, func(tx *gorm.DB, order *entity.Order) (entity.OrderReturn, error) {
-		if _, err := u.returnRole(ctx, tx, req.Actor, *order); err != nil {
+		isSeller, err := u.returnRole(ctx, tx, req.Actor, *order)
+		if err != nil {
 			return entity.OrderReturn{}, errkit.AddFuncName(err, caller)
 		}
 		if !isReturnOpen(*order) {
 			return entity.OrderReturn{}, errkit.AddFuncName(errReturnClosed(), caller)
+		}
+		if !isSeller {
+			if err := u.saveAdminNote(ctx, tx, order.ID, req.Note); err != nil {
+				return entity.OrderReturn{}, errkit.AddFuncName(err, caller)
+			}
 		}
 		ret, err := u.refundTx(ctx, tx, order)
 		if err != nil {
@@ -138,6 +144,9 @@ func (u *ShipmentUsecaseImpl) RejectReturn(ctx context.Context, req dto.DecideRe
 		}
 		if order.Status != entity.OrderStatusReturnDisputed {
 			return entity.OrderReturn{}, errkit.AddFuncName(errReturnClosed(), caller)
+		}
+		if err := u.saveAdminNote(ctx, tx, order.ID, req.Note); err != nil {
+			return entity.OrderReturn{}, errkit.AddFuncName(err, caller)
 		}
 		shipment := entity.Shipment{}
 		if err := u.ShipmentRepository.FindByOrderIDForUpdate(ctx, tx, &shipment, order.ID); err != nil {
@@ -294,6 +303,21 @@ func (u *ShipmentUsecaseImpl) saveReturn(ctx context.Context, tx *gorm.DB, order
 		return entity.OrderReturn{}, errkit.AddFuncName(err, caller)
 	}
 	return ret, nil
+}
+
+// saveAdminNote keeps the reason of an admin, because the buyer and the seller must
+// know why the money went to the other side.
+func (u *ShipmentUsecaseImpl) saveAdminNote(ctx context.Context, tx *gorm.DB, orderID int64, note string) error {
+	caller := "shipmentusecase.(*ShipmentUsecaseImpl).saveAdminNote"
+	note = strings.TrimSpace(note)
+	if note == "" {
+		err := errkit.SetMessage(errkit.SetCode(errors.New("give a reason for the decision"), http.StatusBadRequest), "give a reason for the decision")
+		return errkit.AddFuncName(err, caller)
+	}
+	if _, err := u.saveReturn(ctx, tx, orderID, func(ret *entity.OrderReturn) { ret.AdminNote = note }); err != nil {
+		return errkit.AddFuncName(err, caller)
+	}
+	return nil
 }
 
 // returnRole reports whether the actor answers a return request as a seller of the

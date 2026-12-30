@@ -82,6 +82,7 @@ func EntityOrderReturnToDtoReturnResponse(ret entity.OrderReturn, res *dto.Retur
 	res.Reason = ret.Reason
 	res.Detail = ret.Detail
 	res.SellerNote = ret.SellerNote
+	res.AdminNote = ret.AdminNote
 	res.Decision = ret.Decision
 	res.PhotoIDs = make([]int64, 0, len(ret.Photos))
 	for _, photo := range ret.Photos {

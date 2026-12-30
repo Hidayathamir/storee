@@ -77,7 +77,9 @@ func TestBanClosesTheShop(t *testing.T) {
 	requireStatus(t, http.StatusOK, s.buyer, http.MethodPost, fmt.Sprintf("/api/orders/%d/return", shipped.ID), dto.RequestReturnRequest{Reason: "damaged"})
 	requireOrderStatusSoon(t, s.buyer, shipped.ID, "return_disputed")
 	requireNotified(t, s.buyer, "order_return_disputed")
-	requireStatus(t, http.StatusOK, admin, http.MethodPost, fmt.Sprintf("/api/orders/%d/return/reject", shipped.ID), nil)
+	requireStatus(t, http.StatusBadRequest, admin, http.MethodPost, fmt.Sprintf("/api/orders/%d/return/reject", shipped.ID), nil)
+	requireStatus(t, http.StatusOK, admin, http.MethodPost, fmt.Sprintf("/api/orders/%d/return/reject", shipped.ID), dto.DecideReturnRequest{Note: "The photo shows no damage"})
+	require.Equal(t, "The photo shows no damage", getOrder(t, s.buyer, shipped.ID).Return.AdminNote)
 
 	// The end of the ban brings the products back, but not the draft or the orders.
 	for range 2 {

@@ -655,6 +655,12 @@ definitions:
     - discount_value
     - expires_at
     type: object
+  github_com_Hidayathamir_storee_internal_dto.DecideReturnRequest:
+    properties:
+      note:
+        maxLength: 1000
+        type: string
+    type: object
   github_com_Hidayathamir_storee_internal_dto.DeleteProductImageRequest:
     properties:
       image_id:
@@ -1362,6 +1368,8 @@ definitions:
     type: object
   github_com_Hidayathamir_storee_internal_dto.ReturnResponse:
     properties:
+      admin_note:
+        type: string
       created_at:
         type: string
       decision:
@@ -3714,6 +3722,11 @@ paths:
         name: id
         required: true
         type: integer
+      - description: Reason of an admin, for the buyer and the seller
+        in: body
+        name: request
+        schema:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.DecideReturnRequest'
       responses:
         "200":
           description: OK
@@ -3811,6 +3824,12 @@ paths:
         name: id
         required: true
         type: integer
+      - description: Reason of an admin, for the buyer and the seller
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Hidayathamir_storee_internal_dto.DecideReturnRequest'
       responses:
         "200":
           description: OK
