@@ -131,6 +131,7 @@ func main() {
 	violations = append(violations, checkErrorWrapping()...)
 	violations = append(violations, checkComments()...)
 	violations = append(violations, checkMigrationPath()...)
+	violations = append(violations, checkHostPorts(".")...)
 	violations = append(violations, checkLayerImports()...)
 	violations = append(violations, checkPerDomainOutbound()...)
 	violations = append(violations, checkTxScopedDB()...)
@@ -1429,6 +1430,44 @@ func checkComments() []string {
 }
 
 // sqlMigrateImport is the only library allowed to run migrations.
+// firstEphemeralPort is the start of the range that Linux gives to outgoing
+// connections (net.ipv4.ip_local_port_range).
+const firstEphemeralPort = 32768
+
+// hostPort reads the host side of a Compose port mapping, such as
+// "127.0.0.1:13001:3000" or "${APP_PORT:-23001}:3000".
+var hostPort = regexp.MustCompile(`"(?:[0-9.]+:)?(?:\$\{\w+:-)?(\d+)\}?:\d+(?:/\w+)?"`)
+
+// checkHostPorts keeps every published port below the ephemeral range. Any
+// program can hold a port of that range for a moment, and then the stack does
+// not start.
+func checkHostPorts(root string) []string {
+	var violations []string
+
+	files, err := filepath.Glob(filepath.Join(root, "docker-compose*.yml"))
+	if err != nil {
+		return []string{fmt.Sprintf("list compose files: %v", err)}
+	}
+	for _, file := range files {
+		content, err := os.ReadFile(file)
+		if err != nil {
+			violations = append(violations, fmt.Sprintf("read %s: %v", file, err))
+			continue
+		}
+		for i, line := range strings.Split(string(content), "\n") {
+			for _, match := range hostPort.FindAllStringSubmatch(line, -1) {
+				port, err := strconv.Atoi(match[1])
+				if err != nil || port >= firstEphemeralPort {
+					violations = append(violations, fmt.Sprintf(
+						"%s:%d publishes port %s - use a port below %d, Linux gives the higher ones to any program",
+						file, i+1, match[1], firstEphemeralPort))
+				}
+			}
+		}
+	}
+	return violations
+}
+
 const sqlMigrateImport = "github.com/rubenv/sql-migrate"
 
 // checkMigrationPath enforces the single migration path: cmd/migrate ->

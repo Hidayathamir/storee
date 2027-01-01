@@ -28,8 +28,8 @@ func TestDisposableKafkaReset(t *testing.T) {
 	port, err := exec.Command("docker", "compose", "-p", cfg.GetDatabaseName(),
 		"-f", "../../docker-compose.yml", "-f", "../../docker-compose.e2e.yml", "port", "kafka", "9093").Output()
 	require.NoError(t, err)
-	require.Equal(t, "127.0.0.1:39093", strings.TrimSpace(string(port)))
-	cfg.Set(config.KafkaBootstrapServers, "127.0.0.1:39093")
+	require.Equal(t, "127.0.0.1:19093", strings.TrimSpace(string(port)))
+	cfg.Set(config.KafkaBootstrapServers, "127.0.0.1:19093")
 	producer := provider.NewKafkaClientProducer(cfg)
 	defer producer.Close()
 	for _, kind := range []string{"single", "batch"} {

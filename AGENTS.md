@@ -139,6 +139,12 @@ Only `internal/config` may call `os.Getenv`/`os.LookupEnv`/`os.Environ`. Every o
 
 **Enforced** via `make check-rules` (`scripts/checkrules`): a direct env read outside `internal/config` in `internal/`, `pkg/`, or `cmd/` fails.
 
+## Published ports — below 32768
+
+A port that a `docker-compose*.yml` file publishes must be below 32768. Linux gives the higher ports to any program, so the stack sometimes does not start.
+
+**Enforced** via `make check-rules` (`scripts/checkrules`): a published port of 32768 or higher fails.
+
 ## Error handling — tagged via `pkg/errkit`
 
 Errors carry their HTTP status, a client-facing message, and the call site that produced them, all handled centrally by `pkg/errkit`. Non-retryable errors for Kafka are marked with `errkit.WrapNonRetryable` / read back with `errkit.IsNonRetryable` (see the `kafka-error-handling` skill → "Error Classification"). Details live in the `architecture` skill → "Error handling".

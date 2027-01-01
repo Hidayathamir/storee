@@ -25,8 +25,8 @@ func DisposableStorage(t *testing.T, root string) *config.Config {
 	port, err := exec.Command("docker", "--context", "default", "compose", "-p", cfg.GetDatabaseName(),
 		"-f", filepath.Join(root, "docker-compose.yml"), "-f", filepath.Join(root, "docker-compose.e2e.yml"), "port", "minio", "9000").Output()
 	require.NoError(t, err)
-	require.Equal(t, "127.0.0.1:39100", strings.TrimSpace(string(port)))
-	cfg.Set(config.AWSBaseEndpoint, "http://127.0.0.1:39100")
+	require.Equal(t, "127.0.0.1:19100", strings.TrimSpace(string(port)))
+	cfg.Set(config.AWSBaseEndpoint, "http://127.0.0.1:19100")
 	cfg.Set(config.AWSExternalEndpoint, "")
 	return cfg
 }

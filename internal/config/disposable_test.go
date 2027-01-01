@@ -21,5 +21,5 @@ func TestDisposableTestConfig(t *testing.T) {
 	t.Setenv("REDIS_HOST", "shared")
 	cfg := config.DisposableTestConfig(false)
 	require.Equal(t, "e2e_0123456789abcdef", cfg.GetDatabaseName())
-	require.Equal(t, "127.0.0.1:36379", cfg.GetRedisAddr())
+	require.Equal(t, "127.0.0.1:16379", cfg.GetRedisAddr())
 }
