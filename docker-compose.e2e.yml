@@ -3,6 +3,8 @@ x-test-env: &test-env
   DATABASE_PASSWORD: ${E2E_RUN_ID}
   REDIS_PASSWORD: ${E2E_RUN_ID}
   APP_ENV: development
+  # The reason events go out every second is because each test waits for them, and the normal 5 seconds make the suite slow.
+  OUTBOX_POLL_INTERVAL_SECONDS: "1"
   AUTH_ENFORCE_EMAIL_VERIFICATION: "false"
   EMAIL_SMTP_HOST: mailpit
   EMAIL_SMTP_PORT: "1025"
