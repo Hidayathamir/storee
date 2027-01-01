@@ -43,3 +43,28 @@ func TestSyncedMakefileHasEveryRule(t *testing.T) {
 	run("make", "run")
 	require.Equal(t, ".githooks\n", run("git", "config", "--local", "core.hooksPath"))
 }
+
+func TestMergeAgentsKeepsOneRuleBlock(t *testing.T) {
+	block := func(rules string) string { return agentsStart + "\n" + rules + "\n" + agentsEnd }
+	template := "# Template\n" + block("new rule") + "\ntemplate prose\n"
+	for name, target := range map[string]string{
+		"one block":               "# Mine\n\n" + block("old rule") + "\n\nmy prose\n",
+		"many blocks":             "# Mine\n\n" + block("old rule") + "\n\nmy prose\n\n" + block("old rule") + "\n\n" + block("old rule") + "\n",
+		"single end before block": "# Mine\n\nmy prose\n" + agentsEnd + "\n\n" + block("old rule") + "\n\n" + block("old rule") + "\n",
+		"single start at the end": "# Mine\n\n" + block("old rule") + "\n\nmy prose\n" + agentsStart + "\n",
+		"no block":                "# Mine\n\nmy prose\n",
+		"only a single end":       "# Mine\n\nmy prose\n" + agentsEnd + "\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			merged, _ := mergeAgents(target, template)
+			require.Equal(t, 1, strings.Count(merged, agentsStart), merged)
+			require.Equal(t, 1, strings.Count(merged, agentsEnd), merged)
+			require.Contains(t, merged, block("new rule"))
+			require.Contains(t, merged, "my prose")
+			require.NotContains(t, merged, "old rule")
+			require.NotContains(t, merged, "template prose")
+			again, _ := mergeAgents(merged, template)
+			require.Equal(t, merged, again, "a second sync must change nothing")
+		})
+	}
+}
