@@ -8,13 +8,12 @@ RUN go mod download
 
 COPY . .
 
-RUN CGO_ENABLED=0 go build -trimpath -o /out/webserver ./cmd/webserver \
- && CGO_ENABLED=0 go build -trimpath -o /out/workerconsumer ./cmd/workerconsumer \
- && CGO_ENABLED=0 go build -trimpath -o /out/workerproducer ./cmd/workerproducer \
- && CGO_ENABLED=0 go build -trimpath -o /out/workeridempotencycleaner ./cmd/workeridempotencycleaner \
- && CGO_ENABLED=0 go build -trimpath -o /out/workerorderexpiry ./cmd/workerorderexpiry \
- && CGO_ENABLED=0 go build -trimpath -o /out/migrate ./cmd/migrate \
- && CGO_ENABLED=0 go build -trimpath -o /out/seed ./cmd/seed
+# The reason BUILD_CPUS exists is because a container build is outside every processor limit of the host; 0 uses all cores.
+ARG BUILD_CPUS=0
+
+# The reason the Go cache is mounted is because a code change otherwise compiles every dependency again.
+RUN --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 GOMAXPROCS=$BUILD_CPUS go build -trimpath -o /out/ ./cmd/...
 
 FROM alpine:3.22
 
