@@ -89,6 +89,7 @@ func newProductReviewUsecase(t *testing.T) productReviewFakes {
 	}
 	changed := newChangedMock()
 	notices := &mock.NotificationUsecaseMock{
+		RecordReviewReceivedFunc: func(context.Context, dto.ReviewReceivedEvent) error { return nil },
 		RecordReviewReplyFunc: func(context.Context, dto.ReviewRepliedEvent) error { return nil },
 	}
 	u := &productreviewusecase.ProductReviewUsecaseImpl{

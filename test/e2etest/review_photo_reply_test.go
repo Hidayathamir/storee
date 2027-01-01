@@ -48,6 +48,12 @@ func TestReviewPhotosAndReply(t *testing.T) {
 		require.Len(t, items, 1)
 		return items[0]
 	}
+	requireStatus(t, http.StatusOK, s.buyer, http.MethodPut, review, dto.UpdateProductReviewRequest{Rating: 2, ReviewText: "broken"})
+	received := newsOf(t, s.owner, entity.NotificationTypeReviewReceived)
+	require.Len(t, received, 1, "a changed review is no news")
+	require.Equal(t, "A buyer gave Quokka Lamp 2 of 5 stars.", received[0].Message)
+	require.Equal(t, productID, received[0].ProductID)
+	require.Empty(t, newsOf(t, s.rival, entity.NotificationTypeReviewReceived))
 	require.Empty(t, list().Photos)
 	require.NotEmpty(t, list().Author.Name)
 
@@ -91,12 +97,7 @@ func TestReviewPhotosAndReply(t *testing.T) {
 	require.Equal(t, before.UpdatedAt, list().UpdatedAt, "a reply does not change the review")
 	reply.Text = "We send a new lamp today."
 	requireStatus(t, http.StatusOK, s.owner, http.MethodPut, review+"/reply", reply)
-	news := []dto.NotificationResponse{}
-	for _, item := range listNotifications(t, s.buyer).Items {
-		if item.Type == entity.NotificationTypeReviewReplied {
-			news = append(news, item)
-		}
-	}
+	news := newsOf(t, s.buyer, entity.NotificationTypeReviewReplied)
 	require.Len(t, news, 1, "only the first reply is news")
 	require.Equal(t, productID, news[0].ProductID)
 	require.Zero(t, news[0].OrderID)
@@ -141,4 +142,16 @@ func TestReviewPhotosAndReply(t *testing.T) {
 	require.Zero(t, left)
 	status, _ = fileOf(t, photos[1].URL)
 	require.NotEqual(t, http.StatusOK, status)
+}
+
+// newsOf returns the notifications of one type.
+func newsOf(t *testing.T, token string, notificationType string) []dto.NotificationResponse {
+	t.Helper()
+	news := []dto.NotificationResponse{}
+	for _, item := range listNotifications(t, token).Items {
+		if item.Type == notificationType {
+			news = append(news, item)
+		}
+	}
+	return news
 }

@@ -34,6 +34,19 @@ func (u *NotificationUsecaseMwLogger) Record(ctx context.Context, req dto.OrderS
 	return err
 }
 
+func (u *NotificationUsecaseMwLogger) RecordReviewReceived(ctx context.Context, req dto.ReviewReceivedEvent) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := u.Next.RecordReviewReceived(ctx, req)
+	telemetry.RecordError(span, err)
+	fields := logrus.Fields{
+		"req": req,
+	}
+	logkit.LogMw(ctx, fields, err)
+	return err
+}
+
 func (u *NotificationUsecaseMwLogger) RecordReviewReply(ctx context.Context, req dto.ReviewRepliedEvent) error {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()

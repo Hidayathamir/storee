@@ -189,7 +189,11 @@ func TestNotificationSignal(t *testing.T) {
 	var productID int64
 	require.NoError(t, db.Raw("select id from products where slug = 'quokka-lamp'").Scan(&productID).Error)
 	reviews := fmt.Sprintf("/api/products/%d/reviews", productID)
+	shop := open(s.owner)
+	time.Sleep(time.Second)
 	id := createdID(t, s.buyer, reviews, dto.CreateProductReviewRequest{Rating: 5})
+	signal(shop, 2*time.Second)
+	require.Contains(t, types(s.owner), entity.NotificationTypeReviewReceived)
 	require.Eventually(t, func() bool {
 		return slices.Contains(types(s.buyer), entity.NotificationTypeOrderCompleted)
 	}, 30*time.Second, 500*time.Millisecond)
