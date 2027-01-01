@@ -10,11 +10,11 @@ x-test-env: &test-env
   EMAIL_SMTP_PORT: "1025"
   EMAIL_SMTP_USERNAME: ""
   EMAIL_SMTP_PASSWORD: ""
-  AWS_EXTERNAL_ENDPOINT: http://127.0.0.1:33001
+  AWS_EXTERNAL_ENDPOINT: http://127.0.0.1:13001
 
 services:
   webserver:
-    ports: !override ["127.0.0.1:33001:3000"]
+    ports: !override ["127.0.0.1:13001:3000"]
     environment:
       <<: *test-env
       AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:?run scripts/dev/e2e.sh}
@@ -37,17 +37,17 @@ services:
       POSTGRES_PASSWORD: ${E2E_RUN_ID}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d e2e_${E2E_RUN_ID}"]
-    ports: ["127.0.0.1:35432:5432"]
+    ports: ["127.0.0.1:15432:5432"]
   redis:
     command: ["redis-server", "--requirepass", "${E2E_RUN_ID}"]
     healthcheck:
       test: ["CMD", "redis-cli", "-a", "${E2E_RUN_ID}", "ping"]
-    ports: ["127.0.0.1:36379:6379"]
+    ports: ["127.0.0.1:16379:6379"]
   elasticsearch:
-    ports: ["127.0.0.1:39200:9200"]
+    ports: ["127.0.0.1:19200:9200"]
   kafka:
-    ports: ["127.0.0.1:39093:9093"]
+    ports: ["127.0.0.1:19093:9093"]
   mailpit:
-    ports: ["127.0.0.1:38025:8025"]
+    ports: ["127.0.0.1:18025:8025"]
   minio:
-    ports: ["127.0.0.1:39100:9000"]
+    ports: ["127.0.0.1:19100:9000"]

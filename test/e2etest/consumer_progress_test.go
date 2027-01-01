@@ -22,7 +22,7 @@ var consumedTopics = map[string]string{
 // kafkaAdmin is shared, because every cleanup asks it and a new connection costs time.
 var kafkaAdmin = sync.OnceValues(func() (*kadm.Client, error) {
 	// The reason the published port is used is because the containers advertise kafka:29092, which only resolves inside Compose.
-	return kadm.NewOptClient(kgo.SeedBrokers("127.0.0.1:39093"))
+	return kadm.NewOptClient(kgo.SeedBrokers("127.0.0.1:19093"))
 })
 
 func consumerLags() (kadm.DescribedGroupLags, error) {

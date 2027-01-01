@@ -20,7 +20,7 @@ export AUTH_JWT_SECRET AUTH_JWT_ISSUER="e2e_${E2E_RUN_ID}"
 export COMPOSE_PROJECT_NAME="e2e_${E2E_RUN_ID}"
 export COMPOSE_FILES="docker-compose.yml -f docker-compose.e2e.yml"
 export COMPOSE_PROFILES=""
-export APP_PORT=33001 KAFKA_HOST_PORT=39093 RATELIMIT_ENABLED=false
+export APP_PORT=13001 KAFKA_HOST_PORT=19093 RATELIMIT_ENABLED=false
 export AWS_EXTERNAL_ENDPOINT="http://127.0.0.1:${APP_PORT}"
 # The reason a wrapper builds the Compose args is because make, e2e scripts, and trace-logs must all select the same project, files, and profiles.
 compose() {
@@ -69,7 +69,7 @@ compose exec -T kafka bash -ec '
 	done
 ' bash "${topics[@]}"
 
-make run-all COMPOSE_PROJECT_NAME="$COMPOSE_PROJECT_NAME" COMPOSE_FILES="$COMPOSE_FILES" COMPOSE_PROFILES= APP_PORT=33001 KAFKA_HOST_PORT=39093
+make run-all COMPOSE_PROJECT_NAME="$COMPOSE_PROJECT_NAME" COMPOSE_FILES="$COMPOSE_FILES" COMPOSE_PROFILES= APP_PORT=13001 KAFKA_HOST_PORT=19093
 compose exec -T redis redis-cli -a "$E2E_RUN_ID" SET e2e:owner "$COMPOSE_PROJECT_NAME"
 
 # The reason we create empty topics is because cleanup checks consumer progress before the first test publishes anything.

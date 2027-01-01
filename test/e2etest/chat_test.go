@@ -238,7 +238,7 @@ func TestChatPhotoIsPrivate(t *testing.T) {
 	// The storage itself refuses a reader without credentials.
 	chat := entity.Chat{}
 	require.NoError(t, db.First(&chat, ids[0]).Error)
-	res, err := http.Get("http://127.0.0.1:39100/chat-photo/" + *chat.PhotoKey)
+	res, err := http.Get("http://127.0.0.1:19100/chat-photo/" + *chat.PhotoKey)
 	require.NoError(t, err)
 	require.NoError(t, res.Body.Close())
 	require.Equal(t, http.StatusForbidden, res.StatusCode)

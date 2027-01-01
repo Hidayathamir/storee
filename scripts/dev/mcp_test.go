@@ -31,7 +31,7 @@ func TestAgentToolsUseDevelopmentPorts(t *testing.T) {
 		return string(out)
 	}
 	require.Contains(t, run("dbhub"), "@localhost:"+published("DB_HOST_PORT")+"/")
-	require.Contains(t, run("dbhub", "DB_HOST_PORT=35432"), "@localhost:35432/")
+	require.Contains(t, run("dbhub", "DB_HOST_PORT=15432"), "@localhost:15432/")
 	require.Contains(t, run("kafka"), "brokers=localhost:"+published("KAFKA_HOST_PORT")+"\n")
-	require.Contains(t, run("kafka", "KAFKA_HOST_PORT=39093"), "brokers=localhost:39093\n")
+	require.Contains(t, run("kafka", "KAFKA_HOST_PORT=19093"), "brokers=localhost:19093\n")
 }
