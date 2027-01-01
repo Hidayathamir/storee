@@ -19,7 +19,8 @@
 //	-force          overwrite existing opencode.jsonc even if it differs
 //
 // What syncs (rules only, never domain code):
-//   - scripts/checkrules/**, scripts/checkcommitmsg/**, scripts/addfuncname/**
+//   - scripts/checkrules/**, scripts/checkcommitmsg/**, scripts/addfuncname/**,
+//     scripts/checkhooks/**
 //   - .githooks/**, .golangci.yml
 //   - Makefile: the variables and targets listed in makeVariables and
 //     makeTargets (appended if missing)
@@ -51,6 +52,7 @@ var ruleFiles = []string{
 	"scripts/checkrules",
 	"scripts/checkcommitmsg",
 	"scripts/addfuncname",
+	"scripts/checkhooks",
 	"scripts/syncrules",
 	".githooks",
 	".golangci.yml",
@@ -464,13 +466,31 @@ func mergeAgents(target, template string) (string, string) {
 		// No markers in the template: fall back to verbatim (target is new).
 		return template, ""
 	}
-	s := strings.Index(target, agentsStart)
-	e := strings.Index(target, agentsEnd)
-	if s < 0 || e < 0 || e < s {
-		return strings.TrimRight(target, "\n") + "\n\n" + block + "\n",
-			"AGENTS.md: no sync markers; appended rule block at end"
+	before, rest, found := strings.Cut(target, agentsStart)
+	_, after, closed := strings.Cut(rest, agentsEnd)
+	if !found || !closed {
+		return dropMarkers(target) + "\n\n" + block + "\n",
+			"AGENTS.md: no complete rule block; appended one at end, remove old rules by hand"
 	}
-	return target[:s] + block + target[e+len(agentsEnd):], ""
+	// The reason later blocks are removed is because an old copy of a rule can contradict the new one.
+	for {
+		head, tail, more := strings.Cut(after, agentsStart)
+		_, tail, ended := strings.Cut(tail, agentsEnd)
+		if !more || !ended {
+			break
+		}
+		after = strings.TrimRight(head, "\n") + "\n" + strings.TrimLeft(tail, "\n")
+	}
+	// The reason single markers are removed is because the next sync would pair them with the wrong block.
+	return strings.ReplaceAll(before, agentsEnd+"\n", "") + block + strings.TrimRight(dropMarkers(after), "\n") + "\n", ""
+}
+
+func dropMarkers(text string) string {
+	for _, marker := range []string{agentsStart, agentsEnd} {
+		text = strings.ReplaceAll(text, marker+"\n", "")
+		text = strings.ReplaceAll(text, marker, "")
+	}
+	return strings.TrimRight(text, "\n")
 }
 
 func activateHooks(dir string) error {
