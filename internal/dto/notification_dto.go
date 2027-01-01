@@ -79,6 +79,14 @@ type ReviewRepliedEvent struct {
 	ProductName string `json:"product_name" validate:"required"`
 }
 
+// ReviewReceivedEvent tells a seller that a buyer wrote a review.
+type ReviewReceivedEvent struct {
+	UserID      int64  `json:"user_id"      validate:"required"`
+	ProductID   int64  `json:"product_id"   validate:"required"`
+	ProductName string `json:"product_name" validate:"required"`
+	Rating      int    `json:"rating"       validate:"required"`
+}
+
 // ProductRemovedEvent tells a seller that an admin took a product down.
 type ProductRemovedEvent struct {
 	UserID      int64  `json:"user_id"      validate:"required"`

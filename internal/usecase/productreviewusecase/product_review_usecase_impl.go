@@ -7,12 +7,14 @@ import (
 
 	"github.com/Hidayathamir/storee/internal/dto"
 	"github.com/Hidayathamir/storee/internal/entity"
+	"github.com/Hidayathamir/storee/pkg/ctx/ctxtx"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/Hidayathamir/storee/pkg/pagination"
 	"github.com/Hidayathamir/storee/pkg/validatorkit"
 	"gorm.io/gorm"
 )
 
+// Create stores the review and tells the seller. A later change of the review is no news.
 func (u *ProductReviewUsecaseImpl) Create(ctx context.Context, req dto.CreateProductReviewRequest) (dto.ProductReviewResponse, error) {
 	err := validatorkit.Validate.Struct(&req)
 	if err != nil {
@@ -20,8 +22,9 @@ func (u *ProductReviewUsecaseImpl) Create(ctx context.Context, req dto.CreatePro
 		return dto.ProductReviewResponse{}, errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).Create")
 	}
 
-	if err := u.ensureProductExists(ctx, req.ProductID, "productreviewusecase.(*ProductReviewUsecaseImpl).Create"); err != nil {
-		return dto.ProductReviewResponse{}, err
+	product := entity.Product{}
+	if err := u.ProductRepository.FindByID(ctx, u.DB, &product, req.ProductID); err != nil {
+		return dto.ProductReviewResponse{}, errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).Create")
 	}
 
 	review := entity.ProductReview{
@@ -31,7 +34,9 @@ func (u *ProductReviewUsecaseImpl) Create(ctx context.Context, req dto.CreatePro
 		ReviewText: req.ReviewText,
 	}
 
+	txCtx := ctx
 	err = u.DB.Transaction(func(tx *gorm.DB) error {
+		txCtx = ctxtx.WithTx(ctx, tx)
 		count, cerr := u.ProductReviewRepository.CountCompletedPurchase(ctx, tx, req.ProductID, req.UserID)
 		if cerr != nil {
 			return errkit.AddFuncName(cerr, "productreviewusecase.(*ProductReviewUsecaseImpl).Create")
@@ -46,11 +51,19 @@ func (u *ProductReviewUsecaseImpl) Create(ctx context.Context, req dto.CreatePro
 		if err := u.ProductChangedProducer.SendProductChanged(ctx, tx, &dto.ProductChangedEvent{ProductID: req.ProductID}); err != nil {
 			return errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).Create")
 		}
+		if product.SellerID == nil {
+			return nil
+		}
+		event := dto.ReviewReceivedEvent{UserID: *product.SellerID, ProductID: product.ID, ProductName: product.Name, Rating: review.Rating}
+		if err := u.NotificationUsecase.RecordReviewReceived(txCtx, event); err != nil {
+			return errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).Create")
+		}
 		return nil
 	})
 	if err != nil {
 		return dto.ProductReviewResponse{}, errkit.AddFuncName(err, "productreviewusecase.(*ProductReviewUsecaseImpl).Create")
 	}
+	ctxtx.RunAfterCommitHooks(txCtx)
 
 	return u.response(ctx, review, "productreviewusecase.(*ProductReviewUsecaseImpl).Create")
 }
@@ -180,15 +193,6 @@ func (u *ProductReviewUsecaseImpl) ensureProductVisible(ctx context.Context, pro
 	}
 	if product.Status != entity.ProductStatusActive && !actor.Manages(product.SellerID) {
 		err := errkit.SetMessage(errkit.SetCode(errors.New("product not found"), http.StatusNotFound), "product not found")
-		return errkit.AddFuncName(err, caller)
-	}
-	return nil
-}
-
-func (u *ProductReviewUsecaseImpl) ensureProductExists(ctx context.Context, productID int64, caller string) error {
-	product := entity.Product{}
-	err := u.ProductRepository.FindByID(ctx, u.DB, &product, productID)
-	if err != nil {
 		return errkit.AddFuncName(err, caller)
 	}
 	return nil

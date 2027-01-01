@@ -28,6 +28,7 @@ func (n *Notification) TableName() string {
 type NotificationList []Notification
 
 const (
+	NotificationTypeReviewReceived = "review_received"
 	NotificationTypeReviewReplied  = "review_replied"
 	NotificationTypeProductRemoved = "product_removed"
 

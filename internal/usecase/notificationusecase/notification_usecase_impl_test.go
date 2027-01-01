@@ -170,6 +170,20 @@ func TestNotificationUsecaseImpl_Record_KnowsEveryEvent(t *testing.T) {
 	}
 }
 
+func TestNotificationUsecaseImpl_RecordReviewReceived(t *testing.T) {
+	f := newNotificationUsecase(t)
+	f.Notification.CreateFunc = func(context.Context, *gorm.DB, *entity.Notification) error { return nil }
+	require.NoError(t, f.Usecase.RecordReviewReceived(context.Background(), dto.ReviewReceivedEvent{UserID: 7, ProductID: 5, ProductName: "Lamp", Rating: 2}))
+	require.Equal(t, entity.Notification{
+		UserID: 7, ProductID: 5, Type: entity.NotificationTypeReviewReceived,
+		Title: "New review", Message: "A buyer gave Lamp 2 of 5 stars.",
+	}, *f.Notification.CreateCalls()[0].Notification)
+
+	err := f.Usecase.RecordReviewReceived(context.Background(), dto.ReviewReceivedEvent{UserID: 7})
+	require.Equal(t, http.StatusBadRequest, errkit.GetHTTPError(err).HTTPCode)
+	require.Len(t, f.Notification.CreateCalls(), 1)
+}
+
 func TestNotificationUsecaseImpl_RecordReviewReply(t *testing.T) {
 	f := newNotificationUsecase(t)
 	f.Notification.CreateFunc = func(context.Context, *gorm.DB, *entity.Notification) error { return nil }

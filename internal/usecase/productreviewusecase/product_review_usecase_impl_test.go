@@ -36,6 +36,42 @@ func TestProductReviewUsecaseImpl_Create_Success_CompletedBuyer(t *testing.T) {
 	require.NoError(t, f.DB.ExpectationsWereMet())
 }
 
+func TestProductReviewUsecaseImpl_Create_TellsTheSeller(t *testing.T) {
+	seller := int64(9)
+	create := func(f productReviewFakes) error {
+		f.Review.CreateFunc = func(context.Context, *gorm.DB, *entity.ProductReview) error { return nil }
+		_, err := f.Usecase.Create(context.Background(), dto.CreateProductReviewRequest{ProductID: 5, UserID: 1, Rating: 2})
+		return err
+	}
+	ownedBy := func(f productReviewFakes, sellerID *int64) {
+		f.Product.FindByIDFunc = func(_ context.Context, _ *gorm.DB, product *entity.Product, id int64) error {
+			*product = entity.Product{ID: id, Name: "Lamp", SellerID: sellerID}
+			return nil
+		}
+	}
+
+	f := newProductReviewUsecase(t)
+	ownedBy(f, &seller)
+	stubBeginCommit(f)
+	require.NoError(t, create(f))
+	require.Len(t, f.Notices.RecordReviewReceivedCalls(), 1)
+	require.Equal(t, dto.ReviewReceivedEvent{UserID: seller, ProductID: 5, ProductName: "Lamp", Rating: 2}, f.Notices.RecordReviewReceivedCalls()[0].Req)
+
+	f = newProductReviewUsecase(t)
+	ownedBy(f, nil)
+	stubBeginCommit(f)
+	require.NoError(t, create(f))
+	require.Empty(t, f.Notices.RecordReviewReceivedCalls(), "a product without a seller has nobody to tell")
+
+	f = newProductReviewUsecase(t)
+	ownedBy(f, &seller)
+	f.Notices.RecordReviewReceivedFunc = func(context.Context, dto.ReviewReceivedEvent) error { return errors.New("no database") }
+	f.DB.ExpectBegin()
+	f.DB.ExpectRollback()
+	require.Error(t, create(f))
+	require.NoError(t, f.DB.ExpectationsWereMet(), "the review and the news are stored together")
+}
+
 func TestProductReviewUsecaseImpl_Create_Fail_NoCompletedPurchase(t *testing.T) {
 	f := newProductReviewUsecase(t)
 	f.DB.ExpectBegin()

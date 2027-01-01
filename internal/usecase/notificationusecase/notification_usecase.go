@@ -14,6 +14,7 @@ import (
 
 type NotificationUsecase interface {
 	Record(ctx context.Context, req dto.OrderStatusEvent) error
+	RecordReviewReceived(ctx context.Context, req dto.ReviewReceivedEvent) error
 	RecordReviewReply(ctx context.Context, req dto.ReviewRepliedEvent) error
 	RecordProductRemoved(ctx context.Context, req dto.ProductRemovedEvent) error
 	List(ctx context.Context, req dto.ListNotificationsRequest) (dto.ListNotificationsResponse, error)
