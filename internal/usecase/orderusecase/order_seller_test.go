@@ -87,6 +87,27 @@ func TestOrderUsecaseImpl_Create_OneOrderPerShop(t *testing.T) {
 	}
 }
 
+func TestOrderUsecaseImpl_Create_OnlyForTheTotalThatTheBuyerSaw(t *testing.T) {
+	total := func(seen int64) *int64 { return &seen }
+	f := twoShopCart(t)
+	res, err := f.Usecase.Create(context.Background(), dto.CreateOrderRequest{UserID: 1, AddressID: 5, ExpectedTotal: total(374000)})
+	require.NoError(t, err)
+	assert.Equal(t, int64(374000), res.Total)
+
+	for _, seen := range []int64{0, 373999, 374001} {
+		f := twoShopCart(t)
+		f.DB.MatchExpectationsInOrder(false)
+		f.DB.ExpectRollback()
+		_, err := f.Usecase.Create(context.Background(), dto.CreateOrderRequest{UserID: 1, AddressID: 5, ExpectedTotal: total(seen)})
+		require.Error(t, err)
+		assert.Equal(t, http.StatusConflict, errkit.GetHTTPError(err).HTTPCode)
+		assert.Equal(t, "price changed during checkout", errkit.GetHTTPError(err).Message)
+		assert.Empty(t, f.Order.CreateCalls())
+		assert.Empty(t, f.Variant.DecrementStockCalls())
+		assert.Empty(t, f.Cart.ClearItemsByCartIDCalls())
+	}
+}
+
 func TestOrderUsecaseImpl_Create_ShippingPerShop(t *testing.T) {
 	f := twoShopCart(t)
 	find := f.Product.FindByIDForUpdateFunc

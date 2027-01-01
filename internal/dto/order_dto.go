@@ -165,6 +165,7 @@ type CreateOrderRequest struct {
 	ShippingVoucherCode string           `json:"shipping_voucher_code" validate:"omitempty,max=100"`
 	Shipping            []ShippingChoice `json:"shipping"              validate:"omitempty,dive"`
 	ItemIDs             []int64          `json:"item_ids"              validate:"omitempty,max=200,unique"`
+	ExpectedTotal       *int64           `json:"expected_total"        validate:"omitempty,min=0"`
 }
 
 type GetOrderRequest struct {

@@ -184,6 +184,7 @@ Release the old `storee-web` too. `storee-new-data.dump` keeps the lost data, so
 - `workerorderexpiry` does all steps that depend on a deadline, so it must run.
 - A free shipping voucher (`discount_type` `shipping`) lowers the shipping cost by at most `discount_value`. Only an admin can make one, and the platform pays for it. A buyer can use one free shipping voucher (`shipping_voucher_code`) and one discount voucher (`voucher_code`) in the same checkout.
 - A buyer can buy a part of the cart: `item_ids` in `POST /api/orders`, `POST /api/cart/preview` and `GET /api/cart/vouchers`. Without it, all items count. The other items stay in the cart.
+- A buyer pays only the total that they saw: the website sends it as `expected_total` in `POST /api/orders`. With another total the API answers 409 `price changed during checkout`, and no order is made. Without the field there is no check.
 - A phone number in an address has 9 to 16 digits, and `+` can be the first character.
 - `GET /api/cart/vouchers` lists the vouchers of the platform and of the shops in the cart, with the money that each one saves now. Vouchers that the buyer used up are left out. A voucher that the cart cannot use yet has a reason.
 - `per_user_limit` (1 to 5, default 1) limits how often one buyer can use a voucher. A cancelled order gives the use back.

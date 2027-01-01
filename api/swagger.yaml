@@ -479,6 +479,9 @@ definitions:
     properties:
       address_id:
         type: integer
+      expected_total:
+        minimum: 0
+        type: integer
       item_ids:
         items:
           type: integer
