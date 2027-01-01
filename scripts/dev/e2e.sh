@@ -10,6 +10,8 @@ if [[ -n ${DOCKER_HOST:-} || -n ${DOCKER_CONTEXT:-} ]]; then
 	exit 2
 fi
 cd "$(dirname "$0")/../.."
+# The reason the input moves to another number is because the Docker commands below would read it, and "serve" needs it to know when to stop.
+exec 3<&0 </dev/null
 
 printf -v E2E_RUN_ID '%04x%04x%04x%04x' "$RANDOM" "$RANDOM" "$RANDOM" "$RANDOM"
 export E2E_RUN_ID DOCKER_CONTEXT=default
@@ -99,6 +101,13 @@ if ! compose exec -T minio sh -c 'mc alias set h http://127.0.0.1:9000 "$MINIO_R
 	exit 1
 fi
 echo "    storage bucket ready"
+
+if [[ ${1:-} == serve ]]; then
+	compose run --rm seed
+	echo "STACK READY at ${BASE}. Close the input (Ctrl+D) to remove it."
+	cat <&3 >/dev/null
+	exit
+fi
 
 if [[ ${1:-} == smoke ]]; then
 	bash scripts/dev/smoke.sh

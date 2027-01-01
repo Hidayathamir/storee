@@ -29,6 +29,8 @@ services:
     environment: *test-env
   migrate:
     environment: *test-env
+  seed:
+    environment: *test-env
   postgres:
     environment:
       POSTGRES_DB: e2e_${E2E_RUN_ID}
