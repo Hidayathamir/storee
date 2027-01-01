@@ -98,9 +98,10 @@ func parseRetryAfter(value string) int {
 // behaviour can be exercised without redis.
 func NewRateLimit(max int, expiration time.Duration, keyGenerator func(*fiber.Ctx) string, storage fiber.Storage) fiber.Handler {
 	return limiter.New(limiter.Config{
-		Max:          max,
-		Expiration:   expiration,
-		KeyGenerator: keyGenerator,
+		Max:        max,
+		Expiration: expiration,
+		// The reason the key is copied is because Fiber uses the memory of a request again, and a stored key would then change to the key of another client.
+		KeyGenerator: func(ctx *fiber.Ctx) string { return strings.Clone(keyGenerator(ctx)) },
 		Storage:      storage,
 		LimitReached: func(ctx *fiber.Ctx) error {
 			err := errkit.SetMessage(errkit.SetCode(fmt.Errorf("too many requests"), http.StatusTooManyRequests), "too many requests")

@@ -20,7 +20,7 @@ func NewCORS(cfg *config.Config) fiber.Handler {
 		AllowOrigins:     sanitizeOrigins(origins),
 		AllowMethods:     "GET,POST,PUT,PATCH,DELETE,HEAD,OPTIONS",
 		AllowHeaders:     "Origin, Content-Type, Accept, Authorization",
-		ExposeHeaders:    "X-Trace-Id",
+		ExposeHeaders:    "X-Trace-Id, Retry-After",
 		AllowCredentials: allowsCredentials(origins),
 	})
 	// The reason Vary is stamped here is because shared caches must key on Origin whenever the allow-origin varies by request.

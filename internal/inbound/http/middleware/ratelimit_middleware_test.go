@@ -18,6 +18,7 @@ import (
 	"github.com/Hidayathamir/storee/internal/provider"
 	"github.com/Hidayathamir/storee/pkg/errkit"
 	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/utils"
 	"github.com/redis/go-redis/v9"
 	"github.com/spf13/viper"
 	"github.com/stretchr/testify/assert"
@@ -104,6 +105,21 @@ func TestNewRateLimitSeparatesKeys(t *testing.T) {
 	assert.Equal(t, http.StatusOK, doRequest(t, app, "a"))
 	assert.Equal(t, http.StatusTooManyRequests, doRequest(t, app, "a"))
 	assert.Equal(t, http.StatusOK, doRequest(t, app, "b"))
+}
+
+// TestNewRateLimitKeepsItsOwnKey covers the memory of a request, which Fiber uses again for the next one.
+func TestNewRateLimitKeepsItsOwnKey(t *testing.T) {
+	memory := []byte("a")
+	storage := newMemoryStorage()
+	keyGenerator := func(*fiber.Ctx) string { return utils.UnsafeString(memory) }
+	app := newTestApp(middleware.NewRateLimit(1, time.Minute, keyGenerator, storage))
+
+	assert.Equal(t, http.StatusOK, doRequest(t, app, ""))
+	memory[0] = 'b'
+	require.Len(t, storage.m, 1)
+	for key := range storage.m {
+		require.Equal(t, "a", key, "the next request must not change a stored key")
+	}
 }
 
 func TestNewRateLimitGuestDisabledPassesThrough(t *testing.T) {

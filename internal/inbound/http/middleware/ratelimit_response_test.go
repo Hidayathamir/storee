@@ -4,6 +4,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"testing"
 	"time"
 
@@ -43,7 +44,7 @@ func TestRateLimit_ExceededReturns429EnvelopeAndRetryAfter(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusTooManyRequests, res.StatusCode, string(body))
 	// The reason the exact window is asserted is because a fallback constant would pass a non-empty check while lying to clients.
-	assert.Equal(t, "60", res.Header.Get("Retry-After"), "429 must carry the real limiter window")
+	requireWait(t, 60, res.Header.Get("Retry-After"))
 	assert.Contains(t, string(body), `"error_message":"too many requests"`)
 	assert.Contains(t, string(body), `"error_detail":""`)
 	assert.NotContains(t, string(body), "NewRateLimit")
@@ -78,4 +79,13 @@ func TestRateLimitLogin_ExceededReturns429WithRetryAfter(t *testing.T) {
 	assert.NotEmpty(t, res.Header.Get("Retry-After"))
 	assert.Contains(t, string(body), `"error_message":"too many requests"`)
 	assert.NotContains(t, string(body), "internal server error")
+}
+
+// requireWait allows a few seconds less than the window, because the clock of the limiter goes on between two requests.
+func requireWait(t *testing.T, window int, header string) {
+	t.Helper()
+	wait, err := strconv.Atoi(header)
+	require.NoError(t, err)
+	require.LessOrEqual(t, wait, window)
+	require.Greater(t, wait, window-10)
 }
