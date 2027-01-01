@@ -191,8 +191,8 @@ func TestCartRequiresAuthAndIsolation(t *testing.T) {
 	require.Equal(t, http.StatusUnauthorized, res.StatusCode)
 
 	// Second user sees an empty cart and cannot touch Alice's item.
-	registerUser(t, "bob-user", "password12345", "Bob User")
-	tokenB := loginUser(t, "bob-user", "password12345")
+	registerUser(t, "bob_user", "password12345", "Bob User")
+	tokenB := loginUser(t, "bob_user", "password12345")
 
 	cartB := getCart(t, tokenB)
 	require.Empty(t, cartB.Items)

@@ -15,7 +15,7 @@ import (
 // mirrors the SMTP host the app is configured with (see settings/config.json).
 var mailpitAPIURL = e2eMailpitURL()
 
-var verificationTokenRe = regexp.MustCompile(`token=([0-9a-f]+)`)
+var verificationTokenRe = regexp.MustCompile(`/auth/verify-email\?token=([0-9a-f]+)`)
 
 type mailpitMessage struct {
 	ID      string `json:"ID"`

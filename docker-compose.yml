@@ -13,6 +13,7 @@ x-app-env: &app-env
   EMAIL_SMTP_PORT: ${EMAIL_SMTP_PORT:-1025}
   EMAIL_SMTP_USERNAME: ${EMAIL_SMTP_USERNAME:-}
   EMAIL_SMTP_PASSWORD: ${EMAIL_SMTP_PASSWORD:-}
+  EMAIL_VERIFICATION_URL: ${EMAIL_VERIFICATION_URL:-http://localhost:5173/auth/verify-email}
   EMAIL_PASSWORD_RESET_URL: ${EMAIL_PASSWORD_RESET_URL:-http://localhost:5173/auth/reset-password}
   EMAIL_FROM: ${EMAIL_FROM:-no-reply@storee.local}
   # AWS_EXTERNAL_ENDPOINT is a bare origin only (scheme://host[:port], no path prefix); Go derives the email URL from its normalized form.

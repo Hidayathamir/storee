@@ -81,7 +81,7 @@ func TestProductSearchFlow(t *testing.T) {
 
 	// Activate and search by name/description/category.
 	status, data = doProductRequest(t, token, http.MethodPut, fmt.Sprintf("/api/products/%d", draftID), dto.UpdateProductRequest{
-		Name: "Zebra Phone Draft", Slug: "zebra-phone-draft", Description: "draft zebra phone", CategoryID: categoryID, Status: "active",
+		Name: "Zebra Phone Draft", Slug: "zebra-phone-draft", Description: "draft zebra phone with a cepat charger", CategoryID: categoryID, Status: "active",
 	})
 	require.Equal(t, http.StatusOK, status, string(data))
 
@@ -89,6 +89,12 @@ func TestProductSearchFlow(t *testing.T) {
 	guestActive := searchProducts(t, "", "?q=zebra&category_id="+fmt.Sprint(categoryID))
 	require.Contains(t, searchIDs(guestActive.Items), draftID)
 	require.GreaterOrEqual(t, guestActive.Total, int64(1))
+
+	// A typing error in the name still finds the product, and a word that only looks like a word of the description does not.
+	require.Contains(t, searchIDs(searchProducts(t, "", "?q=zebta").Items), draftID)
+	require.Contains(t, searchIDs(searchProducts(t, "", "?q=cepat+charger").Items), draftID)
+	require.Empty(t, searchProducts(t, "", "?q=sepatu").Items)
+	require.Empty(t, searchProducts(t, "", "?q=cepet").Items)
 
 	// Reindex rebuilds from the database (covers pre-existing rows).
 	status, data = doProductRequest(t, adminToken(t), http.MethodPost, "/api/products/_reindex", nil)

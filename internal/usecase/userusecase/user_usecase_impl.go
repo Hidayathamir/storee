@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -34,10 +35,18 @@ const maxAvatarBytes = 10 << 20
 // plain success turns registration into a free account-existence oracle.
 const registerConflictMessage = "registration conflict"
 
+// usernamePattern applies to new users only, so an older account can still log in.
+var usernamePattern = regexp.MustCompile(`^[A-Za-z0-9._]{3,30}$`)
+
 func (u *UserUsecaseImpl) Create(ctx context.Context, req dto.RegisterUserRequest) (dto.UserResponse, error) {
 	err := validatorkit.Validate.Struct(&req)
 	if err != nil {
 		err = errkit.SetCode(err, http.StatusBadRequest)
+		return dto.UserResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Create")
+	}
+	if !usernamePattern.MatchString(req.Username) {
+		const message = "use 3 to 30 letters, digits, dots or underscores for the username"
+		err = errkit.SetMessage(errkit.SetCode(errors.New(message), http.StatusBadRequest), message)
 		return dto.UserResponse{}, errkit.AddFuncName(err, "userusecase.(*UserUsecaseImpl).Create")
 	}
 
