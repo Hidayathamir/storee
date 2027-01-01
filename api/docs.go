@@ -4913,6 +4913,10 @@ const docTemplate = `{
                 "address_id": {
                     "type": "integer"
                 },
+                "expected_total": {
+                    "type": "integer",
+                    "minimum": 0
+                },
                 "item_ids": {
                     "type": "array",
                     "maxItems": 200,

@@ -167,6 +167,11 @@ func (u *OrderUsecaseImpl) Create(ctx context.Context, req dto.CreateOrderReques
 				return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
 			}
 		}
+		if req.ExpectedTotal != nil && *req.ExpectedTotal != checkout.Total {
+			// The reason the order is refused is because a price can change after the buyer saw the total, and nobody pays a price that they did not see.
+			err := errkit.SetMessage(errkit.SetCode(errors.New("price changed during checkout"), http.StatusConflict), "price changed during checkout")
+			return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
+		}
 		if err := u.OrderRepository.CreateCheckout(ctx, tx, &checkout); err != nil {
 			return errkit.AddFuncName(err, "orderusecase.(*OrderUsecaseImpl).Create")
 		}

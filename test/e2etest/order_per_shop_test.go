@@ -268,3 +268,29 @@ func TestCheckoutBuysOnlyTheChosenItems(t *testing.T) {
 	status, _ = doOrderRequest(t, s.buyer, http.MethodGet, "/api/cart/vouchers?item_ids=x", nil)
 	require.Equal(t, http.StatusBadRequest, status)
 }
+
+// TestBuyerPaysOnlyTheTotalThatTheySaw changes a price between the preview and the order.
+func TestBuyerPaysOnlyTheTotalThatTheySaw(t *testing.T) {
+	s := seedTwoShops(t)
+	createdID(t, s.buyer, "/api/cart/items", dto.AddCartItemRequest{VariantID: s.lamp, Quantity: 2})
+	createdID(t, s.buyer, "/api/cart/items", dto.AddCartItemRequest{VariantID: s.mug, Quantity: 1})
+	seen := func() int64 {
+		status, data := doOrderRequest(t, s.buyer, http.MethodPost, "/api/cart/preview", dto.CartPreviewRequest{AddressID: s.address})
+		require.Equal(t, http.StatusOK, status, string(data))
+		preview := response.WebResponse[dto.CartPreviewResponse]{}
+		require.NoError(t, json.Unmarshal(data, &preview))
+		return preview.Data.Total
+	}
+	total := seen()
+	require.NoError(t, db.Exec("update product_variants set price = price + 500 where id = ?", s.lamp).Error)
+	order := dto.CreateOrderRequest{AddressID: s.address, ExpectedTotal: &total}
+	status, data := doOrderRequest(t, s.buyer, http.MethodPost, "/api/orders", order)
+	require.Equal(t, http.StatusConflict, status, string(data))
+	require.Contains(t, string(data), "price changed during checkout")
+	require.Equal(t, int64(50), stockOf(t, s.lamp), "a refused order takes no stock")
+
+	now := seen()
+	require.Equal(t, total+1000, now, "the cart is still there, with the new price")
+	order.ExpectedTotal = &now
+	require.Equal(t, now, placeOrder(t, s.buyer, order).Total)
+}
