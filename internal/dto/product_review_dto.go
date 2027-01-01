@@ -55,10 +55,10 @@ type ReplyToReviewRequest struct {
 
 // ListSellerReviewsRequest lists the reviews of all products of one seller.
 type ListSellerReviewsRequest struct {
-	SellerID   int64  `json:"-"      validate:"required"`
+	SellerID   int64  `json:"-"          validate:"required"`
 	Unanswered bool   `json:"unanswered"`
 	Cursor     string `json:"cursor"`
-	Limit      int    `json:"limit"  validate:"min=0"`
+	Limit      int    `json:"limit"      validate:"min=0"`
 }
 
 type GetMyReviewRequest struct {
@@ -96,11 +96,11 @@ type DeleteProductReviewRequest struct {
 }
 
 type ListProductReviewsRequest struct {
-	ProductID  int64  `json:"-"      validate:"required"`
-	Rating     int    `json:"rating" validate:"min=0,max=5"`
+	ProductID  int64  `json:"-"           validate:"required"`
+	Rating     int    `json:"rating"      validate:"min=0,max=5"`
 	WithPhotos bool   `json:"with_photos"`
 	Cursor     string `json:"cursor"`
-	Limit      int    `json:"limit"  validate:"min=0"`
+	Limit      int    `json:"limit"       validate:"min=0"`
 	Actor      Actor  `json:"-"`
 }
 

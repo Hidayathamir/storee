@@ -205,7 +205,7 @@ check-generators:
 	done
 
 add-func-name:
-	@find ./internal ./pkg ./cmd -name '*.go' -not -path '*/mock/*' | xargs go run ./scripts/addfuncname
+	@find ./internal ./pkg ./cmd -name '*.go' -not -name '*_test.go' -not -path '*/mock/*' | xargs go run ./scripts/addfuncname
 
 check-tools:
 	@echo "🔍 Checking required tools..."
