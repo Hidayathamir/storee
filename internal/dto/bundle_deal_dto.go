@@ -12,6 +12,11 @@ type CreateBundleDealRequest struct {
 	ProductIDs  []int64   `json:"product_ids" validate:"min=1,max=50,unique,dive,gt=0"`
 }
 
+type UpdateBundleDealRequest struct {
+	ID int64 `json:"-" validate:"gt=0"`
+	CreateBundleDealRequest
+}
+
 type DeleteBundleDealRequest struct {
 	SellerID int64 `json:"-" validate:"required"`
 	ID       int64 `json:"-" validate:"gt=0"`

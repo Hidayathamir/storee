@@ -32,6 +32,17 @@ func (u *BundleDealUsecaseMwLogger) Create(ctx context.Context, req dto.CreateBu
 	return err
 }
 
+func (u *BundleDealUsecaseMwLogger) Update(ctx context.Context, req dto.UpdateBundleDealRequest) error {
+	ctx, span := telemetry.Start(ctx)
+	defer span.End()
+
+	err := u.Next.Update(ctx, req)
+	telemetry.RecordError(span, err)
+
+	logkit.LogMw(ctx, logrus.Fields{"req": req}, err)
+	return err
+}
+
 func (u *BundleDealUsecaseMwLogger) Delete(ctx context.Context, req dto.DeleteBundleDealRequest) error {
 	ctx, span := telemetry.Start(ctx)
 	defer span.End()

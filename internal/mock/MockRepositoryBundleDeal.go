@@ -31,11 +31,17 @@ var _ repository.BundleDealRepository = &BundleDealRepositoryMock{}
 //			FindActiveFunc: func(ctx context.Context, db *gorm.DB, dealList *entity.BundleDealList, productIDs []int64, now time.Time) error {
 //				panic("mock out the FindActive method")
 //			},
+//			FindByIDForUpdateFunc: func(ctx context.Context, db *gorm.DB, deal *entity.BundleDeal, id int64, sellerID int64) error {
+//				panic("mock out the FindByIDForUpdate method")
+//			},
 //			FindBySellerIDFunc: func(ctx context.Context, db *gorm.DB, dealList *entity.BundleDealList, sellerID int64, limit int) error {
 //				panic("mock out the FindBySellerID method")
 //			},
 //			FindOverlappingFunc: func(ctx context.Context, db *gorm.DB, productIDs *[]int64, deal entity.BundleDeal) error {
 //				panic("mock out the FindOverlapping method")
+//			},
+//			UpdateFunc: func(ctx context.Context, db *gorm.DB, deal *entity.BundleDeal) error {
+//				panic("mock out the Update method")
 //			},
 //		}
 //
@@ -53,11 +59,17 @@ type BundleDealRepositoryMock struct {
 	// FindActiveFunc mocks the FindActive method.
 	FindActiveFunc func(ctx context.Context, db *gorm.DB, dealList *entity.BundleDealList, productIDs []int64, now time.Time) error
 
+	// FindByIDForUpdateFunc mocks the FindByIDForUpdate method.
+	FindByIDForUpdateFunc func(ctx context.Context, db *gorm.DB, deal *entity.BundleDeal, id int64, sellerID int64) error
+
 	// FindBySellerIDFunc mocks the FindBySellerID method.
 	FindBySellerIDFunc func(ctx context.Context, db *gorm.DB, dealList *entity.BundleDealList, sellerID int64, limit int) error
 
 	// FindOverlappingFunc mocks the FindOverlapping method.
 	FindOverlappingFunc func(ctx context.Context, db *gorm.DB, productIDs *[]int64, deal entity.BundleDeal) error
+
+	// UpdateFunc mocks the Update method.
+	UpdateFunc func(ctx context.Context, db *gorm.DB, deal *entity.BundleDeal) error
 
 	// calls tracks calls to the methods.
 	calls struct {
@@ -94,6 +106,19 @@ type BundleDealRepositoryMock struct {
 			// Now is the now argument value.
 			Now time.Time
 		}
+		// FindByIDForUpdate holds details about calls to the FindByIDForUpdate method.
+		FindByIDForUpdate []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// Deal is the deal argument value.
+			Deal *entity.BundleDeal
+			// ID is the id argument value.
+			ID int64
+			// SellerID is the sellerID argument value.
+			SellerID int64
+		}
 		// FindBySellerID holds details about calls to the FindBySellerID method.
 		FindBySellerID []struct {
 			// Ctx is the ctx argument value.
@@ -118,12 +143,23 @@ type BundleDealRepositoryMock struct {
 			// Deal is the deal argument value.
 			Deal entity.BundleDeal
 		}
+		// Update holds details about calls to the Update method.
+		Update []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Db is the db argument value.
+			Db *gorm.DB
+			// Deal is the deal argument value.
+			Deal *entity.BundleDeal
+		}
 	}
-	lockCreate          sync.RWMutex
-	lockDelete          sync.RWMutex
-	lockFindActive      sync.RWMutex
-	lockFindBySellerID  sync.RWMutex
-	lockFindOverlapping sync.RWMutex
+	lockCreate            sync.RWMutex
+	lockDelete            sync.RWMutex
+	lockFindActive        sync.RWMutex
+	lockFindByIDForUpdate sync.RWMutex
+	lockFindBySellerID    sync.RWMutex
+	lockFindOverlapping   sync.RWMutex
+	lockUpdate            sync.RWMutex
 }
 
 // Create calls CreateFunc.
@@ -258,6 +294,54 @@ func (mock *BundleDealRepositoryMock) FindActiveCalls() []struct {
 	return calls
 }
 
+// FindByIDForUpdate calls FindByIDForUpdateFunc.
+func (mock *BundleDealRepositoryMock) FindByIDForUpdate(ctx context.Context, db *gorm.DB, deal *entity.BundleDeal, id int64, sellerID int64) error {
+	if mock.FindByIDForUpdateFunc == nil {
+		panic("BundleDealRepositoryMock.FindByIDForUpdateFunc: method is nil but BundleDealRepository.FindByIDForUpdate was just called")
+	}
+	callInfo := struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		Deal     *entity.BundleDeal
+		ID       int64
+		SellerID int64
+	}{
+		Ctx:      ctx,
+		Db:       db,
+		Deal:     deal,
+		ID:       id,
+		SellerID: sellerID,
+	}
+	mock.lockFindByIDForUpdate.Lock()
+	mock.calls.FindByIDForUpdate = append(mock.calls.FindByIDForUpdate, callInfo)
+	mock.lockFindByIDForUpdate.Unlock()
+	return mock.FindByIDForUpdateFunc(ctx, db, deal, id, sellerID)
+}
+
+// FindByIDForUpdateCalls gets all the calls that were made to FindByIDForUpdate.
+// Check the length with:
+//
+//	len(mockedBundleDealRepository.FindByIDForUpdateCalls())
+func (mock *BundleDealRepositoryMock) FindByIDForUpdateCalls() []struct {
+	Ctx      context.Context
+	Db       *gorm.DB
+	Deal     *entity.BundleDeal
+	ID       int64
+	SellerID int64
+} {
+	var calls []struct {
+		Ctx      context.Context
+		Db       *gorm.DB
+		Deal     *entity.BundleDeal
+		ID       int64
+		SellerID int64
+	}
+	mock.lockFindByIDForUpdate.RLock()
+	calls = mock.calls.FindByIDForUpdate
+	mock.lockFindByIDForUpdate.RUnlock()
+	return calls
+}
+
 // FindBySellerID calls FindBySellerIDFunc.
 func (mock *BundleDealRepositoryMock) FindBySellerID(ctx context.Context, db *gorm.DB, dealList *entity.BundleDealList, sellerID int64, limit int) error {
 	if mock.FindBySellerIDFunc == nil {
@@ -347,5 +431,45 @@ func (mock *BundleDealRepositoryMock) FindOverlappingCalls() []struct {
 	mock.lockFindOverlapping.RLock()
 	calls = mock.calls.FindOverlapping
 	mock.lockFindOverlapping.RUnlock()
+	return calls
+}
+
+// Update calls UpdateFunc.
+func (mock *BundleDealRepositoryMock) Update(ctx context.Context, db *gorm.DB, deal *entity.BundleDeal) error {
+	if mock.UpdateFunc == nil {
+		panic("BundleDealRepositoryMock.UpdateFunc: method is nil but BundleDealRepository.Update was just called")
+	}
+	callInfo := struct {
+		Ctx  context.Context
+		Db   *gorm.DB
+		Deal *entity.BundleDeal
+	}{
+		Ctx:  ctx,
+		Db:   db,
+		Deal: deal,
+	}
+	mock.lockUpdate.Lock()
+	mock.calls.Update = append(mock.calls.Update, callInfo)
+	mock.lockUpdate.Unlock()
+	return mock.UpdateFunc(ctx, db, deal)
+}
+
+// UpdateCalls gets all the calls that were made to Update.
+// Check the length with:
+//
+//	len(mockedBundleDealRepository.UpdateCalls())
+func (mock *BundleDealRepositoryMock) UpdateCalls() []struct {
+	Ctx  context.Context
+	Db   *gorm.DB
+	Deal *entity.BundleDeal
+} {
+	var calls []struct {
+		Ctx  context.Context
+		Db   *gorm.DB
+		Deal *entity.BundleDeal
+	}
+	mock.lockUpdate.RLock()
+	calls = mock.calls.Update
+	mock.lockUpdate.RUnlock()
 	return calls
 }

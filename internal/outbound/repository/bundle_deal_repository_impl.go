@@ -19,6 +19,35 @@ func (r *BundleDealRepositoryImpl) Create(ctx context.Context, db *gorm.DB, deal
 	return nil
 }
 
+// FindByIDForUpdate locks a deal of this seller. It does not load the products.
+func (r *BundleDealRepositoryImpl) FindByIDForUpdate(ctx context.Context, db *gorm.DB, deal *entity.BundleDeal, id int64, sellerID int64) error {
+	const site = "repository.(*BundleDealRepositoryImpl).FindByIDForUpdate"
+	err := db.WithContext(ctx).Clauses(lockForUpdate()).
+		Where(column.ID.Eq(id)).Where(column.SellerID.Eq(sellerID)).Take(deal).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return errkit.AddFuncName(errBundleDealNotFound(), site)
+	}
+	if err != nil {
+		return errkit.AddFuncName(err, site)
+	}
+	return nil
+}
+
+// Update saves a deal and replaces its products. Call it in a transaction.
+func (r *BundleDealRepositoryImpl) Update(ctx context.Context, db *gorm.DB, deal *entity.BundleDeal) error {
+	const site = "repository.(*BundleDealRepositoryImpl).Update"
+	if err := db.WithContext(ctx).Omit("Products").Save(deal).Error; err != nil {
+		return errkit.AddFuncName(err, site)
+	}
+	if err := db.WithContext(ctx).Where(column.DealID.Eq(deal.ID)).Delete(&entity.BundleDealProduct{}).Error; err != nil {
+		return errkit.AddFuncName(err, site)
+	}
+	if err := db.WithContext(ctx).Create(&deal.Products).Error; err != nil {
+		return errkit.AddFuncName(err, site)
+	}
+	return nil
+}
+
 // Delete removes a deal of this seller. Orders keep the discount that they got.
 func (r *BundleDealRepositoryImpl) Delete(ctx context.Context, db *gorm.DB, id int64, sellerID int64) error {
 	res := db.WithContext(ctx).Where(column.ID.Eq(id)).Where(column.SellerID.Eq(sellerID)).Delete(&entity.BundleDeal{})
@@ -26,8 +55,7 @@ func (r *BundleDealRepositoryImpl) Delete(ctx context.Context, db *gorm.DB, id i
 		return errkit.AddFuncName(res.Error, "repository.(*BundleDealRepositoryImpl).Delete")
 	}
 	if res.RowsAffected == 0 {
-		err := errkit.SetMessage(errkit.SetCode(errors.New("bundle deal not found"), http.StatusNotFound), "bundle deal not found")
-		return errkit.AddFuncName(err, "repository.(*BundleDealRepositoryImpl).Delete")
+		return errkit.AddFuncName(errBundleDealNotFound(), "repository.(*BundleDealRepositoryImpl).Delete")
 	}
 	return nil
 }
@@ -61,6 +89,7 @@ func (r *BundleDealRepositoryImpl) FindActive(ctx context.Context, db *gorm.DB, 
 // FindOverlapping returns the products of the deal that another deal has in the same time.
 func (r *BundleDealRepositoryImpl) FindOverlapping(ctx context.Context, db *gorm.DB, productIDs *[]int64, deal entity.BundleDeal) error {
 	sameTime := db.Model(&entity.BundleDeal{}).Select(column.ID.Str()).
+		Where(column.ID.NotIn([]int64{deal.ID})).
 		Where(column.StartsAt.Lt(deal.EndsAt)).
 		Where(column.EndsAt.Gt(deal.StartsAt))
 	err := db.WithContext(ctx).Model(&entity.BundleDealProduct{}).
@@ -71,6 +100,11 @@ func (r *BundleDealRepositoryImpl) FindOverlapping(ctx context.Context, db *gorm
 		return errkit.AddFuncName(err, "repository.(*BundleDealRepositoryImpl).FindOverlapping")
 	}
 	return nil
+}
+
+func errBundleDealNotFound() error {
+	const message = "bundle deal not found"
+	return errkit.SetMessage(errkit.SetCode(errors.New(message), http.StatusNotFound), message)
 }
 
 func dealsOf(db *gorm.DB, productIDs []int64) *gorm.DB {

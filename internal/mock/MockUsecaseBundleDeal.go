@@ -32,6 +32,9 @@ var _ bundledealusecase.BundleDealUsecase = &BundleDealUsecaseMock{}
 //			ListOwnFunc: func(ctx context.Context, req dto.ListBundleDealsRequest) (dto.ListBundleDealsResponse, error) {
 //				panic("mock out the ListOwn method")
 //			},
+//			UpdateFunc: func(ctx context.Context, req dto.UpdateBundleDealRequest) error {
+//				panic("mock out the Update method")
+//			},
 //		}
 //
 //		// use mockedBundleDealUsecase in code that requires bundledealusecase.BundleDealUsecase
@@ -50,6 +53,9 @@ type BundleDealUsecaseMock struct {
 
 	// ListOwnFunc mocks the ListOwn method.
 	ListOwnFunc func(ctx context.Context, req dto.ListBundleDealsRequest) (dto.ListBundleDealsResponse, error)
+
+	// UpdateFunc mocks the Update method.
+	UpdateFunc func(ctx context.Context, req dto.UpdateBundleDealRequest) error
 
 	// calls tracks calls to the methods.
 	calls struct {
@@ -81,11 +87,19 @@ type BundleDealUsecaseMock struct {
 			// Req is the req argument value.
 			Req dto.ListBundleDealsRequest
 		}
+		// Update holds details about calls to the Update method.
+		Update []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Req is the req argument value.
+			Req dto.UpdateBundleDealRequest
+		}
 	}
 	lockCreate        sync.RWMutex
 	lockDelete        sync.RWMutex
 	lockListOfProduct sync.RWMutex
 	lockListOwn       sync.RWMutex
+	lockUpdate        sync.RWMutex
 }
 
 // Create calls CreateFunc.
@@ -229,5 +243,41 @@ func (mock *BundleDealUsecaseMock) ListOwnCalls() []struct {
 	mock.lockListOwn.RLock()
 	calls = mock.calls.ListOwn
 	mock.lockListOwn.RUnlock()
+	return calls
+}
+
+// Update calls UpdateFunc.
+func (mock *BundleDealUsecaseMock) Update(ctx context.Context, req dto.UpdateBundleDealRequest) error {
+	if mock.UpdateFunc == nil {
+		panic("BundleDealUsecaseMock.UpdateFunc: method is nil but BundleDealUsecase.Update was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Req dto.UpdateBundleDealRequest
+	}{
+		Ctx: ctx,
+		Req: req,
+	}
+	mock.lockUpdate.Lock()
+	mock.calls.Update = append(mock.calls.Update, callInfo)
+	mock.lockUpdate.Unlock()
+	return mock.UpdateFunc(ctx, req)
+}
+
+// UpdateCalls gets all the calls that were made to Update.
+// Check the length with:
+//
+//	len(mockedBundleDealUsecase.UpdateCalls())
+func (mock *BundleDealUsecaseMock) UpdateCalls() []struct {
+	Ctx context.Context
+	Req dto.UpdateBundleDealRequest
+} {
+	var calls []struct {
+		Ctx context.Context
+		Req dto.UpdateBundleDealRequest
+	}
+	mock.lockUpdate.RLock()
+	calls = mock.calls.Update
+	mock.lockUpdate.RUnlock()
 	return calls
 }

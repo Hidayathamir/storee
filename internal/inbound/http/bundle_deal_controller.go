@@ -49,6 +49,35 @@ func (c *BundleDealController) Create(ctx *fiber.Ctx) error {
 	return response.Data(ctx, http.StatusOK, "ok")
 }
 
+// Update godoc
+//
+//	@Summary	Change a planned or running bundle deal of your shop
+//	@Tags		bundle-deals
+//	@Security	SimpleApiKeyAuth
+//	@Param		id		path		int							true	"Deal ID"
+//	@Param		request	body		dto.UpdateBundleDealRequest	true	"Request"
+//	@Success	200		{object}	response.WebResponse[string]
+//	@Router		/api/bundle-deals/{id} [put]
+func (c *BundleDealController) Update(ctx *fiber.Ctx) error {
+	span := telemetry.StartController(ctx)
+	defer span.End()
+
+	const site = "http.(*BundleDealController).Update"
+	id, err := ctx.ParamsInt("id")
+	if err != nil {
+		return errkit.AddFuncName(errkit.SetCode(err, http.StatusBadRequest), site)
+	}
+	req := dto.UpdateBundleDealRequest{}
+	if err := ctx.BodyParser(&req); err != nil {
+		return errkit.AddFuncName(errkit.SetCode(err, http.StatusBadRequest), site)
+	}
+	req.ID, req.SellerID = int64(id), ctxuserauth.Get(ctx.UserContext()).ID
+	if err := c.Usecase.Update(ctx.UserContext(), req); err != nil {
+		return errkit.AddFuncName(err, site)
+	}
+	return response.Data(ctx, http.StatusOK, "ok")
+}
+
 // Delete godoc
 //
 //	@Summary	Stop a bundle deal of your shop
