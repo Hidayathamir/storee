@@ -27,7 +27,7 @@ make swag             # Regenerate swagger docs in api/ (deletes dir first)
 
 **Enforced** by a shared pre-commit hook (`.githooks/pre-commit` → `make check-rules`). Stale generated code is caught by the **pre-push** hook (`.githooks/pre-push` → `make verify`): regenerate + assert no diff, so a push is blocked until the regenerated `internal/mock`/`api` is committed.
 
-This project is local-first and has no CI. `make verify` takes its place: project rules, generated code, build, vet, and the unit tests with the race detector, on a clean working tree. Every `make` command activates the hooks. Run `make e2e-full` before a merge.
+This project is local-first and has no CI. `make verify` takes its place: project rules, generated code, build, vet, and the unit tests with the race detector, on a clean working tree. Every `make` command activates the hooks. Run `make e2e-full` once before a merge. During work, run only the related tests with `E2E_RUN=<pattern>`. A change of only documents needs no end-to-end tests.
 
 ## Commit messages — Conventional Commits 1.0.0
 
