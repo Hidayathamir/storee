@@ -23,7 +23,7 @@ A user who forgot the password sends `POST /api/users/_forgot_password` with the
 
 A login lasts 30 days (`auth.jwt.expire_seconds`). A new password or a ban ends it at once. Without `AUTH_JWT_SECRET`, each new development container has its own key, so everybody must log in again. To keep the logins, put `AUTH_JWT_SECRET=<a long random text>` in `.env` (git ignores this file).
 
-Use `APP_ENV=development DEV_INFRA=1 make run-all` to publish development services on loopback. Use the same flag with `make stop-all`. Live tests require `E2E_DISPOSABLE=1 make e2e-full` and use separate stores. Add `E2E_RUN=<pattern>` to run only the matching tests. Add `BUILD_CPUS=2` to any command that builds the images when the computer gets too hot; the default uses all cores.
+Use `APP_ENV=development DEV_INFRA=1 make run-all` to publish development services on loopback. Use the same flag with `make stop-all`. Live tests require `E2E_DISPOSABLE=1 make e2e-full` and use separate stores. Add `E2E_RUN=<pattern>` to run only the matching tests. `E2E_DISPOSABLE=1 bash scripts/dev/e2e.sh serve` only starts this separate shop with example data; `npm run test:e2e:all` in `storee-web` uses it. Add `BUILD_CPUS=2` to any command that builds the images when the computer gets too hot; the default uses all cores.
 
 ## Release checklist
 
