@@ -3,13 +3,13 @@ package dto
 import "time"
 
 type CreateBundleDealRequest struct {
-	SellerID    int64     `json:"-" validate:"required"`
-	Name        string    `json:"name" validate:"required,max=100"`
+	SellerID    int64     `json:"-"            validate:"required"`
+	Name        string    `json:"name"         validate:"required,max=100"`
 	MinQuantity int64     `json:"min_quantity" validate:"min=2,max=100"`
-	Percent     int64     `json:"percent" validate:"min=1,max=99"`
-	StartsAt    time.Time `json:"starts_at" validate:"required"`
-	EndsAt      time.Time `json:"ends_at" validate:"required,gtfield=StartsAt"`
-	ProductIDs  []int64   `json:"product_ids" validate:"min=1,max=50,unique,dive,gt=0"`
+	Percent     int64     `json:"percent"      validate:"min=1,max=99"`
+	StartsAt    time.Time `json:"starts_at"    validate:"required"`
+	EndsAt      time.Time `json:"ends_at"      validate:"required,gtfield=StartsAt"`
+	ProductIDs  []int64   `json:"product_ids"  validate:"min=1,max=50,unique,dive,gt=0"`
 }
 
 type UpdateBundleDealRequest struct {

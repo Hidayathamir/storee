@@ -2,6 +2,12 @@
 set -eu
 export GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local npm_config_offline=true
 
+# The reason the index path becomes absolute is because "git commit" gives a relative one, and git --work-tree then reads an empty index and finds no difference.
+if [ -n "${GIT_INDEX_FILE:-}" ]; then
+	GIT_INDEX_FILE=$(realpath "$GIT_INDEX_FILE")
+	export GIT_INDEX_FILE
+fi
+
 snapshot=$(mktemp -d "$PWD/.staged.XXXXXXXX")
 trap 'rm -rf -- "$snapshot"' EXIT
 git checkout-index --all --prefix="$snapshot/"

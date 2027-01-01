@@ -32,7 +32,7 @@ func (a Actor) Authorize(sellerID *int64) error {
 		return nil
 	}
 	err := errkit.SetMessage(errkit.SetCode(errors.New("only the owning seller may do this"), http.StatusForbidden), "only the owning seller may do this")
-	return errkit.AddFuncName(err, "dto.Actor.Authorize")
+	return errkit.AddFuncName(err, "dto.(Actor).Authorize")
 }
 
 // OwnerID returns the owner of a promotion that the actor creates: nil for the

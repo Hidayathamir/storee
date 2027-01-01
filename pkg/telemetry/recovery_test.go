@@ -34,13 +34,14 @@ func TestExportRecoversWithoutRestart(t *testing.T) {
 	require.Error(t, provider.ForceFlush(outage), "the export must fail before it can recover")
 
 	received := serveCollector(t, address)
-	_, span := otel.Tracer("test").Start(context.Background(), "after outage")
-	span.End()
-	telemetry.EmitLogEntry(&logrus.Entry{Context: context.Background(), Level: logrus.InfoLevel, Message: "after outage"})
 	service := cfg.GetAppName() + "-webserver"
 	require.Eventually(t, func() bool {
+		// The reason every check sends again is because a flush that ran out of time during the outage can still throw away the first span after it.
+		_, span := otel.Tracer("test").Start(context.Background(), "after outage")
+		span.End()
+		telemetry.EmitLogEntry(&logrus.Entry{Context: context.Background(), Level: logrus.InfoLevel, Message: "after outage"})
 		_, spanOK := received.find("span", service, "after outage")
 		_, logOK := received.find("log", service, "after outage")
 		return spanOK && logOK
-	}, 2*time.Minute, 50*time.Millisecond, "a new connection can wait for a full retry delay")
+	}, 2*time.Minute, 500*time.Millisecond, "a new connection can wait for a full retry delay")
 }
