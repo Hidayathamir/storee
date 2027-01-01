@@ -14,6 +14,7 @@ import (
 // BundleDealUsecase handles the bundle deals of a shop.
 type BundleDealUsecase interface {
 	Create(ctx context.Context, req dto.CreateBundleDealRequest) error
+	Update(ctx context.Context, req dto.UpdateBundleDealRequest) error
 	Delete(ctx context.Context, req dto.DeleteBundleDealRequest) error
 	ListOwn(ctx context.Context, req dto.ListBundleDealsRequest) (dto.ListBundleDealsResponse, error)
 	ListOfProduct(ctx context.Context, req dto.ListProductBundleDealsRequest) (dto.ListBundleDealsResponse, error)

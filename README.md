@@ -191,7 +191,7 @@ Release the old `storee-web` too. `storee-new-data.dump` keeps the lost data, so
 - `GET /api/users/:id/vouchers` shows the vouchers of a shop that work now. A guest can read it.
 - Flash sale: the price and the stock are at least 1, and the sale ends in the future. A variant is in one flash sale at a time. A sold out sale gives the normal price again. A variant shows `flash_ends_at` and `flash_available`.
 - `GET /api/products?on_sale=true` lists only products in a flash sale that runs now.
-- Bundle deal: a seller chooses products, a minimum quantity (2 to 100) and a percent, for example "buy 3, get 10% off". Different products of the deal count together. A product is in one deal at a time. The shop pays the discount. Units at a flash price do not count, and vouchers use the price after the deal.
+- Bundle deal: a seller chooses products, a minimum quantity (2 to 100) and a percent, for example "buy 3, get 10% off". Different products of the deal count together. A product is in one deal at a time. The shop pays the discount. Units at a flash price do not count, and vouchers use the price after the deal. A seller can change a planned deal completely. In a running deal the start and the discount stay, the end can only move earlier, and the name and the products can change. An ended deal cannot change. Orders keep the discount that they got.
 - Vouchers and flash sales from before this rule belong to the platform. Those vouchers have no limit per buyer.
 - There is no API to make an admin. Run this on the database: `update users set is_admin = true where username = '<name>';`
 - The seed user `admin_storee` is an admin. Use it for development only.

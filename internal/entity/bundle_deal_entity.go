@@ -24,6 +24,14 @@ func (d *BundleDeal) TableName() string {
 	return table.BundleDeal
 }
 
+// SetProductIDs replaces the products of the deal.
+func (d *BundleDeal) SetProductIDs(ids []int64) {
+	d.Products = make([]BundleDealProduct, len(ids))
+	for i, id := range ids {
+		d.Products[i] = BundleDealProduct{DealID: d.ID, ProductID: id}
+	}
+}
+
 // ProductIDs returns the products of the deal.
 func (d *BundleDeal) ProductIDs() []int64 {
 	ids := make([]int64, len(d.Products))

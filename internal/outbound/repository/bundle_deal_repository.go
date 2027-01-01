@@ -13,6 +13,8 @@ import (
 
 type BundleDealRepository interface {
 	Create(ctx context.Context, db *gorm.DB, deal *entity.BundleDeal) error
+	FindByIDForUpdate(ctx context.Context, db *gorm.DB, deal *entity.BundleDeal, id int64, sellerID int64) error
+	Update(ctx context.Context, db *gorm.DB, deal *entity.BundleDeal) error
 	Delete(ctx context.Context, db *gorm.DB, id int64, sellerID int64) error
 	FindBySellerID(ctx context.Context, db *gorm.DB, dealList *entity.BundleDealList, sellerID int64, limit int) error
 	FindActive(ctx context.Context, db *gorm.DB, dealList *entity.BundleDealList, productIDs []int64, now time.Time) error

@@ -217,6 +217,7 @@ func setupAuthRoute(router fiber.Router, controllers *dependency_injection.Contr
 	{
 		bundleDeals.Post("", middlewares.AuthMiddleware, controllers.BundleDealController.Create)
 		bundleDeals.Get("", middlewares.AuthMiddleware, controllers.BundleDealController.ListOwn)
+		bundleDeals.Put("/:id", middlewares.AuthMiddleware, controllers.BundleDealController.Update)
 		bundleDeals.Delete("/:id", middlewares.AuthMiddleware, controllers.BundleDealController.Delete)
 	}
 

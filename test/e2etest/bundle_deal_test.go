@@ -10,6 +10,66 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// TestBundleDealEdit changes a planned, a running and an ended deal.
+func TestBundleDealEdit(t *testing.T) {
+	s := seedTwoShops(t)
+	var mug, lamp int64
+	require.NoError(t, db.Raw("select product_id from product_variants where id = ?", s.mug).Scan(&mug).Error)
+	require.NoError(t, db.Raw("select product_id from product_variants where id = ?", s.lamp).Scan(&lamp).Error)
+	cup := createdID(t, s.rival, "/api/products", dto.CreateProductRequest{Name: "Cup", Slug: "cup", CategoryID: categoryOf(t, mug), Status: "active"})
+	now := time.Now().Truncate(time.Second)
+	hour := func(n int) time.Time { return now.Add(time.Duration(n) * time.Hour) }
+	deals := func() []dto.BundleDealResponse {
+		return getData[dto.ListBundleDealsResponse](t, s.rival, "/api/bundle-deals").Items
+	}
+	plan := dto.CreateBundleDealRequest{Name: "Plan", MinQuantity: 2, Percent: 10, StartsAt: hour(1), EndsAt: hour(2), ProductIDs: []int64{mug}}
+	requireStatus(t, http.StatusOK, s.rival, http.MethodPost, "/api/bundle-deals", plan)
+	id := deals()[0].ID
+	path := fmt.Sprintf("/api/bundle-deals/%d", id)
+	put := func(want int, req dto.CreateBundleDealRequest) {
+		t.Helper()
+		requireStatus(t, want, s.rival, http.MethodPut, path, req)
+	}
+
+	requireStatus(t, http.StatusNotFound, s.owner, http.MethodPut, path, plan)
+	requireStatus(t, http.StatusNotFound, s.rival, http.MethodPut, "/api/bundle-deals/999999999", plan)
+	stolen, empty, past := plan, plan, plan
+	stolen.ProductIDs, empty.ProductIDs = []int64{mug, lamp}, nil
+	past.StartsAt, past.EndsAt = hour(-2), hour(-1)
+	put(http.StatusForbidden, stolen)
+	put(http.StatusBadRequest, empty)
+	put(http.StatusBadRequest, past)
+
+	other := plan
+	other.ProductIDs, other.StartsAt, other.EndsAt = []int64{cup}, hour(3), hour(5)
+	requireStatus(t, http.StatusOK, s.rival, http.MethodPost, "/api/bundle-deals", other)
+	running := dto.CreateBundleDealRequest{Name: "Runs", MinQuantity: 3, Percent: 20, StartsAt: hour(-1), EndsAt: hour(4), ProductIDs: []int64{cup, mug}}
+	put(http.StatusConflict, running)
+	running.EndsAt = hour(3)
+	put(http.StatusOK, running)
+	saved := deals()[1]
+	require.Equal(t, []any{id, "Runs", int64(3), int64(20), 2}, []any{saved.ID, saved.Name, saved.MinQuantity, saved.Percent, len(saved.Products)})
+	require.True(t, saved.StartsAt.Equal(hour(-1)) && saved.EndsAt.Equal(hour(3)))
+
+	for _, change := range []func(*dto.CreateBundleDealRequest){
+		func(r *dto.CreateBundleDealRequest) { r.Percent = 5 },
+		func(r *dto.CreateBundleDealRequest) { r.MinQuantity = 4 },
+		func(r *dto.CreateBundleDealRequest) { r.StartsAt = now },
+		func(r *dto.CreateBundleDealRequest) { r.EndsAt = hour(3).Add(time.Minute); r.ProductIDs = []int64{mug} },
+	} {
+		wrong := running
+		change(&wrong)
+		put(http.StatusConflict, wrong)
+	}
+	running.Name, running.EndsAt, running.ProductIDs = "Short", hour(2), []int64{cup}
+	put(http.StatusOK, running)
+	require.Empty(t, getData[dto.ListBundleDealsResponse](t, s.buyer, fmt.Sprintf("/api/products/%d/bundle-deals", mug)).Items)
+	require.Equal(t, "Short", getData[dto.ListBundleDealsResponse](t, s.buyer, fmt.Sprintf("/api/products/%d/bundle-deals", cup)).Items[0].Name)
+
+	require.NoError(t, db.Exec("update bundle_deals set ends_at = now() - interval '1 second' where id = ?", id).Error)
+	put(http.StatusConflict, running)
+}
+
 // TestBundleDeal buys products of a deal together with a voucher and a flash sale.
 func TestBundleDeal(t *testing.T) {
 	s := seedTwoShops(t)
