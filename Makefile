@@ -55,7 +55,8 @@ stop-all:
 
 go-test:
 	mkdir -p logs
-	go test -count=1 -v ./internal/... > logs/go_test.jsonl 2>&1
+	@go test -count=1 -v ./internal/... > logs/go_test.jsonl 2>&1 || { \
+		grep -E -B 30 '^ *--- FAIL|^panic:|\[(build|setup) failed\]' logs/go_test.jsonl | tail -n 80; exit 1; }
 
 go-e2e-test e2e-full:
 	bash scripts/dev/e2e.sh
