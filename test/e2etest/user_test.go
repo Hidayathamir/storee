@@ -95,6 +95,18 @@ func TestRegisterError(t *testing.T) {
 	require.NotNil(t, responseBody.ErrorMessage)
 }
 
+// TestRegisterUsername accepts only names that work in "@name".
+func TestRegisterUsername(t *testing.T) {
+	ClearAll()
+	register := func(name string) dto.RegisterUserRequest {
+		return dto.RegisterUserRequest{Username: name, Password: defaultUserPassword, Name: "Rani", Email: "rani@example.com"}
+	}
+	for _, name := range []string{"Rani Buyer", " rani", "ra", "rani@shop", "rani/1", "râni", strings.Repeat("a", 31)} {
+		requireStatus(t, http.StatusBadRequest, "", http.MethodPost, "/api/users", register(name))
+	}
+	requireStatus(t, http.StatusOK, "", http.MethodPost, "/api/users", register("Rani_b.99"))
+}
+
 func TestRegisterDuplicate(t *testing.T) {
 	ClearAll()
 

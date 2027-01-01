@@ -179,8 +179,8 @@ func TestAddressBookOwnershipIsolation(t *testing.T) {
 	addressID := createdBody.Data.ID
 	require.NotZero(t, addressID)
 
-	registerUser(t, "bob-user", "password12345", "Bob User")
-	tokenB := loginUser(t, "bob-user", "password12345")
+	registerUser(t, "bob_user", "password12345", "Bob User")
+	tokenB := loginUser(t, "bob_user", "password12345")
 
 	// Bob must not see Alice's address in his list.
 	addresses := listAddresses(t, tokenB)

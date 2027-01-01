@@ -15,7 +15,7 @@ Compose defaults to production. Supply a random `AUTH_JWT_SECRET` of at least 32
 
 ### Account names
 
-Usernames are case-insensitive at registration and login. The migration stops if two active accounts have the same lowercase name. Rename one of them first, then run `make migrate` again.
+Usernames are case-insensitive at registration and login. A new username has 3 to 30 letters, digits, dots or underscores. The migration stops if two active accounts have the same lowercase name. Rename one of them first, then run `make migrate` again.
 
 To request a verification link, send `POST /api/users/_resend_verification` with `{"email":"user@example.org"}`. A valid request returns `202` for unknown, verified and unverified addresses. Unverified accounts can receive one email per minute. A resend preserves a valid link and its expiry. Expired links are replaced with a link valid for 24 hours. Keep the producer and email consumer running.
 
@@ -58,6 +58,7 @@ Put these in `.env`:
 - `APP_BIND_ADDRESS=127.0.0.1`, when the proxy runs on the same server. Then nobody can go around the proxy. `WEB_TRUSTED_PROXIES` is then the Docker network of the API: `docker network inspect storee_default -f '{{(index .IPAM.Config 0).Subnet}}'` (start the stack once to create it).
 - The reverse proxy in front of the API must pass WebSocket upgrades (`/api/chats/_ws`), or new chat messages take a few seconds.
 - `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`, `EMAIL_SMTP_USERNAME`, `EMAIL_SMTP_PASSWORD`, `EMAIL_FROM`: a real mail server.
+- `EMAIL_VERIFICATION_URL`: the page of the website that the link in the first email opens, for example `https://shop.example/auth/verify-email`.
 - `EMAIL_PASSWORD_RESET_URL`: the page of the website for a new password, for example `https://shop.example/auth/reset-password`.
 
 The API and `storee-web` must be on the same site (for example `api.example.com` and `www.example.com`), or the login cookie does not work.
@@ -160,6 +161,7 @@ Release the old `storee-web` too. `storee-new-data.dump` keeps the lost data, so
 - Each shop has a public page. `GET /api/users/{id}/shop` gives its description, its number of active products and followers, and its rating: the average of all reviews of its products. A banned shop shows only its name.
 - The buyer pays shipping for each shop: price per kilogram (rounded up) by courier and by the zone of the buyer's province. The prices in `internal/entity/shipping_entity.go` are examples, not real courier prices. An unknown province gets the highest price.
 - Chat (`/api/chats`): a user can write to a shop that has an active product. A shop can write only to a user who wrote to it or ordered from it. Two users with a chat or an order can always write to each other. Only the two users see the messages, except after a report. A message can show one active product of the two users. A photo (JPEG, PNG, WebP or GIF, up to 10 MB) is its own message; the private bucket `chat-photo` keeps it, and the API shows it only to the two users, and to an admin after a report. The web page keeps a WebSocket open (`/api/chats/_ws`). It gets a signal, without content, when a chat changed or a notification is new, and then loads it from the API. Without the connection the page asks every few seconds. A ban or logout ends the connection within 30 seconds. A reverse proxy in front of the API must pass WebSocket upgrades.
+- The search accepts one or two typing errors in the name of a product. Words of the description must match exactly.
 - `sold_count` of a product is the number of units in completed orders. `GET /api/products/_search?sort=best_selling` sorts by it.
 - `GET /api/products/_recommended` mixes the best sellers of all categories. A category gets more places when the user viewed, saved or bought its products. With `product_id` it returns best sellers of the same category. Sold out products are left out.
 - `GET /api/products/_viewed` lists the last 50 products that a signed-in user opened. The website sends `POST /api/products/{id}/views` when a product page opens.
