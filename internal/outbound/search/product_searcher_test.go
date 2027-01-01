@@ -62,7 +62,7 @@ func TestProductSearcher_SearchProducts_GuestFiltersActive(t *testing.T) {
 	assert.Contains(t, captured, `"query":"phone"`)
 	assert.Contains(t, captured, `"from":10`)
 	assert.Contains(t, captured, `"size":5`)
-	assert.Contains(t, captured, `"fuzziness":"AUTO"`)
+	assert.Contains(t, captured, `"fuzziness":"AUTO:4,8"`)
 	assert.NotContains(t, captured, `.ngram`)
 	assert.Contains(t, captured, `"operator":"or"`)
 	assert.Contains(t, captured, `"categories"`)
@@ -134,9 +134,12 @@ func TestProductSearcher_SearchProducts_InjectionStaysData(t *testing.T) {
 	require.NoError(t, json.Unmarshal([]byte(captured), &decoded))
 	boolQuery := decoded["query"].(map[string]any)["bool"].(map[string]any)
 	must := boolQuery["must"].([]any)
-	multi := must[0].(map[string]any)["multi_match"].(map[string]any)
+	should := must[0].(map[string]any)["bool"].(map[string]any)["should"].([]any)
+	multi := should[0].(map[string]any)["multi_match"].(map[string]any)
 	assert.Equal(t, payload, multi["query"])
-	assert.Equal(t, "AUTO", multi["fuzziness"])
+	assert.NotContains(t, multi["fields"], "description")
+	description := should[1].(map[string]any)["match"].(map[string]any)["description"].(map[string]any)
+	assert.Equal(t, map[string]any{"query": payload, "operator": "and"}, description)
 }
 
 func TestProductSearcher_DeleteProduct_CreatesTheIndexWithItsMappingFirst(t *testing.T) {

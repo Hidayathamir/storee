@@ -201,16 +201,21 @@ func buildSearchQuery(req dto.SearchProductsRequest) map[string]any {
 
 	boolQuery := map[string]any{"filter": filter}
 	if strings.TrimSpace(req.Query) != "" {
+		// The reason only the name accepts typing errors is because a long description always has a word that is close to the query, so "sepatu" found pens.
 		boolQuery["must"] = []any{
-			map[string]any{
-				"multi_match": map[string]any{
-					"query":     req.Query,
-					"fields":    []string{"name^3", "slug^2", "description"},
-					"type":      "best_fields",
-					"fuzziness": "AUTO",
-					"operator":  "or",
-				},
-			},
+			map[string]any{"bool": map[string]any{"should": []any{
+				map[string]any{"multi_match": map[string]any{
+					"query":         req.Query,
+					"fields":        []string{"name^3", "slug^2"},
+					"type":          "best_fields",
+					"fuzziness":     "AUTO:4,8",
+					"prefix_length": 1,
+					"operator":      "or",
+				}},
+				map[string]any{"match": map[string]any{
+					"description": map[string]any{"query": req.Query, "operator": "and"},
+				}},
+			}}},
 		}
 	}
 
